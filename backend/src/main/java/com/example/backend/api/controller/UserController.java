@@ -1,0 +1,92 @@
+package com.example.backend.api.controller;
+
+import com.example.backend.application.dto.user.*;
+import com.example.backend.application.dto.user.mfa.MfaEnableRequest;
+import com.example.backend.application.dto.user.mfa.MfaSetupResponse;
+import com.example.backend.application.dto.user.password.ChangePasswordRequest;
+import com.example.backend.application.dto.user.password.PasswordResetResponse;
+import com.example.backend.application.service.MfaService;
+import com.example.backend.application.service.UserService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
+public class UserController {
+    private final UserService userService;
+    private final MfaService mfaService;
+
+    @GetMapping("/me")
+    public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
+        return ResponseEntity.ok(userService.getCurrentUser(authentication.getName()));
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> updateCurrentUser(
+            Authentication authentication,
+            @Valid @RequestBody UserProfileUpdateRequest request) {
+        return ResponseEntity.ok(userService.updateCurrentUser(authentication.getName(), request));
+    }
+
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(authentication.getName(), request);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/me/mfa/setup")
+    public ResponseEntity<MfaSetupResponse> setupMfa(Authentication authentication) {
+        String qrCodeUri = mfaService.generateQrCodeUri(authentication.getName());
+
+        MfaSetupResponse response = MfaSetupResponse.builder()
+                .qrCodeUri(qrCodeUri)
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/me/mfa/enable")
+    public ResponseEntity<Void> enableMfa(
+            Authentication authentication,
+            @Valid @RequestBody MfaEnableRequest request) {
+        mfaService.enableMfa(authentication.getName(), request.getCode());
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        return ResponseEntity.ok(userService.getAllUsers());
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserResponse> updateUserAsAdmin(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminUserUpdateRequest request) {
+        return ResponseEntity.ok(userService.updateUserAsAdmin(id, request));
+    }
+
+    @PostMapping("/{id}/password-reset-request")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<PasswordResetResponse> requestPasswordReset(@PathVariable UUID id) {
+        String resetLink = userService.generatePasswordResetToken(id);
+
+        PasswordResetResponse response = PasswordResetResponse.builder()
+                .resetLink(resetLink)
+                .message("Password reset link generated. You can copy the link or wait for a dedicated email to arrive.")
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+}

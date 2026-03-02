@@ -1,0 +1,54 @@
+# Core .gitignore for Project (Monorepo with Backend and Frontend)
+
+# --- General / IDE ---
+.idea/
+.vscode/
+*.iws
+*.iml
+*.ipr
+.project
+.classpath
+.settings/
+.factorypath
+.springBeans
+.sts4-cache
+.apt_generated
+.history/
+
+# --- System Files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Backend (Spring Boot / Maven) ---
+backend/target/
+backend/build/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/!**/src/main/**/target/
+backend/!**/src/test/**/target/
+backend/!**/src/main/**/build/
+backend/!**/src/test/**/build/
+backend/HELP.md
+backend/mvnw
+backend/mvnw.cmd
+
+# --- Frontend (Angular / Node) ---
+frontend/node_modules/
+frontend/dist/
+frontend/tmp/
+frontend/out-tsc/
+frontend/bazel-out/
+frontend/.angular/cache/
+frontend/.sass-cache/
+frontend/connect.lock
+frontend/coverage/
+frontend/libpeerconnection.log
+frontend/testem.log
+frontend/typings/
+frontend/__screenshots__/
+frontend/npm-debug.log
+frontend/yarn-error.log
+
+# --- Local configs / secrets (General advice) ---
+application-local.properties
+.env

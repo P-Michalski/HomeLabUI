@@ -1,0 +1,57 @@
+package com.example.backend.application.dto.user;
+
+import com.example.backend.domain.user.AuthProvider;
+import com.example.backend.domain.user.Role;
+import com.example.backend.domain.user.User;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.ZonedDateTime;
+import java.util.UUID;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class UserResponse {
+    private UUID id;
+
+    private String username;
+    private String email;
+    private String firstName;
+    private String lastName;
+    private String avatarUrl;
+
+    private String locale;
+    private String description;
+
+    private Role role;
+    private AuthProvider provider;
+
+    private boolean enabled;
+    private boolean locked;
+
+    private ZonedDateTime lastLogin;
+    private ZonedDateTime createdAt;
+
+    public static UserResponse fromEntity(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .avatarUrl(user.getAvatarUrl())
+                .locale(user.getLocale())
+                .description(user.getDescription())
+                .role(user.getRole())
+                .provider(user.getProvider())
+                .enabled(user.isEnabled())
+                .locked(user.isLocked())
+                .lastLogin(user.getLastLogin())
+                .createdAt(user.getCreatedAt())
+                .build();
+    }
+}
