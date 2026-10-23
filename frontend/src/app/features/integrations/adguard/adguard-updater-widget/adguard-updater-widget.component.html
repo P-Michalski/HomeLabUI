@@ -1,0 +1,25 @@
+@if (updateData(); as ud) {
+  <div class="flex flex-col h-full items-center justify-center p-4 text-center gap-3">
+    @if (ud.updateAvailable) {
+      <i class="pi pi-exclamation-circle text-4xl text-orange-500"></i>
+      <div>
+        <div class="font-bold text-lg">Update Available!</div>
+        <div class="text-sm text-gray-600">{{ ud.currentVersion }} → <span
+          class="font-bold text-green-600">{{ ud.newVersion }}</span></div>
+      </div>
+      @if (ud.canAutoUpdate) {
+        <p-button label="Update Now" icon="pi pi-download" size="small" severity="warn" (onClick)="triggerUpdate()"
+                  [loading]="isUpdating()"></p-button>
+      }
+    } @else {
+      <i class="pi pi-check-circle text-4xl text-green-500"></i>
+      <div>
+        <div class="font-bold">System is up to date</div>
+        <div class="text-sm text-gray-500">Version: {{ ud.currentVersion }}</div>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+}

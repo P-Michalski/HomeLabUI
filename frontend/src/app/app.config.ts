@@ -1,17 +1,76 @@
-import {ApplicationConfig, provideBrowserGlobalErrorListeners} from '@angular/core';
+import {
+  ApplicationConfig, importProvidersFrom,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners
+} from '@angular/core';
 import {provideRouter} from '@angular/router';
 
 import {routes} from './app.routes';
 import {providePrimeNG} from 'primeng/config';
-import Aura from '@primeuix/themes/aura'
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
+import {authInterceptor} from './core/interceptors/auth.interceptor';
+import {AuthService} from './core/services/auth/auth.service';
+import {lastValueFrom} from 'rxjs';
+import {MessageService} from 'primeng/api';
+import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
+import {getInitialThemePreset} from './core/services/theme.service';
+import {StaticTranslateLoader} from '../assets/i18n/static-translate.loader';
+
+const preInitDarkCheck = () => {
+  const saved = localStorage.getItem('app-theme-config');
+  if (saved && saved.includes('"mode":"dark"')) {
+    document.documentElement.classList.add('dark');
+  }
+};
+preInitDarkCheck();
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    MessageService,
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideHttpClient(
+      withInterceptors([authInterceptor])
+    ),
+    importProvidersFrom(
+      TranslateModule.forRoot({
+        defaultLanguage: 'en',
+        loader: {
+          provide: TranslateLoader,
+          useClass: StaticTranslateLoader
+        }
+      })
+    ),
     providePrimeNG({
       theme: {
-        preset: Aura
+        preset: getInitialThemePreset(),
+        options: {
+          darkModeSelector: '.dark',
+          cssLayer: {
+            name: 'primeng',
+            order: 'tailwind-base, primeng, tailwind-utilities'
+          }
+        }
+      }
+    }),
+    provideAppInitializer(async () => {
+      const authService = inject(AuthService);
+      const accessToken = localStorage.getItem('access_token');
+
+      if (accessToken) {
+        try {
+          if (authService.isTokenExpired(accessToken)) {
+            await lastValueFrom(authService.refreshToken());
+          }
+
+          await lastValueFrom(authService.fetchCurrentUser());
+        } catch (error) {
+          console.error('Failed to fetch user data:', error);
+          localStorage.removeItem('access_token');
+          authService.isAuthenticated.set(false);
+          authService.currentUser.set(null);
+        }
       }
     })
   ]

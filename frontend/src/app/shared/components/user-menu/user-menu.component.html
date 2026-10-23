@@ -1,0 +1,70 @@
+@if (user()) {
+  <div
+    class="fixed bottom-4 left-4 z-50 cursor-pointer w-auto md:w-72 transition-all duration-300 hover:shadow-xl rounded-xl group"
+    haptic="medium"
+    (click)="toggleMenu($event, popover)">
+    <p-card
+      styleClass="shadow-lg custom-user-card border border-transparent group-hover:border-primary transition-colors duration-300">
+      <div class="flex items-center gap-3 w-full overflow-hidden">
+        <p-avatar [label]="userInitials()" shape="circle"
+                  styleClass="bg-primary text-primary-contrast font-bold text-sm shrink-0"></p-avatar>
+        <div class="hidden md:flex flex-col flex-grow overflow-hidden text-left">
+          <span class="font-semibold text-sm truncate text-color">{{ user()?.firstName }} {{ user()?.lastName }}</span>
+          <span class="text-xs truncate text-color-secondary">{{ user()?.email }}</span>
+          <span class="text-[10px] font-bold mt-0.5 uppercase text-primary">{{ user()?.role }}</span>
+        </div>
+        <i
+          class="pi pi-chevron-right text-color-secondary ml-auto text-xs hidden md:block shrink-0 transition-all duration-150 group-hover:text-primary group-hover:scale-125"
+          [class.-rotate-90]="isMenuOpen()"></i>
+      </div>
+    </p-card>
+  </div>
+
+  <p-dialog [(visible)]="settingsVisible" [modal]="true" header="Ustawienia Konta" [style]="{width: '800px'}"
+            [breakpoints]="{'960px': '95vw'}">
+    <div class="flex flex-col md:flex-row gap-6 mt-4">
+      <div class="w-full md:w-64 flex flex-col gap-2 border-r border-surface-200 pr-4">
+        <p-button label="Profil" icon="pi pi-user" [text]="true"
+                  [severity]="activeTab() === 'PROFILE' ? 'primary' : 'secondary'" styleClass="w-full justify-start"
+                  (onClick)="activeTab.set('PROFILE')"></p-button>
+        <p-button label="Bezpieczeństwo" icon="pi pi-shield" [text]="true"
+                  [severity]="activeTab() === 'SECURITY' ? 'primary' : 'secondary'" styleClass="w-full justify-start"
+                  (onClick)="activeTab.set('SECURITY')"></p-button>
+      </div>
+      <div class="flex-grow">
+        @if (activeTab() === 'PROFILE') {
+          <app-user-profile></app-user-profile>
+        } @else {
+          <app-user-security></app-user-security>
+        }
+      </div>
+    </div>
+  </p-dialog>
+}
+
+<p-popover #popover styleClass="w-56" (onShow)="isMenuOpen.set(true)" (onHide)="isMenuOpen.set(false)">
+  <div class="flex flex-col gap-1 w-full">
+    <p-button
+      icon="pi pi-cog"
+      label="Ustawienia"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openSettings(popover)">
+    </p-button>
+
+    <p-divider styleClass="!my-1"></p-divider>
+
+    <p-button
+      icon="pi pi-sign-out"
+      label="Wyloguj się"
+      [text]="true"
+      severity="danger"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      (onClick)="logout($event, popover)">
+    </p-button>
+  </div>
+</p-popover>

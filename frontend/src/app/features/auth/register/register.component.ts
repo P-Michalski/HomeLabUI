@@ -1,0 +1,99 @@
+import {Component, inject, signal} from '@angular/core';
+import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
+import {CommonModule} from '@angular/common';
+import {Router, RouterModule} from '@angular/router';
+import {CardModule} from 'primeng/card';
+import {ButtonModule} from 'primeng/button';
+import {InputTextModule} from 'primeng/inputtext';
+import {PasswordModule} from 'primeng/password';
+import {DividerModule} from 'primeng/divider';
+import {MessageModule} from 'primeng/message';
+import {AuthService} from '../../../core/services/auth/auth.service';
+import {passwordMatchValidator} from '../../../shared/validators/password-match.validator';
+import {LanguagePickerComponent} from '../../../shared/components/language-picker/language-picker.component';
+import {FloatLabelModule} from 'primeng/floatlabel';
+import {TranslateModule} from '@ngx-translate/core';
+
+@Component({
+  selector: 'app-register',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterModule,
+    CardModule,
+    ButtonModule,
+    InputTextModule,
+    PasswordModule,
+    DividerModule,
+    MessageModule,
+    LanguagePickerComponent,
+    FloatLabelModule,
+    TranslateModule
+  ],
+  templateUrl: './register.component.html',
+  styleUrl: './register.component.scss',
+})
+export class RegisterComponent {
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  public router = inject(Router);
+
+  public isLoading = signal(false);
+  public errorMessage = signal<string | null>(null);
+  public successMessage = signal<string | null>(null);
+
+  public registerForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    username: ['', [
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(50)
+    ]],
+    password: ['', [
+      Validators.required,
+      Validators.minLength(8),
+      Validators.pattern(/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]+$/)
+    ]],
+    confirmPassword: ['', [Validators.required]]
+  }, {
+    validators: passwordMatchValidator('password', 'confirmPassword')
+  });
+
+  public onSubmit() {
+    if (this.registerForm.invalid) return;
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    const payload = {
+      email: this.registerForm.value.email!,
+      username: this.registerForm.value.username!,
+      password: this.registerForm.value.password!
+    }
+
+    this.authService.register(payload).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.router.navigate(['/dashboard']);
+      },
+      error: (error) => {
+        this.isLoading.set(false);
+        if (error.status === 400 || error.status === 409) {
+          this.errorMessage.set('AUTH.REGISTER.ERRORS.EMAIL_IN_USE');
+        } else {
+          this.errorMessage.set('COMMON.ERRORS.GENERIC_ERROR');
+        }
+      }
+    });
+  }
+
+  public loginWithGithub() {
+    window.location.href = 'http://localhost:8080/oauth2/authorization/github';
+  }
+
+  public loginWithGoogle() {
+    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+  }
+}

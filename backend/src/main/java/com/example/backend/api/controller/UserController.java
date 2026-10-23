@@ -63,6 +63,14 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/me/mfa/disable")
+    public ResponseEntity<Void> disableMfa(
+            Authentication authentication,
+            @Valid @RequestBody MfaEnableRequest request) {
+        mfaService.disableMfa(authentication.getName(), request.getCode());
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserResponse>> getAllUsers() {

@@ -1,0 +1,124 @@
+<div class="fixed top-4 right-4 z-50">
+  <app-language-picker></app-language-picker>
+</div>
+
+<div class="min-h-screen flex items-center justify-center bg-surface-50 dark:bg-surface-950 p-4">
+  <p-card class="w-full max-w-md shadow-xl">
+
+    <ng-template pTemplate="header">
+      <div
+        class="flex items-center justify-center pt-6 pb-4 border-b border-surface-200 dark:border-surface-700 mx-6 mb-2">
+        <h2 class="relative text-xl font-bold text-surface-900 dark:text-surface-0 m-0">
+          <i class="pi pi-user-plus text-2xl text-primary absolute top-1/2 -translate-y-1/2 -left-9"></i>
+          {{ 'AUTH.REGISTER.HEADER' | translate }}
+        </h2>
+      </div>
+    </ng-template>
+
+    @if (errorMessage()) {
+      <p-message severity="error" [text]="(errorMessage()! | translate)" styleClass="w-full mb-4 block"></p-message>
+    }
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-6 mt-4">
+
+      <div class="flex flex-col w-full">
+        <p-floatlabel variant="on" class="w-full">
+          <input pInputText id="email" formControlName="email" class="w-full"/>
+          <label for="email">{{ 'AUTH.REGISTER.EMAIL_LABEL' | translate }}</label>
+        </p-floatlabel>
+        @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
+          <small class="text-red-500 mt-1 pl-1">{{ 'AUTH.REGISTER.ERRORS.INVALID_EMAIL' | translate }}</small>
+        }
+      </div>
+
+      <div class="flex flex-col w-full">
+        <p-floatlabel variant="on" class="w-full">
+          <input pInputText id="username" formControlName="username" class="w-full"/>
+          <label for="username">{{ 'AUTH.REGISTER.USERNAME_LABEL' | translate }}</label>
+        </p-floatlabel>
+        @if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
+          <small class="text-red-500 mt-1 pl-1">{{ 'AUTH.REGISTER.ERRORS.INVALID_USERNAME' | translate }}</small>
+        }
+      </div>
+
+      <div class="flex flex-col w-full">
+        <p-floatlabel variant="on" class="w-full">
+          <p-password id="password" formControlName="password" [toggleMask]="true" styleClass="w-full"
+                      inputStyleClass="w-full" [promptLabel]="'AUTH.REGISTER.PASSWORD_PROMPT' | translate"
+                      [weakLabel]="'AUTH.REGISTER.PASSWORD_WEAK' | translate"
+                      [mediumLabel]="'AUTH.REGISTER.PASSWORD_MEDIUM' | translate"
+                      [strongLabel]="'AUTH.REGISTER.PASSWORD_STRONG' | translate"></p-password>
+          <label for="password">{{ 'AUTH.REGISTER.PASSWORD_LABEL' | translate }}</label>
+        </p-floatlabel>
+
+        @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
+          <div class="text-red-500 text-xs flex flex-col gap-1 mt-1 pl-1">
+            @if (registerForm.get('password')?.hasError('required')) {
+              <span>{{ 'AUTH.REGISTER.ERRORS.PASSWORD_REQUIRED' | translate }}</span>
+            }
+            @if (registerForm.get('password')?.hasError('minlength')) {
+              <span>{{ 'AUTH.REGISTER.ERRORS.PASSWORD_MINLENGTH' | translate }}</span>
+            }
+            @if (registerForm.get('password')?.hasError('pattern')) {
+              <span>{{ 'AUTH.REGISTER.ERRORS.PASSWORD_PATTERN' | translate }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col w-full">
+        <p-floatlabel variant="on" class="w-full">
+          <p-password id="confirmPassword" formControlName="confirmPassword" [toggleMask]="true" [feedback]="false"
+                      styleClass="w-full" inputStyleClass="w-full"></p-password>
+          <label for="confirmPassword">{{ 'AUTH.REGISTER.CONFIRM_PASSWORD_LABEL' | translate }}</label>
+        </p-floatlabel>
+        @if (registerForm.hasError('passwordsMismatch') && registerForm.get('confirmPassword')?.touched) {
+          <small class="text-red-500 mt-1 pl-1">{{ 'AUTH.REGISTER.ERRORS.PASSWORDS_MISMATCH' | translate }}</small>
+        }
+      </div>
+
+      <p-button type="submit" [label]="('AUTH.REGISTER.BTN_SUBMIT' | translate)" [loading]="isLoading()"
+                [disabled]="registerForm.invalid"
+                class="mt-2 w-full" styleClass="w-full"></p-button>
+
+      <div class="text-center mt-1 text-sm text-surface-600 dark:text-surface-400">
+        {{ 'AUTH.REGISTER.HAVE_ACCOUNT' | translate }} <a routerLink="/login"
+                                                          class="text-primary hover:underline font-semibold cursor-pointer">
+        {{ 'AUTH.REGISTER.LOGIN_LINK' | translate }}</a>
+      </div>
+
+      <p-divider align="center" styleClass="my-1">
+        <span class="text-surface-500 text-sm">{{ 'COMMON.OR' | translate }}</span>
+      </p-divider>
+
+      <div class="flex flex-col gap-3">
+        <p-button [label]="('AUTH.REGISTER.BTN_GITHUB' | translate)" icon="pi pi-github" severity="contrast"
+                  [outlined]="true"
+                  styleClass="w-full" (onClick)="loginWithGithub()"></p-button>
+
+        <p-button
+          styleClass="w-full flex items-center justify-center gap-2 bg-surface-0 dark:bg-surface-900 border border-surface-200 dark:border-surface-700 text-surface-900 dark:text-surface-0 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+          (onClick)="loginWithGoogle()">
+          <ng-template pTemplate="content">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                fill="#4285F4"/>
+              <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853"/>
+              <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                fill="#FBBC05"/>
+              <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335"/>
+            </svg>
+            <span class="font-semibold">{{ 'AUTH.REGISTER.BTN_GOOGLE' | translate }}</span>
+          </ng-template>
+        </p-button>
+      </div>
+
+    </form>
+  </p-card>
+</div>

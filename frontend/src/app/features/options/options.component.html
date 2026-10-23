@@ -1,0 +1,116 @@
+<div
+  class="min-h-screen bg-surface-50 dark:bg-surface-950 p-4 md:p-8 flex flex-col gap-6 transition-colors duration-300">
+
+  <p-card header="⚙️ Panel Konfiguracji Motywu">
+
+    <div class="flex flex-wrap gap-4 mb-8 pb-8 border-b border-surface-200 dark:border-surface-800">
+      <p-button
+        [label]="themeService.config().mode === 'dark' ? 'Włącz Jasny Tryb' : 'Włącz Ciemny Tryb'"
+        [icon]="themeService.config().mode === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"
+        (onClick)="themeService.toggleMode()"/>
+
+      <p-button
+        label="RTL / LTR"
+        icon="pi pi-arrows-h"
+        severity="secondary"
+        (onClick)="themeService.toggleRtl()"/>
+
+      <p-button
+        label="Ripple (Efekt Fali)"
+        [icon]="themeService.config().ripple ? 'pi pi-check' : 'pi pi-times'"
+        [severity]="themeService.config().ripple ? 'success' : 'danger'"
+        (onClick)="themeService.toggleRipple()"/>
+    </div>
+
+    <h3 class="text-xl font-bold mb-4 text-color">Rodzina komponentów (Preset)</h3>
+    <div class="flex flex-wrap gap-2 mb-8">
+      @for (preset of presets; track preset) {
+        <p-button
+          [label]="preset"
+          [outlined]="themeService.config().preset !== preset"
+          (onClick)="themeService.setPreset(preset)"/>
+      }
+    </div>
+
+    <h3 class="text-xl font-bold mb-4 text-color">Kolorystyka Tła (Surface)</h3>
+    <div class="flex flex-wrap gap-2 mb-8">
+      @for (surface of surfaces; track surface) {
+        <p-button
+          [label]="surface"
+          severity="secondary"
+          [outlined]="themeService.config().surface !== surface"
+          (onClick)="themeService.setSurface(surface)"/>
+      }
+    </div>
+
+    <h3 class="text-xl font-bold mb-4 text-color">Główny Kolor (Accent)</h3>
+    <div class="flex flex-wrap gap-2">
+      @for (accent of accents; track accent) {
+        <p-button
+          [label]="accent"
+          [outlined]="themeService.config().accent !== accent"
+          (onClick)="themeService.setAccent(accent)"/>
+      }
+    </div>
+  </p-card>
+
+
+  <p-card header="👀 Podgląd Komponentów">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+      <div class="flex flex-col gap-6">
+
+        <div>
+          <h4 class="text-sm font-semibold text-surface-500 uppercase tracking-wider mb-3">Przyciski</h4>
+          <div class="flex flex-wrap gap-3 items-center">
+            <p-button label="Primary (Akcent)"/>
+            <p-button label="Secondary" severity="secondary"/>
+            <p-button label="Outlined" [outlined]="true"/>
+            <p-button label="Outlined" severity="danger"/>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-semibold text-surface-500 uppercase tracking-wider mb-3">Formularze i Interakcje</h4>
+          <div class="flex flex-col gap-4">
+            <input pInputText placeholder="Kliknij mnie (Focus Ring)..." class="w-full"/>
+
+            <div class="flex items-center gap-6">
+              <p-checkbox [binary]="true" [(ngModel)]="testBool" label="Zaznacz mnie"/>
+              <p-toggleSwitch [(ngModel)]="testBool"/>
+            </div>
+
+            <div>
+              <label class="block mb-2 text-sm">Przesuń suwak</label>
+              <p-slider [(ngModel)]="testValue" class="w-full"/>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div>
+        <h4 class="text-sm font-semibold text-surface-500 uppercase tracking-wider mb-3">Magia Tailwinda (Zmienne
+          CSS)</h4>
+
+        <div class="p-6 rounded-xl bg-primary text-primary-contrast shadow-lg hover:bg-primary-hover transition-colors">
+          <h2 class="text-xl font-bold mb-2">To jest czysty <code>&lt;div&gt;</code></h2>
+          <p class="text-sm opacity-90">
+            Ten element nie jest z PrimeNG! Używa klas <code>bg-primary</code>, <code>text-primary-contrast</code>
+            oraz <code>hover:bg-primary-hover</code> z naszego pluginu Tailwinda.
+            PrimeNG i Tailwind żyją tu w idealnej harmonii.
+          </p>
+        </div>
+
+        <div
+          class="mt-4 p-4 rounded-xl bg-surface-100 dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
+          <p class="text-sm text-color m-0">
+            A to tło reaguje na zmianę opcji <strong>Surface</strong>!
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </p-card>
+
+</div>

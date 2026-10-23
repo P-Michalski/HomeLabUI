@@ -1,0 +1,15 @@
+@if (stats(); as st) {
+  <div class="flex flex-col h-full justify-around p-2">
+    <div class="bg-blue-50 p-3 rounded-lg text-center border border-blue-100">
+      <div class="text-3xl font-bold text-blue-600">{{ st.numDnsQueries | number }}</div>
+      <div class="text-xs text-blue-800 font-semibold uppercase tracking-wide">DNS Queries</div>
+    </div>
+    <div class="bg-red-50 p-3 rounded-lg text-center border border-red-100">
+      <div class="text-3xl font-bold text-red-600">{{ st.numBlockedFiltering | number }}</div>
+      <div class="text-xs text-red-800 font-semibold uppercase tracking-wide">Blocked by Filters</div>
+    </div>
+  </div>
+} @else {
+  <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+}

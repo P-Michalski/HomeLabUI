@@ -1,0 +1,76 @@
+<h2 class="text-xl font-bold mb-4">Zmiana Hasła</h2>
+
+@if (user()?.provider === 'LOCAL') {
+  <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="flex flex-col gap-4">
+
+    <div class="flex flex-col gap-2">
+      <label for="currPwd" class="font-semibold text-sm">Obecne hasło</label>
+      <p-password id="currPwd" formControlName="currentPassword" [feedback]="false" [toggleMask]="true"
+                  styleClass="w-full" inputStyleClass="w-full"></p-password>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="newPwd" class="font-semibold text-sm">Nowe hasło</label>
+      <p-password id="newPwd" formControlName="newPassword" [toggleMask]="true" styleClass="w-full"
+                  inputStyleClass="w-full" promptLabel="Wpisz nowe hasło" weakLabel="Słabe" mediumLabel="Średnie"
+                  strongLabel="Silne"></p-password>
+
+      @if (passwordForm.get('newPassword')?.hasError('pattern') && passwordForm.get('newPassword')?.touched) {
+        <small class="text-red-500">Hasło musi mieć min. 8 znaków, dużą i małą literę, cyfrę oraz znak
+          specjalny.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="confirmPwd" class="font-semibold text-sm">Potwierdź nowe hasło</label>
+      <p-password id="confirmPwd" formControlName="confirmNewPassword" [feedback]="false" [toggleMask]="true"
+                  styleClass="w-full" inputStyleClass="w-full"></p-password>
+
+      @if (passwordForm.hasError('passwordMismatch') && passwordForm.get('confirmNewPassword')?.touched) {
+        <small class="text-red-500">Hasła nie są identyczne.</small>
+      }
+    </div>
+
+    <div class="flex justify-end mt-2">
+      <p-button label="Zmień hasło" type="submit" severity="danger" [outlined]="true" [disabled]="passwordForm.invalid"
+                [loading]="pwdLoading()"></p-button>
+    </div>
+  </form>
+} @else {
+  <div
+    class="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 p-4 rounded-lg border border-blue-200 dark:border-blue-800 flex items-start gap-3">
+    <i class="pi pi-info-circle text-xl mt-0.5"></i>
+    <div>
+      <p class="font-semibold">Konto połączone zewnętrznie</p>
+      <p class="text-sm mt-1">
+        Zalogowałeś się za pomocą zewnętrznego dostawcy
+        <span class="font-bold uppercase">({{ user()?.provider }})</span>.
+        Twoim hasłem zarządza ten dostawca, dlatego nie możesz go zmienić z poziomu tej aplikacji.
+      </p>
+    </div>
+  </div>
+}
+
+<hr class="my-8 border-surface-200 dark:border-surface-700"/>
+
+<h2 class="text-xl font-bold mb-2">Weryfikacja dwuetapowa (MFA)</h2>
+@if (user()?.mfaEnabled) {
+  <div class="bg-green-50 text-green-700 p-4 rounded border border-green-200 flex items-center gap-3">
+    <i class="pi pi-check-circle text-xl"></i>
+    <span>MFA jest pomyślnie skonfigurowane.</span>
+  </div>
+} @else {
+  @if (!mfaQrUri()) {
+    <p-button label="Skonfiguruj MFA" icon="pi pi-shield" (onClick)="startMfaSetup()"></p-button>
+  } @else {
+    <div class="flex flex-col items-center bg-surface-50 dark:bg-surface-900 p-6 rounded-lg border border-surface-200">
+      <p class="mb-4 text-center font-semibold">1. Zeskanuj ten kod w aplikacji</p>
+      <div #qrCodeContainer class="bg-white p-2 rounded-lg shadow-sm mb-6"></div>
+      <p class="mb-2 text-center font-semibold">2. Wprowadź 6-cyfrowy kod</p>
+      <form [formGroup]="mfaForm" (ngSubmit)="enableMfa()" class="flex flex-col items-center gap-4">
+        <p-inputOtp formControlName="code" [length]="6"></p-inputOtp>
+        <p-button label="Włącz MFA" type="submit" [disabled]="mfaForm.invalid" [loading]="mfaLoading()"></p-button>
+      </form>
+    </div>
+  }
+}

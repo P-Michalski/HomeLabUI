@@ -1,0 +1,80 @@
+import {Component, computed, ElementRef, HostListener, inject, signal} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {DialogModule} from 'primeng/dialog';
+import {ButtonModule} from 'primeng/button';
+import {UserProfileComponent} from '../user-profile/user-profile.component';
+import {UserSecurityComponent} from '../user-security/user-security.component';
+import {AuthService} from '../../../core/services/auth/auth.service';
+import {PopoverModule} from 'primeng/popover';
+import {AvatarModule} from 'primeng/avatar';
+import {DividerModule} from 'primeng/divider';
+import {CardModule} from 'primeng/card';
+import {HapticsService} from '../../../core/services/haptics.service';
+import {HapticDirective} from '../../directives/haptic.directive';
+
+@Component({
+  selector: 'app-user-menu',
+  standalone: true,
+  imports: [
+    CommonModule,
+    PopoverModule,
+    DialogModule,
+    ButtonModule,
+    AvatarModule,
+    DividerModule,
+    CardModule,
+    UserProfileComponent,
+    UserSecurityComponent,
+    HapticDirective
+  ],
+  templateUrl: './user-menu.component.html',
+  styleUrl: './user-menu.component.scss',
+})
+export class UserMenuComponent {
+  private authService = inject(AuthService);
+  private eRef = inject(ElementRef);
+  private haptics = inject(HapticsService);
+
+  user = this.authService.currentUser;
+  userInitials = computed(() => {
+    const u = this.user();
+    if (!u) return '?';
+    if (u.firstName && u.lastName) {
+      return `${u.firstName[0]}${u.lastName[0]}`;
+    }
+    return u.username.substring(0, 2).toUpperCase();
+  });
+
+  settingsVisible = signal(false);
+  activeTab = signal<'PROFILE' | 'SECURITY'>('PROFILE');
+  isMenuOpen = signal(false);
+
+  toggleMenu(event: Event, popover: any) {
+    this.isMenuOpen.set(!this.isMenuOpen());
+    popover.toggle(event);
+  }
+
+  openSettings(popover: any) {
+    this.isMenuOpen.set(false);
+    this.settingsVisible.set(true);
+    popover.hide();
+  }
+
+  logout(event: Event, popover: any) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.haptics.soft();
+    this.isMenuOpen.set(false);
+    popover.hide();
+    this.authService.logout();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event) {
+    const target = event.target as HTMLElement;
+    if (!this.eRef.nativeElement.contains(target) && !target.closest('.p-popover')) {
+      this.isMenuOpen.set(false);
+    }
+  }
+}

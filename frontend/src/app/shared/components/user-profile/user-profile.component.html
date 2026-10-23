@@ -1,0 +1,24 @@
+<h2 class="text-xl font-bold mb-4">Dane Osobowe</h2>
+<form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="flex flex-col gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="firstName" class="font-semibold text-sm">Imię</label>
+      <input id="firstName" pInputText formControlName="firstName" class="w-full"/>
+    </div>
+    <div class="flex flex-col gap-2">
+      <label for="lastName" class="font-semibold text-sm">Nazwisko</label>
+      <input id="lastName" pInputText formControlName="lastName" class="w-full"/>
+    </div>
+  </div>
+  <div class="flex flex-col gap-2">
+    <label for="locale" class="font-semibold text-sm">Język (Locale)</label>
+    <input id="locale" pInputText formControlName="locale" placeholder="np. pl, en-US" class="w-full"/>
+  </div>
+  <div class="flex flex-col gap-2">
+    <label for="desc" class="font-semibold text-sm">Opis / O mnie</label>
+    <textarea pInputText id="desc" formControlName="description" rows="3" class="w-full resize-none"></textarea>
+  </div>
+  <div class="flex justify-end mt-4">
+    <p-button label="Zapisz zmiany" type="submit" [disabled]="profileForm.invalid" [loading]="loading()"></p-button>
+  </div>
+</form>

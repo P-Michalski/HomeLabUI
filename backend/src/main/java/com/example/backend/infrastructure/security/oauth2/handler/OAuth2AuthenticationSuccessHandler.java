@@ -1,5 +1,6 @@
 package com.example.backend.infrastructure.security.oauth2.handler;
 
+import com.example.backend.api.utils.CookieService;
 import com.example.backend.application.service.RefreshTokenService;
 import com.example.backend.domain.auth.RefreshToken;
 import com.example.backend.domain.user.AuthProvider;
@@ -12,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -31,6 +33,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     private final JwtTokenService jwtTokenService;
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
+    private final CookieService cookieService;
 
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
@@ -59,7 +62,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         }
 
         String fullName = (String) attributes.get("name");
-        String login = (String) attributes.get("login"); // Github only
+        String login = (String) attributes.get("login"); // GitHub only
         String avatarUrl = (String) attributes.get(isGithub ? "avatar_url" : "picture");
 
         if (email == null) email = login + "@" + provider.name().toLowerCase() + ".noreply";
@@ -108,7 +111,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         String jwtToken = jwtTokenService.generateToken(user);
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId());
 
-        String targetUrl = frontendUrl + "/oauth2-redirect?token=" + jwtToken + "&refreshToken=" + refreshToken.getToken();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieService.createRefreshTokenCookie(refreshToken.getToken()).toString());
+
+        String targetUrl = frontendUrl + "/oauth2-redirect?token=" + jwtToken;
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }
 }

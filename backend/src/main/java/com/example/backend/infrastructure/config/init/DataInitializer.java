@@ -31,8 +31,8 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (!userRepository.existsByUsername(adminUsername)) {
-            log.info("Creating default admin user...");
+        if (userRepository.count() == 0) {
+            log.info("Database is empty. Creating default initial admin user...");
 
             User admin = User.builder()
                     .username(adminUsername)
@@ -48,8 +48,9 @@ public class DataInitializer implements CommandLineRunner {
 
             userRepository.save(admin);
             log.info("Default admin user created successfully.");
+            log.warn("PLEASE CHANGE THE DEFAULT ADMINISTRATOR PASSWORD UPON FIRST LOGIN.");
         } else {
-            log.info("Default admin user already exists.");
+            log.debug("Database is already seeded with users. Skipping initialization.");
         }
     }
 }

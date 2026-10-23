@@ -1,0 +1,64 @@
+<div class="flex flex-col h-screen w-full bg-gray-100">
+
+  <p-toolbar styleClass="border-none rounded-none shadow-sm bg-white">
+    <div class="p-toolbar-group-start">
+      <h2 class="text-xl font-bold text-gray-800 m-0">My Dashboard</h2>
+    </div>
+    <div class="p-toolbar-group-end gap-2 flex items-center">
+      <p-button label="Add Integration" icon="pi pi-server" severity="secondary"
+                (onClick)="showAddIntegrationModal.set(true)"></p-button>
+      <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
+    </div>
+  </p-toolbar>
+
+  <div class="flex-1 p-4 overflow-hidden min-h-0">
+
+    <gridster [options]="options" class="w-full h-full bg-transparent">
+      @for (item of dashboard(); track item.id) {
+        <gridster-item [item]="item" class="bg-white rounded-lg shadow-sm border flex flex-col overflow-hidden">
+
+          <div
+            class="drag-handler bg-gray-50 px-3 py-2 border-b flex justify-between items-center cursor-grab active:cursor-grabbing">
+            <span class="font-semibold text-sm text-gray-700">{{ item.type }}</span>
+            <i class="pi pi-times text-gray-400 hover:text-red-500 cursor-pointer" (click)="removeWidget(item.id)"></i>
+          </div>
+
+          <div class="gridster-item-content flex-1 p-2 overflow-hidden relative">
+            @switch (item.type) {
+              @case ('ADGUARD_STATUS') {
+                <app-adguard-status-widget [widgetId]="item.id"></app-adguard-status-widget>
+              }
+              @case ('ADGUARD_STATS') {
+                <app-adguard-stats-widget [widgetId]="item.id"></app-adguard-stats-widget>
+              }
+              @case ('ADGUARD_TOP_CLIENTS') {
+                <app-adguard-top-clients-widget [widgetId]="item.id"></app-adguard-top-clients-widget>
+              }
+              @case ('ADGUARD_UPDATER') {
+                <app-adguard-updater-widget [widgetId]="item.id"></app-adguard-updater-widget>
+              }
+              @default {
+                <div class="w-full h-full flex items-center justify-center text-gray-400 text-sm text-center">
+                  Unsupported or missing view for <br> {{ item.type }}
+                </div>
+              }
+            }
+          </div>
+
+        </gridster-item>
+      }
+    </gridster>
+  </div>
+
+</div>
+
+<app-add-integration-dialog
+  [(visible)]="showAddIntegrationModal"
+  (integrationAdded)="openAddWidgetDialog()">
+</app-add-integration-dialog>
+
+<app-add-widget-dialog
+  [(visible)]="showAddWidgetModal"
+  (openAddIntegration)="showAddWidgetModal.set(false); showAddIntegrationModal.set(true)"
+  (widgetAdded)="loadDashboard()">
+</app-add-widget-dialog>

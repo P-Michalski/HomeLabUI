@@ -98,11 +98,14 @@ public class AuthService {
                         throw new LockedException("Account has been locked");
                     }
 
+                    refreshTokenService.deleteRefreshToken(requestRefreshToken);
+
                     String newJwtToken = jwtTokenService.generateToken(user);
+                    RefreshToken newRefreshToken = refreshTokenService.createRefreshToken(user.getId());
 
                     return AuthResponse.builder()
                             .token(newJwtToken)
-                            .refreshToken(requestRefreshToken)
+                            .refreshToken(newRefreshToken.getToken())
                             .build();
                 })
                 .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));

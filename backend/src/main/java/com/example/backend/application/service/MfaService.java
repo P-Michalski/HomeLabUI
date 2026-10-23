@@ -57,4 +57,22 @@ public class MfaService {
             throw new IllegalStateException("Invalid MFA code.");
         }
     }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void disableMfa(String username, String code) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Nie znaleziono użytkownika."));
+
+        if (!user.isMfaEnabled() || user.getMfaSecret() == null) {
+            throw new IllegalStateException("MFA nie jest włączone.");
+        }
+
+        if (codeVerifier.isValidCode(user.getMfaSecret(), code)) {
+            user.setMfaEnabled(false);
+            user.setMfaSecret(null);
+            userRepository.save(user);
+        } else {
+            throw new IllegalStateException("Nieprawidłowy kod MFA.");
+        }
+    }
 }

@@ -1,0 +1,21 @@
+<p-button [text]="true" severity="secondary"
+          styleClass="!px-2 !py-2 rounded-full"
+          (onClick)="popover.toggle($event)" haptic="soft">
+  <img [src]="currentFlagUrl()"
+       class="w-6 h-6 rounded-full object-cover shadow-sm border border-surface-200 dark:border-surface-700"
+       alt="Current Language"/>
+</p-button>
+
+<p-popover #popover styleClass="w-40">
+  <div class="flex flex-col w-full">
+    @for (lang of languageService.availableLanguages; track lang.code) {
+      <p-button [text]="true" severity="secondary" styleClass="w-full justify-start gap-3"
+                (onClick)="changeLang(lang.code, popover)">
+        <img [src]="lang.flagUrl" class="w-5 h-5 rounded-full object-cover shadow-sm" [alt]="lang.name"/>
+        <span class="font-medium" [class.text-primary]="lang.code === languageService.currentLanguage()">
+              {{ lang.name }}
+            </span>
+      </p-button>
+    }
+  </div>
+</p-popover>
