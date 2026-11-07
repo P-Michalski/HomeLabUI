@@ -1,0 +1,139 @@
+package com.example.backend.application.service.integrations.core;
+
+import com.example.backend.domain.integrations.integration.Integration;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.client.support.HttpRequestWrapper;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.security.cert.X509Certificate;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.Map;
+
+@Component
+@RequiredArgsConstructor
+public class IntegrationHttpClientFactory {
+
+    private final JsonMapper jsonMapper;
+
+    @SuppressWarnings("unchecked")
+    private Map<String, String> getCredentials(Integration integration) {
+        if (integration.getAuthCredentials() == null || integration.getAuthCredentials().isEmpty()) {
+            return Collections.emptyMap();
+        }
+        try {
+            return jsonMapper.readValue(integration.getAuthCredentials(), Map.class);
+        } catch (JacksonException e) {
+            throw new RuntimeException("Failed to parse integration credentials", e);
+        }
+    }
+
+    /**
+     * Główna metoda zwracająca RestClient.Builder dla danej integracji.
+     * Zwracamy Buildera, na wypadek gdyby konkretny serwis chciał
+     * dorzucić do niego jeszcze jakiś specyficzny interceptor lub nagłówek.
+     */
+    public RestClient.Builder getRestClientBuilder(Integration integration) {
+        RestClient.Builder builder = RestClient.builder().baseUrl(integration.getUrl());
+
+        applySslConfiguration(builder, integration);
+        applyAuthentication(builder, integration);
+
+        return builder;
+    }
+
+    /**
+     * Konfiguracja omijania certyfikatów SSL w środowiskach homelab.
+     */
+    private void applySslConfiguration(RestClient.Builder builder, Integration integration) {
+        Map<String, Object> settings = integration.getSettings();
+        boolean ignoreTls = settings != null && Boolean.TRUE.equals(settings.get("ignoreTls"));
+
+        if (ignoreTls) {
+            try {
+                TrustManager[] trustAllCerts = new TrustManager[]{
+                        new X509TrustManager() {
+                            public X509Certificate[] getAcceptedIssuers() {
+                                return null;
+                            }
+
+                            public void checkClientTrusted(X509Certificate[] certs, String authType) {
+                            }
+
+                            public void checkServerTrusted(X509Certificate[] certs, String authType) {
+                            }
+                        }
+                };
+                SSLContext sslContext = SSLContext.getInstance("TLS");
+                sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
+
+                HttpClient insecureHttpClient = HttpClient.newBuilder()
+                        .sslContext(sslContext)
+                        .build();
+
+                builder.requestFactory(new JdkClientHttpRequestFactory(insecureHttpClient));
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to configure SSL bypass", e);
+            }
+        }
+    }
+
+    /**
+     * Mapowanie różnorodnych typów autoryzacji na żądanie HTTP.
+     */
+    private void applyAuthentication(RestClient.Builder builder, Integration integration) {
+        Map<String, String> credentials = getCredentials(integration);
+
+        switch (integration.getAuthType()) {
+            case BASIC -> {
+                String username = credentials.getOrDefault("username", "");
+                String password = credentials.getOrDefault("password", "");
+                String authHeader = "Basic " + Base64.getEncoder().encodeToString((username + ":" + password).getBytes());
+                builder.defaultHeader(HttpHeaders.AUTHORIZATION, authHeader);
+            }
+            case BEARER_TOKEN -> {
+                String token = credentials.getOrDefault("token", "");
+                builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            }
+            case CUSTOM_HEADER -> {
+                String headerName = credentials.getOrDefault("headerName", "X-API-KEY");
+                String headerValue = credentials.getOrDefault("headerValue", "");
+                builder.defaultHeader(headerName, headerValue);
+            }
+            case QUERY_PARAM -> {
+                String paramName = credentials.getOrDefault("paramName", "apikey");
+                String paramValue = credentials.getOrDefault("paramValue", "");
+
+                // Używamy interceptora, aby dokleić klucz do KAŻDEGO żądania wychodzącego
+                builder.requestInterceptor((request, body, execution) -> {
+                    URI newUri = UriComponentsBuilder.fromUri(request.getURI())
+                            .queryParam(paramName, paramValue)
+                            .build().toUri();
+
+                    HttpRequestWrapper wrapper = new HttpRequestWrapper(request) {
+                        @Override
+                        public URI getURI() {
+                            return newUri;
+                        }
+                    };
+                    return execution.execute(wrapper, body);
+                });
+            }
+            case NONE, SESSION_COOKIE_FLOW, WEBSOCKET_AUTH -> {
+                // SESSION_COOKIE_FLOW oraz WEBSOCKET_AUTH będą obsługiwane w dedykowanych
+                // klasach serwisowych, tu zostawiamy czystego Buildera.
+            }
+        }
+    }
+}

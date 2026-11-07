@@ -47,5 +47,15 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 2,
     defaultHeight: 2,
     description: 'Checks and manages AdGuard updates.'
+  },
+  // Custom Widget
+  {
+    type: WidgetType.CUSTOM,
+    integrationType: IntegrationType.CUSTOM, // Ten widget pojawia się tylko dla customowych integracji
+    name: 'Universal Widget (JSON)',
+    category: 'Custom',
+    defaultWidth: 4,
+    defaultHeight: 4,
+    description: 'A dynamic widget rendered entirely from JSON configuration.'
   }
 ];

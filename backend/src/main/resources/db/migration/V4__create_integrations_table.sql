@@ -1,15 +1,15 @@
 CREATE TABLE integrations
 (
-    id         UUID PRIMARY KEY,
-    name       VARCHAR(50)  NOT NULL,
-    type       VARCHAR(50)  NOT NULL,
-    url        VARCHAR(255) NOT NULL,
-    username   VARCHAR(100),
-    api_key    VARCHAR(1024),
-    settings   JSONB,
-    is_active  BOOLEAN                  DEFAULT TRUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    id               UUID PRIMARY KEY,
+    name             VARCHAR(50)  NOT NULL,
+    type             VARCHAR(50)  NOT NULL,
+    url              VARCHAR(255) NOT NULL,
+    auth_type        VARCHAR(50)  NOT NULL    DEFAULT 'NONE',
+    auth_credentials VARCHAR(2048),
+    settings         JSONB,
+    is_active        BOOLEAN                  DEFAULT TRUE,
+    created_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE dashboard_widgets

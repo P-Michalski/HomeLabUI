@@ -4,10 +4,9 @@ import com.example.backend.application.dto.integrations.adguard.AdGuardStatsDto;
 import com.example.backend.application.dto.integrations.adguard.AdGuardStatusDto;
 import com.example.backend.application.dto.integrations.adguard.AdGuardUpdateDto;
 import com.example.backend.application.dto.integrations.adguard.TopClientDto;
+import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
 import com.example.backend.domain.integrations.integration.Integration;
-import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -16,14 +15,11 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class AdGuardService {
-    private RestClient buildClient(Integration integration) {
-        String authHeader = "Basic " + Base64.getEncoder()
-                .encodeToString((integration.getUsername() + ":" + integration.getApiKey()).getBytes());
 
-        return RestClient.builder()
-                .baseUrl(integration.getUrl())
-                .defaultHeader(HttpHeaders.AUTHORIZATION, authHeader)
-                .build();
+    private final IntegrationHttpClientFactory httpClientFactory;
+
+    private RestClient buildClient(Integration integration) {
+        return httpClientFactory.getRestClientBuilder(integration).build();
     }
 
 

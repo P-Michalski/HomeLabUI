@@ -12,10 +12,13 @@ import {AdguardUpdaterWidgetComponent} from '../adguard/adguard-updater-widget/a
 import {
   AdguardTopClientsWidgetComponent
 } from '../adguard/adguard-top-clients-widget/adguard-top-clients-widget.component';
+import {CustomWidgetComponent} from '../custom/custom-widget/custom-widget.component';
 
 export interface DashboardGridsterItem extends GridsterItemConfig {
   id: string;
   type: string;
+  integrationId: string;
+  settings?: Record<string, any>;
 }
 
 @Component({
@@ -32,7 +35,8 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     AdguardStatusWidgetComponent,
     AdguardStatsWidgetComponent,
     AdguardUpdaterWidgetComponent,
-    AdguardTopClientsWidgetComponent
+    AdguardTopClientsWidgetComponent,
+    CustomWidgetComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

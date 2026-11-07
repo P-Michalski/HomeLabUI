@@ -1,10 +1,11 @@
 package com.example.backend.api.controller;
 
-import com.example.backend.application.service.integrations.adguard.AdGuardService;
+import com.example.backend.application.service.integrations.IntegrationSecurityService;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
-import com.example.backend.domain.integrations.integration.Integration;
+import com.example.backend.application.service.integrations.core.CustomProxyService;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
 import com.example.backend.domain.integrations.widget.DashboardWidgetRepository;
+import com.example.backend.domain.integrations.widget.WidgetType;
 import com.example.backend.domain.user.User;
 import com.example.backend.infrastructure.exception.AccessDeniedException;
 import com.example.backend.infrastructure.exception.ResourceNotFoundException;
@@ -22,21 +23,24 @@ import java.util.UUID;
 @RequestMapping("/api/widgets")
 @RequiredArgsConstructor
 public class WidgetDataController {
+
     private final DashboardWidgetRepository widgetRepository;
     private final List<IntegrationAdapter> adapters;
+    private final CustomProxyService universalProxyService;
+    private final IntegrationSecurityService integrationSecurityService;
 
-    private UUID getCurrentUserId() {
+    private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User currentUser = (User) authentication.getPrincipal();
-        return currentUser.getId();
+        assert authentication != null;
+        return (User) authentication.getPrincipal();
     }
 
     private DashboardWidget getOwnedWidget(UUID widgetId) {
         DashboardWidget widget = widgetRepository.findById(widgetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Widget with ID " + widgetId + " not found"));
 
-        if (!widget.getUserId().equals(getCurrentUserId())) {
-            throw new AccessDeniedException("You do not have permission to access this widget data.");
+        if (!widget.getUserId().equals(getCurrentUser().getId())) {
+            throw new AccessDeniedException("You do not have permission to access this widget.");
         }
 
         return widget;
@@ -52,6 +56,24 @@ public class WidgetDataController {
     @GetMapping("/{widgetId}/data")
     public ResponseEntity<?> getWidgetData(@PathVariable UUID widgetId) {
         DashboardWidget widget = getOwnedWidget(widgetId);
+        User currentUser = getCurrentUser();
+
+        // Sprawdzenie uprawnień do odczytu z tej integracji
+        integrationSecurityService.verifyCanRead(currentUser, widget.getIntegration().getId());
+
+        if (widget.getType() == WidgetType.CUSTOM) {
+            Map<String, Object> settings = widget.getSettings();
+            if (settings == null || !settings.containsKey("dataSource")) {
+                throw new IllegalArgumentException("Universal widget is missing dataSource configuration in settings.");
+            }
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> dataSource = (Map<String, Object>) settings.get("dataSource");
+            String endpoint = (String) dataSource.getOrDefault("endpoint", "/");
+
+            Object data = universalProxyService.fetchWidgetData(widget.getIntegration(), endpoint);
+            return ResponseEntity.ok(data);
+        }
 
         Object data = getAdapter(widget).getWidgetData(widget, widget.getIntegration());
         return ResponseEntity.ok(data);
@@ -60,9 +82,29 @@ public class WidgetDataController {
     @PostMapping("/{widgetId}/action")
     public ResponseEntity<Void> executeWidgetAction(
             @PathVariable UUID widgetId,
-            @RequestParam String action,
+            @RequestParam(required = false) String action,
             @RequestBody(required = false) Map<String, Object> params) {
+
         DashboardWidget widget = getOwnedWidget(widgetId);
+        User currentUser = getCurrentUser();
+
+        // Sprawdzenie uprawnień do wykonywania akcji w tej integracji
+        integrationSecurityService.verifyCanExecute(currentUser, widget.getIntegration().getId());
+
+        if (widget.getType() == WidgetType.CUSTOM) {
+            if (params == null || !params.containsKey("actionEndpoint")) {
+                throw new IllegalArgumentException("Universal action requires 'actionEndpoint' in params.");
+            }
+
+            String endpoint = (String) params.get("actionEndpoint");
+            String method = (String) params.getOrDefault("actionMethod", "POST");
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> payload = (Map<String, Object>) params.get("actionPayload");
+
+            universalProxyService.executeWidgetAction(widget.getIntegration(), endpoint, method, payload);
+            return ResponseEntity.ok().build();
+        }
 
         getAdapter(widget).executeAction(widget, widget.getIntegration(), action, params);
         return ResponseEntity.ok().build();

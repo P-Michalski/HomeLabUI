@@ -8,8 +8,11 @@ import com.example.backend.domain.integrations.integration.IntegrationRepository
 import com.example.backend.domain.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -20,23 +23,39 @@ public class IntegrationService {
     private final IntegrationSecurityService integrationSecurityService;
     private final List<IntegrationAdapter> adapters;
 
+    private final JsonMapper jsonMapper;
+
     private IntegrationResponse mapToResponse(Integration integration) {
         return new IntegrationResponse(
                 integration.getId(),
                 integration.getName(),
                 integration.getType(),
                 integration.getUrl(),
-                integration.getUsername(),
+                integration.getAuthType(),
                 integration.isActive()
         );
+    }
+
+    private String serializeCredentials(Map<String, String> credentials) {
+        if (credentials == null || credentials.isEmpty()) {
+            return null;
+        }
+
+        try {
+            return jsonMapper.writeValueAsString(credentials);
+        } catch (JacksonException e) {
+            throw new RuntimeException(
+                    "Failed to serialize integration credentials", e
+            );
+        }
     }
 
     public void testConnection(IntegrationRequest request) {
         Integration tempIntegration = Integration.builder()
                 .type(request.type())
                 .url(request.url())
-                .username(request.username())
-                .apiKey(request.apiKey())
+                .authType(request.authType())
+                .authCredentials(serializeCredentials(request.authCredentials()))
                 .build();
 
         IntegrationAdapter adapter = adapters.stream()
@@ -74,8 +93,8 @@ public class IntegrationService {
                 .name(request.name())
                 .type(request.type())
                 .url(request.url())
-                .username(request.username())
-                .apiKey(request.apiKey())
+                .authType(request.authType())
+                .authCredentials(serializeCredentials(request.authCredentials()))
                 .settings(request.settings())
                 .isActive(request.isActive())
                 .build();
@@ -90,8 +109,12 @@ public class IntegrationService {
         existing.setName(request.name());
         existing.setType(request.type());
         existing.setUrl(request.url());
-        existing.setUsername(request.username());
-        existing.setApiKey(request.apiKey());
+        existing.setAuthType(request.authType());
+
+        if (request.authCredentials() != null) {
+            existing.setAuthCredentials(serializeCredentials(request.authCredentials()));
+        }
+
         existing.setSettings(request.settings());
         existing.setActive(request.isActive());
 

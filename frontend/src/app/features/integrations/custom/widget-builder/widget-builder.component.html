@@ -1,0 +1,891 @@
+<div class="flex flex-col h-screen w-screen bg-slate-100 overflow-hidden select-none">
+
+  <!-- ================= GÓRNY PASEK STUDIO ================= -->
+  <header
+    class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shadow-2xs shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <p-button icon="pi pi-arrow-left" severity="secondary" [text]="true" size="small"
+                pTooltip="Back to Dashboard" (onClick)="goBack()"></p-button>
+      <div class="h-5 w-[1px] bg-slate-200"></div>
+      <div class="flex items-center gap-2">
+        <i class="pi pi-sparkles text-blue-600"></i>
+        <input pInputText [ngModel]="widgetName()" (ngModelChange)="widgetName.set($event)"
+               class="font-semibold text-sm border-transparent hover:border-slate-300 focus:border-blue-500 px-2 py-1 rounded transition w-52"
+               placeholder="Widget Name"/>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <p-select [options]="integrations()"
+                [ngModel]="selectedIntegrationId()"
+                (ngModelChange)="selectedIntegrationId.set($event)"
+                optionLabel="name" optionValue="id" placeholder="Select Integration"
+                class="w-48 text-xs" appendTo="body"></p-select>
+
+      <!-- Popover: Źródło danych GET -->
+      <p-button label="Data Source" icon="pi pi-database" severity="secondary" size="small" [outlined]="true"
+                (onClick)="dsPop.toggle($event)"></p-button>
+      <p-popover #dsPop appendTo="body">
+        <div class="flex flex-col gap-3 w-80 p-1">
+          <div class="flex items-center justify-between border-b pb-2">
+            <span class="font-bold text-sm text-slate-800">GET Data Polling</span>
+            <span class="text-[11px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">REST Proxy</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-slate-600">Endpoint Path</label>
+            <input pInputText [ngModel]="dataSourceEndpoint()" (ngModelChange)="dataSourceEndpoint.set($event)"
+                   placeholder="/control/status" class="w-full text-sm font-mono"/>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-slate-600">Auto-Refresh Interval (sec)</label>
+            <p-inputNumber [ngModel]="refreshIntervalSec()" (ngModelChange)="refreshIntervalSec.set($event)"
+                           [min]="2" [max]="3600" [showButtons]="true" class="w-full"></p-inputNumber>
+          </div>
+        </div>
+      </p-popover>
+
+      <!-- Popover: Rozmiar Makro i Mikro -->
+      <p-button [label]="macroWidth() + 'x' + macroHeight() + ' Tile (' + microColumns() + 'x' + microRows() + ')'"
+                icon="pi pi-th-large" severity="secondary" size="small" [outlined]="true"
+                (onClick)="gridPop.toggle($event)"></p-button>
+      <p-popover #gridPop appendTo="body">
+        <div class="flex flex-col gap-4 w-80 p-1">
+          <div>
+            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">Dashboard Tile Size (Macro)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Width (2-12)</label>
+                <p-inputNumber [ngModel]="macroWidth()" (ngModelChange)="macroWidth.set($event)"
+                               [min]="2" [max]="12" [showButtons]="true" class="w-full"></p-inputNumber>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Height (2-12)</label>
+                <p-inputNumber [ngModel]="macroHeight()" (ngModelChange)="macroHeight.set($event)"
+                               [min]="2" [max]="12" [showButtons]="true" class="w-full"></p-inputNumber>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">Internal Micro-Grid Density</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Columns</label>
+                <p-inputNumber [ngModel]="microColumns()" (ngModelChange)="microColumns.set($event)"
+                               [min]="4" [max]="24" [showButtons]="true" class="w-full"></p-inputNumber>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Rows</label>
+                <p-inputNumber [ngModel]="microRows()" (ngModelChange)="microRows.set($event)"
+                               [min]="4" [max]="24" [showButtons]="true" class="w-full"></p-inputNumber>
+              </div>
+            </div>
+          </div>
+        </div>
+      </p-popover>
+
+      <!-- Styl kafelka -->
+      <p-button label="Tile Style" icon="pi pi-palette" severity="secondary" size="small" [outlined]="true"
+                (onClick)="selectedElementId.set(null); rightTab.set('tile')"></p-button>
+
+      <!-- Podgląd JSON -->
+      <p-button icon="pi pi-code" severity="secondary" size="small" [outlined]="true"
+                pTooltip="Inspect JSON Schema" (onClick)="jsonPop.toggle($event)"></p-button>
+      <p-popover #jsonPop appendTo="body">
+        <div class="w-96 p-1 flex flex-col gap-2">
+          <div class="font-bold text-xs uppercase text-slate-500">Live JSON Configuration</div>
+          <pre
+            class="bg-slate-900 text-emerald-400 p-3 rounded-lg text-[11px] font-mono max-h-80 overflow-auto">{{ formattedSchemaJson() }}</pre>
+        </div>
+      </p-popover>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <p-button label="Clear" icon="pi pi-trash" severity="danger" [text]="true" size="small"
+                [disabled]="elements().length === 0" (onClick)="clearCanvas()"></p-button>
+      <p-button label="Save Widget" icon="pi pi-check" size="small"
+                [loading]="isSaving()" (onClick)="saveWidget()"></p-button>
+    </div>
+  </header>
+
+  <!-- ================= GŁÓWNY OBSZAR ROBOCZY ================= -->
+  <div class="flex flex-1 min-h-0 overflow-hidden relative">
+
+    <!-- 1. LEWY PANEL: Pojedyncze Klocki | Wielopaki (Multi-Packs) | Warstwy -->
+    <aside class="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20">
+      <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50 p-1 gap-1">
+        <button type="button" (click)="leftTab.set('presets')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="leftTab() === 'presets' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          <i class="pi pi-box mr-1"></i> Blocks
+        </button>
+        <button type="button" (click)="leftTab.set('bundles')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="leftTab() === 'bundles' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          <i class="pi pi-th-large mr-1"></i> Multi-Packs
+        </button>
+        <button type="button" (click)="leftTab.set('layers')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="leftTab() === 'layers' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          Layers ({{ elements().length }})
+        </button>
+      </div>
+
+      <!-- ZAKŁADKA A: POJEDYNCZE KLOCKI (SKATEGORYZOWANE, 1:1 Z DUCHEM) -->
+      @if (leftTab() === 'presets') {
+        <div class="flex flex-wrap gap-1 p-2.5 border-b border-slate-100 bg-slate-50/50">
+          <button type="button" (click)="activePresetCategory.set('ALL')"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition"
+                  [ngClass]="activePresetCategory() === 'ALL' ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-200/70 text-slate-600 hover:bg-slate-200'">
+            All ({{ presetViewItems.length }})
+          </button>
+          @for (cat of presetCategories; track cat) {
+            <button type="button" (click)="activePresetCategory.set(cat)"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition"
+                    [ngClass]="activePresetCategory() === cat ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-200/70 text-slate-600 hover:bg-slate-200'">
+              {{ cat }}
+            </button>
+          }
+        </div>
+
+        <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-2.5">
+          @for (item of filteredPresetItems(); track item.preset.id) {
+            <div (pointerdown)="startPresetDrag($event, item, previewBox)"
+                 class="group border border-slate-200 hover:border-blue-400 rounded-xl p-2.5 bg-slate-50/50 hover:bg-white cursor-grab active:cursor-grabbing transition-all hover:shadow-md">
+
+              <div class="flex items-center justify-between mb-1.5">
+                <span
+                  class="text-xs font-bold text-slate-700 group-hover:text-blue-600 truncate">{{ item.preset.name }}</span>
+                <span class="text-[10px] font-mono bg-slate-200/80 text-slate-600 px-1.5 py-0.5 rounded shrink-0">
+                  {{ item.preset.defaultW }}x{{ item.preset.defaultH }}
+                </span>
+              </div>
+
+              <!-- Kontener podglądu 1:1 (używa dokładnie tego samego szablonu #elementVisual co duch i płótno!) -->
+              <div #previewBox
+                   [ngStyle]="getVisualBoxStyle(item.previewElem)"
+                   class="h-14 flex items-center justify-center p-1.5 overflow-hidden pointer-events-none transition-transform group-hover:scale-[1.02]">
+                <ng-container *ngTemplateOutlet="elementVisual; context: { elem: item.previewElem }"></ng-container>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ZAKŁADKA B: WIELOPAKI (MULTI-PACKS / GOTOWE ZESTAWY ELEMENTÓW) -->
+      @if (leftTab() === 'bundles') {
+        <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-3">
+          <div class="text-[11px] text-slate-500 leading-relaxed">
+            Drag a <strong>Multi-Pack</strong> onto the canvas (or click it) to drop a pre-configured group of elements
+            at once:
+          </div>
+
+          @for (bundle of bundles; track bundle.id) {
+            <div (pointerdown)="startBundleDrag($event, bundle, bundleBox)"
+                 class="group border border-slate-200 hover:border-blue-500 rounded-xl p-3 bg-slate-50/60 hover:bg-white cursor-grab active:cursor-grabbing transition-all hover:shadow-md flex flex-col gap-2">
+
+              <div class="flex items-center justify-between">
+                <span
+                  class="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition">{{ bundle.name }}</span>
+                <span
+                  class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-600 border border-blue-200">
+                  {{ bundle.badge }}
+                </span>
+              </div>
+
+              <p class="text-[11px] text-slate-500 leading-snug">{{ bundle.description }}</p>
+
+              <!-- Miniaturowa siatka Wielopaku -->
+              <div #bundleBox
+                   [ngStyle]="getBundleMiniGridStyle(bundle)"
+                   class="h-20 bg-slate-100/80 p-1.5 rounded-lg border border-slate-200/80 pointer-events-none">
+                @for (sub of bundle.items; track $index) {
+                  <div [ngStyle]="getBundleSubItemStyle(sub)"
+                       class="flex items-center justify-center gap-1 px-1 overflow-hidden text-[9px] font-bold">
+                    @if (sub.props.icon) {
+                      <i [class]="sub.props.icon + ' text-[9px]'"
+                         [style.color]="sub.style.accentColor || sub.style.textColor"></i>
+                    }
+                    <span class="truncate">{{ sub.props.label || sub.props.text || sub.type }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ZAKŁADKA C: WARSTWY -->
+      @if (leftTab() === 'layers') {
+        <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-1.5">
+          @if (elements().length === 0) {
+            <div class="text-center text-xs text-slate-400 py-8">No elements on canvas yet.</div>
+          }
+          @for (el of elements(); track el.id) {
+            <div (click)="selectElement(el.id)"
+                 class="flex items-center justify-between px-3 py-2 rounded-lg border text-xs cursor-pointer transition"
+                 [ngClass]="selectedElementId() === el.id ? 'bg-blue-50 border-blue-400 text-blue-700 font-semibold' : 'bg-white border-slate-200 hover:bg-slate-50'">
+              <div class="flex items-center gap-2 truncate">
+                <span
+                  class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{{ el.type }}</span>
+                <span class="truncate">{{ el.props.label || el.props.text || el.type }}</span>
+              </div>
+              <span class="text-[10px] font-mono text-slate-400 ml-2 shrink-0">{{ el.position.w }}
+                x{{ el.position.h }}</span>
+            </div>
+          }
+        </div>
+      }
+    </aside>
+
+    <!-- 2. ŚRODKOWY PANEL: Płótno Widgetu -->
+    <main class="flex-1 flex flex-col items-center justify-center p-8 overflow-auto relative canvas-backdrop"
+          (pointerdown)="selectedElementId.set(null); rightTab.set('tile')">
+
+      @if (toastMessage()) {
+        <div
+          class="absolute top-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg flex items-center gap-2 animate-bounce">
+          <i class="pi pi-info-circle text-amber-400"></i>
+          <span>{{ toastMessage() }}</span>
+        </div>
+      }
+
+      <!-- Pływający pasek HUD dla zaznaczonego elementu -->
+      @if (selectedElement(); as sel) {
+        <div (pointerdown)="$event.stopPropagation()"
+             class="mb-4 bg-white border border-slate-200 shadow-md rounded-full px-3 py-1.5 flex items-center gap-1.5 z-30">
+          <span class="text-[11px] font-bold text-blue-600 px-2 border-r border-slate-200">
+            {{ sel.type }} ({{ sel.position.x }},{{ sel.position.y }} • {{ sel.position.w }}x{{ sel.position.h }})
+          </span>
+
+          <button type="button" (click)="nudgeSelected(-1, 0)"
+                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
+            <i class="pi pi-arrow-left text-xs"></i></button>
+          <button type="button" (click)="nudgeSelected(0, -1)"
+                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
+            <i class="pi pi-arrow-up text-xs"></i></button>
+          <button type="button" (click)="nudgeSelected(0, 1)"
+                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
+            <i class="pi pi-arrow-down text-xs"></i></button>
+          <button type="button" (click)="nudgeSelected(1, 0)"
+                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
+            <i class="pi pi-arrow-right text-xs"></i></button>
+
+          <div class="h-4 w-[1px] bg-slate-200 mx-1"></div>
+
+          <button type="button" (click)="stepResize(-1, 0)"
+                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
+            W-
+          </button>
+          <button type="button" (click)="stepResize(1, 0)"
+                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
+            W+
+          </button>
+          <button type="button" (click)="stepResize(0, -1)"
+                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
+            H-
+          </button>
+          <button type="button" (click)="stepResize(0, 1)"
+                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
+            H+
+          </button>
+
+          <div class="h-4 w-[1px] bg-slate-200 mx-1"></div>
+
+          <button type="button" (click)="duplicateSelectedElement()"
+                  class="w-7 h-7 rounded-full hover:bg-blue-50 text-blue-600 flex items-center justify-center cursor-pointer">
+            <i class="pi pi-copy text-xs"></i></button>
+          <button type="button" (click)="removeSelectedElement()"
+                  class="w-7 h-7 rounded-full hover:bg-rose-50 text-rose-600 flex items-center justify-center cursor-pointer">
+            <i class="pi pi-trash text-xs"></i></button>
+        </div>
+      } @else {
+        <div class="mb-4 text-xs text-slate-500 font-medium flex items-center gap-2">
+          <span>Widget Footprint: <strong>{{ macroWidth() }}x{{ macroHeight() }}</strong> tiles</span>
+          <span>•</span>
+          <span>Drag outer handles to resize the widget container</span>
+        </div>
+      }
+
+      <!-- KAFELEK WIDGETU -->
+      <div #canvasGrid
+           (pointerdown)="$event.stopPropagation(); selectedElementId.set(null); rightTab.set('tile')"
+           [ngStyle]="getOuterWidgetStyle()"
+           class="shadow-xl relative transition-shadow">
+
+        <!-- Uchwyty zmiany rozmiaru całego widgetu (Makro) -->
+        <div (pointerdown)="startMacroResize($event, 'e')"
+             class="absolute -right-3 top-1/2 -translate-y-1/2 w-2.5 h-14 bg-slate-400 hover:bg-blue-600 rounded-full cursor-ew-resize z-40 transition-colors"></div>
+        <div (pointerdown)="startMacroResize($event, 's')"
+             class="absolute -bottom-3 left-1/2 -translate-x-1/2 w-14 h-2.5 bg-slate-400 hover:bg-blue-600 rounded-full cursor-ns-resize z-40 transition-colors"></div>
+        <div (pointerdown)="startMacroResize($event, 'se')"
+             class="absolute -bottom-3 -right-3 w-5 h-5 bg-blue-600 border-2 border-white rounded-full cursor-nwse-resize z-40 shadow-md hover:scale-125 transition-transform"></div>
+
+        <!-- Tło z kropkowaną mikro-siatką pomocniczą -->
+        <div [ngStyle]="getCanvasGridStyle()" class="w-full h-full pointer-events-none absolute inset-0"
+             [style.padding.px]="containerStyle().padding">
+          @for (cell of gridCells(); track $index) {
+            <div class="border border-dashed border-slate-300/60 rounded-[4px]"></div>
+          }
+        </div>
+
+        <!-- Warstwa elementów i podglądu upuszczenia -->
+        <div [ngStyle]="getCanvasGridStyle()" class="w-full h-full relative z-10">
+
+          <!-- Podgląd miejsca lądowania (dla pojedynczego klocka lub każdego klocka w Wielopaku!) -->
+          @for (dp of dropPreviewCells(); track $index) {
+            <div [ngStyle]="getPreviewCellStyle(dp)"
+                 class="rounded-xl border-2 border-dashed transition-all pointer-events-none z-30 flex items-center justify-center text-[11px] font-bold"
+                 [ngClass]="dp.valid ? 'bg-blue-500/20 border-blue-500 text-blue-700' : 'bg-rose-500/25 border-rose-500 text-rose-700'">
+              {{ dp.valid ? (dp.w + 'x' + dp.h) : 'Blocked' }}
+            </div>
+          }
+
+          @for (elem of elements(); track elem.id) {
+            <div [ngStyle]="getElementGridStyle(elem)"
+                 (pointerdown)="startCanvasElementDrag($event, elem)"
+                 [ngClass]="[
+                   getAnimationClass(elem.style.animation),
+                   selectedElementId() === elem.id ? 'ring-2 ring-blue-600 shadow-md z-20' : 'hover:ring-1 hover:ring-blue-400',
+                   draggingCanvasElement()?.id === elem.id ? 'opacity-20 scale-95 border-dashed' : ''
+                 ]"
+                 [class.element-pop-in]="justAddedId() === elem.id"
+                 class="group relative flex items-center justify-center p-1.5 cursor-grab active:cursor-grabbing transition-all overflow-hidden">
+
+              <!-- Wspólny szablon wizualny 1:1 -->
+              <ng-container *ngTemplateOutlet="elementVisual; context: { elem: elem }"></ng-container>
+
+              <!-- UCHWYTY RESIZE ELEMENTU -->
+              @if (selectedElementId() === elem.id && !draggingCanvasElement()) {
+                <div (pointerdown)="startResizeElement($event, elem, 'e')"
+                     class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-6 bg-white border-2 border-blue-600 rounded-full cursor-ew-resize z-30 hover:scale-125 transition"></div>
+                <div (pointerdown)="startResizeElement($event, elem, 's')"
+                     class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-3 bg-white border-2 border-blue-600 rounded-full cursor-ns-resize z-30 hover:scale-125 transition"></div>
+                <div (pointerdown)="startResizeElement($event, elem, 'se')"
+                     class="absolute -bottom-2 -right-2 w-4 h-4 bg-blue-600 border-2 border-white rounded-full cursor-nwse-resize z-30 shadow hover:scale-125 transition"></div>
+                <div (pointerdown)="startResizeElement($event, elem, 'w')"
+                     class="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-6 bg-white border-2 border-blue-600 rounded-full cursor-ew-resize z-30 hover:scale-125 transition"></div>
+                <div (pointerdown)="startResizeElement($event, elem, 'n')"
+                     class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-6 h-3 bg-white border-2 border-blue-600 rounded-full cursor-ns-resize z-30 hover:scale-125 transition"></div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. PRAWY PANEL: Inspektor -->
+    <aside class="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-20">
+      <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 p-1 gap-1">
+        <button type="button" (click)="rightTab.set('data')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="rightTab() === 'data' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          Data
+        </button>
+        <button type="button" (click)="rightTab.set('style')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="rightTab() === 'style' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          Style
+        </button>
+        <button type="button" (click)="rightTab.set('fx')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="rightTab() === 'fx' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          FX & Pos
+        </button>
+        <button type="button" (click)="rightTab.set('tile')"
+                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
+                [ngClass]="rightTab() === 'tile' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
+          Widget Tile
+        </button>
+      </div>
+
+      @if (rightTab() === 'tile') {
+        <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
+          <div class="font-bold text-xs uppercase text-slate-500 border-b pb-1.5">Widget Container Appearance</div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600 block mb-2">Container Themes</label>
+            <div class="grid grid-cols-2 gap-2">
+              @for (ct of containerThemes; track ct.name) {
+                <button type="button" (click)="applyContainerTheme(ct.style)"
+                        class="p-2 rounded-lg border border-slate-200 hover:border-blue-400 text-xs font-medium text-left cursor-pointer transition flex items-center gap-2">
+                  <span class="w-4 h-4 rounded-full border shrink-0"
+                        [style.background]="ct.style.backgroundGradient || ct.style.backgroundColor"></span>
+                  <span class="truncate">{{ ct.name }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <label class="text-xs text-slate-600">Background Color</label>
+            <div class="flex items-center gap-2">
+              <p-colorpicker [(ngModel)]="containerStyle().backgroundColor"
+                             (ngModelChange)="containerStyle().backgroundGradient = ''; updateContainerStyle()"
+                             appendTo="body"></p-colorpicker>
+              <input pInputText [(ngModel)]="containerStyle().backgroundColor" (ngModelChange)="updateContainerStyle()"
+                     class="w-24 text-xs font-mono"/>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <label class="text-xs text-slate-600">Border Color</label>
+            <div class="flex items-center gap-2">
+              <p-colorpicker [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()"
+                             appendTo="body"></p-colorpicker>
+              <input pInputText [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()"
+                     class="w-24 text-xs font-mono"/>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-600">Grid Gap (px)</label>
+              <p-inputNumber [(ngModel)]="containerStyle().gridGap" (ngModelChange)="updateContainerStyle()" [min]="0"
+                             [max]="24" [showButtons]="true" class="w-full"></p-inputNumber>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs text-slate-600">Inner Padding (px)</label>
+              <p-inputNumber [(ngModel)]="containerStyle().padding" (ngModelChange)="updateContainerStyle()" [min]="0"
+                             [max]="32" [showButtons]="true" class="w-full"></p-inputNumber>
+            </div>
+          </div>
+        </div>
+      } @else if (selectedElement(); as el) {
+
+        @if (rightTab() === 'data') {
+          <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
+            @if (el.type === 'TEXT' || el.type === 'BADGE' || el.type === 'DIVIDER' || el.type === 'ICON' || el.type === 'TERMINAL') {
+              <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-slate-600">Text / Fallback Output</label>
+                <input pInputText [(ngModel)]="el.props.text" (ngModelChange)="refreshElements()"
+                       class="w-full text-sm"/>
+              </div>
+            }
+            @if (el.type !== 'TEXT' && el.type !== 'BADGE' && el.type !== 'DIVIDER' && el.type !== 'ICON') {
+              <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-slate-600">Label / Title</label>
+                <input pInputText [(ngModel)]="el.props.label" (ngModelChange)="refreshElements()"
+                       class="w-full text-sm"/>
+              </div>
+            }
+
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold text-slate-600">Icon</label>
+              <p-select [options]="iconOptions" [(ngModel)]="el.props.icon" (ngModelChange)="refreshElements()"
+                        optionLabel="label" optionValue="value" class="w-full text-sm" appendTo="body"></p-select>
+            </div>
+
+            @if (el.type === 'METRIC' || el.type === 'STATUS_DOT' || el.type === 'PROGRESS' || el.type === 'GAUGE' || el.type === 'KEY_VALUE' || el.type === 'SPARKBAR' || el.type === 'TOGGLE' || el.type === 'TERMINAL') {
+              <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-slate-600">JSONPath Data Binding</label>
+                <input pInputText [(ngModel)]="el.props.bindPath" (ngModelChange)="refreshElements()"
+                       placeholder="$.num_dns_queries" class="w-full text-sm font-mono"/>
+              </div>
+            }
+
+            @if (el.type === 'METRIC' || el.type === 'PROGRESS' || el.type === 'GAUGE' || el.type === 'KEY_VALUE' || el.type === 'SPARKBAR') {
+              <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-slate-600">Unit Suffix</label>
+                <input pInputText [(ngModel)]="el.props.unit" (ngModelChange)="refreshElements()"
+                       placeholder="%, ms, GB" class="w-full text-sm"/>
+              </div>
+            }
+
+            @if (el.type === 'BUTTON' || el.type === 'TOGGLE') {
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col gap-3">
+                <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <i class="pi pi-bolt text-blue-600"></i> HTTP Action Trigger
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-xs text-slate-600">Method</label>
+                  <p-select [options]="httpMethods" [(ngModel)]="el.props.actionMethod"
+                            (ngModelChange)="refreshElements()"
+                            optionLabel="label" optionValue="value" class="w-full text-sm" appendTo="body"></p-select>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-xs text-slate-600">Target Endpoint</label>
+                  <input pInputText [(ngModel)]="el.props.actionEndpoint" (ngModelChange)="refreshElements()"
+                         placeholder="/control/protection" class="w-full text-sm font-mono"/>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-xs text-slate-600">JSON Request Body</label>
+                  <textarea [ngModel]="rawPayloadJson()" (ngModelChange)="onPayloadJsonChange($event)"
+                            rows="4"
+                            class="w-full p-2 border border-slate-300 rounded-lg font-mono text-xs bg-white"></textarea>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (rightTab() === 'style') {
+          <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
+            <div>
+              <label class="text-xs font-semibold text-slate-600 block mb-2">Color Themes</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                @for (swatch of colorSwatches; track swatch.name) {
+                  <button type="button" (click)="applyColorSwatch(swatch)"
+                          class="p-1.5 rounded-lg border border-slate-200 hover:border-blue-400 flex items-center gap-2 text-xs font-medium cursor-pointer transition"
+                          [style.background-color]="swatch.bg === 'transparent' ? '#f8fafc' : swatch.bg"
+                          [style.color]="swatch.text">
+                    <span class="w-3 h-3 rounded-full shrink-0" [style.background-color]="swatch.accent"></span>
+                    <span class="truncate">{{ swatch.name }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <label class="text-xs text-slate-600">Background</label>
+                <div class="flex items-center gap-2">
+                  <p-colorpicker [(ngModel)]="el.style.backgroundColor" (ngModelChange)="refreshElements()"
+                                 appendTo="body"></p-colorpicker>
+                  <input pInputText [(ngModel)]="el.style.backgroundColor" (ngModelChange)="refreshElements()"
+                         class="w-24 text-xs font-mono"/>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <label class="text-xs text-slate-600">Accent / Icon</label>
+                <div class="flex items-center gap-2">
+                  <p-colorpicker [(ngModel)]="el.style.accentColor" (ngModelChange)="refreshElements()"
+                                 appendTo="body"></p-colorpicker>
+                  <input pInputText [(ngModel)]="el.style.accentColor" (ngModelChange)="refreshElements()"
+                         class="w-24 text-xs font-mono"/>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <label class="text-xs text-slate-600">Text Color</label>
+                <div class="flex items-center gap-2">
+                  <p-colorpicker [(ngModel)]="el.style.textColor" (ngModelChange)="refreshElements()"
+                                 appendTo="body"></p-colorpicker>
+                  <input pInputText [(ngModel)]="el.style.textColor" (ngModelChange)="refreshElements()"
+                         class="w-24 text-xs font-mono"/>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <label class="text-xs text-slate-600">Border Color</label>
+                <div class="flex items-center gap-2">
+                  <p-colorpicker [(ngModel)]="el.style.borderColor" (ngModelChange)="refreshElements()"
+                                 appendTo="body"></p-colorpicker>
+                  <input pInputText [(ngModel)]="el.style.borderColor" (ngModelChange)="refreshElements()"
+                         class="w-24 text-xs font-mono"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Font Size</label>
+                <input pInputText [(ngModel)]="el.style.fontSize" (ngModelChange)="refreshElements()" placeholder="16px"
+                       class="w-full text-sm"/>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Icon Size</label>
+                <input pInputText [(ngModel)]="el.style.iconSize" (ngModelChange)="refreshElements()" placeholder="20px"
+                       class="w-full text-sm"/>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Border Style</label>
+                <p-select [options]="borderStyles" [(ngModel)]="el.style.borderStyle"
+                          (ngModelChange)="refreshElements()"
+                          optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Corner Radius</label>
+                <input pInputText [(ngModel)]="el.style.borderRadius" (ngModelChange)="refreshElements()"
+                       placeholder="10px" class="w-full text-sm"/>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (rightTab() === 'fx') {
+          <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
+            <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex flex-col gap-3">
+              <div class="text-xs font-bold text-blue-800 flex items-center gap-1.5">
+                <i class="pi pi-sparkles"></i> Live Animations
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Block Animation</label>
+                <p-select [options]="animationOptions" [(ngModel)]="el.style.animation"
+                          (ngModelChange)="refreshElements()"
+                          optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-xs text-slate-600">Icon Animation</label>
+                <p-select [options]="animationOptions" [(ngModel)]="el.style.iconAnimation"
+                          (ngModelChange)="refreshElements()"
+                          optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col items-center gap-2">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Interactive Position Pad</span>
+              <button type="button" (click)="nudgeSelected(0, -1)"
+                      class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
+                <i class="pi pi-arrow-up text-xs"></i></button>
+              <div class="flex items-center gap-2">
+                <button type="button" (click)="nudgeSelected(-1, 0)"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
+                  <i class="pi pi-arrow-left text-xs"></i></button>
+                <div
+                  class="w-14 h-9 rounded-lg bg-slate-200/70 flex items-center justify-center font-mono text-xs font-bold">{{ el.position.x }}
+                  ,{{ el.position.y }}
+                </div>
+                <button type="button" (click)="nudgeSelected(1, 0)"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
+                  <i class="pi pi-arrow-right text-xs"></i></button>
+              </div>
+              <button type="button" (click)="nudgeSelected(0, 1)"
+                      class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
+                <i class="pi pi-arrow-down text-xs"></i></button>
+            </div>
+          </div>
+        }
+
+      } @else {
+        <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
+            <i class="pi pi-sliders-h text-xl"></i>
+          </div>
+          <div class="font-semibold text-sm text-slate-600">No Element Selected</div>
+          <p class="text-xs leading-relaxed">Select any element on the canvas to customize it, or explore <strong>Multi-Packs</strong>
+            on the left to drop ready-made component clusters.</p>
+        </div>
+      }
+    </aside>
+
+  </div>
+
+  <!-- ================= 1:1 PŁYWAJĄCY DUCH ELEMENTU (Dokładnie ten sam szablon #elementVisual!) ================= -->
+  @if (activeGhostElement(); as ghostElem) {
+    <div
+      class="fixed pointer-events-none z-50 drag-ghost-physics flex items-center justify-center p-1.5 overflow-hidden ring-2 ring-blue-500"
+      [ngStyle]="getVisualBoxStyle(ghostElem)"
+      [style.left.px]="pointerPos().x - dragOffset().x"
+      [style.top.px]="pointerPos().y - dragOffset().y"
+      [style.width.px]="dragPixelSize().w"
+      [style.height.px]="dragPixelSize().h">
+      <ng-container *ngTemplateOutlet="elementVisual; context: { elem: ghostElem }"></ng-container>
+    </div>
+  }
+
+  <!-- ================= PŁYWAJĄCY DUCH WIELOPAKU (BUNDLE GHOST) ================= -->
+  @if (draggingBundle(); as ghostBundle) {
+    <div
+      class="fixed pointer-events-none z-50 drag-ghost-physics bg-white/95 rounded-xl p-2 border-2 border-blue-600 shadow-2xl"
+      [ngStyle]="getBundleMiniGridStyle(ghostBundle)"
+      [style.left.px]="pointerPos().x - dragOffset().x"
+      [style.top.px]="pointerPos().y - dragOffset().y"
+      [style.width.px]="dragPixelSize().w"
+      [style.height.px]="dragPixelSize().h">
+      @for (sub of ghostBundle.items; track $index) {
+        <div [ngStyle]="getBundleSubItemStyle(sub)"
+             class="flex items-center justify-center gap-1 px-1 overflow-hidden text-[10px] font-bold">
+          @if (sub.props.icon) {
+            <i [class]="sub.props.icon + ' text-[10px]'"
+               [style.color]="sub.style.accentColor || sub.style.textColor"></i>
+          }
+          <span class="truncate">{{ sub.props.label || sub.props.text || sub.type }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ======================================================================================== -->
+  <!-- WSPÓLNY SZABLON WIZUALNY 1:1 (Używany w Palecie, w locie Drag Ghost oraz na Płótnie!)     -->
+  <!-- ======================================================================================== -->
+  <ng-template #elementVisual let-elem="elem">
+    @switch (elem.type) {
+      @case ('TEXT') {
+        <div class="flex items-center gap-2 w-full px-1 pointer-events-none"
+             [class.justify-start]="elem.style.textAlign === 'left'"
+             [class.justify-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
+             [class.justify-end]="elem.style.textAlign === 'right'">
+          @if (elem.props.icon) {
+            <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+               [style.color]="elem.style.accentColor || elem.style.textColor"
+               [style.font-size]="elem.style.iconSize || '15px'"></i>
+          }
+          <span [style.font-size]="elem.style.fontSize" [style.font-weight]="elem.style.fontWeight" class="truncate">
+            {{ elem.props.text }}
+          </span>
+        </div>
+      }
+      @case ('METRIC') {
+        <div class="flex flex-col justify-center w-full h-full px-1.5 pointer-events-none"
+             [class.items-start]="elem.style.textAlign === 'left'"
+             [class.items-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
+             [class.items-end]="elem.style.textAlign === 'right'">
+          <div class="flex items-center gap-1.5 text-[10px] uppercase tracking-wider opacity-75 font-bold truncate">
+            @if (elem.props.icon) {
+              <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                 [style.color]="elem.style.accentColor"
+                 [style.font-size]="elem.style.iconSize || '12px'"></i>
+            }
+            <span>{{ elem.props.label }}</span>
+          </div>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span [style.font-size]="elem.style.fontSize" [style.font-weight]="elem.style.fontWeight"
+                  class="leading-none">1,420</span>
+            <span class="text-xs font-semibold opacity-75">{{ elem.props.unit }}</span>
+          </div>
+        </div>
+      }
+      @case ('GAUGE') {
+        <div class="flex flex-col items-center justify-center w-full h-full p-0.5 pointer-events-none">
+          <div class="relative w-10 h-10 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+              <path class="text-slate-200" stroke-width="3.8" stroke="currentColor" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+              <path [attr.stroke]="elem.style.accentColor || '#3b82f6'" stroke-width="3.8" stroke-linecap="round"
+                    fill="none" stroke-dasharray="68, 100"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            </svg>
+            <span class="absolute text-[9px] font-extrabold">68{{ elem.props.unit || '%' }}</span>
+          </div>
+          @if (elem.props.label) {
+            <span class="text-[9px] font-bold uppercase opacity-75 mt-0.5 truncate">{{ elem.props.label }}</span>
+          }
+        </div>
+      }
+      @case ('PROGRESS') {
+        <div class="flex flex-col justify-center w-full h-full px-1.5 gap-1 pointer-events-none">
+          <div class="flex justify-between items-center text-[11px] font-semibold">
+            <span class="truncate flex items-center gap-1">
+              @if (elem.props.icon) {
+                <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                   [style.color]="elem.style.accentColor"></i>
+              }
+              {{ elem.props.label }}
+            </span>
+            <span class="font-mono text-[10px]">68{{ elem.props.unit || '%' }}</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full w-2/3 rounded-full" [style.background-color]="elem.style.accentColor || '#10b981'"></div>
+          </div>
+        </div>
+      }
+      @case ('SPARKBAR') {
+        <div class="flex items-end justify-between w-full h-full px-2 py-1 gap-2 pointer-events-none">
+          <div class="flex flex-col justify-center h-full">
+            <span class="text-[9px] uppercase font-bold opacity-70 truncate">{{ elem.props.label }}</span>
+            <span [style.font-size]="elem.style.fontSize || '14px'" class="font-extrabold">342 <small
+              class="text-[9px]">{{ elem.props.unit }}</small></span>
+          </div>
+          <div class="flex items-end gap-1 h-4/5">
+            @for (h of [35, 65, 45, 85, 55, 95, 70]; track $index) {
+              <div class="w-1.5 rounded-t" [style.height.%]="h"
+                   [style.background-color]="elem.style.accentColor || '#6366f1'"
+                   [style.opacity]="$index === 5 ? 1 : 0.45"></div>
+            }
+          </div>
+        </div>
+      }
+      @case ('KEY_VALUE') {
+        <div class="flex items-center justify-between w-full px-2 text-xs pointer-events-none">
+          <span class="flex items-center gap-1.5 opacity-75 font-medium truncate">
+            @if (elem.props.icon) {
+              <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                 [style.color]="elem.style.accentColor"></i>
+            }
+            {{ elem.props.label }}
+          </span>
+          <span class="font-mono font-bold truncate ml-2">v0.107.52 {{ elem.props.unit }}</span>
+        </div>
+      }
+      @case ('STATUS_DOT') {
+        <div class="flex items-center gap-2 px-2 w-full pointer-events-none"
+             [class.justify-start]="elem.style.textAlign === 'left'"
+             [class.justify-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
+             [class.justify-end]="elem.style.textAlign === 'right'">
+          <span class="h-2.5 w-2.5 rounded-full shrink-0 animate-pulse"
+                [style.background-color]="elem.style.accentColor || '#10b981'"></span>
+          <span [style.font-size]="elem.style.fontSize" [style.font-weight]="elem.style.fontWeight" class="truncate">
+            {{ elem.props.label }}
+          </span>
+        </div>
+      }
+      @case ('TOGGLE') {
+        <div class="flex items-center justify-between w-full h-full px-2 pointer-events-none">
+          <div class="flex items-center gap-1.5 truncate">
+            @if (elem.props.icon) {
+              <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                 [style.color]="elem.style.accentColor"></i>
+            }
+            <span [style.font-size]="elem.style.fontSize || '12px'"
+                  class="font-semibold truncate">{{ elem.props.label }}</span>
+          </div>
+          <div class="w-8 h-4 rounded-full p-0.5 flex items-center justify-end shrink-0"
+               [style.background-color]="elem.style.accentColor || '#10b981'">
+            <div class="w-3 h-3 rounded-full bg-white shadow"></div>
+          </div>
+        </div>
+      }
+      @case ('ICON') {
+        <div class="flex flex-col items-center justify-center w-full h-full gap-0.5 pointer-events-none">
+          <i [class]="(elem.props.icon || 'pi pi-star-fill') + ' ' + getAnimationClass(elem.style.iconAnimation)"
+             [style.font-size]="elem.style.iconSize || '22px'"
+             [style.color]="elem.style.accentColor || '#2563eb'"></i>
+          @if (elem.props.text) {
+            <span class="text-[9px] font-bold truncate">{{ elem.props.text }}</span>
+          }
+        </div>
+      }
+      @case ('BADGE') {
+        <div class="flex items-center justify-center gap-1.5 px-2 w-full pointer-events-none">
+          @if (elem.props.icon) {
+            <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+               [style.color]="elem.style.accentColor"
+               [style.font-size]="elem.style.iconSize || '11px'"></i>
+          }
+          <span [style.font-size]="elem.style.fontSize || '10px'" [style.font-weight]="elem.style.fontWeight || '700'"
+                class="uppercase tracking-wider truncate">
+            {{ elem.props.text }}
+          </span>
+        </div>
+      }
+      @case ('DIVIDER') {
+        <div class="flex items-center w-full gap-2 px-1 pointer-events-none">
+          <div class="flex-1 h-[1px]" [style.background-color]="elem.style.accentColor || '#cbd5e1'"></div>
+          @if (elem.props.text) {
+            <span [style.font-size]="elem.style.fontSize || '9px'"
+                  class="uppercase tracking-widest font-bold opacity-75">{{ elem.props.text }}</span>
+            <div class="flex-1 h-[1px]" [style.background-color]="elem.style.accentColor || '#cbd5e1'"></div>
+          }
+        </div>
+      }
+      @case ('TERMINAL') {
+        <div
+          class="flex flex-col justify-center w-full h-full px-2 py-0.5 font-mono text-left overflow-hidden pointer-events-none">
+          <div class="flex items-center gap-1.5 text-[9px] opacity-70 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>{{ elem.props.label || 'root@homelab:~#' }}</span>
+          </div>
+          <div [style.font-size]="elem.style.fontSize || '11px'" class="truncate font-bold">
+            > {{ elem.props.text || '192.168.1.100:53 [OK]' }}
+          </div>
+        </div>
+      }
+      @case ('BUTTON') {
+        <div
+          [style.background-color]="elem.style.backgroundColor && elem.style.backgroundColor !== 'transparent' ? elem.style.backgroundColor : (elem.style.accentColor || '#2563eb')"
+          [style.color]="elem.style.textColor || '#ffffff'"
+          [style.font-size]="elem.style.fontSize || '12px'"
+          [style.font-weight]="elem.style.fontWeight || '600'"
+          class="w-full h-full flex items-center justify-center gap-1.5 px-2 py-1 pointer-events-none">
+          @if (elem.props.icon) {
+            <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+               [style.font-size]="elem.style.iconSize || '13px'"></i>
+          }
+          <span class="truncate">{{ elem.props.label }}</span>
+        </div>
+      }
+    }
+  </ng-template>
+
+</div>

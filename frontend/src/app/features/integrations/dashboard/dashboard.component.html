@@ -1,10 +1,12 @@
 <div class="flex flex-col h-screen w-full bg-gray-100">
 
-  <p-toolbar styleClass="border-none rounded-none shadow-sm bg-white">
+  <p-toolbar class="border-none rounded-none shadow-sm bg-white">
     <div class="p-toolbar-group-start">
       <h2 class="text-xl font-bold text-gray-800 m-0">My Dashboard</h2>
     </div>
     <div class="p-toolbar-group-end gap-2 flex items-center">
+      <p-button label="Widget Studio" icon="pi pi-palette" severity="help"
+                routerLink="/widget-builder"></p-button>
       <p-button label="Add Integration" icon="pi pi-server" severity="secondary"
                 (onClick)="showAddIntegrationModal.set(true)"></p-button>
       <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
@@ -36,6 +38,9 @@
               }
               @case ('ADGUARD_UPDATER') {
                 <app-adguard-updater-widget [widgetId]="item.id"></app-adguard-updater-widget>
+              }
+              @case ('CUSTOM') {
+                <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }
               @default {
                 <div class="w-full h-full flex items-center justify-center text-gray-400 text-sm text-center">

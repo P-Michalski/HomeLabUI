@@ -34,12 +34,17 @@ public class Integration {
     @Column(nullable = false, length = 255)
     private String url;
 
-    @Column(length = 100)
-    private String username;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_type", nullable = false, length = 50)
+    private IntegrationAuthType authType;
 
+    // To pole zawiera zaszyfrowany JSON z poświadczeniami
+    // Przykład odszyfrowanego JSON: {"username": "admin", "password": "123"}
+    // albo: {"token": "abcde"}
+    // albo: {"headerName": "X-API-Key", "token": "abcde"}
     @Convert(converter = AttributeEncryptor.class)
-    @Column(name = "api_key", length = 1024)
-    private String apiKey;
+    @Column(name = "auth_credentials", length = 2048)
+    private String authCredentials;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")

@@ -1,0 +1,261 @@
+@if (isLoading()) {
+  <div class="flex items-center justify-center h-full text-slate-400">
+    <i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+} @else {
+  <div [ngStyle]="getContainerStyle()" class="box-border select-none overflow-hidden">
+    @for (elem of parsedSettings().elements; track elem.id) {
+      <div [ngStyle]="getItemStyle(elem)"
+           [ngClass]="getAnimationClass(elem.style.animation)"
+           class="flex items-center justify-center p-1.5 overflow-hidden transition-all relative">
+
+        @switch (elem.type) {
+          <!-- 1. TEXT / HEADER -->
+          @case ('TEXT') {
+            <div class="flex items-center gap-2 w-full px-1"
+                 [class.justify-start]="elem.style.textAlign === 'left'"
+                 [class.justify-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
+                 [class.justify-end]="elem.style.textAlign === 'right'">
+              @if (elem.props.icon) {
+                <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                   [style.color]="elem.style.accentColor || elem.style.textColor"
+                   [style.font-size]="elem.style.iconSize || '15px'"></i>
+              }
+              <span [style.font-size]="elem.style.fontSize || '14px'"
+                    [style.font-weight]="elem.style.fontWeight || '600'"
+                    class="truncate">
+                {{ elem.props.text }}
+              </span>
+            </div>
+          }
+
+          <!-- 2. METRIC CARD -->
+          @case ('METRIC') {
+            <div class="flex flex-col justify-center w-full h-full px-1.5"
+                 [class.items-start]="elem.style.textAlign === 'left'"
+                 [class.items-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
+                 [class.items-end]="elem.style.textAlign === 'right'">
+              <div class="flex items-center gap-1.5 text-[10px] uppercase tracking-wider opacity-75 font-bold truncate">
+                @if (elem.props.icon) {
+                  <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                     [style.color]="elem.style.accentColor || '#3b82f6'"
+                     [style.font-size]="elem.style.iconSize || '13px'"></i>
+                }
+                <span class="truncate">{{ elem.props.label }}</span>
+              </div>
+              <div class="flex items-baseline gap-1 mt-0.5 truncate">
+                <span [style.font-size]="elem.style.fontSize || '22px'"
+                      [style.font-weight]="elem.style.fontWeight || '700'"
+                      class="leading-none">
+                  {{ getBoundValue(elem.props.bindPath) }}
+                </span>
+                @if (elem.props.unit) {
+                  <span class="text-xs font-semibold opacity-75">{{ elem.props.unit }}</span>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- 3. CIRCULAR GAUGE -->
+          @case ('GAUGE') {
+            <div class="flex flex-col items-center justify-center w-full h-full p-1">
+              <div class="relative w-12 h-12 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-200/80" stroke-width="3.6" stroke="currentColor" fill="none"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                  <path [attr.stroke]="elem.style.accentColor || '#3b82f6'" stroke-width="3.6" stroke-linecap="round"
+                        fill="none"
+                        [attr.stroke-dasharray]="getProgressValue(elem.props.bindPath) + ', 100'"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                </svg>
+                <span class="absolute text-[10px] font-extrabold">
+                  {{ getProgressValue(elem.props.bindPath) }}{{ elem.props.unit || '%' }}
+                </span>
+              </div>
+              @if (elem.props.label) {
+                <span class="text-[10px] font-bold uppercase opacity-75 mt-1 truncate">{{ elem.props.label }}</span>
+              }
+            </div>
+          }
+
+          <!-- 4. LINEAR PROGRESS -->
+          @case ('PROGRESS') {
+            <div class="flex flex-col justify-center w-full h-full px-1.5 gap-1">
+              <div class="flex justify-between items-center text-xs font-semibold">
+                <span class="truncate flex items-center gap-1 opacity-85">
+                  @if (elem.props.icon) {
+                    <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                       [style.color]="elem.style.accentColor"></i>
+                  }
+                  {{ elem.props.label }}
+                </span>
+                <span
+                  class="font-mono text-[11px]">{{ getProgressValue(elem.props.bindPath) }}{{ elem.props.unit || '%' }}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500"
+                     [style.width.%]="getProgressValue(elem.props.bindPath)"
+                     [style.background-color]="elem.style.accentColor || '#10b981'"></div>
+              </div>
+            </div>
+          }
+
+          <!-- 5. SPARKBAR (Mini Chart) -->
+          @case ('SPARKBAR') {
+            <div class="flex items-end justify-between w-full h-full px-2 py-1 gap-2">
+              <div class="flex flex-col justify-center h-full">
+                <span class="text-[10px] uppercase font-bold opacity-70 truncate">{{ elem.props.label }}</span>
+                <span [style.font-size]="elem.style.fontSize || '16px'" class="font-extrabold leading-tight">
+                  {{ getBoundValue(elem.props.bindPath) }} <small
+                  class="text-[10px] font-normal">{{ elem.props.unit }}</small>
+                </span>
+              </div>
+              <div class="flex items-end gap-1 h-4/5">
+                @for (h of [35, 65, 45, 85, 55, 95, 70]; track $index) {
+                  <div class="w-1.5 rounded-t transition-all"
+                       [style.height.%]="h"
+                       [style.background-color]="elem.style.accentColor || '#6366f1'"
+                       [style.opacity]="$index === 5 ? 1 : 0.45"></div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- 6. KEY-VALUE ROW -->
+          @case ('KEY_VALUE') {
+            <div class="flex items-center justify-between w-full px-2 text-xs">
+              <span class="flex items-center gap-1.5 opacity-75 font-medium truncate">
+                @if (elem.props.icon) {
+                  <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                     [style.color]="elem.style.accentColor"></i>
+                }
+                {{ elem.props.label }}
+              </span>
+              <span class="font-mono font-bold truncate ml-2">
+                {{ getBoundValue(elem.props.bindPath) }} {{ elem.props.unit }}
+              </span>
+            </div>
+          }
+
+          <!-- 7. STATUS DOT -->
+          @case ('STATUS_DOT') {
+            <div class="flex items-center gap-2 px-2 w-full"
+                 [class.justify-start]="elem.style.textAlign === 'left'"
+                 [class.justify-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
+                 [class.justify-end]="elem.style.textAlign === 'right'">
+              <span class="relative flex h-2.5 w-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                      [ngClass]="isStatusOnline(elem.props.bindPath) ? 'bg-emerald-400' : 'bg-rose-400'"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5"
+                      [ngClass]="isStatusOnline(elem.props.bindPath) ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+              </span>
+              <span [style.font-size]="elem.style.fontSize || '12px'"
+                    [style.font-weight]="elem.style.fontWeight || '700'"
+                    class="truncate">
+                {{ elem.props.label }}
+              </span>
+            </div>
+          }
+
+          <!-- 8. INTERACTIVE TOGGLE SWITCH -->
+          @case ('TOGGLE') {
+            <div (click)="onToggleClick(elem)"
+                 class="flex items-center justify-between w-full h-full px-2 cursor-pointer">
+              <div class="flex items-center gap-2 truncate">
+                @if (elem.props.icon) {
+                  <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                     [style.color]="elem.style.accentColor"></i>
+                }
+                <span [style.font-size]="elem.style.fontSize || '13px'" class="font-semibold truncate">
+                  {{ elem.props.label }}
+                </span>
+              </div>
+              <div class="w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
+                   [style.background-color]="isStatusOnline(elem.props.bindPath) ? (elem.style.accentColor || '#10b981') : '#cbd5e1'">
+                <div class="w-4 h-4 rounded-full bg-white shadow transition-transform"
+                     [class.translate-x-4]="isStatusOnline(elem.props.bindPath)"></div>
+              </div>
+            </div>
+          }
+
+          <!-- 9. DECORATIVE / ANIMATED ICON -->
+          @case ('ICON') {
+            <div class="flex flex-col items-center justify-center w-full h-full gap-1">
+              <i [class]="(elem.props.icon || 'pi pi-star-fill') + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                 [style.font-size]="elem.style.iconSize || '26px'"
+                 [style.color]="elem.style.accentColor || '#2563eb'"></i>
+              @if (elem.props.text) {
+                <span class="text-[10px] font-bold truncate">{{ elem.props.text }}</span>
+              }
+            </div>
+          }
+
+          <!-- 10. BADGE / PILL -->
+          @case ('BADGE') {
+            <div class="flex items-center justify-center gap-1.5 px-2 w-full">
+              @if (elem.props.icon) {
+                <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                   [style.color]="elem.style.accentColor"
+                   [style.font-size]="elem.style.iconSize || '11px'"></i>
+              }
+              <span [style.font-size]="elem.style.fontSize || '11px'"
+                    [style.font-weight]="elem.style.fontWeight || '700'"
+                    class="uppercase tracking-wider truncate">
+                {{ elem.props.text }}
+              </span>
+            </div>
+          }
+
+          <!-- 11. DIVIDER -->
+          @case ('DIVIDER') {
+            <div class="flex items-center w-full gap-2 px-1">
+              <div class="flex-1 h-[1px]" [style.background-color]="elem.style.accentColor || '#cbd5e1'"></div>
+              @if (elem.props.text) {
+                <span [style.font-size]="elem.style.fontSize || '10px'"
+                      class="uppercase tracking-widest font-bold opacity-75">
+                  {{ elem.props.text }}
+                </span>
+                <div class="flex-1 h-[1px]" [style.background-color]="elem.style.accentColor || '#cbd5e1'"></div>
+              }
+            </div>
+          }
+
+          <!-- 12. ACTION BUTTON -->
+          @case ('BUTTON') {
+            <button type="button"
+                    (click)="executeAction(elem)"
+                    [disabled]="executingElementId() === elem.id"
+                    [style.background-color]="elem.style.backgroundColor && elem.style.backgroundColor !== 'transparent' ? elem.style.backgroundColor : (elem.style.accentColor || '#2563eb')"
+                    [style.color]="elem.style.textColor || '#ffffff'"
+                    [style.font-size]="elem.style.fontSize || '13px'"
+                    [style.font-weight]="elem.style.fontWeight || '600'"
+                    [style.border-radius]="elem.style.borderRadius || '8px'"
+                    class="w-full h-full flex items-center justify-center gap-2 px-3 py-1 cursor-pointer hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-50">
+              @if (executingElementId() === elem.id) {
+                <i class="pi pi-spin pi-spinner text-sm"></i>
+              } @else if (elem.props.icon) {
+                <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
+                   [style.font-size]="elem.style.iconSize || '14px'"></i>
+              }
+              <span class="truncate">{{ elem.props.label || 'Action' }}</span>
+            </button>
+          }
+
+          <!-- 13. TERMINAL OUTPUT BOX -->
+          @case ('TERMINAL') {
+            <div class="flex flex-col justify-center w-full h-full px-2.5 py-1 font-mono text-left overflow-hidden">
+              <div class="flex items-center gap-1.5 text-[10px] opacity-70 truncate">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>{{ elem.props.label || 'root@node:~#' }}</span>
+              </div>
+              <div [style.font-size]="elem.style.fontSize || '11px'" class="truncate mt-0.5 font-bold">
+                > {{ elem.props.bindPath ? getBoundValue(elem.props.bindPath, elem.props.text || 'OK') : (elem.props.text || 'READY') }}
+              </div>
+            </div>
+          }
+        }
+
+      </div>
+    }
+  </div>
+}

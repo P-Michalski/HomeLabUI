@@ -8,6 +8,8 @@ import {DashboardService} from '../../../core/services/integrations/dashboard.se
 import {IntegrationResponse} from '../../../core/models/integrations/integration.model';
 import {TreeNode} from 'primeng/api';
 import {WIDGET_CATALOG, WidgetDefinition} from '../../../core/constants/widget-catalog';
+import {Router} from '@angular/router';
+import {WidgetType} from '../../../core/models/integrations/widget.model';
 
 @Component({
   selector: 'app-add-widget-dialog',
@@ -28,6 +30,7 @@ export class AddWidgetDialogComponent implements OnInit {
 
   private integrationService = inject(IntegrationService);
   private dashboardService = inject(DashboardService);
+  private router = inject(Router);
 
   integrations = signal<IntegrationResponse[]>([]);
   treeNodes = signal<TreeNode[]>([]);
@@ -91,6 +94,14 @@ export class AddWidgetDialogComponent implements OnInit {
   addWidget(widgetDef: WidgetDefinition) {
     const integration = this.integrations().find(i => i.type === widgetDef.integrationType);
     if (!integration) return;
+
+    if (widgetDef.type === WidgetType.CUSTOM) {
+      this.close();
+      this.router.navigate(['/widget-builder'], {
+        queryParams: {integrationId: integration.id}
+      });
+      return;
+    }
 
     const payload = {
       integrationId: integration.id,

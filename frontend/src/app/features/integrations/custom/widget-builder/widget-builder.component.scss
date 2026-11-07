@@ -1,0 +1,101 @@
+.canvas-backdrop {
+  background-color: #f1f5f9;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+// Fizyka uniesionego elementu płynącego z kursorem (zarówno z palety, jak i wewnątrz płótna)
+.drag-ghost-physics {
+  transform: scale(1.05) rotate(-2deg);
+  box-shadow: 0 25px 35px -5px rgba(15, 23, 42, 0.25), 0 10px 15px -6px rgba(37, 99, 235, 0.2) !important;
+  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.element-pop-in {
+  animation: popIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+// Animacje żywych elementów (identyczne jak w CustomWidgetComponent)
+@keyframes cwPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.96);
+    opacity: 0.78;
+  }
+}
+
+@keyframes cwFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes cwBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+  60% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes cwSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cwGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(59, 130, 246, 0.3));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.85));
+  }
+}
+
+.cw-anim-pulse {
+  animation: cwPulse 2.2s ease-in-out infinite;
+}
+
+.cw-anim-float {
+  animation: cwFloat 3s ease-in-out infinite;
+}
+
+.cw-anim-bounce {
+  animation: cwBounce 1.8s ease infinite;
+}
+
+.cw-anim-spin {
+  animation: cwSpin 4s linear infinite;
+}
+
+.cw-anim-glow {
+  animation: cwGlow 2.4s ease-in-out infinite;
+}

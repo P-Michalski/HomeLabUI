@@ -5,5 +5,7 @@ public enum WidgetType {
     ADGUARD_STATUS,
     ADGUARD_STATS,
     ADGUARD_TOP_CLIENTS,
-    ADGUARD_UPDATER
+    ADGUARD_UPDATER,
+    // Custom
+    CUSTOM
 }

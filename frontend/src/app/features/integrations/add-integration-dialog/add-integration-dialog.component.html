@@ -2,50 +2,91 @@
   header="Add Integration"
   [(visible)]="visible"
   [modal]="true"
-  [style]="{ width: '450px' }"
+  [style]="{ width: '500px' }"
   (onHide)="close()">
 
   <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
-    <div class="flex flex-col gap-1">
-      <label class="font-semibold">Integration Type</label>
-      <p-select [options]="integrationTypes()" formControlName="type" optionLabel="label" optionValue="value"
-                styleClass="w-full"></p-select>
+    <!-- Integration Type & Name -->
+    <div class="flex gap-4">
+      <div class="flex flex-col gap-1 w-1/2">
+        <label class="font-semibold">Integration Type</label>
+        <p-select [options]="integrationTypes()" formControlName="type" optionLabel="label" optionValue="value"
+                  class="w-full" appendTo="body"></p-select>
+      </div>
+      <div class="flex flex-col gap-1 w-1/2">
+        <label class="font-semibold">Name</label>
+        <input pInputText formControlName="name" placeholder="e.g., My Local AdGuard" class="w-full"/>
+      </div>
     </div>
 
-    <div class="flex flex-col gap-1">
-      <label class="font-semibold">Name</label>
-      <input pInputText formControlName="name" placeholder="e.g., My Local AdGuard" class="w-full"/>
-    </div>
-
+    <!-- URL -->
     <div class="flex flex-col gap-1">
       <label class="font-semibold">URL Address</label>
       <input pInputText formControlName="url" placeholder="http://192.168.1.100:8080" class="w-full"/>
     </div>
 
-    <div class="flex flex-col gap-1">
-      <div class="flex items-center gap-2">
-        <label class="font-semibold">Credentials</label>
-        <i class="pi pi-question-circle text-blue-500 cursor-pointer" (click)="op.toggle($event)"></i>
+    <!-- Sekcja autoryzacji -->
+    <div class="p-4 border border-gray-200 rounded-md bg-gray-50 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <label class="font-semibold text-gray-700">Authentication</label>
+        <p-select [options]="authTypes()" formControlName="authType" optionLabel="label" optionValue="value"
+                  class="w-48" appendTo="body"></p-select>
+      </div>
 
-        <p-popover #op>
-          <div class="w-64 text-sm">
-            <strong>AdGuard Home:</strong> Provide your login username and password. The system will encode them into
-            Basic Auth required by the API.
+      <ng-container formGroupName="authCredentials">
+
+        <!-- BASIC: Poziomo -->
+        @if (selectedAuthType === 'BASIC') {
+          <div class="flex gap-2">
+            <input pInputText formControlName="username" placeholder="Username" class="w-1/2"/>
+            <div class="w-1/2">
+              <p-password formControlName="password" placeholder="Password" [toggleMask]="true" [feedback]="false"
+                          class="w-full [&>input]:w-full"></p-password>
+            </div>
           </div>
-        </p-popover>
-      </div>
+        }
 
-      <div class="flex gap-2">
-        <input pInputText formControlName="username" placeholder="Username" class="w-1/2"/>
-        <input pInputText type="password" formControlName="apiKey" placeholder="Password / API Key" class="w-1/2"/>
-      </div>
+        <!-- BEARER: Pionowo, długa wartość -->
+        @if (selectedAuthType === 'BEARER_TOKEN') {
+          <div class="w-full">
+            <p-password formControlName="token" placeholder="Bearer Token (e.g., eyJhb...)" [toggleMask]="true"
+                        [feedback]="false" class="w-full [&>input]:w-full"></p-password>
+          </div>
+        }
+
+        <!-- CUSTOM HEADER: Pionowo -->
+        @if (selectedAuthType === 'CUSTOM_HEADER') {
+          <div class="flex flex-col gap-2">
+            <input pInputText formControlName="headerName" placeholder="Header Name (e.g., X-API-Key)" class="w-full"/>
+            <div class="w-full">
+              <p-password formControlName="headerValue" placeholder="API Key Value" [toggleMask]="true"
+                          [feedback]="false" class="w-full [&>input]:w-full"></p-password>
+            </div>
+          </div>
+        }
+
+        <!-- QUERY PARAM: Pionowo -->
+        @if (selectedAuthType === 'QUERY_PARAM') {
+          <div class="flex flex-col gap-2">
+            <input pInputText formControlName="paramName" placeholder="Param Name (e.g., token)" class="w-full"/>
+            <div class="w-full">
+              <p-password formControlName="paramValue" placeholder="Parameter Value" [toggleMask]="true"
+                          [feedback]="false" class="w-full [&>input]:w-full"></p-password>
+            </div>
+          </div>
+        }
+
+        @if (selectedAuthType === 'NONE') {
+          <div class="text-sm text-gray-500 italic">No authentication required for this service.</div>
+        }
+      </ng-container>
     </div>
 
     @if (testSuccess() === true) {
       <div class="text-green-600 text-sm font-semibold">Connection successful!</div>
     }
     @if (testSuccess() === false) {
-      <div class="text-red-600 text-sm font-semibold">Connection failed. Check your data.</div>
+      <div class="text-red-600 text-sm font-semibold">Connection failed. Check your data or logs.</div>
     }
 
   </form>
@@ -55,7 +96,7 @@
       <p-button label="Test Connection" icon="pi pi-wifi" severity="secondary" [loading]="isTesting()"
                 (onClick)="testConnection()"></p-button>
       <div>
-        <p-button label="Cancel" severity="secondary" styleClass="mr-2" (onClick)="close()"></p-button>
+        <p-button label="Cancel" severity="secondary" class="mr-2" (onClick)="close()"></p-button>
         <p-button label="Save" icon="pi pi-check" [loading]="isSaving()" (onClick)="save()"></p-button>
       </div>
     </div>
