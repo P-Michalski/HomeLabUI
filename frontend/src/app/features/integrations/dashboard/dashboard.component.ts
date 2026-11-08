@@ -11,6 +11,7 @@ import {
   viewChildren
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
+import {RouterLink} from '@angular/router';
 import {Gridster, GridsterConfig, GridsterConfigService, GridsterItem, GridsterItemConfig} from 'angular-gridster2';
 import {ButtonModule} from 'primeng/button';
 import {ToolbarModule} from 'primeng/toolbar';
@@ -50,6 +51,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     ToolbarModule,
     ButtonModule,
     AddIntegrationDialogComponent,

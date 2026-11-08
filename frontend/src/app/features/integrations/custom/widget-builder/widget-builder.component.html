@@ -39,7 +39,7 @@
           <div class="flex flex-col gap-1">
             <label class="text-xs font-semibold text-slate-600">Auto-Refresh Interval (sec)</label>
             <p-inputNumber [ngModel]="refreshIntervalSec()" (ngModelChange)="refreshIntervalSec.set($event)"
-                           [min]="2" [max]="3600" [showButtons]="true" class="w-full"></p-inputNumber>
+                           [min]="2" [max]="3600" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
           </div>
         </div>
       </p-popover>
@@ -54,14 +54,14 @@
             <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">Dashboard Tile Size (Macro)</div>
             <div class="grid grid-cols-2 gap-2">
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Width (2-12)</label>
+                <label class="text-xs text-slate-600">Width (1-12)</label>
                 <p-inputNumber [ngModel]="macroWidth()" (ngModelChange)="macroWidth.set($event)"
-                               [min]="2" [max]="12" [showButtons]="true" class="w-full"></p-inputNumber>
+                               [min]="1" [max]="12" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Height (2-12)</label>
+                <label class="text-xs text-slate-600">Height (1-12)</label>
                 <p-inputNumber [ngModel]="macroHeight()" (ngModelChange)="macroHeight.set($event)"
-                               [min]="2" [max]="12" [showButtons]="true" class="w-full"></p-inputNumber>
+                               [min]="1" [max]="12" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
             </div>
           </div>
@@ -72,12 +72,12 @@
               <div class="flex flex-col gap-1">
                 <label class="text-xs text-slate-600">Columns</label>
                 <p-inputNumber [ngModel]="microColumns()" (ngModelChange)="microColumns.set($event)"
-                               [min]="4" [max]="24" [showButtons]="true" class="w-full"></p-inputNumber>
+                               [min]="1" [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
               <div class="flex flex-col gap-1">
                 <label class="text-xs text-slate-600">Rows</label>
                 <p-inputNumber [ngModel]="microRows()" (ngModelChange)="microRows.set($event)"
-                               [min]="4" [max]="24" [showButtons]="true" class="w-full"></p-inputNumber>
+                               [min]="1" [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
             </div>
           </div>
@@ -441,12 +441,12 @@
             <div class="flex flex-col gap-1">
               <label class="text-xs text-slate-600">Grid Gap (px)</label>
               <p-inputNumber [(ngModel)]="containerStyle().gridGap" (ngModelChange)="updateContainerStyle()" [min]="0"
-                             [max]="24" [showButtons]="true" class="w-full"></p-inputNumber>
+                             [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
             </div>
             <div class="flex flex-col gap-1">
               <label class="text-xs text-slate-600">Inner Padding (px)</label>
               <p-inputNumber [(ngModel)]="containerStyle().padding" (ngModelChange)="updateContainerStyle()" [min]="0"
-                             [max]="32" [showButtons]="true" class="w-full"></p-inputNumber>
+                             [max]="32" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
             </div>
           </div>
         </div>
