@@ -1,13 +1,9 @@
-import {Component, computed, DestroyRef, inject, input, linkedSignal, OnInit, signal, viewChild} from '@angular/core';
+import {Component, computed, DestroyRef, inject, input, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {FormsModule} from '@angular/forms';
-import {CheckboxModule} from 'primeng/checkbox';
-import {Popover, PopoverModule} from 'primeng/popover';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
-import {DashboardService} from '../../../../core/services/integrations/dashboard.service';
 import {AdGuardStatsDto} from '../../../../core/models/integrations/adguard/adguard.model';
 
-interface StatMetric {
+export interface StatMetric {
   key: string;
   label: string;
   icon: string;
@@ -17,7 +13,7 @@ interface StatMetric {
 
 const count = (value: number) => value.toLocaleString('en-US');
 
-const METRICS: StatMetric[] = [
+export const ADGUARD_STAT_METRICS: StatMetric[] = [
   {
     key: 'dnsQueries', label: 'DNS queries', icon: 'pi-globe', iconColor: 'text-blue-500',
     value: s => count(s.numDnsQueries),
@@ -50,10 +46,15 @@ const METRICS: StatMetric[] = [
 
 const DEFAULT_VISIBLE = ['dnsQueries', 'blocked', 'blockedPercent', 'avgResponse'];
 
+export function resolveVisibleStats(settings: Record<string, any> | undefined): string[] {
+  const saved: unknown = settings?.['visibleStats'];
+  const known = Array.isArray(saved) ? saved.filter(key => ADGUARD_STAT_METRICS.some(m => m.key === key)) : [];
+  return known.length > 0 ? known : DEFAULT_VISIBLE;
+}
+
 @Component({
   selector: 'app-adguard-stats-widget',
   standalone: true,
-  imports: [FormsModule, CheckboxModule, PopoverModule],
   templateUrl: './adguard-stats-widget.component.html',
   styleUrl: './adguard-stats-widget.component.scss',
   host: {class: 'block h-full'},
@@ -63,30 +64,19 @@ export class AdguardStatsWidgetComponent implements OnInit {
   settings = input<Record<string, any> | undefined>();
 
   private dataService = inject(WidgetDataService);
-  private dashboardService = inject(DashboardService);
   private destroyRef = inject(DestroyRef);
-
-  private picker = viewChild<Popover>('picker');
-
-  readonly metrics = METRICS;
 
   stats = signal<AdGuardStatsDto | null>(null);
   loadFailed = signal(false);
-  saveFailed = signal(false);
-
-  visibleKeys = linkedSignal<string[]>(() => {
-    const saved: unknown = this.settings()?.['visibleStats'];
-    const known = Array.isArray(saved) ? saved.filter(key => METRICS.some(m => m.key === key)) : [];
-    return known.length > 0 ? known : DEFAULT_VISIBLE;
-  });
 
   tiles = computed(() => {
     const stats = this.stats();
     if (!stats) {
       return [];
     }
-    return METRICS
-      .filter(metric => this.visibleKeys().includes(metric.key))
+    const visible = resolveVisibleStats(this.settings());
+    return ADGUARD_STAT_METRICS
+      .filter(metric => visible.includes(metric.key))
       .map(metric => ({...metric, displayValue: metric.value(stats)}));
   });
 
@@ -100,24 +90,5 @@ export class AdguardStatsWidgetComponent implements OnInit {
         },
         error: () => this.loadFailed.set(true),
       });
-  }
-
-  togglePicker(event: Event) {
-    this.picker()?.toggle(event);
-  }
-
-  isOnlyVisible(key: string): boolean {
-    const visible = this.visibleKeys();
-    return visible.length === 1 && visible[0] === key;
-  }
-
-  setVisible(key: string, visible: boolean) {
-    const others = this.visibleKeys().filter(k => k !== key);
-    const next = visible ? [...others, key] : others;
-    this.visibleKeys.set(next);
-    this.saveFailed.set(false);
-
-    this.dashboardService.updateWidgetSettings(this.widgetId(), {...this.settings(), visibleStats: next})
-      .subscribe({error: () => this.saveFailed.set(true)});
   }
 }

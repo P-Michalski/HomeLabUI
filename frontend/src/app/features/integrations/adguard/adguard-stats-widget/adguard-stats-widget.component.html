@@ -17,24 +17,6 @@
       </div>
     }
   </div>
-
-  <p-popover #picker appendTo="body">
-    <div class="flex flex-col gap-2 min-w-44">
-      <div class="text-sm font-semibold text-gray-700">Show statistics</div>
-      @for (metric of metrics; track metric.key) {
-        <div class="flex items-center gap-2">
-          <p-checkbox [binary]="true" [inputId]="widgetId() + metric.key"
-                      [ngModel]="visibleKeys().includes(metric.key)"
-                      [disabled]="isOnlyVisible(metric.key)"
-                      (onChange)="setVisible(metric.key, $event.checked)"></p-checkbox>
-          <label class="text-sm cursor-pointer" [for]="widgetId() + metric.key">{{ metric.label }}</label>
-        </div>
-      }
-      @if (saveFailed()) {
-        <div class="text-xs text-red-600">Could not save your choice.</div>
-      }
-    </div>
-  </p-popover>
 } @else {
   <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
   </div>
