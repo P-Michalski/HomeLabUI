@@ -1,7 +1,11 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
-import {IntegrationRequest, IntegrationResponse} from '../../models/integrations/integration.model';
+import {
+  IntegrationDetailsResponse,
+  IntegrationRequest,
+  IntegrationResponse
+} from '../../models/integrations/integration.model';
 import {environment} from '../../../../environments/environment.development';
 
 @Injectable({
@@ -17,6 +21,14 @@ export class IntegrationService {
 
   testConnection(request: IntegrationRequest): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/test`, request);
+  }
+
+  testExistingConnection(integrationId: string, request: IntegrationRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${integrationId}/test`, request);
+  }
+
+  getIntegrationDetails(integrationId: string): Observable<IntegrationDetailsResponse> {
+    return this.http.get<IntegrationDetailsResponse>(`${this.apiUrl}/${integrationId}`);
   }
 
   createIntegration(request: IntegrationRequest): Observable<IntegrationResponse> {

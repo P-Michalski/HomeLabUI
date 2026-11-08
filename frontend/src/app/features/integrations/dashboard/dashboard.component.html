@@ -8,8 +8,8 @@
       @if (editMode()) {
         <p-button label="Widget Studio" icon="pi pi-palette" severity="help"
                   routerLink="/widget-builder"></p-button>
-        <p-button label="Add Integration" icon="pi pi-server" severity="secondary"
-                  (onClick)="showAddIntegrationModal.set(true)"></p-button>
+        <p-button label="Integrations" icon="pi pi-server" severity="secondary"
+                  (onClick)="showIntegrationsModal.set(true)"></p-button>
         <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
       <p-button [label]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
@@ -158,13 +158,13 @@
   }
 </p-popover>
 
-<app-add-integration-dialog
-  [(visible)]="showAddIntegrationModal"
-  (integrationAdded)="openAddWidgetDialog()">
-</app-add-integration-dialog>
+<app-integrations-manager-dialog
+  [(visible)]="showIntegrationsModal"
+  (changed)="loadDashboard()">
+</app-integrations-manager-dialog>
 
 <app-add-widget-dialog
   [(visible)]="showAddWidgetModal"
-  (openAddIntegration)="showAddWidgetModal.set(false); showAddIntegrationModal.set(true)"
+  (openAddIntegration)="showAddWidgetModal.set(false); showIntegrationsModal.set(true)"
   (widgetAdded)="loadDashboard()">
 </app-add-widget-dialog>

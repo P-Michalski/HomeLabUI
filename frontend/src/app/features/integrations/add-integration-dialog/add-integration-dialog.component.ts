@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, model, OnInit, output, signal} from '@angular/core';
+import {Component, computed, DestroyRef, inject, model, OnInit, output, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -12,6 +12,7 @@ import {PopoverModule} from 'primeng/popover';
 import {IntegrationService} from '../../../core/services/integrations/integration.service';
 import {
   IntegrationAuthType,
+  IntegrationDetailsResponse,
   IntegrationRequest,
   IntegrationType
 } from '../../../core/models/integrations/integration.model';
@@ -53,7 +54,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 })
 export class AddIntegrationDialogComponent implements OnInit {
   visible = model<boolean>(false);
-  integrationAdded = output<void>();
+  integrationSaved = output<void>();
 
   private fb = inject(FormBuilder);
   private integrationService = inject(IntegrationService);
@@ -97,7 +98,36 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   isTesting = signal(false);
   isSaving = signal(false);
+  saveFailed = signal(false);
+  validationVisible = signal(false);
   testSuccess = signal<boolean | null>(null);
+
+  private editing = signal<IntegrationDetailsResponse | null>(null);
+  isEditing = computed(() => this.editing() !== null);
+
+  secretPlaceholder(label: string): string {
+    const editing = this.editing();
+    const keepsStoredSecret = editing?.hasStoredSecret && editing.authType === this.selectedAuthType;
+    return keepsStoredSecret ? 'Keep current' : label;
+  }
+
+  openForNew() {
+    this.visible.set(true);
+  }
+
+  openForEdit(details: IntegrationDetailsResponse) {
+    this.editing.set(details);
+    this.form.patchValue({
+      name: details.name,
+      type: details.type,
+      url: details.url,
+      authType: details.authType,
+      authCredentials: details.visibleCredentials,
+      isActive: details.isActive,
+    });
+    this.form.get('type')?.disable({emitEvent: false});
+    this.visible.set(true);
+  }
 
   ngOnInit() {
     // Nasłuchujemy na zmianę typu integracji, aby dynamicznie podmieniać dostępne opcje autoryzacji
@@ -120,13 +150,18 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   close() {
     this.visible.set(false);
+    this.editing.set(null);
+    this.form.get('type')?.enable({emitEvent: false});
     this.form.reset({
       type: IntegrationType.ADGUARD_HOME,
       authType: IntegrationAuthType.BASIC,
-      isActive: true
+      isActive: true,
+      authCredentials: {headerName: 'X-API-Key', paramName: 'apikey'}
     });
     this.authTypes.set(AUTH_METHODS_MAP[IntegrationType.ADGUARD_HOME]);
     this.testSuccess.set(null);
+    this.saveFailed.set(false);
+    this.validationVisible.set(false);
   }
 
   private preparePayload(): IntegrationRequest {
@@ -164,16 +199,43 @@ export class AddIntegrationDialogComponent implements OnInit {
     };
   }
 
+  private isReadyToSubmit(): boolean {
+    for (const field of ['name', 'url']) {
+      const control = this.form.get(field);
+      control?.setValue((control.value ?? '').trim());
+    }
+
+    this.form.markAllAsTouched();
+    this.validationVisible.set(this.form.invalid);
+    return this.form.valid;
+  }
+
+  get nameError(): string | null {
+    return this.validationVisible() && this.form.get('name')?.invalid ? 'Name is required.' : null;
+  }
+
+  get urlError(): string | null {
+    const url = this.form.get('url');
+    if (!this.validationVisible() || !url?.invalid) {
+      return null;
+    }
+    return url.hasError('required') ? 'URL is required.' : 'URL must start with http:// or https://';
+  }
+
   testConnection() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (!this.isReadyToSubmit()) {
       return;
     }
 
     this.isTesting.set(true);
     this.testSuccess.set(null);
 
-    this.integrationService.testConnection(this.preparePayload()).subscribe({
+    const editing = this.editing();
+    const test$ = editing
+      ? this.integrationService.testExistingConnection(editing.id, this.preparePayload())
+      : this.integrationService.testConnection(this.preparePayload());
+
+    test$.subscribe({
       next: () => {
         this.isTesting.set(false);
         this.testSuccess.set(true);
@@ -186,22 +248,27 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   save() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (!this.isReadyToSubmit()) {
       return;
     }
 
     this.isSaving.set(true);
+    this.saveFailed.set(false);
 
-    this.integrationService.createIntegration(this.preparePayload()).subscribe({
+    const editing = this.editing();
+    const save$ = editing
+      ? this.integrationService.updateIntegration(editing.id, this.preparePayload())
+      : this.integrationService.createIntegration(this.preparePayload());
+
+    save$.subscribe({
       next: () => {
         this.isSaving.set(false);
-        this.integrationAdded.emit();
+        this.integrationSaved.emit();
         this.close();
       },
-      error: (err) => {
-        console.error('Błąd zapisu', err);
+      error: () => {
         this.isSaving.set(false);
+        this.saveFailed.set(true);
       }
     });
   }

@@ -1,8 +1,9 @@
 <p-dialog
-  header="Add Integration"
+  [header]="isEditing() ? 'Edit Integration' : 'Add Integration'"
   [(visible)]="visible"
   [modal]="true"
-  [style]="{ width: '500px' }"
+  appendTo="body"
+  [style]="{ width: '500px', maxWidth: '95vw' }"
   (onHide)="close()">
 
   <form [formGroup]="form" class="flex flex-col gap-4 mt-2">
@@ -15,7 +16,10 @@
       </div>
       <div class="flex flex-col gap-1 w-1/2">
         <label class="font-semibold">Name</label>
-        <input pInputText formControlName="name" placeholder="e.g., My Local AdGuard" class="w-full"/>
+        <input pInputText formControlName="name" maxlength="50" placeholder="e.g., My Local AdGuard" class="w-full"/>
+        @if (nameError; as message) {
+          <small class="text-red-600">{{ message }}</small>
+        }
       </div>
     </div>
 
@@ -23,6 +27,9 @@
     <div class="flex flex-col gap-1">
       <label class="font-semibold">URL Address</label>
       <input pInputText formControlName="url" placeholder="http://192.168.1.100:8080" class="w-full"/>
+      @if (urlError; as message) {
+        <small class="text-red-600">{{ message }}</small>
+      }
     </div>
 
     <!-- Sekcja autoryzacji -->
@@ -42,7 +49,7 @@
               <input pInputText formControlName="username" placeholder="Username" class="w-1/2"/>
             }
             <div [class]="usesApiKeyOnly ? 'w-full' : 'w-1/2'">
-              <p-password formControlName="password" [placeholder]="usesApiKeyOnly ? 'API Key' : 'Password'"
+              <p-password formControlName="password" [placeholder]="secretPlaceholder(usesApiKeyOnly ? 'API Key' : 'Password')"
                           [toggleMask]="true" [feedback]="false" [fluid]="usesApiKeyOnly"
                           class="w-full [&>input]:w-full"></p-password>
             </div>
@@ -52,7 +59,7 @@
         <!-- BEARER: Pionowo, długa wartość -->
         @if (selectedAuthType === 'BEARER_TOKEN') {
           <div class="w-full">
-            <p-password formControlName="token" placeholder="Bearer Token (e.g., eyJhb...)" [toggleMask]="true"
+            <p-password formControlName="token" [placeholder]="secretPlaceholder('Bearer Token (e.g., eyJhb...)')" [toggleMask]="true"
                         [feedback]="false" class="w-full [&>input]:w-full"></p-password>
           </div>
         }
@@ -62,7 +69,7 @@
           <div class="flex flex-col gap-2">
             <input pInputText formControlName="headerName" placeholder="Header Name (e.g., X-API-Key)" class="w-full"/>
             <div class="w-full">
-              <p-password formControlName="headerValue" placeholder="API Key Value" [toggleMask]="true"
+              <p-password formControlName="headerValue" [placeholder]="secretPlaceholder('API Key Value')" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
             </div>
           </div>
@@ -73,7 +80,7 @@
           <div class="flex flex-col gap-2">
             <input pInputText formControlName="paramName" placeholder="Param Name (e.g., token)" class="w-full"/>
             <div class="w-full">
-              <p-password formControlName="paramValue" placeholder="Parameter Value" [toggleMask]="true"
+              <p-password formControlName="paramValue" [placeholder]="secretPlaceholder('Parameter Value')" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
             </div>
           </div>
@@ -90,6 +97,9 @@
     }
     @if (testSuccess() === false) {
       <div class="text-red-600 text-sm font-semibold">Connection failed. Check your data or logs.</div>
+    }
+    @if (saveFailed()) {
+      <div class="text-red-600 text-sm font-semibold">Could not save the integration.</div>
     }
 
   </form>
