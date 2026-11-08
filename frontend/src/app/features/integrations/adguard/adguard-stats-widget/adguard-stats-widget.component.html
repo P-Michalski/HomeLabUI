@@ -4,14 +4,14 @@
     <span class="text-sm">Cannot reach AdGuard Home</span>
   </div>
 } @else if (stats()) {
-  <div class="grid h-full gap-2 overflow-auto auto-rows-fr grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+  <div class="grid h-full gap-2 overflow-auto auto-rows-[minmax(2.25rem,1fr)] grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
     @for (tile of tiles(); track tile.key) {
-      <div class="flex min-w-0 flex-col justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-        <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
+      <div class="flex min-w-0 flex-col justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-1 [@container(max-width:300px)]:flex-row [@container(max-width:300px)]:items-center [@container(max-width:300px)]:justify-between [@container(max-width:300px)]:gap-2">
+        <div class="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500">
           <i class="pi {{ tile.icon }} {{ tile.iconColor }}"></i>
           <span class="truncate">{{ tile.label }}</span>
         </div>
-        <div class="mt-1 truncate text-2xl font-bold text-gray-800" [title]="tile.displayValue">
+        <div class="mt-1 truncate text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800 [@container(max-width:300px)]:mt-0 [@container(max-width:300px)]:shrink-0" [title]="tile.displayValue">
           {{ tile.displayValue }}
         </div>
       </div>

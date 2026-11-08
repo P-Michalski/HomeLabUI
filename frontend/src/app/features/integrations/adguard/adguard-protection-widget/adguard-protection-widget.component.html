@@ -12,7 +12,7 @@
         <span>Protection</span>
       </div>
       <div class="mt-1 flex items-baseline gap-2">
-        <span class="text-2xl font-bold text-gray-800">{{ st.protectionEnabled ? 'On' : 'Off' }}</span>
+        <span class="text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800">{{ st.protectionEnabled ? 'On' : 'Off' }}</span>
         @if (!st.protectionEnabled) {
           <span class="truncate text-sm text-gray-500">
             @if (isTimedPause()) {
@@ -32,14 +32,14 @@
           <span>Turn off for</span>
         </div>
 
-        <div class="grid grid-cols-4 gap-2">
+        <div class="grid grid-cols-4 gap-1.5">
           @for (preset of presets; track preset.durationMs) {
-            <button type="button" class="{{ actionButton }} text-gray-700" [disabled]="isSubmitting()"
+            <button type="button" class="{{ actionButton }} !px-0 text-gray-700 whitespace-nowrap [@container(max-width:300px)]:text-xs" [disabled]="isSubmitting()"
                     (click)="disableFor(preset.durationMs)">{{ preset.label }}</button>
           }
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <p-inputNumber [(ngModel)]="customValue" [min]="1" [max]="10000" size="small" inputStyleClass="w-14"
                          ariaLabel="Custom duration"></p-inputNumber>
           <p-select [options]="units" [(ngModel)]="customUnitMs" optionLabel="label" optionValue="value" size="small"
