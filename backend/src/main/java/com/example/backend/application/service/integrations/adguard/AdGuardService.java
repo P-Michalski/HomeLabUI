@@ -23,6 +23,7 @@ public class AdGuardService {
     private static final Pattern VERSION_PATTERN = Pattern.compile("v?(\\d+)\\.(\\d+)\\.(\\d+)");
 
     private final IntegrationHttpClientFactory httpClientFactory;
+    private final AdGuardReleaseService releaseService;
 
     private RestClient buildClient(Integration integration) {
         return httpClientFactory.getRestClientBuilder(integration).build();
@@ -197,7 +198,14 @@ public class AdGuardService {
         Map<String, Object> versionResponse = fetchVersionInfo(integration, false);
 
         if (Boolean.TRUE.equals(versionResponse.get("disabled"))) {
-            return new AdGuardUpdateDto(currentVersion, null, false, false, true);
+            String latestVersion = releaseService.getLatestVersion();
+            return new AdGuardUpdateDto(
+                    currentVersion,
+                    latestVersion,
+                    isNewerVersion(latestVersion, currentVersion),
+                    false,
+                    true
+            );
         }
 
         String newVersion = (String) versionResponse.get("new_version");
