@@ -2,6 +2,7 @@ package com.example.backend.domain.integrations.integration;
 
 public enum IntegrationType {
     ADGUARD_HOME,
+    UPTIME_KUMA,
     PROXMOX,
     UNIFI,
     TRUENAS

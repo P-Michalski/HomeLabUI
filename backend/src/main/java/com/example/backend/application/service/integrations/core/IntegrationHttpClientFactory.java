@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.client.support.HttpRequestWrapper;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.core.JacksonException;
@@ -45,20 +46,24 @@ public class IntegrationHttpClientFactory {
      * dorzucić do niego jeszcze jakiś specyficzny interceptor lub nagłówek.
      */
     public RestClient.Builder getRestClientBuilder(Integration integration) {
-        RestClient.Builder builder = RestClient.builder().baseUrl(integration.getUrl());
+        RestClient.Builder builder = RestClient.builder()
+                .baseUrl(StringUtils.trimTrailingCharacter(integration.getUrl(), '/'));
 
-        applySslConfiguration(builder, integration);
+        applyHttpClient(builder, integration);
         applyAuthentication(builder, integration);
 
         return builder;
     }
 
     /**
-     * Konfiguracja omijania certyfikatów SSL w środowiskach homelab.
+     * Konfiguracja klienta HTTP. Wymuszamy HTTP/1.1, bo część usług zrywa połączenie
+     * przy próbie przejścia na HTTP/2 po zwykłym http://. Opcjonalnie omijamy certyfikaty SSL
+     * w środowiskach homelab.
      */
-    private void applySslConfiguration(RestClient.Builder builder, Integration integration) {
+    private void applyHttpClient(RestClient.Builder builder, Integration integration) {
         Map<String, Object> settings = integration.getSettings();
         boolean ignoreTls = settings != null && Boolean.TRUE.equals(settings.get("ignoreTls"));
+        HttpClient.Builder httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1);
 
         if (ignoreTls) {
             try {
@@ -78,15 +83,13 @@ public class IntegrationHttpClientFactory {
                 SSLContext sslContext = SSLContext.getInstance("TLS");
                 sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
 
-                HttpClient insecureHttpClient = HttpClient.newBuilder()
-                        .sslContext(sslContext)
-                        .build();
-
-                builder.requestFactory(new JdkClientHttpRequestFactory(insecureHttpClient));
+                httpClient.sslContext(sslContext);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to configure SSL bypass", e);
             }
         }
+
+        builder.requestFactory(new JdkClientHttpRequestFactory(httpClient.build()));
     }
 
     /**

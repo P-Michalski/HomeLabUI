@@ -38,9 +38,12 @@
         <!-- BASIC: Poziomo -->
         @if (selectedAuthType === 'BASIC') {
           <div class="flex gap-2">
-            <input pInputText formControlName="username" placeholder="Username" class="w-1/2"/>
-            <div class="w-1/2">
-              <p-password formControlName="password" placeholder="Password" [toggleMask]="true" [feedback]="false"
+            @if (!usesApiKeyOnly) {
+              <input pInputText formControlName="username" placeholder="Username" class="w-1/2"/>
+            }
+            <div [class]="usesApiKeyOnly ? 'w-full' : 'w-1/2'">
+              <p-password formControlName="password" [placeholder]="usesApiKeyOnly ? 'API Key' : 'Password'"
+                          [toggleMask]="true" [feedback]="false" [fluid]="usesApiKeyOnly"
                           class="w-full [&>input]:w-full"></p-password>
             </div>
           </div>
