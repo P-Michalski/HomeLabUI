@@ -1,9 +1,11 @@
 package com.example.backend.application.service.integrations.adguard;
 
+import com.example.backend.application.dto.integrations.adguard.AdGuardResponseTimeDto;
 import com.example.backend.application.dto.integrations.adguard.AdGuardStatsDto;
 import com.example.backend.application.dto.integrations.adguard.AdGuardStatusDto;
 import com.example.backend.application.dto.integrations.adguard.AdGuardUpdateDto;
 import com.example.backend.application.dto.integrations.adguard.TopClientDto;
+import com.example.backend.application.dto.integrations.adguard.TopEntryDto;
 import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
 import com.example.backend.domain.integrations.integration.Integration;
 import lombok.RequiredArgsConstructor;
@@ -11,10 +13,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class AdGuardService {
+
+    private static final Pattern VERSION_PATTERN = Pattern.compile("v?(\\d+)\\.(\\d+)\\.(\\d+)");
 
     private final IntegrationHttpClientFactory httpClientFactory;
 
@@ -35,8 +41,11 @@ public class AdGuardService {
             throw new RuntimeException("Empty response from AdGuard");
         }
 
+        Number disabledDuration = (Number) response.getOrDefault("protection_disabled_duration", 0);
+
         return new AdGuardStatusDto(
                 Boolean.TRUE.equals(response.get("protection_enabled")),
+                disabledDuration.longValue(),
                 (String) response.get("version"),
                 Boolean.TRUE.equals(response.get("running"))
         );
@@ -48,7 +57,8 @@ public class AdGuardService {
         body.put("enabled", enable);
 
         // AdGuard pozwala na duration TYLKO gdy wyłączamy ochronę!
-        if (!enable) {
+        // Brak duration oznacza wyłączenie bezterminowe.
+        if (!enable && durationMs > 0) {
             body.put("duration", durationMs);
         }
 
@@ -70,25 +80,66 @@ public class AdGuardService {
     }
 
     @SuppressWarnings("unchecked")
-    public AdGuardStatsDto getStats(Integration integration) {
+    private Map<String, Object> fetchStats(Integration integration) {
         Map<String, Object> response = buildClient(integration)
                 .get()
                 .uri("/control/stats")
                 .retrieve()
                 .body(Map.class);
 
-        if (response == null) {
-            return new AdGuardStatsDto(0L, 0L);
+        return response == null ? Map.of() : response;
+    }
+
+    private long readCount(Map<String, Object> stats, String field) {
+        return ((Number) stats.getOrDefault(field, 0)).longValue();
+    }
+
+    /** AdGuard reports these as a list of single-key objects, e.g. [{"example.com": 12}]. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Number> readRanking(Map<String, Object> stats, String field) {
+        List<Map<String, Number>> nodes = (List<Map<String, Number>>) stats.get(field);
+        Map<String, Number> ranking = new LinkedHashMap<>();
+        if (nodes != null) {
+            nodes.forEach(ranking::putAll);
         }
+        return ranking;
+    }
 
-
-        Number dnsQueries = (Number) response.getOrDefault("num_dns_queries", 0);
-        Number blocked = (Number) response.getOrDefault("num_blocked_filtering", 0);
+    public AdGuardStatsDto getStats(Integration integration) {
+        Map<String, Object> stats = fetchStats(integration);
+        Number avgProcessingSeconds = (Number) stats.getOrDefault("avg_processing_time", 0);
 
         return new AdGuardStatsDto(
-                dnsQueries.longValue(),
-                blocked.longValue()
+                readCount(stats, "num_dns_queries"),
+                readCount(stats, "num_blocked_filtering"),
+                readCount(stats, "num_replaced_safebrowsing"),
+                readCount(stats, "num_replaced_safesearch"),
+                readCount(stats, "num_replaced_parental"),
+                avgProcessingSeconds.doubleValue() * 1000
         );
+    }
+
+    public List<TopEntryDto> getTopEntries(Integration integration, String statsField) {
+        return readRanking(fetchStats(integration), statsField).entrySet().stream()
+                .map(entry -> new TopEntryDto(entry.getKey(), entry.getValue().longValue()))
+                .sorted(Comparator.comparingLong(TopEntryDto::count).reversed())
+                .toList();
+    }
+
+    public AdGuardResponseTimeDto getResponseTimes(Integration integration) {
+        Map<String, Object> stats = fetchStats(integration);
+        Number avgProcessingSeconds = (Number) stats.getOrDefault("avg_processing_time", 0);
+
+        List<AdGuardResponseTimeDto.UpstreamResponseTime> upstreams =
+                readRanking(stats, "top_upstreams_avg_time").entrySet().stream()
+                        .map(entry -> new AdGuardResponseTimeDto.UpstreamResponseTime(
+                                entry.getKey(),
+                                entry.getValue().doubleValue() * 1000
+                        ))
+                        .sorted(Comparator.comparingDouble(AdGuardResponseTimeDto.UpstreamResponseTime::averageMs))
+                        .toList();
+
+        return new AdGuardResponseTimeDto(avgProcessingSeconds.doubleValue() * 1000, upstreams);
     }
 
     @SuppressWarnings("unchecked")
@@ -141,16 +192,37 @@ public class AdGuardService {
         return topClients;
     }
 
-    @SuppressWarnings("unchecked")
     public AdGuardUpdateDto checkUpdates(Integration integration) {
-        RestClient client = buildClient(integration);
+        String currentVersion = getStatus(integration).version();
+        Map<String, Object> versionResponse = fetchVersionInfo(integration, false);
 
-        AdGuardStatusDto currentStatus = getStatus(integration);
-        String currentVersion = currentStatus.version();
+        if (Boolean.TRUE.equals(versionResponse.get("disabled"))) {
+            return new AdGuardUpdateDto(currentVersion, null, false, false, true);
+        }
 
-        Map<String, Object> versionResponse = client.post()
+        String newVersion = (String) versionResponse.get("new_version");
+        boolean canAutoUpdate = Boolean.TRUE.equals(versionResponse.get("can_autoupdate"));
+
+        return new AdGuardUpdateDto(
+                currentVersion,
+                newVersion,
+                isNewerVersion(newVersion, currentVersion),
+                canAutoUpdate,
+                false
+        );
+    }
+
+    /** Makes AdGuard refresh its cached update information from the update server. */
+    public void recheckUpdates(Integration integration) {
+        fetchVersionInfo(integration, true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> fetchVersionInfo(Integration integration, boolean recheckNow) {
+        Map<String, Object> versionResponse = buildClient(integration)
+                .post()
                 .uri("/control/version.json")
-                .body(Map.of("recheck_now", true))
+                .body(Map.of("recheck_now", recheckNow))
                 .retrieve()
                 .body(Map.class);
 
@@ -158,11 +230,29 @@ public class AdGuardService {
             throw new RuntimeException("Failed to check AdGuard updates");
         }
 
-        String newVersion = (String) versionResponse.get("new_version");
-        boolean canAutoUpdate = Boolean.TRUE.equals(versionResponse.get("can_autoupdate"));
+        return versionResponse;
+    }
 
-        boolean hasUpdate = currentVersion != null && !currentVersion.equals(newVersion);
+    static boolean isNewerVersion(String candidate, String current) {
+        if (candidate == null || candidate.isBlank() || current == null) {
+            return false;
+        }
 
-        return new AdGuardUpdateDto(currentVersion, newVersion, hasUpdate, canAutoUpdate);
+        Matcher candidateParts = VERSION_PATTERN.matcher(candidate);
+        Matcher currentParts = VERSION_PATTERN.matcher(current);
+        if (!candidateParts.lookingAt() || !currentParts.lookingAt()) {
+            return !candidate.equals(current);
+        }
+
+        for (int group = 1; group <= 3; group++) {
+            int difference = Integer.compare(
+                    Integer.parseInt(candidateParts.group(group)),
+                    Integer.parseInt(currentParts.group(group))
+            );
+            if (difference != 0) {
+                return difference > 0;
+            }
+        }
+        return false;
     }
 }

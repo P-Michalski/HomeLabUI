@@ -1,14 +1,41 @@
-@if (status(); as st) {
-  <div class="flex flex-col h-full justify-center items-center gap-4">
+@if (loadFailed()) {
+  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
+    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
+    <span class="text-sm">Cannot reach AdGuard Home</span>
+  </div>
+} @else if (status(); as st) {
+  <div class="flex flex-col h-full gap-3 p-2 overflow-auto">
     <div class="flex items-center gap-3">
-      <span class="font-semibold text-lg">Protection:</span>
-      <p-toggleSwitch [ngModel]="st.protectionEnabled" (onChange)="toggleProtection($event)"></p-toggleSwitch>
+      <i class="pi text-3xl"
+         [class.pi-shield]="st.protectionEnabled"
+         [class.text-green-500]="st.protectionEnabled"
+         [class.pi-exclamation-triangle]="!st.protectionEnabled"
+         [class.text-orange-500]="!st.protectionEnabled"></i>
+      <div>
+        <div class="font-bold text-lg leading-tight">
+          {{ st.protectionEnabled ? 'Protection on' : 'Protection off' }}
+        </div>
+        @if (!st.protectionEnabled) {
+          <div class="text-sm text-gray-600">
+            @if (isTimedPause()) {
+              Back on in <span class="font-semibold">{{ remainingLabel() }}</span>
+            } @else {
+              Off until turned back on
+            }
+          </div>
+        }
+      </div>
     </div>
-    <div class="text-sm text-gray-500">
-      <p>Running: <span class="font-bold" [class.text-green-500]="st.running"
-                        [class.text-red-500]="!st.running">{{ st.running ? 'Yes' : 'No' }}</span></p>
-      <p>Version: {{ st.version }}</p>
-    </div>
+
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm m-0">
+      <dt class="text-gray-500">Version</dt>
+      <dd class="m-0 font-medium">{{ st.version }}</dd>
+
+      <dt class="text-gray-500">DNS service</dt>
+      <dd class="m-0 font-medium" [class.text-green-600]="st.running" [class.text-red-600]="!st.running">
+        {{ st.running ? 'Running' : 'Stopped' }}
+      </dd>
+    </dl>
   </div>
 } @else {
   <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>

@@ -22,7 +22,16 @@
           <div
             class="drag-handler bg-gray-50 px-3 py-2 border-b flex justify-between items-center cursor-grab active:cursor-grabbing">
             <span class="font-semibold text-sm text-gray-700">{{ item.type }}</span>
-            <i class="pi pi-times text-gray-400 hover:text-red-500 cursor-pointer" (click)="removeWidget(item.id)"></i>
+            <div class="flex items-center gap-3">
+              @if (item.type === 'ADGUARD_STATS') {
+                <button type="button" aria-label="Choose statistics" title="Choose statistics"
+                        class="flex border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
+                        (click)="toggleStatsPicker(item.id, $event)">
+                  <i class="pi pi-cog"></i>
+                </button>
+              }
+              <i class="pi pi-times text-gray-400 hover:text-red-500 cursor-pointer" (click)="removeWidget(item.id)"></i>
+            </div>
           </div>
 
           <div class="gridster-item-content flex-1 p-2 overflow-hidden relative">
@@ -30,8 +39,26 @@
               @case ('ADGUARD_STATUS') {
                 <app-adguard-status-widget [widgetId]="item.id"></app-adguard-status-widget>
               }
+              @case ('ADGUARD_PROTECTION') {
+                <app-adguard-protection-widget [widgetId]="item.id"></app-adguard-protection-widget>
+              }
               @case ('ADGUARD_STATS') {
-                <app-adguard-stats-widget [widgetId]="item.id"></app-adguard-stats-widget>
+                <app-adguard-stats-widget [widgetId]="item.id" [settings]="item.settings"></app-adguard-stats-widget>
+              }
+              @case ('ADGUARD_TOP_BLOCKED_DOMAINS') {
+                <app-adguard-top-list-widget [widgetId]="item.id" barColor="bg-red-400"
+                                             emptyText="No blocked domains yet"></app-adguard-top-list-widget>
+              }
+              @case ('ADGUARD_TOP_QUERIED_DOMAINS') {
+                <app-adguard-top-list-widget [widgetId]="item.id"
+                                             emptyText="No queries yet"></app-adguard-top-list-widget>
+              }
+              @case ('ADGUARD_TOP_UPSTREAMS') {
+                <app-adguard-top-list-widget [widgetId]="item.id" barColor="bg-purple-400"
+                                             emptyText="No upstream responses yet"></app-adguard-top-list-widget>
+              }
+              @case ('ADGUARD_AVG_RESPONSE_TIME') {
+                <app-adguard-response-time-widget [widgetId]="item.id"></app-adguard-response-time-widget>
               }
               @case ('ADGUARD_TOP_CLIENTS') {
                 <app-adguard-top-clients-widget [widgetId]="item.id"></app-adguard-top-clients-widget>

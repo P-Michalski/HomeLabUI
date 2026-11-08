@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -40,6 +41,14 @@ public class DashboardController {
     public ResponseEntity<Void> removeWidget(@PathVariable UUID id) {
         dashboardService.removeWidget(id, getCurrentUser().getId());
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/widgets/{id}/settings")
+    public ResponseEntity<Void> updateWidgetSettings(
+            @PathVariable UUID id,
+            @RequestBody Map<String, Object> settings) {
+        dashboardService.updateWidgetSettings(id, getCurrentUser().getId(), settings);
+        return ResponseEntity.ok().build();
     }
 
     @PutMapping("/layout")

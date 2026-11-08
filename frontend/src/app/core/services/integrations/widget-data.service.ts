@@ -1,7 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {environment} from '../../../../environments/environment';
-import {Observable} from 'rxjs';
+import {Observable, Subject, tap} from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -10,6 +10,10 @@ export class WidgetDataService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/widgets`;
 
+  private actionExecutedSubject = new Subject<void>();
+  /** Fires after any widget action succeeds, so widgets showing the same service can refresh. */
+  readonly actionExecuted$ = this.actionExecutedSubject.asObservable();
+
   getWidgetData<T>(widgetId: string): Observable<T> {
     return this.http.get<T>(`${this.apiUrl}/${widgetId}/data`);
   }
@@ -17,6 +21,7 @@ export class WidgetDataService {
   executeWidgetAction(widgetId: string, action: string, params?: Record<string, any>): Observable<void> {
     let httpParams = new HttpParams().set('action', action);
 
-    return this.http.post<void>(`${this.apiUrl}/${widgetId}/action`, params || {}, {params: httpParams});
+    return this.http.post<void>(`${this.apiUrl}/${widgetId}/action`, params || {}, {params: httpParams})
+      .pipe(tap(() => this.actionExecutedSubject.next()));
   }
 }

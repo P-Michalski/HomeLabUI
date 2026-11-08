@@ -1,22 +1,47 @@
-@if (updateData(); as ud) {
-  <div class="flex flex-col h-full items-center justify-center p-4 text-center gap-3">
-    @if (ud.updateAvailable) {
+@if (loadFailed()) {
+  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
+    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
+    <span class="text-sm">Cannot check AdGuard Home updates</span>
+  </div>
+} @else if (updateData(); as ud) {
+  <div class="flex flex-col h-full items-center justify-center p-2 text-center gap-3 overflow-auto">
+    @if (ud.updateCheckDisabled) {
+      <i class="pi pi-info-circle text-4xl text-gray-400"></i>
+      <div>
+        <div class="font-bold">Updates are managed outside AdGuard</div>
+        <div class="text-sm text-gray-500">Version: {{ ud.currentVersion }}</div>
+        <div class="text-xs text-gray-500 mt-1">
+          This install has update checks turned off. Update the app in TrueNAS or Docker.
+        </div>
+      </div>
+    } @else if (ud.updateAvailable) {
       <i class="pi pi-exclamation-circle text-4xl text-orange-500"></i>
       <div>
-        <div class="font-bold text-lg">Update Available!</div>
+        <div class="font-bold text-lg">Update available</div>
         <div class="text-sm text-gray-600">{{ ud.currentVersion }} → <span
           class="font-bold text-green-600">{{ ud.newVersion }}</span></div>
       </div>
       @if (ud.canAutoUpdate) {
-        <p-button label="Update Now" icon="pi pi-download" size="small" severity="warn" (onClick)="triggerUpdate()"
+        <p-button label="Update now" icon="pi pi-download" size="small" severity="warn" (onClick)="triggerUpdate()"
                   [loading]="isUpdating()"></p-button>
+      } @else {
+        <div class="text-xs text-gray-500">AdGuard cannot update itself here. Update it manually.</div>
       }
     } @else {
       <i class="pi pi-check-circle text-4xl text-green-500"></i>
       <div>
-        <div class="font-bold">System is up to date</div>
+        <div class="font-bold">Up to date</div>
         <div class="text-sm text-gray-500">Version: {{ ud.currentVersion }}</div>
       </div>
+    }
+
+    @if (!ud.updateCheckDisabled && !isUpdating()) {
+      <p-button label="Check now" icon="pi pi-refresh" size="small" severity="secondary" [text]="true"
+                [loading]="isChecking()" (onClick)="checkNow()"></p-button>
+    }
+
+    @if (errorMessage(); as message) {
+      <div class="text-sm text-red-600">{{ message }}</div>
     }
   </div>
 } @else {
