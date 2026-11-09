@@ -81,6 +81,24 @@
               @case ('ADGUARD_UPDATER') {
                 <app-adguard-updater-widget [widgetId]="item.id"></app-adguard-updater-widget>
               }
+              @case ('UPTIME_KUMA_OVERVIEW') {
+                <app-uptime-kuma-widget [widgetId]="item.id" view="overview"></app-uptime-kuma-widget>
+              }
+              @case ('UPTIME_KUMA_MONITORS') {
+                <app-uptime-kuma-widget [widgetId]="item.id" view="monitors"></app-uptime-kuma-widget>
+              }
+              @case ('UPTIME_KUMA_PROBLEMS') {
+                <app-uptime-kuma-widget [widgetId]="item.id" view="problems"></app-uptime-kuma-widget>
+              }
+              @case ('UPTIME_KUMA_UPTIME') {
+                <app-uptime-kuma-widget [widgetId]="item.id" view="uptime"></app-uptime-kuma-widget>
+              }
+              @case ('UPTIME_KUMA_RESPONSE_TIMES') {
+                <app-uptime-kuma-widget [widgetId]="item.id" view="response"></app-uptime-kuma-widget>
+              }
+              @case ('UPTIME_KUMA_CERTIFICATES') {
+                <app-uptime-kuma-widget [widgetId]="item.id" view="certificates"></app-uptime-kuma-widget>
+              }
               @case ('CUSTOM') {
                 <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }

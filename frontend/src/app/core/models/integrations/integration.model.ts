@@ -10,6 +10,7 @@ export enum IntegrationAuthType {
 
 export enum IntegrationType {
   ADGUARD_HOME = 'ADGUARD_HOME',
+  UPTIME_KUMA = 'UPTIME_KUMA',
   CUSTOM = 'CUSTOM'
 }
 

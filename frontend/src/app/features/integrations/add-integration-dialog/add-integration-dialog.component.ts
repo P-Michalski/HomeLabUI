@@ -21,6 +21,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.ADGUARD_HOME]: [
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  // Uptime Kuma accepts its API key as the password of a Basic Auth login with an empty username.
+  [IntegrationType.UPTIME_KUMA]: [
+    {label: 'API Key', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -57,6 +61,7 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   integrationTypes = signal([
     {label: 'AdGuard Home', value: IntegrationType.ADGUARD_HOME},
+    {label: 'Uptime Kuma', value: IntegrationType.UPTIME_KUMA},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -84,6 +89,10 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get selectedAuthType(): IntegrationAuthType {
     return this.form.get('authType')?.value as IntegrationAuthType;
+  }
+
+  get usesApiKeyOnly(): boolean {
+    return this.form.get('type')?.value === IntegrationType.UPTIME_KUMA;
   }
 
   isTesting = signal(false);

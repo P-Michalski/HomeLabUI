@@ -1,0 +1,132 @@
+@if (loadFailed()) {
+  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
+    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
+    <span class="text-sm">Cannot reach Uptime Kuma</span>
+  </div>
+} @else if (monitors() === null) {
+  <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+} @else {
+  @switch (view()) {
+    @case ('overview') {
+      <div class="grid h-full gap-2 overflow-auto auto-rows-[minmax(2.25rem,1fr)] grid-cols-2 [@container(min-width:520px)]:grid-cols-4 [@container(max-width:240px)]:grid-cols-1">
+        @for (tile of overviewTiles(); track tile.label) {
+          <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-1 [@container(max-width:240px)]:flex-row [@container(max-width:240px)]:justify-between">
+            <div class="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500">
+              <i class="pi {{ tile.icon }} {{ tile.iconColor }}"></i>
+              <span class="truncate">{{ tile.label }}</span>
+            </div>
+            <div class="mt-1 text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800 [@container(max-width:240px)]:mt-0">
+              {{ tile.value }}
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @case ('monitors') {
+      @if (sortedMonitors().length === 0) {
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">No monitors found</div>
+      } @else {
+        <ul class="flex flex-col h-full gap-1 overflow-auto m-0 p-1 list-none">
+          @for (monitor of sortedMonitors(); track monitor.id) {
+            <ng-container *ngTemplateOutlet="monitorRow; context: {$implicit: monitor}"></ng-container>
+          }
+        </ul>
+      }
+    }
+
+    @case ('problems') {
+      @if (problems().length === 0) {
+        <div class="flex flex-col h-full items-center justify-center gap-2 text-center">
+          <i class="pi pi-check-circle text-4xl text-green-500"></i>
+          <div class="font-bold">All monitors are up</div>
+        </div>
+      } @else {
+        <ul class="flex flex-col h-full gap-1 overflow-auto m-0 p-1 list-none">
+          @for (monitor of problems(); track monitor.id) {
+            <ng-container *ngTemplateOutlet="monitorRow; context: {$implicit: monitor}"></ng-container>
+          }
+        </ul>
+      }
+    }
+
+    @case ('uptime') {
+      @if (sortedMonitors().length === 0) {
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">No monitors found</div>
+      } @else {
+        <div class="flex flex-col h-full gap-1 overflow-auto p-1 text-sm">
+          <div class="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] gap-2 text-xs font-medium text-gray-500 [@container(max-width:300px)]:grid-cols-[minmax(0,1fr)_3.75rem]">
+            <span>Monitor</span>
+            @for (window of uptimeWindows; track window.key; let first = $first) {
+              <span class="text-right" [class]="first ? '' : '[@container(max-width:300px)]:hidden'">{{ window.label }}</span>
+            }
+          </div>
+          @for (monitor of sortedMonitors(); track monitor.id) {
+            <div class="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] gap-2 [@container(max-width:300px)]:grid-cols-[minmax(0,1fr)_3.75rem]">
+              <span class="truncate" [title]="monitor.name">{{ monitor.name }}</span>
+              @for (window of uptimeWindows; track window.key; let first = $first) {
+                <span class="text-right font-mono text-xs leading-5"
+                      [class]="uptimeCellClass(monitor.uptimeRatio[window.key], first)">
+                  {{ formatUptime(monitor.uptimeRatio[window.key]) }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @case ('response') {
+      @if (responseRows().length === 0) {
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">No monitors found</div>
+      } @else {
+        <ol class="flex flex-col h-full gap-2 overflow-auto m-0 p-1 list-none">
+          @for (row of responseRows(); track row.monitor.id) {
+            <li>
+              <div class="flex items-baseline justify-between gap-3 text-sm">
+                <span class="truncate" [title]="row.monitor.name">{{ row.monitor.name }}</span>
+                <span class="font-mono text-xs whitespace-nowrap text-gray-600" title="Current, then 24-hour average">
+                  {{ formatMs(row.monitor.responseTimeMs) }} · {{ formatMs(row.average) }}
+                </span>
+              </div>
+              <div class="mt-1 h-1 rounded bg-gray-100">
+                <div class="h-1 rounded bg-blue-400" [style.width.%]="row.barPercent"></div>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    }
+
+    @case ('certificates') {
+      @if (certificates().length === 0) {
+        <div class="flex flex-col h-full items-center justify-center gap-2 p-2 text-center text-gray-500">
+          <i class="pi pi-lock text-3xl text-gray-400"></i>
+          <div class="text-sm">No certificates are being tracked</div>
+          <div class="text-xs">Enable certificate expiry notifications for HTTPS monitors in Uptime Kuma.</div>
+        </div>
+      } @else {
+        <ul class="flex flex-col h-full gap-1 overflow-auto m-0 p-1 list-none">
+          @for (monitor of certificates(); track monitor.id) {
+            <li class="flex items-baseline justify-between gap-3 text-sm">
+              <span class="truncate" [title]="monitor.name">{{ monitor.name }}</span>
+              <span class="font-mono text-xs whitespace-nowrap {{ certColor(monitor) }}">
+                {{ monitor.certValid === false ? 'invalid' : monitor.certDaysRemaining + ' days' }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+}
+
+<ng-template #monitorRow let-monitor>
+  <li class="flex items-center gap-2 text-sm">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full {{ statusDot(monitor.status) }}" [title]="monitor.status"></span>
+    <span class="min-w-0 flex-1 truncate" [title]="monitor.name">{{ monitor.name }}</span>
+    <span class="text-xs text-gray-400 [@container(max-width:240px)]:hidden">{{ monitor.type }}</span>
+    <span class="font-mono text-xs whitespace-nowrap text-gray-600">{{ formatMs(monitor.responseTimeMs) }}</span>
+  </li>
+</ng-template>

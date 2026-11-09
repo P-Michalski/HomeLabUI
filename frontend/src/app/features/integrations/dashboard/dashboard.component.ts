@@ -41,6 +41,7 @@ import {
   AdguardTopClientsWidgetComponent
 } from '../adguard/adguard-top-clients-widget/adguard-top-clients-widget.component';
 import {CustomWidgetComponent} from '../custom/custom-widget/custom-widget.component';
+import {UptimeKumaWidgetComponent} from '../uptime-kuma/uptime-kuma-widget/uptime-kuma-widget.component';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
 const GRID_ROW_HEIGHT_PX = 47;
@@ -87,6 +88,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     AdguardTopListWidgetComponent,
     AdguardResponseTimeWidgetComponent,
     CustomWidgetComponent,
+    UptimeKumaWidgetComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
