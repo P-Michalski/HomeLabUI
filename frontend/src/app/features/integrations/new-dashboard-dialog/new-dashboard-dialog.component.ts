@@ -14,6 +14,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   TRUENAS: 'TrueNAS',
   NEXTCLOUD: 'Nextcloud',
   IMMICH: 'Immich',
+  SYNCTHING: 'Syncthing',
   CUSTOM: 'Custom REST API',
 };
 

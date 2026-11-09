@@ -93,6 +93,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Albums are those of the account that owns the key.
 - Developed and tested against Immich 3.3 in a local container, with machine learning turned off.
 
+## Syncthing
+
+- The API key is under **Actions → Settings → General** in the Syncthing web interface.
+- Use the address of the web interface, by default port 8384. It only listens on localhost until **GUI Listen Address** is changed.
+- Syncthing installed from the official container image cannot update itself, so the Version widget says that updates come from the image.
+- Developed and tested against Syncthing 2.1 in two local containers connected to each other.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

@@ -664,6 +664,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'libraries',
     description: 'External libraries and when they were last scanned.'
   },
+  {
+    type: WidgetType.SYNCTHING_OVERVIEW,
+    integrationType: IntegrationType.SYNCTHING,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'overview',
+    description: 'Connected devices, folders, traffic and uptime.'
+  },
+  {
+    type: WidgetType.SYNCTHING_FOLDERS,
+    integrationType: IntegrationType.SYNCTHING,
+    name: 'Folders',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'folders',
+    description: 'State of each folder and what is left to sync.'
+  },
+  {
+    type: WidgetType.SYNCTHING_DEVICES,
+    integrationType: IntegrationType.SYNCTHING,
+    name: 'Devices',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'devices',
+    description: 'Other devices, online first, with their traffic.'
+  },
+  {
+    type: WidgetType.SYNCTHING_NETWORK,
+    integrationType: IntegrationType.SYNCTHING,
+    name: 'Listeners and Discovery',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'network',
+    description: 'Listening addresses and discovery servers, failing first.'
+  },
+  {
+    type: WidgetType.SYNCTHING_ERRORS,
+    integrationType: IntegrationType.SYNCTHING,
+    name: 'Errors',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'errors',
+    description: 'Errors reported by Syncthing.'
+  },
+  {
+    type: WidgetType.SYNCTHING_UPDATE,
+    integrationType: IntegrationType.SYNCTHING,
+    name: 'Version',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'update',
+    description: 'Whether a new Syncthing version is available.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -8,5 +8,6 @@ public enum IntegrationType {
     TRUENAS,
     NEXTCLOUD,
     IMMICH,
+    SYNCTHING,
     CUSTOM
 }
