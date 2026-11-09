@@ -12,6 +12,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   UPTIME_KUMA: 'Uptime Kuma',
   PROXMOX: 'Proxmox',
   TRUENAS: 'TrueNAS',
+  NEXTCLOUD: 'Nextcloud',
   CUSTOM: 'Custom REST API',
 };
 

@@ -34,6 +34,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.TRUENAS]: [
     {label: 'API Key', value: IntegrationAuthType.WEBSOCKET_AUTH}
   ],
+  [IntegrationType.NEXTCLOUD]: [
+    {label: 'App Password', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -75,6 +78,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Uptime Kuma', value: IntegrationType.UPTIME_KUMA},
     {label: 'Proxmox VE', value: IntegrationType.PROXMOX},
     {label: 'TrueNAS', value: IntegrationType.TRUENAS},
+    {label: 'Nextcloud', value: IntegrationType.NEXTCLOUD},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

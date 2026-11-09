@@ -14,6 +14,8 @@ export interface WidgetDefinition {
   multiTarget?: boolean;
   /** Set for widgets whose charts can show different time ranges. */
   hasHistory?: boolean;
+  /** Set for widgets drawn by the shared data widget. Names the view its presenter should build. */
+  dataView?: string;
   description?: string;
 }
 
@@ -501,6 +503,86 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 8,
     defaultHeight: 4,
     description: 'Virtual machines and containers.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_OVERVIEW,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'overview',
+    description: 'Version, users, files, shares and free space.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_SYSTEM,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Server',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'system',
+    description: 'Load, memory, PHP, database and web server.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_ACTIVITY,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Active Users',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'activity',
+    description: 'How many people used Nextcloud recently.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_STORAGE,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Storage',
+    category: 'Data',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'storage',
+    description: 'Free space, files and storages.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_SHARES,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Shares',
+    category: 'Data',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'shares',
+    description: 'Shares by type, including links without a password.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_ACCOUNTS,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Accounts',
+    category: 'Data',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'accounts',
+    description: 'Accounts by space used, with their quotas.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_UPDATES,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Updates',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'updates',
+    description: 'Updates for Nextcloud and its apps.'
+  },
+  {
+    type: WidgetType.NEXTCLOUD_NOTIFICATIONS,
+    integrationType: IntegrationType.NEXTCLOUD,
+    name: 'Notifications',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'notifications',
+    description: 'Notifications of the connected account.'
   },
   // Custom Widget
   {
