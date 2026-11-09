@@ -1484,6 +1484,36 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'stacks',
     description: 'Deployed stacks and their state.'
   },
+  {
+    type: WidgetType.OLLAMA_OVERVIEW,
+    integrationType: IntegrationType.OLLAMA,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Downloaded models, loaded models and disk use.'
+  },
+  {
+    type: WidgetType.OLLAMA_RUNNING,
+    integrationType: IntegrationType.OLLAMA,
+    name: 'Loaded Models',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'running',
+    description: 'Models in memory and whether they use the GPU.'
+  },
+  {
+    type: WidgetType.OLLAMA_MODELS,
+    integrationType: IntegrationType.OLLAMA,
+    name: 'Models',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'models',
+    description: 'Downloaded models, the largest first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -27,6 +27,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   PIHOLE: 'Pi-hole',
   JELLYFIN: 'Jellyfin',
   PORTAINER: 'Portainer',
+  OLLAMA: 'Ollama',
   CUSTOM: 'Custom REST API',
 };
 
