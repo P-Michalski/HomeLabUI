@@ -118,6 +118,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.WHATS_UP_DOCKER]: [
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -199,6 +202,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Prowlarr', value: IntegrationType.PROWLARR},
     {label: 'Netdata', value: IntegrationType.NETDATA},
     {label: 'Alertmanager', value: IntegrationType.ALERTMANAGER},
+    {label: 'What\'s Up Docker', value: IntegrationType.WHATS_UP_DOCKER},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

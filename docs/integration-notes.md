@@ -214,6 +214,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Choose **Basic Auth** when Alertmanager or a proxy in front of it requires a login. Basic Auth was not tested.
 - Developed and tested against Alertmanager 0.35 in a local container, with real alerts and a silence sent through its API.
 
+## What's Up Docker
+
+- Use the address of the WUD interface, by default port 3000, with the username and password set in `WUD_AUTH_ADMIN_USER` and `WUD_AUTH_ADMIN_PASSWORD`. WUD 9 refuses to start without an administrator.
+- WUD only compares version tags by default. Images tagged `latest` show no update unless digest watching is turned on.
+- Developed and tested against WUD 9.8 in a local container, with a real outdated image.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

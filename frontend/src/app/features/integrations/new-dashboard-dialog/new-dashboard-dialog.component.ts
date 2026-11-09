@@ -34,6 +34,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   PROWLARR: 'Prowlarr',
   NETDATA: 'Netdata',
   ALERTMANAGER: 'Alertmanager',
+  WHATS_UP_DOCKER: 'What\'s Up Docker',
   CUSTOM: 'Custom REST API',
 };
 
