@@ -76,6 +76,8 @@ export class ProxmoxWidgetComponent implements OnInit {
 
   private data = signal<unknown>(null);
   loadFailed = signal(false);
+  // Fixed at each refresh, because a clock read during rendering can change between Angular's checks.
+  private now = Date.now();
 
   confirming = signal<{vmid: number; command: PowerCommand} | null>(null);
   busyVmid = signal<number | null>(null);
@@ -112,6 +114,7 @@ export class ProxmoxWidgetComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: data => {
+          this.now = Date.now();
           this.data.set(data);
           this.loadFailed.set(false);
         },
@@ -190,7 +193,7 @@ export class ProxmoxWidgetComponent implements OnInit {
   }
 
   timeAgo(epochSeconds: number): string {
-    const elapsed = Math.max(0, Date.now() / 1000 - epochSeconds);
+    const elapsed = Math.max(0, this.now / 1000 - epochSeconds);
     return elapsed < 60 ? 'just now' : `${this.duration(elapsed)} ago`;
   }
 }

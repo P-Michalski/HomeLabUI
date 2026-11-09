@@ -8,5 +8,5 @@ import java.util.UUID;
 
 @Repository
 public interface DashboardWidgetRepository extends JpaRepository<DashboardWidget, UUID> {
-    List<DashboardWidget> findAllByUserId(UUID userId);
+    List<DashboardWidget> findAllByDashboardId(UUID dashboardId);
 }

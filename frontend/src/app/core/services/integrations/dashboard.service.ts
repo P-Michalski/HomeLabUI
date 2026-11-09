@@ -1,13 +1,17 @@
-import {inject, Injectable} from '@angular/core';
+import {inject, Injectable, signal} from '@angular/core';
 import {environment} from '../../../../environments/environment.development';
 import {HttpClient} from '@angular/common/http';
 import {
   DashboardExportDto,
+  DashboardSummary,
+  DashboardTemplate,
   DashboardWidgetRequest,
   DashboardWidgetResponse
 } from '../../models/integrations/dashboard.model';
 import {Observable} from 'rxjs';
 import {WidgetLayoutDto} from '../../models/integrations/widget.model';
+
+const ACTIVE_DASHBOARD_KEY = 'active_dashboard_id';
 
 @Injectable({
   providedIn: 'root',
@@ -16,12 +20,45 @@ export class DashboardService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/dashboard`;
 
-  getMyDashboard(): Observable<DashboardWidgetResponse[]> {
-    return this.http.get<DashboardWidgetResponse[]>(this.apiUrl);
+  /** The dashboard on screen. Kept here so new widgets land on it wherever they are created from. */
+  readonly activeDashboardId = signal<string | null>(localStorage.getItem(ACTIVE_DASHBOARD_KEY));
+
+  selectDashboard(id: string) {
+    this.activeDashboardId.set(id);
+    localStorage.setItem(ACTIVE_DASHBOARD_KEY, id);
+  }
+
+  getDashboards(): Observable<DashboardSummary[]> {
+    return this.http.get<DashboardSummary[]>(`${this.apiUrl}/boards`);
+  }
+
+  createDashboard(name: string): Observable<DashboardSummary> {
+    return this.http.post<DashboardSummary>(`${this.apiUrl}/boards`, {name});
+  }
+
+  renameDashboard(id: string, name: string): Observable<DashboardSummary> {
+    return this.http.put<DashboardSummary>(`${this.apiUrl}/boards/${id}`, {name});
+  }
+
+  deleteDashboard(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/boards/${id}`);
+  }
+
+  getDashboardWidgets(id: string): Observable<DashboardWidgetResponse[]> {
+    return this.http.get<DashboardWidgetResponse[]>(`${this.apiUrl}/boards/${id}/widgets`);
+  }
+
+  getTemplates(): Observable<DashboardTemplate[]> {
+    return this.http.get<DashboardTemplate[]>(`${this.apiUrl}/templates`);
+  }
+
+  createFromTemplate(templateId: string, integrations: Record<string, string>): Observable<DashboardSummary> {
+    return this.http.post<DashboardSummary>(`${this.apiUrl}/boards/from-template`, {templateId, integrations});
   }
 
   addWidget(request: DashboardWidgetRequest): Observable<DashboardWidgetResponse> {
-    return this.http.post<DashboardWidgetResponse>(`${this.apiUrl}/widgets`, request);
+    const dashboardId = request.dashboardId ?? this.activeDashboardId();
+    return this.http.post<DashboardWidgetResponse>(`${this.apiUrl}/widgets`, {...request, dashboardId});
   }
 
   removeWidget(id: string): Observable<void> {
@@ -36,11 +73,11 @@ export class DashboardService {
     return this.http.put<void>(`${this.apiUrl}/layout`, layout);
   }
 
-  exportDashboard(): Observable<DashboardExportDto> {
-    return this.http.get<DashboardExportDto>(`${this.apiUrl}/export`);
+  exportDashboard(id: string): Observable<DashboardExportDto> {
+    return this.http.get<DashboardExportDto>(`${this.apiUrl}/boards/${id}/export`);
   }
 
-  importDashboard(importData: DashboardExportDto): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/import`, importData);
+  importDashboard(importData: DashboardExportDto): Observable<DashboardSummary> {
+    return this.http.post<DashboardSummary>(`${this.apiUrl}/boards/import`, importData);
   }
 }

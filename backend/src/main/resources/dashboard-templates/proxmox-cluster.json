@@ -1,0 +1,19 @@
+{
+  "id": "proxmox-cluster",
+  "name": "Proxmox Cluster",
+  "description": "Health of the whole cluster: nodes, guests, storage, updates, backups and recent activity.",
+  "icon": "pi pi-server",
+  "widgets": [
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_OVERVIEW", "x": 0, "y": 0, "width": 8, "height": 4},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_HA", "x": 8, "y": 0, "width": 8, "height": 4},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_UPDATES", "x": 16, "y": 0, "width": 8, "height": 4},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_NODES", "x": 0, "y": 4, "width": 12, "height": 5},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_GUESTS", "x": 12, "y": 4, "width": 12, "height": 5},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_STORAGE", "x": 0, "y": 9, "width": 8, "height": 5},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_ZFS", "x": 8, "y": 9, "width": 8, "height": 5},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_TOP_GUESTS", "x": 16, "y": 9, "width": 8, "height": 5},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_TASKS", "x": 0, "y": 14, "width": 8, "height": 6},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_BACKUPS", "x": 8, "y": 14, "width": 8, "height": 6},
+    {"requiredIntegration": "PROXMOX", "type": "PROXMOX_CLUSTER_LOG", "x": 16, "y": 14, "width": 8, "height": 6}
+  ]
+}

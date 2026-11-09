@@ -1,0 +1,18 @@
+{
+  "id": "network-and-uptime",
+  "name": "Network & Uptime",
+  "description": "DNS filtering next to the availability of your services, with problems and expiring certificates.",
+  "icon": "pi pi-globe",
+  "widgets": [
+    {"requiredIntegration": "ADGUARD_HOME", "type": "ADGUARD_STATS", "x": 0, "y": 0, "width": 8, "height": 4},
+    {"requiredIntegration": "UPTIME_KUMA", "type": "UPTIME_KUMA_OVERVIEW", "x": 8, "y": 0, "width": 8, "height": 4},
+    {"requiredIntegration": "UPTIME_KUMA", "type": "UPTIME_KUMA_PROBLEMS", "x": 16, "y": 0, "width": 8, "height": 4},
+    {"requiredIntegration": "ADGUARD_HOME", "type": "ADGUARD_STATUS", "x": 0, "y": 4, "width": 6, "height": 6},
+    {"requiredIntegration": "ADGUARD_HOME", "type": "ADGUARD_TOP_BLOCKED_DOMAINS", "x": 6, "y": 4, "width": 6, "height": 6},
+    {"requiredIntegration": "ADGUARD_HOME", "type": "ADGUARD_TOP_CLIENTS", "x": 12, "y": 4, "width": 6, "height": 6},
+    {"requiredIntegration": "UPTIME_KUMA", "type": "UPTIME_KUMA_RESPONSE_TIMES", "x": 18, "y": 4, "width": 6, "height": 6},
+    {"requiredIntegration": "UPTIME_KUMA", "type": "UPTIME_KUMA_UPTIME", "x": 0, "y": 10, "width": 8, "height": 5},
+    {"requiredIntegration": "UPTIME_KUMA", "type": "UPTIME_KUMA_MONITORS", "x": 8, "y": 10, "width": 8, "height": 5},
+    {"requiredIntegration": "UPTIME_KUMA", "type": "UPTIME_KUMA_CERTIFICATES", "x": 16, "y": 10, "width": 8, "height": 5}
+  ]
+}

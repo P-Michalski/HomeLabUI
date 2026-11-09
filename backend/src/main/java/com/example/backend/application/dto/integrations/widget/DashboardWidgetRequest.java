@@ -8,6 +8,7 @@ import java.util.UUID;
 
 public record DashboardWidgetRequest(
         @NotNull UUID integrationId,
+        UUID dashboardId,
         @NotNull WidgetType type,
         int positionX,
         int positionY,

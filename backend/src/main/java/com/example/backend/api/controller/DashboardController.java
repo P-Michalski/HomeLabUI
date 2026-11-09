@@ -1,9 +1,13 @@
 package com.example.backend.api.controller;
 
+import com.example.backend.application.dto.integrations.widget.DashboardRequest;
+import com.example.backend.application.dto.integrations.widget.DashboardResponse;
 import com.example.backend.application.dto.integrations.widget.DashboardWidgetRequest;
 import com.example.backend.application.dto.integrations.widget.DashboardWidgetResponse;
 import com.example.backend.application.dto.integrations.widget.WidgetLayoutDto;
+import com.example.backend.application.dto.integrations.widget.export.CreateFromTemplateRequest;
 import com.example.backend.application.dto.integrations.widget.export.DashboardExportDto;
+import com.example.backend.application.dto.integrations.widget.export.DashboardTemplateResponse;
 import com.example.backend.application.service.integrations.DashboardService;
 import com.example.backend.domain.user.User;
 import jakarta.validation.Valid;
@@ -27,9 +31,40 @@ public class DashboardController {
         return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     }
 
-    @GetMapping
-    public ResponseEntity<List<DashboardWidgetResponse>> getMyDashboard() {
-        return ResponseEntity.ok(dashboardService.getUserDashboard(getCurrentUser().getId()));
+    @GetMapping("/boards")
+    public ResponseEntity<List<DashboardResponse>> getDashboards() {
+        return ResponseEntity.ok(dashboardService.getDashboards(getCurrentUser().getId()));
+    }
+
+    @PostMapping("/boards")
+    public ResponseEntity<DashboardResponse> createDashboard(@Valid @RequestBody DashboardRequest request) {
+        return ResponseEntity.ok(dashboardService.createDashboard(getCurrentUser().getId(), request));
+    }
+
+    @PutMapping("/boards/{id}")
+    public ResponseEntity<DashboardResponse> renameDashboard(@PathVariable UUID id, @Valid @RequestBody DashboardRequest request) {
+        return ResponseEntity.ok(dashboardService.renameDashboard(id, getCurrentUser().getId(), request));
+    }
+
+    @DeleteMapping("/boards/{id}")
+    public ResponseEntity<Void> deleteDashboard(@PathVariable UUID id) {
+        dashboardService.deleteDashboard(id, getCurrentUser().getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/boards/{id}/widgets")
+    public ResponseEntity<List<DashboardWidgetResponse>> getDashboardWidgets(@PathVariable UUID id) {
+        return ResponseEntity.ok(dashboardService.getDashboardWidgets(id, getCurrentUser().getId()));
+    }
+
+    @GetMapping("/templates")
+    public ResponseEntity<List<DashboardTemplateResponse>> getTemplates() {
+        return ResponseEntity.ok(dashboardService.getTemplates(getCurrentUser()));
+    }
+
+    @PostMapping("/boards/from-template")
+    public ResponseEntity<DashboardResponse> createFromTemplate(@Valid @RequestBody CreateFromTemplateRequest request) {
+        return ResponseEntity.ok(dashboardService.createFromTemplate(getCurrentUser(), request));
     }
 
     @PostMapping("/widgets")
@@ -57,14 +92,13 @@ public class DashboardController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/export")
-    public ResponseEntity<DashboardExportDto> exportDashboard() {
-        return ResponseEntity.ok(dashboardService.exportDashboard(getCurrentUser().getId()));
+    @GetMapping("/boards/{id}/export")
+    public ResponseEntity<DashboardExportDto> exportDashboard(@PathVariable UUID id) {
+        return ResponseEntity.ok(dashboardService.exportDashboard(id, getCurrentUser().getId()));
     }
 
-    @PostMapping("/import")
-    public ResponseEntity<Void> importDashboard(@RequestBody DashboardExportDto importData) {
-        dashboardService.importDashboard(getCurrentUser(), importData);
-        return ResponseEntity.ok().build();
+    @PostMapping("/boards/import")
+    public ResponseEntity<DashboardResponse> importDashboard(@RequestBody DashboardExportDto importData) {
+        return ResponseEntity.ok(dashboardService.importDashboard(getCurrentUser(), importData));
     }
 }
