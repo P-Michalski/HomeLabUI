@@ -94,6 +94,8 @@ export class WidgetBuilderComponent implements OnInit {
 
   // Konfiguracja Widgetu
   widgetName = signal<string>('Custom Service Widget');
+  // One tile in the builder spans two units of the finer dashboard grid.
+  private readonly dashboardUnitsPerTile = 2;
   macroWidth = signal<number>(4);
   macroHeight = signal<number>(4);
   microColumns = signal<number>(12);
@@ -320,10 +322,10 @@ export class WidgetBuilderComponent implements OnInit {
       const dCols = Math.round((event.clientX - this.dragStartPointer.x) / 135);
       const dRows = Math.round((event.clientY - this.dragStartPointer.y) / 115);
       if (macroDir === 'e' || macroDir === 'se') {
-        this.macroWidth.set(Math.max(2, Math.min(12, this.macroStartSize.w + dCols)));
+        this.macroWidth.set(Math.max(1, Math.min(12, this.macroStartSize.w + dCols)));
       }
       if (macroDir === 's' || macroDir === 'se') {
-        this.macroHeight.set(Math.max(2, Math.min(12, this.macroStartSize.h + dRows)));
+        this.macroHeight.set(Math.max(1, Math.min(12, this.macroStartSize.h + dRows)));
       }
       return;
     }
@@ -836,8 +838,8 @@ export class WidgetBuilderComponent implements OnInit {
       type: WidgetType.CUSTOM,
       positionX: 0,
       positionY: 0,
-      width: this.macroWidth(),
-      height: this.macroHeight(),
+      width: this.macroWidth() * this.dashboardUnitsPerTile,
+      height: this.macroHeight() * this.dashboardUnitsPerTile,
       settings: settings as any
     }).subscribe({
       next: () => {
