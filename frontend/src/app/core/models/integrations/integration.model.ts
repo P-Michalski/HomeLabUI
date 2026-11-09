@@ -26,6 +26,18 @@ export interface IntegrationRequest {
   isActive: boolean;
 }
 
+/** Data for the edit form. Secrets are never sent, only whether one is stored. */
+export interface IntegrationDetailsResponse {
+  id: string;
+  name: string;
+  type: IntegrationType;
+  url: string;
+  authType: IntegrationAuthType;
+  isActive: boolean;
+  visibleCredentials: Record<string, string>;
+  hasStoredSecret: boolean;
+}
+
 export interface IntegrationResponse {
   id: string;
   name: string;

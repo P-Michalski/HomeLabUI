@@ -20,7 +20,9 @@ import {Popover, PopoverModule} from 'primeng/popover';
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {ToolbarModule} from 'primeng/toolbar';
 import {WIDGET_CATALOG} from '../../../core/constants/widget-catalog';
-import {AddIntegrationDialogComponent} from '../add-integration-dialog/add-integration-dialog.component';
+import {
+  IntegrationsManagerDialogComponent
+} from '../integrations-manager-dialog/integrations-manager-dialog.component';
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
 import {AddWidgetDialogComponent} from '../add-widget-dialog/add-widget-dialog.component';
 import {AdguardStatusWidgetComponent} from '../adguard/adguard-status-widget/adguard-status-widget.component';
@@ -76,7 +78,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     InputTextModule,
     PopoverModule,
     SelectButtonModule,
-    AddIntegrationDialogComponent,
+    IntegrationsManagerDialogComponent,
     AddWidgetDialogComponent,
     Gridster,
     GridsterItem,
@@ -109,7 +111,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   ];
 
   dashboard = signal<DashboardGridsterItem[]>([]);
-  showAddIntegrationModal = signal(false);
+  showIntegrationsModal = signal(false);
   showAddWidgetModal = signal(false);
   editMode = signal(false);
   settingsItem = signal<DashboardGridsterItem | null>(null);

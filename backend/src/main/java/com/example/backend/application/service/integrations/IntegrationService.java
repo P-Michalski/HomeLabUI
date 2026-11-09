@@ -1,5 +1,6 @@
 package com.example.backend.application.service.integrations;
 
+import com.example.backend.application.dto.integrations.IntegrationDetailsResponse;
 import com.example.backend.application.dto.integrations.IntegrationRequest;
 import com.example.backend.application.dto.integrations.IntegrationResponse;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
@@ -11,8 +12,10 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -24,6 +27,8 @@ public class IntegrationService {
     private final List<IntegrationAdapter> adapters;
 
     private final JsonMapper jsonMapper;
+
+    private static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue");
 
     private IntegrationResponse mapToResponse(Integration integration) {
         return new IntegrationResponse(
@@ -50,20 +55,88 @@ public class IntegrationService {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private Map<String, String> deserializeCredentials(String credentials) {
+        if (credentials == null || credentials.isBlank()) {
+            return Map.of();
+        }
+
+        try {
+            return jsonMapper.readValue(credentials, Map.class);
+        } catch (JacksonException e) {
+            throw new RuntimeException("Failed to read integration credentials", e);
+        }
+    }
+
+    /** Blank secrets in an edit mean "keep the stored one", unless the login method changed. */
+    private Map<String, String> mergeWithStoredSecrets(Integration existing, IntegrationRequest request) {
+        Map<String, String> stored = deserializeCredentials(existing.getAuthCredentials());
+        if (request.authCredentials() == null) {
+            return stored;
+        }
+        if (existing.getAuthType() != request.authType()) {
+            return request.authCredentials();
+        }
+
+        Map<String, String> merged = new HashMap<>(request.authCredentials());
+        for (String key : SECRET_CREDENTIAL_KEYS) {
+            String submitted = merged.get(key);
+            if ((submitted == null || submitted.isBlank()) && stored.containsKey(key)) {
+                merged.put(key, stored.get(key));
+            }
+        }
+        return merged;
+    }
+
+    private void runConnectionTest(Integration integration) {
+        IntegrationAdapter adapter = adapters.stream()
+                .filter(a -> a.getSupportedType() == integration.getType())
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported type"));
+
+        adapter.testConnection(integration);
+    }
+
     public void testConnection(IntegrationRequest request) {
-        Integration tempIntegration = Integration.builder()
+        runConnectionTest(Integration.builder()
                 .type(request.type())
                 .url(request.url())
                 .authType(request.authType())
                 .authCredentials(serializeCredentials(request.authCredentials()))
-                .build();
+                .build());
+    }
 
-        IntegrationAdapter adapter = adapters.stream()
-                .filter(a -> a.getSupportedType() == request.type())
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unsupported type"));
+    public void testExistingConnection(UUID id, IntegrationRequest request) {
+        Integration existing = getIntegrationEntityById(id);
 
-        adapter.testConnection(tempIntegration);
+        runConnectionTest(Integration.builder()
+                .type(existing.getType())
+                .url(request.url())
+                .authType(request.authType())
+                .authCredentials(serializeCredentials(mergeWithStoredSecrets(existing, request)))
+                .settings(existing.getSettings())
+                .build());
+    }
+
+    public IntegrationDetailsResponse getIntegrationDetails(UUID id) {
+        Integration integration = getIntegrationEntityById(id);
+        Map<String, String> stored = deserializeCredentials(integration.getAuthCredentials());
+
+        Map<String, String> visible = new HashMap<>(stored);
+        visible.keySet().removeAll(SECRET_CREDENTIAL_KEYS);
+        boolean hasStoredSecret = SECRET_CREDENTIAL_KEYS.stream()
+                .anyMatch(key -> stored.get(key) != null && !stored.get(key).isBlank());
+
+        return new IntegrationDetailsResponse(
+                integration.getId(),
+                integration.getName(),
+                integration.getType(),
+                integration.getUrl(),
+                integration.getAuthType(),
+                integration.isActive(),
+                visible,
+                hasStoredSecret
+        );
     }
 
     public List<IntegrationResponse> getAllowedIntegrations(User user) {
@@ -109,13 +182,13 @@ public class IntegrationService {
         existing.setName(request.name());
         existing.setType(request.type());
         existing.setUrl(request.url());
+
+        existing.setAuthCredentials(serializeCredentials(mergeWithStoredSecrets(existing, request)));
         existing.setAuthType(request.authType());
 
-        if (request.authCredentials() != null) {
-            existing.setAuthCredentials(serializeCredentials(request.authCredentials()));
+        if (request.settings() != null) {
+            existing.setSettings(request.settings());
         }
-
-        existing.setSettings(request.settings());
         existing.setActive(request.isActive());
 
         Integration updated = integrationRepository.save(existing);

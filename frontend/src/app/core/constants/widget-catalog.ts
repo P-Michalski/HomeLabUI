@@ -109,7 +109,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     name: 'All Monitors',
     category: 'Status',
     defaultWidth: 6,
-    defaultHeight: 8,
+    defaultHeight: 5,
     description: 'Lists every monitor with its status and response time, problems first.'
   },
   {
@@ -118,7 +118,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     name: 'Monitor Problems',
     category: 'Status',
     defaultWidth: 6,
-    defaultHeight: 6,
+    defaultHeight: 4,
     description: 'Shows only monitors that are down or pending.'
   },
   {
@@ -127,7 +127,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     name: 'Uptime',
     category: 'Analytics',
     defaultWidth: 8,
-    defaultHeight: 8,
+    defaultHeight: 5,
     description: 'Shows monitor uptime over 24 hours, 30 days and 1 year.'
   },
   {
@@ -136,7 +136,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     name: 'Response Times',
     category: 'Analytics',
     defaultWidth: 6,
-    defaultHeight: 8,
+    defaultHeight: 6,
     description: 'Ranks monitors by 24-hour average response time.'
   },
   {
@@ -145,7 +145,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     name: 'TLS Certificates',
     category: 'Security',
     defaultWidth: 6,
-    defaultHeight: 6,
+    defaultHeight: 4,
     description: 'Lists tracked certificates by days until expiry.'
   },
   // Custom Widget
