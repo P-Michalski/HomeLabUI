@@ -86,6 +86,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Notifications are those of the account used for the integration.
 - Developed and tested against Nextcloud 34 in a local container.
 
+## Immich
+
+- Create the API key in **Account Settings → API Keys**, signed in as an administrator. Server statistics are limited to administrators.
+- The key needs permission to read server information, jobs, albums and libraries. Testing used a key with all permissions.
+- Albums are those of the account that owns the key.
+- Developed and tested against Immich 3.3 in a local container, with machine learning turned off.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

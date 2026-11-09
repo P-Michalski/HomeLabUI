@@ -15,6 +15,7 @@ export enum IntegrationType {
   PROXMOX = 'PROXMOX',
   TRUENAS = 'TRUENAS',
   NEXTCLOUD = 'NEXTCLOUD',
+  IMMICH = 'IMMICH',
   CUSTOM = 'CUSTOM'
 }
 
