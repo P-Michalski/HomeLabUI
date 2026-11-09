@@ -140,6 +140,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Repositories, issues and notifications are those visible to the account that owns the token.
 - Developed and tested against Gitea 28.3 in a local container. Forgejo uses a similar API but was not tested.
 
+## Sonarr and Radarr
+
+- The API key is under **Settings → General → Security**. Use the address of the web interface, by default port 8989 for Sonarr and 7878 for Radarr.
+- Sonarr and Radarr are separate integration types, so each instance is added on its own.
+- Library widgets show at most 200 rows, and the total above them counts everything.
+- Developed and tested against Sonarr 4.0 and Radarr 6.4 in local containers, with one real series and one movie. No download client was connected, so the Download Queue widget has only been seen empty.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

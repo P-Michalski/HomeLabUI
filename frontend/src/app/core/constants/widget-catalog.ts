@@ -1114,6 +1114,146 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'notifications',
     description: 'Unread notifications of the account.'
   },
+  {
+    type: WidgetType.SONARR_OVERVIEW,
+    integrationType: IntegrationType.SONARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Series, missing items, queue and health.'
+  },
+  {
+    type: WidgetType.SONARR_HEALTH,
+    integrationType: IntegrationType.SONARR,
+    name: 'Health',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'health',
+    description: 'Problems reported by the application.'
+  },
+  {
+    type: WidgetType.SONARR_DISKS,
+    integrationType: IntegrationType.SONARR,
+    name: 'Disk Space',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'disks',
+    description: 'Space on the disks in use.'
+  },
+  {
+    type: WidgetType.SONARR_LIBRARY,
+    integrationType: IntegrationType.SONARR,
+    name: 'Library',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'library',
+    description: 'Series and how complete they are.'
+  },
+  {
+    type: WidgetType.SONARR_UPCOMING,
+    integrationType: IntegrationType.SONARR,
+    name: 'Upcoming',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'upcoming',
+    description: 'Releases in the next 30 days.'
+  },
+  {
+    type: WidgetType.SONARR_MISSING,
+    integrationType: IntegrationType.SONARR,
+    name: 'Missing',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'missing',
+    description: 'Monitored items without a file.'
+  },
+  {
+    type: WidgetType.SONARR_QUEUE,
+    integrationType: IntegrationType.SONARR,
+    name: 'Download Queue',
+    category: 'Downloads',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'queue',
+    description: 'Current downloads and their progress.'
+  },
+  {
+    type: WidgetType.RADARR_OVERVIEW,
+    integrationType: IntegrationType.RADARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Movies, missing items, queue and health.'
+  },
+  {
+    type: WidgetType.RADARR_HEALTH,
+    integrationType: IntegrationType.RADARR,
+    name: 'Health',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'health',
+    description: 'Problems reported by the application.'
+  },
+  {
+    type: WidgetType.RADARR_DISKS,
+    integrationType: IntegrationType.RADARR,
+    name: 'Disk Space',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'disks',
+    description: 'Space on the disks in use.'
+  },
+  {
+    type: WidgetType.RADARR_LIBRARY,
+    integrationType: IntegrationType.RADARR,
+    name: 'Library',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'library',
+    description: 'Movies and how complete they are.'
+  },
+  {
+    type: WidgetType.RADARR_UPCOMING,
+    integrationType: IntegrationType.RADARR,
+    name: 'Upcoming',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'upcoming',
+    description: 'Releases in the next 30 days.'
+  },
+  {
+    type: WidgetType.RADARR_MISSING,
+    integrationType: IntegrationType.RADARR,
+    name: 'Missing',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'missing',
+    description: 'Monitored items without a file.'
+  },
+  {
+    type: WidgetType.RADARR_QUEUE,
+    integrationType: IntegrationType.RADARR,
+    name: 'Download Queue',
+    category: 'Downloads',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'queue',
+    description: 'Current downloads and their progress.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
