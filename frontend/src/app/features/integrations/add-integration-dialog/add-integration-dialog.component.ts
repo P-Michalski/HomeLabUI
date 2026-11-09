@@ -48,6 +48,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.NGINX_PROXY_MANAGER]: [
     {label: 'Email and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // Pulse reads its API token from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.PULSE]: [
+    {label: 'API Token', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -61,6 +65,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.IMMICH]: 'x-api-key',
   [IntegrationType.SYNCTHING]: 'X-API-Key',
+  [IntegrationType.PULSE]: 'X-API-Token',
 };
 
 @Component({
@@ -99,6 +104,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Immich', value: IntegrationType.IMMICH},
     {label: 'Syncthing', value: IntegrationType.SYNCTHING},
     {label: 'Nginx Proxy Manager', value: IntegrationType.NGINX_PROXY_MANAGER},
+    {label: 'Pulse', value: IntegrationType.PULSE},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

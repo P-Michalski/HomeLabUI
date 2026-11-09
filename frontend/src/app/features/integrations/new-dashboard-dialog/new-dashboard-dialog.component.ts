@@ -16,6 +16,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   IMMICH: 'Immich',
   SYNCTHING: 'Syncthing',
   NGINX_PROXY_MANAGER: 'Nginx Proxy Manager',
+  PULSE: 'Pulse',
   CUSTOM: 'Custom REST API',
 };
 

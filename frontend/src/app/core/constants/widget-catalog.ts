@@ -804,6 +804,86 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'audit-log',
     description: 'Recent changes made in Nginx Proxy Manager.'
   },
+  {
+    type: WidgetType.PULSE_OVERVIEW,
+    integrationType: IntegrationType.PULSE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 4,
+    dataView: 'overview',
+    description: 'Health of everything Pulse monitors, and active alerts.'
+  },
+  {
+    type: WidgetType.PULSE_ATTENTION,
+    integrationType: IntegrationType.PULSE,
+    name: 'Needs Attention',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'attention',
+    description: 'Resources with a problem and the main reason.'
+  },
+  {
+    type: WidgetType.PULSE_UPDATES,
+    integrationType: IntegrationType.PULSE,
+    name: 'Updates',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'updates',
+    description: 'Whether a new Pulse version is available.'
+  },
+  {
+    type: WidgetType.PULSE_RESOURCES,
+    integrationType: IntegrationType.PULSE,
+    name: 'Resources',
+    category: 'Monitoring',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'resources',
+    description: 'All monitored resources, problems first.'
+  },
+  {
+    type: WidgetType.PULSE_TOP_USAGE,
+    integrationType: IntegrationType.PULSE,
+    name: 'Top Usage',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'top-usage',
+    description: 'Resources ranked by CPU use.'
+  },
+  {
+    type: WidgetType.PULSE_STORAGE,
+    integrationType: IntegrationType.PULSE,
+    name: 'Storage',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'storage',
+    description: 'Storage resources, the fullest first.'
+  },
+  {
+    type: WidgetType.PULSE_ALERTS,
+    integrationType: IntegrationType.PULSE,
+    name: 'Active Alerts',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'alerts',
+    description: 'Alerts firing right now.'
+  },
+  {
+    type: WidgetType.PULSE_ALERT_HISTORY,
+    integrationType: IntegrationType.PULSE,
+    name: 'Alert History',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'alert-history',
+    description: 'Alerts that fired recently.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

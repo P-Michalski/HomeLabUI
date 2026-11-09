@@ -107,6 +107,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The app signs in once and reuses the token until shortly before it expires.
 - Developed and tested against Nginx Proxy Manager 2.16 in a local container, with a custom certificate. Let's Encrypt certificates were not tested.
 
+## Pulse
+
+- Create the API token under **Settings → API** in Pulse. The widgets need permission to read monitoring data. Testing used a token with all permissions.
+- The `API_TOKEN` environment variable did not authorize requests on Pulse 6.7 in testing, so use a token created in the interface.
+- Developed and tested against Pulse 6.7 in a local container, with one real host reported by `pulse-agent`, including an offline alert. Virtual machines, containers and storage were not available in that setup, so they still need checking against a real installation.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

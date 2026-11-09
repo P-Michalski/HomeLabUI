@@ -10,5 +10,6 @@ public enum IntegrationType {
     IMMICH,
     SYNCTHING,
     NGINX_PROXY_MANAGER,
+    PULSE,
     CUSTOM
 }
