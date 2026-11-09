@@ -61,12 +61,12 @@
         <!-- BASIC: Poziomo -->
         @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN' || selectedAuthType === 'WEBSOCKET_AUTH' || selectedAuthType === 'SESSION_COOKIE_FLOW') {
           <div class="flex gap-2">
-            @if (!usesApiKeyOnly) {
+            @if (!usesSingleSecret) {
               <input pInputText formControlName="username" [placeholder]="usernamePlaceholder" class="w-1/2"/>
             }
-            <div [class]="usesApiKeyOnly ? 'w-full' : 'w-1/2'">
+            <div [class]="usesSingleSecret ? 'w-full' : 'w-1/2'">
               <p-password formControlName="password" [placeholder]="secretPlaceholder(secretLabel)"
-                          [toggleMask]="true" [feedback]="false" [fluid]="usesApiKeyOnly"
+                          [toggleMask]="true" [feedback]="false" [fluid]="usesSingleSecret"
                           class="w-full [&>input]:w-full"></p-password>
             </div>
           </div>

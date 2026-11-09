@@ -155,6 +155,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The app signs in once and reuses the session until qBittorrent stops accepting it.
 - Developed and tested against qBittorrent 5.3 in a local container, with torrents that had no peers. Active transfers and the error state were only covered by unit tests.
 
+## Pi-hole
+
+- Version 6 of Pi-hole is required. Use the address of its web interface, without `/admin`, and the web interface password.
+- With two-factor authentication turned on, use an application password from **Settings → Web interface / API** instead.
+- Pi-hole allows a limited number of sessions, so the app signs in once and reuses the session. Testing a connection closes its session afterwards.
+- Developed and tested against Pi-hole 6.5 in a local container, with real queries and a blocked domain. Installations without a password were not tested.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

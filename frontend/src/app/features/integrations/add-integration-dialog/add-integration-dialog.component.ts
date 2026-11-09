@@ -78,6 +78,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.QBITTORRENT]: [
     {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // Pi-hole exchanges its password for a session.
+  [IntegrationType.PIHOLE]: [
+    {label: 'Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -140,6 +144,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Sonarr', value: IntegrationType.SONARR},
     {label: 'Radarr', value: IntegrationType.RADARR},
     {label: 'qBittorrent', value: IntegrationType.QBITTORRENT},
+    {label: 'Pi-hole', value: IntegrationType.PIHOLE},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -171,9 +176,9 @@ export class AddIntegrationDialogComponent implements OnInit {
     return this.form.get('authType')?.value as IntegrationAuthType;
   }
 
-  get usesApiKeyOnly(): boolean {
+  get usesSingleSecret(): boolean {
     const type = this.form.get('type')?.value;
-    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS;
+    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS || type === IntegrationType.PIHOLE;
   }
 
   get fixedHeaderName(): string | undefined {
@@ -217,8 +222,8 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   get secretLabel(): string {
-    if (this.usesApiKeyOnly) {
-      return 'API Key';
+    if (this.usesSingleSecret) {
+      return this.form.get('type')?.value === IntegrationType.PIHOLE ? 'Password' : 'API Key';
     }
     return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Secret' : 'Password';
   }
