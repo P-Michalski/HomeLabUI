@@ -1,5 +1,6 @@
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {Presenter} from './widget-content';
+import {presentAlertmanager} from '../../alertmanager/alertmanager.presenter';
 import {presentNetdata} from '../../netdata/netdata.presenter';
 import {presentProwlarr} from '../../prowlarr/prowlarr.presenter';
 import {presentSabnzbd} from '../../sabnzbd/sabnzbd.presenter';
@@ -22,6 +23,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.ALERTMANAGER]: presentAlertmanager,
   [IntegrationType.NETDATA]: presentNetdata,
   [IntegrationType.PROWLARR]: presentProwlarr,
   [IntegrationType.LIDARR]: presentLidarr,

@@ -208,6 +208,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Each integration reads one agent. The other nodes of a Netdata parent are not listed.
 - Developed and tested against Netdata 2.12 in a local container. No alarm was active during testing, so the alarm list is only covered by unit tests.
 
+## Alertmanager
+
+- Use the address of Alertmanager, by default port 9093.
+- Choose **Basic Auth** when Alertmanager or a proxy in front of it requires a login. Basic Auth was not tested.
+- Developed and tested against Alertmanager 0.35 in a local container, with real alerts and a silence sent through its API.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

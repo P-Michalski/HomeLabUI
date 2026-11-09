@@ -27,5 +27,6 @@ public enum IntegrationType {
     LIDARR,
     PROWLARR,
     NETDATA,
+    ALERTMANAGER,
     CUSTOM
 }

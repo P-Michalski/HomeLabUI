@@ -1764,6 +1764,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'disk-space',
     description: 'Space used on each mounted disk.'
   },
+  {
+    type: WidgetType.ALERTMANAGER_OVERVIEW,
+    integrationType: IntegrationType.ALERTMANAGER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Active and suppressed alerts, silences and cluster state.'
+  },
+  {
+    type: WidgetType.ALERTMANAGER_ALERTS,
+    integrationType: IntegrationType.ALERTMANAGER,
+    name: 'Active Alerts',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'alerts',
+    description: 'Alerts firing right now, critical first.'
+  },
+  {
+    type: WidgetType.ALERTMANAGER_SUPPRESSED,
+    integrationType: IntegrationType.ALERTMANAGER,
+    name: 'Suppressed Alerts',
+    category: 'Alerts',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'suppressed',
+    description: 'Alerts muted by a silence or inhibition.'
+  },
+  {
+    type: WidgetType.ALERTMANAGER_SILENCES,
+    integrationType: IntegrationType.ALERTMANAGER,
+    name: 'Silences',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'silences',
+    description: 'Current and upcoming silences.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
