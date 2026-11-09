@@ -11,6 +11,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   ADGUARD_HOME: 'AdGuard Home',
   UPTIME_KUMA: 'Uptime Kuma',
   PROXMOX: 'Proxmox',
+  TRUENAS: 'TrueNAS',
   CUSTOM: 'Custom REST API',
 };
 

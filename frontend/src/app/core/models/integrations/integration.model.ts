@@ -13,6 +13,7 @@ export enum IntegrationType {
   ADGUARD_HOME = 'ADGUARD_HOME',
   UPTIME_KUMA = 'UPTIME_KUMA',
   PROXMOX = 'PROXMOX',
+  TRUENAS = 'TRUENAS',
   CUSTOM = 'CUSTOM'
 }
 

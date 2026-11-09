@@ -21,10 +21,10 @@
           }
         </div>
         <div class="grid gap-2 grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
-          <app-proxmox-history-chart title="CPU" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-proxmox-history-chart>
-          <app-proxmox-history-chart title="Memory" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-proxmox-history-chart>
-          <app-proxmox-history-chart title="Network" [times]="times()" [series]="networkSeries()" [format]="rate"></app-proxmox-history-chart>
-          <app-proxmox-history-chart title="Load average" [times]="times()" [series]="loadSeries()" [format]="loadValue"></app-proxmox-history-chart>
+          <app-history-chart title="CPU" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
+          <app-history-chart title="Memory" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
+          <app-history-chart title="Network" [times]="times()" [series]="networkSeries()" [format]="rate"></app-history-chart>
+          <app-history-chart title="Load average" [times]="times()" [series]="loadSeries()" [format]="loadValue"></app-history-chart>
         </div>
         <div class="truncate text-center text-xs text-gray-500" [title]="data().cpuModel">
           {{ data().cpuModel }} · Proxmox {{ data().pveVersion }} · Kernel {{ data().kernelVersion }}
@@ -46,10 +46,10 @@
         </div>
         @if (times().length > 1) {
           <div class="grid gap-2 grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
-            <app-proxmox-history-chart title="CPU" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-proxmox-history-chart>
-            <app-proxmox-history-chart title="Memory" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-proxmox-history-chart>
-            <app-proxmox-history-chart title="Network" [times]="times()" [series]="networkSeries()" [format]="rate"></app-proxmox-history-chart>
-            <app-proxmox-history-chart title="Disk" [times]="times()" [series]="diskSeries()" [format]="rate"></app-proxmox-history-chart>
+            <app-history-chart title="CPU" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
+            <app-history-chart title="Memory" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
+            <app-history-chart title="Network" [times]="times()" [series]="networkSeries()" [format]="rate"></app-history-chart>
+            <app-history-chart title="Disk" [times]="times()" [series]="diskSeries()" [format]="rate"></app-history-chart>
           </div>
         } @else {
           <div class="py-4 text-center text-sm text-gray-400">No history yet for this period</div>

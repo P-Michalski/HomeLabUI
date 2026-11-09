@@ -188,6 +188,60 @@
               @case ('PROXMOX_HA') {
                 <app-proxmox-detail-widget [widgetId]="item.id" view="ha" [settings]="item.settings"></app-proxmox-detail-widget>
               }
+              @case ('TRUENAS_SYSTEM') {
+                <app-truenas-widget [widgetId]="item.id" view="system" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_LIVE') {
+                <app-truenas-widget [widgetId]="item.id" view="live" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_HISTORY') {
+                <app-truenas-widget [widgetId]="item.id" view="history" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_UPDATES') {
+                <app-truenas-widget [widgetId]="item.id" view="updates" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_ALERTS') {
+                <app-truenas-widget [widgetId]="item.id" view="alerts" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_JOBS') {
+                <app-truenas-widget [widgetId]="item.id" view="jobs" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_SERVICES') {
+                <app-truenas-widget [widgetId]="item.id" view="services" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_BOOT_ENVIRONMENTS') {
+                <app-truenas-widget [widgetId]="item.id" view="boot-environments" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_NETWORK') {
+                <app-truenas-widget [widgetId]="item.id" view="network" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_POOLS') {
+                <app-truenas-widget [widgetId]="item.id" view="pools" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_POOL_DETAILS') {
+                <app-truenas-widget [widgetId]="item.id" view="pool-details" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_DATASETS') {
+                <app-truenas-widget [widgetId]="item.id" view="datasets" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_DISKS') {
+                <app-truenas-widget [widgetId]="item.id" view="disks" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_DISK_HEALTH') {
+                <app-truenas-widget [widgetId]="item.id" view="disk-health" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_DATA_PROTECTION') {
+                <app-truenas-widget [widgetId]="item.id" view="protection" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_SHARES') {
+                <app-truenas-widget [widgetId]="item.id" view="shares" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_APPS') {
+                <app-truenas-widget [widgetId]="item.id" view="apps" [settings]="item.settings"></app-truenas-widget>
+              }
+              @case ('TRUENAS_GUESTS') {
+                <app-truenas-widget [widgetId]="item.id" view="guests" [settings]="item.settings"></app-truenas-widget>
+              }
               @case ('CUSTOM') {
                 <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }
@@ -241,7 +295,7 @@
 
       @if (!widgetDefinition(item)?.multiTarget && widgetDefinition(item)?.target; as target) {
         <div class="flex flex-col gap-1">
-          <label class="text-sm font-semibold text-gray-700" for="widget-target">{{ target === 'node' ? 'Node' : 'VM or container' }}</label>
+          <label class="text-sm font-semibold text-gray-700" for="widget-target">{{ targetFieldLabel(item) }}</label>
           <select id="widget-target" class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm"
                   (change)="setWidgetTarget(item, $any($event.target).value)">
             <option value="" disabled [selected]="!item.settings?.['target']">Choose...</option>

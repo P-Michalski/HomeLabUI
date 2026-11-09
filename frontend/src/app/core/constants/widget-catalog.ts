@@ -9,7 +9,7 @@ export interface WidgetDefinition {
   defaultWidth: number;
   defaultHeight: number;
   /** Set for widgets that show one item chosen in their settings. */
-  target?: 'node' | 'guest';
+  target?: 'node' | 'guest' | 'pool';
   /** Set for widgets that can show several of the chosen items at once. */
   multiTarget?: boolean;
   /** Set for widgets whose charts can show different time ranges. */
@@ -337,6 +337,170 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 10,
     defaultHeight: 6,
     description: 'Latest entries from the cluster log.'
+  },
+  {
+    type: WidgetType.TRUENAS_SYSTEM,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'System',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Host, version, hardware and uptime.'
+  },
+  {
+    type: WidgetType.TRUENAS_LIVE,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Live Performance',
+    category: 'System',
+    defaultWidth: 12,
+    defaultHeight: 3,
+    description: 'CPU, memory, disk and network right now.'
+  },
+  {
+    type: WidgetType.TRUENAS_HISTORY,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Performance History',
+    category: 'System',
+    defaultWidth: 12,
+    defaultHeight: 4,
+    hasHistory: true,
+    description: 'CPU, memory, network and temperature over time.'
+  },
+  {
+    type: WidgetType.TRUENAS_UPDATES,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Software Update',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    description: 'Whether a new TrueNAS version is available.'
+  },
+  {
+    type: WidgetType.TRUENAS_ALERTS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Alerts',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Active alerts, most severe first.'
+  },
+  {
+    type: WidgetType.TRUENAS_JOBS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Recent Jobs',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Latest background jobs and their results.'
+  },
+  {
+    type: WidgetType.TRUENAS_SERVICES,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Services',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 6,
+    description: 'System services and whether they run.'
+  },
+  {
+    type: WidgetType.TRUENAS_BOOT_ENVIRONMENTS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Boot Environments',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    description: 'Installed system versions you can boot.'
+  },
+  {
+    type: WidgetType.TRUENAS_NETWORK,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Network',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    description: 'Interfaces, addresses and current traffic.'
+  },
+  {
+    type: WidgetType.TRUENAS_POOLS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Storage Pools',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Health, capacity, errors and last scrub of every pool.'
+  },
+  {
+    type: WidgetType.TRUENAS_POOL_DETAILS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Pool Details',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    target: 'pool',
+    description: 'Layout and per-disk errors of a chosen pool.'
+  },
+  {
+    type: WidgetType.TRUENAS_DATASETS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Datasets',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Space used, compression and encryption of datasets.'
+  },
+  {
+    type: WidgetType.TRUENAS_DISKS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Disks',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Installed disks, their pools and temperatures.'
+  },
+  {
+    type: WidgetType.TRUENAS_DISK_HEALTH,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Disk Health',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Pool status, errors and temperature of each disk, problems first.'
+  },
+  {
+    type: WidgetType.TRUENAS_DATA_PROTECTION,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Data Protection',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Snapshot, replication, cloud sync and scrub tasks.'
+  },
+  {
+    type: WidgetType.TRUENAS_SHARES,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Shares',
+    category: 'Services',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    description: 'SMB and NFS shares.'
+  },
+  {
+    type: WidgetType.TRUENAS_APPS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'Apps',
+    category: 'Services',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Installed apps, their state and available updates.'
+  },
+  {
+    type: WidgetType.TRUENAS_GUESTS,
+    integrationType: IntegrationType.TRUENAS,
+    name: 'VMs and Containers',
+    category: 'Services',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Virtual machines and containers.'
   },
   // Custom Widget
   {

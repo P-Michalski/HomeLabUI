@@ -13,11 +13,11 @@ const SERIES_STROKES = ['stroke-[#2a78d6] dark:stroke-[#3987e5]', 'stroke-[#eb68
 const SERIES_FILLS = ['bg-[#2a78d6] dark:bg-[#3987e5]', 'bg-[#eb6834] dark:bg-[#d95926]'];
 
 @Component({
-  selector: 'app-proxmox-history-chart',
+  selector: 'app-history-chart',
   standalone: true,
-  templateUrl: './proxmox-history-chart.component.html',
+  templateUrl: './history-chart.component.html',
 })
-export class ProxmoxHistoryChartComponent {
+export class HistoryChartComponent {
   title = input.required<string>();
   times = input.required<number[]>();
   series = input.required<ChartSeries[]>();
