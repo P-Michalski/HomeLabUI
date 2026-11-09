@@ -201,6 +201,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The API key is under **Settings → General → Security**. Use the address of the web interface, by default port 9696.
 - Developed and tested against Prowlarr 2.7 in a local container, with a small stand-in Newznab indexer and a connected Lidarr. Real indexers and failed queries were not tested.
 
+## Netdata
+
+- Use the address of the Netdata agent, by default port 19999.
+- Netdata has no login by default. Choose **Basic Auth** only when a proxy in front of it requires one. Basic Auth was not tested.
+- Each integration reads one agent. The other nodes of a Netdata parent are not listed.
+- Developed and tested against Netdata 2.12 in a local container. No alarm was active during testing, so the alarm list is only covered by unit tests.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

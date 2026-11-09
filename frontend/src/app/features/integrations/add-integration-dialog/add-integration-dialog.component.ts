@@ -110,6 +110,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.PROWLARR]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  [IntegrationType.NETDATA]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -189,6 +193,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'SABnzbd', value: IntegrationType.SABNZBD},
     {label: 'Lidarr', value: IntegrationType.LIDARR},
     {label: 'Prowlarr', value: IntegrationType.PROWLARR},
+    {label: 'Netdata', value: IntegrationType.NETDATA},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

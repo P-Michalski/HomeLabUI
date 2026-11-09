@@ -34,6 +34,7 @@ export enum IntegrationType {
   SABNZBD = 'SABNZBD',
   LIDARR = 'LIDARR',
   PROWLARR = 'PROWLARR',
+  NETDATA = 'NETDATA',
   CUSTOM = 'CUSTOM'
 }
 
