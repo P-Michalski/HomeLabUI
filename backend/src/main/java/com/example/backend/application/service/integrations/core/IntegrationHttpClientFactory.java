@@ -13,10 +13,13 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
 import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
+import javax.net.ssl.X509ExtendedTrustManager;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.Collections;
@@ -25,6 +28,9 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class IntegrationHttpClientFactory {
+
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(20);
 
     private final JsonMapper jsonMapper;
 
@@ -46,8 +52,13 @@ public class IntegrationHttpClientFactory {
      * dorzucić do niego jeszcze jakiś specyficzny interceptor lub nagłówek.
      */
     public RestClient.Builder getRestClientBuilder(Integration integration) {
+        return getRestClientBuilder(integration, integration.getUrl());
+    }
+
+    /** Variant for integrations that can reach the same service through more than one address. */
+    public RestClient.Builder getRestClientBuilder(Integration integration, String url) {
         RestClient.Builder builder = RestClient.builder()
-                .baseUrl(StringUtils.trimTrailingCharacter(integration.getUrl(), '/'));
+                .baseUrl(StringUtils.trimTrailingCharacter(url, '/'));
 
         applyHttpClient(builder, integration);
         applyAuthentication(builder, integration);
@@ -63,20 +74,36 @@ public class IntegrationHttpClientFactory {
     private void applyHttpClient(RestClient.Builder builder, Integration integration) {
         Map<String, Object> settings = integration.getSettings();
         boolean ignoreTls = settings != null && Boolean.TRUE.equals(settings.get("ignoreTls"));
-        HttpClient.Builder httpClient = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1);
+        HttpClient.Builder httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(CONNECT_TIMEOUT);
 
         if (ignoreTls) {
             try {
+                // Wersja "Extended" jest konieczna: zwykły X509TrustManager nadal sprawdza nazwę hosta,
+                // przez co samopodpisane certyfikaty odrzucałyby połączenia po adresie IP.
                 TrustManager[] trustAllCerts = new TrustManager[]{
-                        new X509TrustManager() {
+                        new X509ExtendedTrustManager() {
                             public X509Certificate[] getAcceptedIssuers() {
-                                return null;
+                                return new X509Certificate[0];
                             }
 
                             public void checkClientTrusted(X509Certificate[] certs, String authType) {
                             }
 
                             public void checkServerTrusted(X509Certificate[] certs, String authType) {
+                            }
+
+                            public void checkClientTrusted(X509Certificate[] certs, String authType, Socket socket) {
+                            }
+
+                            public void checkServerTrusted(X509Certificate[] certs, String authType, Socket socket) {
+                            }
+
+                            public void checkClientTrusted(X509Certificate[] certs, String authType, SSLEngine engine) {
+                            }
+
+                            public void checkServerTrusted(X509Certificate[] certs, String authType, SSLEngine engine) {
                             }
                         }
                 };
@@ -89,7 +116,9 @@ public class IntegrationHttpClientFactory {
             }
         }
 
-        builder.requestFactory(new JdkClientHttpRequestFactory(httpClient.build()));
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient.build());
+        requestFactory.setReadTimeout(READ_TIMEOUT);
+        builder.requestFactory(requestFactory);
     }
 
     /**
@@ -104,6 +133,11 @@ public class IntegrationHttpClientFactory {
                 String password = credentials.getOrDefault("password", "");
                 String authHeader = "Basic " + Base64.getEncoder().encodeToString((username + ":" + password).getBytes());
                 builder.defaultHeader(HttpHeaders.AUTHORIZATION, authHeader);
+            }
+            case PROXMOX_API_TOKEN -> {
+                String tokenId = credentials.getOrDefault("username", "");
+                String secret = credentials.getOrDefault("password", "");
+                builder.defaultHeader(HttpHeaders.AUTHORIZATION, "PVEAPIToken=" + tokenId + "=" + secret);
             }
             case BEARER_TOKEN -> {
                 String token = credentials.getOrDefault("token", "");

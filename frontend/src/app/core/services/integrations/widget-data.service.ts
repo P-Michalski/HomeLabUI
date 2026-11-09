@@ -3,6 +3,11 @@ import {HttpClient, HttpParams} from '@angular/common/http';
 import {environment} from '../../../../environments/environment';
 import {Observable, Subject, tap} from 'rxjs';
 
+export interface WidgetOption {
+  value: string;
+  label: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -16,6 +21,10 @@ export class WidgetDataService {
 
   getWidgetData<T>(widgetId: string): Observable<T> {
     return this.http.get<T>(`${this.apiUrl}/${widgetId}/data`);
+  }
+
+  getWidgetOptions(widgetId: string): Observable<WidgetOption[]> {
+    return this.http.get<WidgetOption[]>(`${this.apiUrl}/${widgetId}/options`);
   }
 
   executeWidgetAction(widgetId: string, action: string, params?: Record<string, any>): Observable<void> {

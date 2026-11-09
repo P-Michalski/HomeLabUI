@@ -103,6 +103,7 @@ public class IntegrationService {
                 .url(request.url())
                 .authType(request.authType())
                 .authCredentials(serializeCredentials(request.authCredentials()))
+                .settings(request.settings())
                 .build());
     }
 
@@ -114,7 +115,7 @@ public class IntegrationService {
                 .url(request.url())
                 .authType(request.authType())
                 .authCredentials(serializeCredentials(mergeWithStoredSecrets(existing, request)))
-                .settings(existing.getSettings())
+                .settings(request.settings() != null ? request.settings() : existing.getSettings())
                 .build());
     }
 
@@ -135,7 +136,11 @@ public class IntegrationService {
                 integration.getAuthType(),
                 integration.isActive(),
                 visible,
-                hasStoredSecret
+                hasStoredSecret,
+                integration.getSettings() != null && Boolean.TRUE.equals(integration.getSettings().get("ignoreTls")),
+                integration.getSettings() != null && integration.getSettings().get("additionalUrls") instanceof List<?> urls
+                        ? urls.stream().map(String::valueOf).toList()
+                        : List.of()
         );
     }
 

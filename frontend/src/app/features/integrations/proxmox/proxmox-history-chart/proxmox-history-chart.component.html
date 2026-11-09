@@ -1,0 +1,53 @@
+<figure class="m-0 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+  <figcaption class="flex flex-wrap items-center justify-between gap-x-3 text-xs font-medium text-gray-500">
+    <span>{{ title() }}</span>
+    @if (series().length > 1) {
+      <span class="flex items-center gap-3">
+        @for (line of series(); track line.label; let i = $index) {
+          <span class="flex items-center gap-1">
+            <span class="h-0.5 w-3 rounded" [class]="seriesFills[i]"></span>{{ line.label }}
+          </span>
+        }
+      </span>
+    }
+  </figcaption>
+
+  <div class="relative mt-1 h-16 cursor-crosshair" role="img" [attr.aria-label]="summary()"
+       (pointermove)="onPointerMove($event)" (pointerleave)="hoverIndex.set(null)">
+    <svg class="absolute inset-0 h-full w-full overflow-visible" [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" x2="100" y1="40" y2="40" class="stroke-gray-300" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+      <line x1="0" x2="100" y1="20" y2="20" class="stroke-gray-200" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+      @for (path of paths(); track $index; let i = $index) {
+        <polyline [attr.points]="path" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  vector-effect="non-scaling-stroke" [class]="seriesStrokes[i]"></polyline>
+      }
+    </svg>
+
+    <span class="pointer-events-none absolute right-0 top-0 font-mono text-[10px] leading-none text-gray-500">{{ format()(top()) }}</span>
+
+    @if (hover(); as point) {
+      <div class="pointer-events-none absolute inset-y-0 w-px bg-gray-400" [style.left.%]="point.leftPercent"></div>
+      @for (row of point.rows; track row.label; let i = $index) {
+        <span class="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
+              [class]="seriesFills[i]" [style.left.%]="point.leftPercent" [style.top.%]="row.topPercent"></span>
+      }
+      <div class="pointer-events-none absolute top-0 z-10 whitespace-nowrap rounded border border-gray-200 bg-white px-2 py-1 text-xs shadow"
+           [style.left]="point.alignRight ? null : 'calc(' + point.leftPercent + '% + 8px)'"
+           [style.right]="point.alignRight ? 'calc(' + (100 - point.leftPercent) + '% + 8px)' : null">
+        <div class="text-gray-500">{{ point.time }}</div>
+        @for (row of point.rows; track row.label; let i = $index) {
+          <div class="flex items-center gap-1">
+            <span class="h-0.5 w-3 rounded" [class]="seriesFills[i]"></span>
+            <span class="font-semibold text-gray-800">{{ row.value }}</span>
+            <span class="text-gray-500">{{ row.label }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="mt-0.5 flex justify-between font-mono text-[10px] text-gray-400">
+    <span>{{ startLabel() }}</span>
+    <span>{{ endLabel() }}</span>
+  </div>
+</figure>

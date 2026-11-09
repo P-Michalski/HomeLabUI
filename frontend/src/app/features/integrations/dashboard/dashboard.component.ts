@@ -44,6 +44,9 @@ import {
 } from '../adguard/adguard-top-clients-widget/adguard-top-clients-widget.component';
 import {CustomWidgetComponent} from '../custom/custom-widget/custom-widget.component';
 import {UptimeKumaWidgetComponent} from '../uptime-kuma/uptime-kuma-widget/uptime-kuma-widget.component';
+import {ProxmoxWidgetComponent} from '../proxmox/proxmox-widget/proxmox-widget.component';
+import {ProxmoxDetailWidgetComponent} from '../proxmox/proxmox-detail-widget/proxmox-detail-widget.component';
+import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
 const GRID_ROW_HEIGHT_PX = 47;
@@ -91,12 +94,15 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     AdguardResponseTimeWidgetComponent,
     CustomWidgetComponent,
     UptimeKumaWidgetComponent,
+    ProxmoxWidgetComponent,
+    ProxmoxDetailWidgetComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
   private dashboardService = inject(DashboardService);
+  private widgetDataService = inject(WidgetDataService);
   private destroyRef = inject(DestroyRef);
 
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
@@ -104,6 +110,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private settingsPopover = viewChild.required<Popover>('widgetSettings');
 
   readonly statMetrics = ADGUARD_STAT_METRICS;
+  readonly historyPeriods = [
+    {label: 'Last hour', value: 'hour'},
+    {label: 'Last day', value: 'day'},
+    {label: 'Last week', value: 'week'},
+    {label: 'Last month', value: 'month'},
+  ];
+  targetOptions = signal<WidgetOption[]>([]);
+  selectedTargets = signal<string[]>([]);
   readonly headerModes: {label: string; value: HeaderMode}[] = [
     {label: 'Shown', value: 'shown'},
     {label: 'On hover', value: 'hover'},
@@ -240,8 +254,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.revealedHeaderId.set(this.settingsItem()?.id ?? null);
   }
 
+  widgetDefinition(item: DashboardGridsterItem) {
+    return WIDGET_CATALOG.find(w => w.type === item.type);
+  }
+
   defaultWidgetTitle(item: DashboardGridsterItem): string {
-    return item.settings?.['name'] || WIDGET_CATALOG.find(w => w.type === item.type)?.name || item.type;
+    const name = item.settings?.['name'] || this.widgetDefinition(item)?.name || item.type;
+    const targetLabel = item.settings?.['targetLabel'];
+    return targetLabel ? `${name}: ${targetLabel}` : name;
   }
 
   widgetTitle(item: DashboardGridsterItem): string {
@@ -251,7 +271,41 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   openWidgetSettings(item: DashboardGridsterItem, event: Event) {
     this.settingsItem.set(item);
     this.settingsSaveFailed.set(false);
+    this.targetOptions.set([]);
+    this.selectedTargets.set(item.settings?.['targets'] ?? (item.settings?.['target'] ? [item.settings['target']] : []));
+    if (this.widgetDefinition(item)?.target) {
+      this.widgetDataService.getWidgetOptions(item.id).subscribe({
+        next: options => this.targetOptions.set(options),
+        error: () => this.settingsSaveFailed.set(true),
+      });
+    }
     this.settingsPopover().toggle(event);
+  }
+
+  setWidgetTarget(item: DashboardGridsterItem, target: string) {
+    const label = this.targetOptions().find(option => option.value === target)?.label;
+    // The widget reads its data using the saved settings, so it must only reload once they are stored.
+    this.updateWidgetSettings(item, {target, targetLabel: label}, true);
+  }
+
+  setTargetChosen(item: DashboardGridsterItem, value: string, chosen: boolean) {
+    const selected = new Set(this.selectedTargets());
+    if (chosen) {
+      selected.add(value);
+    } else {
+      selected.delete(value);
+    }
+
+    const targets = this.targetOptions().map(option => option.value).filter(option => selected.has(option));
+    this.selectedTargets.set(targets);
+    const targetLabel = targets.length > 1
+      ? `${targets.length} nodes`
+      : this.targetOptions().find(option => option.value === targets[0])?.label;
+    this.updateWidgetSettings(item, {targets, target: undefined, targetLabel}, true);
+  }
+
+  setWidgetPeriod(item: DashboardGridsterItem, period: string) {
+    this.updateWidgetSettings(item, {period}, true);
   }
 
   setWidgetTitle(item: DashboardGridsterItem, value: string) {
@@ -279,15 +333,27 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.updateWidgetSettings(item, {visibleStats: visible ? [...others, key] : others});
   }
 
-  private updateWidgetSettings(item: DashboardGridsterItem, changes: Record<string, any>) {
+  private updateWidgetSettings(item: DashboardGridsterItem, changes: Record<string, any>, applyAfterSave = false) {
     const settings = {...item.settings, ...changes};
-    // The grid holds a reference to this item, so it is updated in place.
-    item.settings = settings;
-    this.dashboard.update(items => [...items]);
+    const apply = () => {
+      // The grid holds a reference to this item, so it is updated in place.
+      item.settings = settings;
+      this.dashboard.update(items => [...items]);
+    };
+
+    if (!applyAfterSave) {
+      apply();
+    }
     this.settingsSaveFailed.set(false);
 
-    this.dashboardService.updateWidgetSettings(item.id, settings)
-      .subscribe({error: () => this.settingsSaveFailed.set(true)});
+    this.dashboardService.updateWidgetSettings(item.id, settings).subscribe({
+      next: () => {
+        if (applyAfterSave) {
+          apply();
+        }
+      },
+      error: () => this.settingsSaveFailed.set(true),
+    });
   }
 
   removeWidget(id: string) {

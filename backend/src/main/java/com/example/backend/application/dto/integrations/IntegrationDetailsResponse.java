@@ -3,6 +3,7 @@ package com.example.backend.application.dto.integrations;
 import com.example.backend.domain.integrations.integration.IntegrationAuthType;
 import com.example.backend.domain.integrations.integration.IntegrationType;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -15,6 +16,8 @@ public record IntegrationDetailsResponse(
         IntegrationAuthType authType,
         boolean isActive,
         Map<String, String> visibleCredentials,
-        boolean hasStoredSecret
+        boolean hasStoredSecret,
+        boolean ignoreTls,
+        List<String> additionalUrls
 ) {
 }

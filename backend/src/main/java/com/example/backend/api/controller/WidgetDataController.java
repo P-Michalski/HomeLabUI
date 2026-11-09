@@ -1,5 +1,6 @@
 package com.example.backend.api.controller;
 
+import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
 import com.example.backend.application.service.integrations.core.CustomProxyService;
@@ -77,6 +78,13 @@ public class WidgetDataController {
 
         Object data = getAdapter(widget).getWidgetData(widget, widget.getIntegration());
         return ResponseEntity.ok(data);
+    }
+
+    @GetMapping("/{widgetId}/options")
+    public ResponseEntity<List<WidgetOptionDto>> getWidgetOptions(@PathVariable UUID widgetId) {
+        DashboardWidget widget = getOwnedWidget(widgetId);
+        integrationSecurityService.verifyCanRead(getCurrentUser(), widget.getIntegration().getId());
+        return ResponseEntity.ok(getAdapter(widget).getWidgetOptions(widget, widget.getIntegration()));
     }
 
     @PostMapping("/{widgetId}/action")

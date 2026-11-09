@@ -1,0 +1,80 @@
+# Integration notes
+
+Working notes for the future user documentation and connection guides. Add setup requirements, surprises and known limitations here as they are found.
+
+## All integrations
+
+- Only administrators can add, edit, test or delete integrations. Accounts created through Google or GitHub sign-in start with the `USER` role.
+- Integrations are managed in the dashboard: **Edit → Integrations**.
+- The URL must start with `http://` or `https://` and include the port when the service does not use the default one.
+- Passwords, tokens and API keys are never shown again after saving. Leaving a secret field empty while editing keeps the stored value.
+- Changing the login method does not carry the old secret over, so a new one must be entered.
+- The integration type cannot be changed after creation, because widgets depend on it.
+- Deleting an integration also deletes every widget that uses it, including widgets on other users' dashboards.
+- **Ignore certificate errors** is needed for services with self-signed certificates.
+
+## Proxmox VE
+
+### Connection
+
+- URL format: `https://<node-ip>:8006`.
+- Authentication uses an API token: a **Token ID** in the form `user@realm!tokenname` and its **Secret**.
+- Proxmox uses a self-signed certificate by default, so **Ignore certificate errors** is selected automatically for this integration type.
+
+### Required permissions
+
+Tokens created with privilege separation do not inherit the permissions of their user, even for `root@pam`. Without further setup the token can only read the Proxmox version and node names, and other requests fail with `403 Permission check failed`.
+
+Read access, required by all widgets:
+
+```bash
+pveum acl modify / --tokens 'root@pam!HomeLabUI' --roles PVEAuditor
+```
+
+Or in the web interface: **Datacenter → Permissions → Add → API Token Permission**, with Path `/`, the token, Role `PVEAuditor`, and **Propagate** enabled.
+
+Starting and stopping virtual machines and containers also needs `VM.PowerMgmt`:
+
+```bash
+pveum role add HomeLabUIPower --privs "VM.PowerMgmt"
+pveum acl modify / --tokens 'root@pam!HomeLabUI' --roles HomeLabUIPower
+```
+
+The detailed widgets (node and guest statistics, disks, services, updates, backups and others) have so far only been tested with a token that has broader privileges than `PVEAuditor`. Confirm the minimum set before documenting it for users.
+
+### Choosing a node or guest
+
+Widgets for a node or guest start empty. Choose the item with **Edit → gear icon** on the widget. Node Disks, Node Services and Node Network can show several nodes at once. The history range of the statistics widgets is set there too.
+
+### Clusters
+
+- Any node can answer for the whole cluster, so one address is enough to see every node.
+- Add the other nodes under **Other cluster nodes**, one address per line, so widgets keep working when the first node is down.
+- **Test Connection** checks every listed address and fails if any of them is unreachable.
+- After a node stops responding, the first request can take about 5 seconds. Later requests go straight to a working node.
+
+### Limitations
+
+- Ceph is not supported yet.
+- Templates are not listed as virtual machines.
+- Recent Tasks hides routine entries such as package list updates and console sessions.
+
+## Uptime Kuma
+
+- Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.
+- The integration reads the Prometheus `/metrics` endpoint, the part of the Uptime Kuma API that accepts API keys. It sends the key as the password of a Basic Auth login with an empty username.
+- API keys are read-only for this purpose, so widgets cannot pause or change monitors.
+- The TLS Certificates widget stays empty until Uptime Kuma reports certificate data for HTTPS monitors. Enable certificate expiry notifications for those monitors.
+
+## AdGuard Home
+
+- Use the address of the AdGuard Home web interface, including its port.
+- Log in with the AdGuard Home username and password, not the credentials of the host system such as TrueNAS.
+- Installations in Docker or as TrueNAS apps normally have AdGuard's own updater turned off. The update widget still reports new releases but cannot install them, so updates must be done in TrueNAS or Docker.
+- The update widget reads AdGuard's official version feed, which can list a release before the TrueNAS catalog offers it.
+
+## Custom REST API
+
+- The API must return JSON, because the Widget Studio reads values from JSON responses.
+- Widget data and action endpoints must be paths on the integration's server that start with a single `/`, such as `/api/status`. Full URLs are rejected so that stored credentials cannot be sent to another server.
+- **Test Connection** requests the root of the URL. A `404` or `405` response counts as success, while authentication errors, server errors and unreachable hosts fail.
