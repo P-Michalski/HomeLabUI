@@ -56,6 +56,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.TRAEFIK]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -110,6 +114,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Nginx Proxy Manager', value: IntegrationType.NGINX_PROXY_MANAGER},
     {label: 'Pulse', value: IntegrationType.PULSE},
     {label: 'Glances', value: IntegrationType.GLANCES},
+    {label: 'Traefik', value: IntegrationType.TRAEFIK},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

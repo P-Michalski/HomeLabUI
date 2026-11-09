@@ -121,6 +121,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Sensors depend on the hardware and were empty in the container used for testing, so that widget is only covered by its empty state.
 - Developed and tested against Glances 4.5 in a local container.
 
+## Traefik
+
+- The integration reads the Traefik API, which has to be enabled with `--api`. Use an address that exposes it: port 8080 with `--api.insecure=true`, or a router for `api@internal`.
+- Choose **Basic Auth** when the API sits behind a Basic Auth middleware. Basic Auth was not tested.
+- Traefik's own API and dashboard routes are hidden from the lists.
+- Developed and tested against Traefik 3.7 in a local container, with the file provider.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.
