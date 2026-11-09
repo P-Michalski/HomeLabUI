@@ -34,5 +34,6 @@ public enum IntegrationType {
     CHANGEDETECTION,
     MINIFLUX,
     AUDIOBOOKSHELF,
+    NAVIDROME,
     CUSTOM
 }

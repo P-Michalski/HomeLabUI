@@ -139,6 +139,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.AUDIOBOOKSHELF]: [
     {label: 'API Key', value: IntegrationAuthType.BEARER_TOKEN}
   ],
+  // Navidrome signs each request with the username and password, as the Subsonic protocol requires.
+  [IntegrationType.NAVIDROME]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -236,6 +240,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Changedetection.io', value: IntegrationType.CHANGEDETECTION},
     {label: 'Miniflux', value: IntegrationType.MINIFLUX},
     {label: 'Audiobookshelf', value: IntegrationType.AUDIOBOOKSHELF},
+    {label: 'Navidrome', value: IntegrationType.NAVIDROME},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

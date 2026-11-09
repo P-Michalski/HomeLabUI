@@ -1,5 +1,6 @@
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {Presenter} from './widget-content';
+import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
 import {presentChangedetection} from '../../changedetection/changedetection.presenter';
@@ -29,6 +30,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,
   [IntegrationType.CHANGEDETECTION]: presentChangedetection,
