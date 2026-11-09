@@ -74,6 +74,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.RADARR]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // qBittorrent exchanges the username and password for a session cookie.
+  [IntegrationType.QBITTORRENT]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -135,6 +139,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Gitea', value: IntegrationType.GITEA},
     {label: 'Sonarr', value: IntegrationType.SONARR},
     {label: 'Radarr', value: IntegrationType.RADARR},
+    {label: 'qBittorrent', value: IntegrationType.QBITTORRENT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -205,7 +210,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   get usernamePlaceholder(): string {
-    if (this.selectedAuthType === IntegrationAuthType.SESSION_COOKIE_FLOW) {
+    if (this.selectedAuthType === IntegrationAuthType.SESSION_COOKIE_FLOW && this.form.get('type')?.value === IntegrationType.NGINX_PROXY_MANAGER) {
       return 'Email';
     }
     return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Token ID' : 'Username';

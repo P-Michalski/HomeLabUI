@@ -33,6 +33,18 @@ public final class ApiResponses {
         return body == null ? List.of() : body;
     }
 
+    /** For services with login sessions: errors stay as they are, so that an expired session can be retried. */
+    public static Map<String, Object> getObjectUnguarded(RestClient client, String path, Object... variables) {
+        Map<String, Object> body = client.get().uri(path, variables).retrieve().body(OBJECT);
+        return body == null ? Map.of() : body;
+    }
+
+    /** For services with login sessions: errors stay as they are, so that an expired session can be retried. */
+    public static List<Map<String, Object>> getListUnguarded(RestClient client, String path, Object... variables) {
+        List<Map<String, Object>> body = client.get().uri(path, variables).retrieve().body(LIST);
+        return body == null ? List.of() : body;
+    }
+
     /** Parses an ISO date with an offset. Missing or unreadable dates give null. */
     public static Long epochSeconds(String date) {
         try {

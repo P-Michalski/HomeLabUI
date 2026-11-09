@@ -1254,6 +1254,56 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'queue',
     description: 'Current downloads and their progress.'
   },
+  {
+    type: WidgetType.QBITTORRENT_OVERVIEW,
+    integrationType: IntegrationType.QBITTORRENT,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Transfer speed, torrent counts and free space.'
+  },
+  {
+    type: WidgetType.QBITTORRENT_PROBLEMS,
+    integrationType: IntegrationType.QBITTORRENT,
+    name: 'Problems',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'problems',
+    description: 'Torrents with errors or missing files.'
+  },
+  {
+    type: WidgetType.QBITTORRENT_ACTIVE,
+    integrationType: IntegrationType.QBITTORRENT,
+    name: 'Active Transfers',
+    category: 'Torrents',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'active',
+    description: 'Torrents that are transferring right now.'
+  },
+  {
+    type: WidgetType.QBITTORRENT_TORRENTS,
+    integrationType: IntegrationType.QBITTORRENT,
+    name: 'Torrents',
+    category: 'Torrents',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'torrents',
+    description: 'All torrents, the newest first.'
+  },
+  {
+    type: WidgetType.QBITTORRENT_CATEGORIES,
+    integrationType: IntegrationType.QBITTORRENT,
+    name: 'Categories',
+    category: 'Torrents',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'categories',
+    description: 'Torrents and space per category.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
