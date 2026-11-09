@@ -1674,6 +1674,56 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'queue',
     description: 'Current downloads and their progress.'
   },
+  {
+    type: WidgetType.PROWLARR_OVERVIEW,
+    integrationType: IntegrationType.PROWLARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Indexers, queries, grabs and health.'
+  },
+  {
+    type: WidgetType.PROWLARR_HEALTH,
+    integrationType: IntegrationType.PROWLARR,
+    name: 'Health',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'health',
+    description: 'Problems reported by Prowlarr.'
+  },
+  {
+    type: WidgetType.PROWLARR_APPLICATIONS,
+    integrationType: IntegrationType.PROWLARR,
+    name: 'Applications',
+    category: 'Indexers',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'applications',
+    description: 'Applications that receive the indexers.'
+  },
+  {
+    type: WidgetType.PROWLARR_INDEXERS,
+    integrationType: IntegrationType.PROWLARR,
+    name: 'Indexers',
+    category: 'Indexers',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'indexers',
+    description: 'Indexers and their statistics, failures first.'
+  },
+  {
+    type: WidgetType.PROWLARR_HISTORY,
+    integrationType: IntegrationType.PROWLARR,
+    name: 'History',
+    category: 'Indexers',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'history',
+    description: 'Recent searches and grabs.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -31,6 +31,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   TRANSMISSION: 'Transmission',
   SABNZBD: 'SABnzbd',
   LIDARR: 'Lidarr',
+  PROWLARR: 'Prowlarr',
   CUSTOM: 'Custom REST API',
 };
 
