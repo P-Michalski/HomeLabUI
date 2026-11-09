@@ -1934,6 +1934,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'applications',
     description: 'Applications that send messages.'
   },
+  {
+    type: WidgetType.CHANGEDETECTION_OVERVIEW,
+    integrationType: IntegrationType.CHANGEDETECTION,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Watches, unviewed changes and failures.'
+  },
+  {
+    type: WidgetType.CHANGEDETECTION_CHANGES,
+    integrationType: IntegrationType.CHANGEDETECTION,
+    name: 'New Changes',
+    category: 'Watches',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'changes',
+    description: 'Sites that changed since they were last viewed.'
+  },
+  {
+    type: WidgetType.CHANGEDETECTION_ERRORS,
+    integrationType: IntegrationType.CHANGEDETECTION,
+    name: 'Failing Sites',
+    category: 'Watches',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'errors',
+    description: 'Sites that could not be checked.'
+  },
+  {
+    type: WidgetType.CHANGEDETECTION_WATCHES,
+    integrationType: IntegrationType.CHANGEDETECTION,
+    name: 'Watches',
+    category: 'Watches',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'watches',
+    description: 'Every watched site, failures first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

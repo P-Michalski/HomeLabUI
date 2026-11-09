@@ -128,6 +128,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.GOTIFY]: [
     {label: 'Client Token', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // Changedetection.io reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.CHANGEDETECTION]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -139,6 +143,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.CHANGEDETECTION]: 'x-api-key',
   [IntegrationType.GOTIFY]: 'X-Gotify-Key',
   [IntegrationType.PROWLARR]: 'X-Api-Key',
   [IntegrationType.LIDARR]: 'X-Api-Key',
@@ -220,6 +225,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'What\'s Up Docker', value: IntegrationType.WHATS_UP_DOCKER},
     {label: 'Technitium DNS', value: IntegrationType.TECHNITIUM},
     {label: 'Gotify', value: IntegrationType.GOTIFY},
+    {label: 'Changedetection.io', value: IntegrationType.CHANGEDETECTION},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

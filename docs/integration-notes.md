@@ -233,6 +233,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Message counts cover the newest 100 messages.
 - Developed and tested against Gotify 3.1 in a local container, with real messages from two applications.
 
+## Changedetection.io
+
+- The API key is under **Settings → API**. Use the address of the web interface, by default port 5000.
+- Changedetection.io refuses to check addresses on private networks unless `ALLOW_IANA_RESTRICTED_ADDRESSES=true` is set. Local services then appear under **Failing Sites**.
+- Developed and tested against Changedetection.io 0.70 in a local container, with a real detected change and a site that could not be reached.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

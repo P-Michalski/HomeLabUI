@@ -37,6 +37,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   WHATS_UP_DOCKER: 'What\'s Up Docker',
   TECHNITIUM: 'Technitium DNS',
   GOTIFY: 'Gotify',
+  CHANGEDETECTION: 'Changedetection.io',
   CUSTOM: 'Custom REST API',
 };
 

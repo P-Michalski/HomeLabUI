@@ -1,5 +1,6 @@
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {Presenter} from './widget-content';
+import {presentChangedetection} from '../../changedetection/changedetection.presenter';
 import {presentGotify} from '../../gotify/gotify.presenter';
 import {presentTechnitium} from '../../technitium/technitium.presenter';
 import {presentWud} from '../../wud/wud.presenter';
@@ -26,6 +27,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.CHANGEDETECTION]: presentChangedetection,
   [IntegrationType.GOTIFY]: presentGotify,
   [IntegrationType.TECHNITIUM]: presentTechnitium,
   [IntegrationType.WHATS_UP_DOCKER]: presentWud,
