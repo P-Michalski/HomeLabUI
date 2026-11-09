@@ -2014,6 +2014,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'feeds',
     description: 'Feeds, failing ones first.'
   },
+  {
+    type: WidgetType.AUDIOBOOKSHELF_OVERVIEW,
+    integrationType: IntegrationType.AUDIOBOOKSHELF,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Items, authors, total length and active listeners.'
+  },
+  {
+    type: WidgetType.AUDIOBOOKSHELF_LISTENING,
+    integrationType: IntegrationType.AUDIOBOOKSHELF,
+    name: 'Listening Now',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'listening',
+    description: 'Books and podcasts being played right now.'
+  },
+  {
+    type: WidgetType.AUDIOBOOKSHELF_LIBRARIES,
+    integrationType: IntegrationType.AUDIOBOOKSHELF,
+    name: 'Libraries',
+    category: 'Library',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'libraries',
+    description: 'Libraries and their size.'
+  },
+  {
+    type: WidgetType.AUDIOBOOKSHELF_RECENTLY_ADDED,
+    integrationType: IntegrationType.AUDIOBOOKSHELF,
+    name: 'Recently Added',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'recently-added',
+    description: 'The newest books and podcasts.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
