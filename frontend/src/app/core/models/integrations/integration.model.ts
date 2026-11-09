@@ -43,6 +43,7 @@ export enum IntegrationType {
   MINIFLUX = 'MINIFLUX',
   AUDIOBOOKSHELF = 'AUDIOBOOKSHELF',
   NAVIDROME = 'NAVIDROME',
+  N8N = 'N8N',
   CUSTOM = 'CUSTOM'
 }
 

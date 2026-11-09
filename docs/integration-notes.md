@@ -258,6 +258,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Album totals count an album once per artist, because the protocol has no overall count.
 - Developed and tested against Navidrome 0.64 in a local container, with generated tracks and a real now playing entry. Other Subsonic servers were not tested.
 
+## n8n
+
+- Create the API key under **Settings → n8n API**. The key needs permission to read workflows and executions. Testing used a key with every scope.
+- Recent run counts cover the latest 50 runs.
+- Developed and tested against n8n 2.46 in a local container, with real active workflows, a successful run and failed runs.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

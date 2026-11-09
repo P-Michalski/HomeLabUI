@@ -143,6 +143,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.NAVIDROME]: [
     {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // n8n reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.N8N]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -154,6 +158,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.N8N]: 'X-N8N-API-KEY',
   [IntegrationType.MINIFLUX]: 'X-Auth-Token',
   [IntegrationType.CHANGEDETECTION]: 'x-api-key',
   [IntegrationType.GOTIFY]: 'X-Gotify-Key',
@@ -241,6 +246,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Miniflux', value: IntegrationType.MINIFLUX},
     {label: 'Audiobookshelf', value: IntegrationType.AUDIOBOOKSHELF},
     {label: 'Navidrome', value: IntegrationType.NAVIDROME},
+    {label: 'n8n', value: IntegrationType.N8N},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

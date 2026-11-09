@@ -2094,6 +2094,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'genres',
     description: 'Genres by number of songs.'
   },
+  {
+    type: WidgetType.N8N_OVERVIEW,
+    integrationType: IntegrationType.N8N,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Workflows, active ones and recent failures.'
+  },
+  {
+    type: WidgetType.N8N_FAILED_EXECUTIONS,
+    integrationType: IntegrationType.N8N,
+    name: 'Failed Runs',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'failed-executions',
+    description: 'Recent workflow runs that failed.'
+  },
+  {
+    type: WidgetType.N8N_EXECUTIONS,
+    integrationType: IntegrationType.N8N,
+    name: 'Recent Runs',
+    category: 'Workflows',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'executions',
+    description: 'The latest workflow runs.'
+  },
+  {
+    type: WidgetType.N8N_WORKFLOWS,
+    integrationType: IntegrationType.N8N,
+    name: 'Workflows',
+    category: 'Workflows',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'workflows',
+    description: 'All workflows, active ones first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
