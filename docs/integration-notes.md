@@ -220,6 +220,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - WUD only compares version tags by default. Images tagged `latest` show no update unless digest watching is turned on.
 - Developed and tested against WUD 9.8 in a local container, with a real outdated image.
 
+## Technitium DNS
+
+- Create the API token under the user menu in the top right corner, **Create API Token**. Use the address of the web console, by default port 5380.
+- A wrong token still gets an HTTP 200 answer from Technitium, with the error in the response body.
+- Statistics cover the last hour, the default period of Technitium's own dashboard. The daily figures left out queries from the current hour when tested.
+- Developed and tested against Technitium DNS 15.6 in a local container, with real DNS queries. Blocked queries did not appear in that setup, so Top Blocked was only seen empty.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

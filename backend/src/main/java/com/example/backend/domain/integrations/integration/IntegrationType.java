@@ -29,5 +29,6 @@ public enum IntegrationType {
     NETDATA,
     ALERTMANAGER,
     WHATS_UP_DOCKER,
+    TECHNITIUM,
     CUSTOM
 }

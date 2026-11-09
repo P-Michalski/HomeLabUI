@@ -121,6 +121,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.WHATS_UP_DOCKER]: [
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.TECHNITIUM]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -203,6 +206,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Netdata', value: IntegrationType.NETDATA},
     {label: 'Alertmanager', value: IntegrationType.ALERTMANAGER},
     {label: 'What\'s Up Docker', value: IntegrationType.WHATS_UP_DOCKER},
+    {label: 'Technitium DNS', value: IntegrationType.TECHNITIUM},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
