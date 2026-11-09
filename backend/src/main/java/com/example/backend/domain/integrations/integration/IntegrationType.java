@@ -14,5 +14,6 @@ public enum IntegrationType {
     GLANCES,
     TRAEFIK,
     PROMETHEUS,
+    GITEA,
     CUSTOM
 }

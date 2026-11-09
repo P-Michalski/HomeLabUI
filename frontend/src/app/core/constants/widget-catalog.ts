@@ -1064,6 +1064,56 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'top-metrics',
     description: 'Metrics that store the most series.'
   },
+  {
+    type: WidgetType.GITEA_OVERVIEW,
+    integrationType: IntegrationType.GITEA,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Repositories, open work and unread notifications.'
+  },
+  {
+    type: WidgetType.GITEA_REPOSITORIES,
+    integrationType: IntegrationType.GITEA,
+    name: 'Repositories',
+    category: 'Code',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'repositories',
+    description: 'Repositories, the most recently updated first.'
+  },
+  {
+    type: WidgetType.GITEA_ISSUES,
+    integrationType: IntegrationType.GITEA,
+    name: 'Open Issues',
+    category: 'Work',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'issues',
+    description: 'Open issues across repositories.'
+  },
+  {
+    type: WidgetType.GITEA_PULL_REQUESTS,
+    integrationType: IntegrationType.GITEA,
+    name: 'Open Pull Requests',
+    category: 'Work',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'pull-requests',
+    description: 'Open pull requests across repositories.'
+  },
+  {
+    type: WidgetType.GITEA_NOTIFICATIONS,
+    integrationType: IntegrationType.GITEA,
+    name: 'Notifications',
+    category: 'Work',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'notifications',
+    description: 'Unread notifications of the account.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -134,6 +134,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Choose **Basic Auth** when Prometheus or a proxy in front of it requires a login. Basic Auth was not tested.
 - Developed and tested against Prometheus 3.16 in a local container, with one working target, one broken target and a firing alert.
 
+## Gitea
+
+- Create the access token under **Settings → Applications**. It needs read access to repositories, issues, notifications and the user. Testing used a token with all scopes.
+- Repositories, issues and notifications are those visible to the account that owns the token.
+- Developed and tested against Gitea 28.3 in a local container. Forgejo uses a similar API but was not tested.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

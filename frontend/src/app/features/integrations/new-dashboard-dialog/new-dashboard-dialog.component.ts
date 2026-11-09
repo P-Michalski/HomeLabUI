@@ -20,6 +20,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   GLANCES: 'Glances',
   TRAEFIK: 'Traefik',
   PROMETHEUS: 'Prometheus',
+  GITEA: 'Gitea',
   CUSTOM: 'Custom REST API',
 };
 
