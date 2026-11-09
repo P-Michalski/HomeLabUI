@@ -1,11 +1,19 @@
 package com.example.backend.application.service.integrations;
 
+import com.example.backend.application.dto.integrations.widget.DashboardRequest;
+import com.example.backend.application.dto.integrations.widget.DashboardResponse;
 import com.example.backend.application.dto.integrations.widget.DashboardWidgetRequest;
 import com.example.backend.application.dto.integrations.widget.DashboardWidgetResponse;
 import com.example.backend.application.dto.integrations.widget.WidgetLayoutDto;
+import com.example.backend.application.dto.integrations.widget.export.CreateFromTemplateRequest;
 import com.example.backend.application.dto.integrations.widget.export.DashboardExportDto;
+import com.example.backend.application.dto.integrations.widget.export.DashboardTemplate;
+import com.example.backend.application.dto.integrations.widget.export.DashboardTemplateResponse;
 import com.example.backend.application.dto.integrations.widget.export.WidgetExportDto;
 import com.example.backend.domain.integrations.integration.Integration;
+import com.example.backend.domain.integrations.integration.IntegrationType;
+import com.example.backend.domain.integrations.widget.Dashboard;
+import com.example.backend.domain.integrations.widget.DashboardRepository;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
 import com.example.backend.domain.integrations.widget.DashboardWidgetRepository;
 import com.example.backend.domain.user.User;
@@ -15,15 +23,24 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
+    private static final String DEFAULT_DASHBOARD_NAME = "My Dashboard";
+    private static final String IMPORTED_DASHBOARD_NAME = "Imported dashboard";
+    private static final int MAX_NAME_LENGTH = 60;
+
+    private final DashboardRepository dashboardRepository;
     private final DashboardWidgetRepository widgetRepository;
+    private final DashboardTemplateCatalog templateCatalog;
     private final IntegrationService integrationService;
     private final IntegrationSecurityService integrationSecurityService;
 
@@ -40,8 +57,61 @@ public class DashboardService {
         );
     }
 
-    public List<DashboardWidgetResponse> getUserDashboard(UUID id) {
-        return widgetRepository.findAllByUserId(id).stream()
+    private static DashboardResponse mapToResponse(Dashboard dashboard) {
+        return new DashboardResponse(dashboard.getId(), dashboard.getName());
+    }
+
+    private Dashboard getOwnedDashboard(UUID dashboardId, UUID userId) {
+        Dashboard dashboard = dashboardRepository.findById(dashboardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Dashboard not found"));
+
+        if (!dashboard.getUserId().equals(userId)) {
+            throw new AccessDeniedException("This dashboard does not belong to you.");
+        }
+        return dashboard;
+    }
+
+    private Dashboard saveNewDashboard(UUID userId, String name) {
+        return dashboardRepository.save(Dashboard.builder().userId(userId).name(name.trim()).build());
+    }
+
+    private Dashboard getOrCreateFirstDashboard(UUID userId) {
+        return dashboardRepository.findFirstByUserIdOrderByCreatedAtAsc(userId)
+                .orElseGet(() -> saveNewDashboard(userId, DEFAULT_DASHBOARD_NAME));
+    }
+
+    @Transactional
+    public List<DashboardResponse> getDashboards(UUID userId) {
+        getOrCreateFirstDashboard(userId);
+        return dashboardRepository.findAllByUserIdOrderByCreatedAtAsc(userId).stream()
+                .map(DashboardService::mapToResponse)
+                .toList();
+    }
+
+    @Transactional
+    public DashboardResponse createDashboard(UUID userId, DashboardRequest request) {
+        return mapToResponse(saveNewDashboard(userId, request.name()));
+    }
+
+    @Transactional
+    public DashboardResponse renameDashboard(UUID dashboardId, UUID userId, DashboardRequest request) {
+        Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
+        dashboard.setName(request.name().trim());
+        return mapToResponse(dashboardRepository.save(dashboard));
+    }
+
+    @Transactional
+    public void deleteDashboard(UUID dashboardId, UUID userId) {
+        Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
+        if (dashboardRepository.countByUserId(userId) <= 1) {
+            throw new IllegalStateException("You need to keep at least one dashboard.");
+        }
+        dashboardRepository.delete(dashboard);
+    }
+
+    public List<DashboardWidgetResponse> getDashboardWidgets(UUID dashboardId, UUID userId) {
+        getOwnedDashboard(dashboardId, userId);
+        return widgetRepository.findAllByDashboardId(dashboardId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -51,9 +121,13 @@ public class DashboardService {
         integrationSecurityService.verifyCanRead(currentUser, request.integrationId());
 
         Integration integration = integrationService.getIntegrationEntityById(request.integrationId());
+        Dashboard dashboard = request.dashboardId() == null
+                ? getOrCreateFirstDashboard(currentUser.getId())
+                : getOwnedDashboard(request.dashboardId(), currentUser.getId());
 
         DashboardWidget widget = DashboardWidget.builder()
                 .userId(currentUser.getId())
+                .dashboardId(dashboard.getId())
                 .integration(integration)
                 .type(request.type())
                 .positionX(request.positionX())
@@ -107,8 +181,35 @@ public class DashboardService {
         }
     }
 
-    public DashboardExportDto exportDashboard(UUID userId) {
-        List<WidgetExportDto> widgetExports = widgetRepository.findAllByUserId(userId).stream()
+    public List<DashboardTemplateResponse> getTemplates(User currentUser) {
+        Set<IntegrationType> available = integrationSecurityService.getAllowedIntegrationsForUser(currentUser).stream()
+                .map(Integration::getType)
+                .collect(Collectors.toSet());
+
+        return templateCatalog.getTemplates().stream()
+                .map(template -> new DashboardTemplateResponse(
+                        template.id(),
+                        template.name(),
+                        template.description(),
+                        template.icon(),
+                        template.widgets().size(),
+                        template.requiredIntegrations(),
+                        template.requiredIntegrations().stream().filter(type -> !available.contains(type)).toList()
+                ))
+                .toList();
+    }
+
+    @Transactional
+    public DashboardResponse createFromTemplate(User currentUser, CreateFromTemplateRequest request) {
+        DashboardTemplate template = templateCatalog.findById(request.templateId())
+                .orElseThrow(() -> new ResourceNotFoundException("Dashboard template not found"));
+        Map<IntegrationType, UUID> chosen = request.integrations() == null ? Map.of() : request.integrations();
+        return createWithWidgets(currentUser, template.name(), template.widgets(), chosen);
+    }
+
+    public DashboardExportDto exportDashboard(UUID dashboardId, UUID userId) {
+        Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
+        List<WidgetExportDto> widgetExports = widgetRepository.findAllByDashboardId(dashboardId).stream()
                 .map(w -> new WidgetExportDto(
                         w.getIntegration().getType(),
                         w.getType(),
@@ -120,43 +221,59 @@ public class DashboardService {
                 ))
                 .collect(Collectors.toList());
 
-        return new DashboardExportDto("My Custom Layout", widgetExports);
+        return new DashboardExportDto(dashboard.getName(), widgetExports);
     }
 
+    /** An import becomes a new dashboard, so the user's existing ones are left untouched. */
     @Transactional
-    public void importDashboard(User currentUser, DashboardExportDto importData) {
-        List<Integration> allowedIntegrations = integrationSecurityService.getAllowedIntegrationsForUser(currentUser);
+    public DashboardResponse importDashboard(User currentUser, DashboardExportDto importData) {
+        return createWithWidgets(currentUser, importedName(importData.layoutName()), importData.widgets(), Map.of());
+    }
 
-        for (WidgetExportDto widgetDto : importData.widgets()) {
-            boolean hasRequiredIntegration = allowedIntegrations.stream()
-                    .anyMatch(integration -> integration.getType() == widgetDto.requiredIntegration());
-
-            if (!hasRequiredIntegration) {
-                throw new IllegalStateException("Missing required integration or permission for type: " + widgetDto.requiredIntegration());
-            }
+    private static String importedName(String layoutName) {
+        if (layoutName == null || layoutName.isBlank()) {
+            return IMPORTED_DASHBOARD_NAME;
         }
+        String name = layoutName.trim();
+        return name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH) : name;
+    }
 
-        List<DashboardWidget> currentWidgets = widgetRepository.findAllByUserId(currentUser.getId());
-        widgetRepository.deleteAll(currentWidgets);
+    private DashboardResponse createWithWidgets(User currentUser, String name, List<WidgetExportDto> widgets,
+                                                Map<IntegrationType, UUID> chosenIntegrations) {
+        Map<IntegrationType, Integration> integrations = resolveIntegrations(currentUser, widgets, chosenIntegrations);
+        Dashboard dashboard = saveNewDashboard(currentUser.getId(), name);
 
-        for (WidgetExportDto widgetDto : importData.widgets()) {
-            Integration matchedIntegration = allowedIntegrations.stream()
-                    .filter(i -> i.getType() == widgetDto.requiredIntegration())
-                    .findFirst()
-                    .orElseThrow();
-
-            DashboardWidget newWidget = DashboardWidget.builder()
+        for (WidgetExportDto widgetDto : widgets) {
+            widgetRepository.save(DashboardWidget.builder()
                     .userId(currentUser.getId())
-                    .integration(matchedIntegration)
+                    .dashboardId(dashboard.getId())
+                    .integration(integrations.get(widgetDto.requiredIntegration()))
                     .type(widgetDto.type())
                     .positionX(widgetDto.x())
                     .positionY(widgetDto.y())
                     .width(widgetDto.width())
                     .height(widgetDto.height())
-                    .settings(widgetDto.settings())
-                    .build();
-
-            widgetRepository.save(newWidget);
+                    .settings(widgetDto.settings() == null ? new HashMap<>() : new HashMap<>(widgetDto.settings()))
+                    .build());
         }
+        return mapToResponse(dashboard);
+    }
+
+    /** Only integrations the user may read can be matched, including one they asked for by ID. */
+    private Map<IntegrationType, Integration> resolveIntegrations(User currentUser, List<WidgetExportDto> widgets,
+                                                                  Map<IntegrationType, UUID> chosenIntegrations) {
+        List<Integration> allowed = integrationSecurityService.getAllowedIntegrationsForUser(currentUser);
+        Map<IntegrationType, Integration> resolved = new EnumMap<>(IntegrationType.class);
+
+        for (WidgetExportDto widget : widgets) {
+            IntegrationType type = widget.requiredIntegration();
+            UUID chosen = chosenIntegrations.get(type);
+            resolved.computeIfAbsent(type, ignored -> allowed.stream()
+                    .filter(integration -> integration.getType() == type)
+                    .filter(integration -> chosen == null || integration.getId().equals(chosen))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Missing required integration or permission for type: " + type)));
+        }
+        return resolved;
     }
 }

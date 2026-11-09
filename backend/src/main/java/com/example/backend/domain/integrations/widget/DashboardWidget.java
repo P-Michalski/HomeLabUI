@@ -27,6 +27,9 @@ public class DashboardWidget {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "dashboard_id", nullable = false)
+    private UUID dashboardId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "integration_id", nullable = false)
     private Integration integration;

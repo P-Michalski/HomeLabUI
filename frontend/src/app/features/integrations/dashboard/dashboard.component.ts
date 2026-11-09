@@ -47,6 +47,9 @@ import {UptimeKumaWidgetComponent} from '../uptime-kuma/uptime-kuma-widget/uptim
 import {ProxmoxWidgetComponent} from '../proxmox/proxmox-widget/proxmox-widget.component';
 import {ProxmoxDetailWidgetComponent} from '../proxmox/proxmox-detail-widget/proxmox-detail-widget.component';
 import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
+import {NewDashboardDialogComponent} from '../new-dashboard-dialog/new-dashboard-dialog.component';
+import {DashboardSummary} from '../../../core/models/integrations/dashboard.model';
+import {Subscription} from 'rxjs';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
 const GRID_ROW_HEIGHT_PX = 47;
@@ -83,6 +86,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     SelectButtonModule,
     IntegrationsManagerDialogComponent,
     AddWidgetDialogComponent,
+    NewDashboardDialogComponent,
     Gridster,
     GridsterItem,
     AdguardStatusWidgetComponent,
@@ -124,6 +128,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     {label: 'Hidden', value: 'hidden'},
   ];
 
+  dashboards = signal<DashboardSummary[]>([]);
+  readonly activeDashboardId = this.dashboardService.activeDashboardId;
+  showNewDashboardModal = signal(false);
+  confirmingDelete = signal(false);
+  boardError = signal<string | null>(null);
+  private widgetsRequest?: Subscription;
+
   dashboard = signal<DashboardGridsterItem[]>([]);
   showIntegrationsModal = signal(false);
   showAddWidgetModal = signal(false);
@@ -164,7 +175,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       itemResizeCallback: () => this.checkAndSaveLayout(),
     });
 
-    this.loadDashboard();
+    this.loadDashboards();
   }
 
   ngAfterViewInit() {
@@ -174,8 +185,62 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
+  private loadDashboards(selectId?: string) {
+    this.dashboardService.getDashboards().subscribe(dashboards => {
+      this.dashboards.set(dashboards);
+      const wanted = selectId ?? this.activeDashboardId();
+      this.selectDashboard(dashboards.find(dashboard => dashboard.id === wanted)?.id ?? dashboards[0].id);
+    });
+  }
+
+  selectDashboard(id: string) {
+    this.dashboardService.selectDashboard(id);
+    this.confirmingDelete.set(false);
+    this.boardError.set(null);
+    this.settingsPopover().hide();
+    this.loadDashboard();
+  }
+
+  onDashboardCreated(id: string) {
+    this.loadDashboards(id);
+  }
+
+  renameDashboard(board: DashboardSummary, input: HTMLInputElement) {
+    const name = input.value.trim();
+    if (!name || name === board.name) {
+      input.value = board.name;
+      return;
+    }
+
+    this.boardError.set(null);
+    this.dashboardService.renameDashboard(board.id, name).subscribe({
+      next: renamed => this.dashboards.update(list => list.map(item => item.id === renamed.id ? renamed : item)),
+      error: () => {
+        input.value = board.name;
+        this.boardError.set('Could not rename the dashboard.');
+      },
+    });
+  }
+
+  deleteDashboard(board: DashboardSummary) {
+    this.dashboardService.deleteDashboard(board.id).subscribe({
+      next: () => this.loadDashboards(),
+      error: response => {
+        this.confirmingDelete.set(false);
+        this.boardError.set(response?.error?.message ?? 'Could not delete the dashboard.');
+      },
+    });
+  }
+
   loadDashboard() {
-    this.dashboardService.getMyDashboard().subscribe(widgets => {
+    const dashboardId = this.activeDashboardId();
+    if (!dashboardId) {
+      return;
+    }
+
+    // A slower answer for the previous dashboard must not replace the one now selected.
+    this.widgetsRequest?.unsubscribe();
+    this.widgetsRequest = this.dashboardService.getDashboardWidgets(dashboardId).subscribe(widgets => {
       const items = widgets.map(w => ({
         ...w, x: w.positionX, y: w.positionY, cols: w.width, rows: w.height
       }));

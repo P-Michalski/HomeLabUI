@@ -1,0 +1,54 @@
+<p-dialog header="New Dashboard" [(visible)]="visible" [modal]="true" [style]="{ width: '720px', maxWidth: '94vw' }">
+  <div class="flex flex-col gap-5">
+    <section class="flex flex-col gap-2">
+      <label class="text-sm font-semibold text-gray-700" for="new-dashboard-name">Start from scratch</label>
+      <div class="flex gap-2">
+        <input pInputText id="new-dashboard-name" class="min-w-0 flex-1" maxlength="60" placeholder="Dashboard name"
+               [value]="name()" (input)="name.set($any($event.target).value)" (keydown.enter)="createBlank()"/>
+        <p-button label="Create" icon="pi pi-plus" [disabled]="!name().trim() || busy()" (onClick)="createBlank()"></p-button>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <div class="text-sm font-semibold text-gray-700">Or add a ready-made dashboard</div>
+      <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
+        @for (template of templates(); track template.id) {
+          <article class="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <h3 class="m-0 flex items-center gap-2 text-base font-bold text-gray-800">
+              <i [class]="template.icon + ' text-gray-500'"></i>{{ template.name }}
+            </h3>
+            <p class="m-0 flex-1 text-sm text-gray-600">{{ template.description }}</p>
+            <div class="text-xs text-gray-500">{{ template.widgetCount }} widgets · {{ requirements(template) }}</div>
+
+            @for (type of template.requiredIntegrations; track type) {
+              @if (integrationsOfType(type).length > 1) {
+                <div class="flex flex-col gap-1">
+                  <label class="text-xs font-medium text-gray-600" [for]="template.id + '-' + type">{{ integrationLabel(type) }} to use</label>
+                  <select class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm" [id]="template.id + '-' + type"
+                          (change)="chooseIntegration(type, $any($event.target).value)">
+                    @for (integration of integrationsOfType(type); track integration.id) {
+                      <option [value]="integration.id" [selected]="integration.id === chosenIntegrations()[type]">{{ integration.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            }
+
+            @if (template.missingIntegrations.length > 0) {
+              <div class="text-center text-xs text-orange-600">Add {{ missing(template) }} first</div>
+            } @else {
+              <p-button label="Add dashboard" icon="pi pi-download" severity="secondary" styleClass="w-full"
+                        [disabled]="busy()" (onClick)="addTemplate(template)"></p-button>
+            }
+          </article>
+        } @empty {
+          <div class="py-4 text-center text-sm text-gray-400">No ready-made dashboards available</div>
+        }
+      </div>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="text-sm text-red-600">{{ errorMessage() }}</div>
+    }
+  </div>
+</p-dialog>

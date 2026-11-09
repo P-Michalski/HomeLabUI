@@ -1,10 +1,42 @@
 <div class="flex flex-col h-screen w-full bg-gray-100">
 
   <p-toolbar class="border-none rounded-none shadow-sm bg-white">
-    <div class="p-toolbar-group-start">
-      <h2 class="text-xl font-bold text-gray-800 m-0">My Dashboard</h2>
+    <div class="p-toolbar-group-start min-w-0 flex-[1_1_16rem] gap-2">
+      <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Dashboards">
+        @for (board of dashboards(); track board.id) {
+          @if (editMode() && board.id === activeDashboardId()) {
+            <input #boardName type="text" maxlength="60" aria-label="Dashboard name"
+                   class="w-40 shrink-0 rounded border border-gray-300 bg-white px-2 py-1 text-sm font-semibold text-gray-800"
+                   [value]="board.name" (blur)="renameDashboard(board, boardName)" (keydown.enter)="boardName.blur()"/>
+            @if (confirmingDelete()) {
+              <span class="whitespace-nowrap text-sm text-red-600">Delete with its widgets?</span>
+              <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-red-50 px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-100"
+                      (click)="deleteDashboard(board)">Delete</button>
+              <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-2 py-1 text-sm text-gray-500 hover:bg-gray-100"
+                      (click)="confirmingDelete.set(false)">Cancel</button>
+            } @else if (dashboards().length > 1) {
+              <button type="button" aria-label="Delete dashboard" title="Delete dashboard"
+                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
+                      (click)="confirmingDelete.set(true)"><i class="pi pi-trash"></i></button>
+            }
+          } @else {
+            <button type="button" role="tab" [attr.aria-selected]="board.id === activeDashboardId()"
+                    class="max-w-56 shrink-0 cursor-pointer truncate rounded border-0 px-3 py-1.5 text-base font-semibold"
+                    [ngClass]="board.id === activeDashboardId() ? 'bg-gray-100 text-gray-900' : 'bg-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-700'"
+                    [title]="board.name" (click)="selectDashboard(board.id)">{{ board.name }}</button>
+          }
+        }
+        @if (editMode()) {
+          <button type="button" aria-label="New dashboard" title="New dashboard"
+                  class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                  (click)="showNewDashboardModal.set(true)"><i class="pi pi-plus"></i></button>
+        }
+      </div>
+      @if (boardError()) {
+        <span class="whitespace-nowrap text-xs text-red-600">{{ boardError() }}</span>
+      }
     </div>
-    <div class="p-toolbar-group-end gap-2 flex items-center">
+    <div class="p-toolbar-group-end gap-2 flex flex-wrap items-center">
       @if (editMode()) {
         <p-button label="Widget Studio" icon="pi pi-palette" severity="help"
                   routerLink="/widget-builder"></p-button>
@@ -258,6 +290,11 @@
   [(visible)]="showIntegrationsModal"
   (changed)="loadDashboard()">
 </app-integrations-manager-dialog>
+
+<app-new-dashboard-dialog
+  [(visible)]="showNewDashboardModal"
+  (created)="onDashboardCreated($event)">
+</app-new-dashboard-dialog>
 
 <app-add-widget-dialog
   [(visible)]="showAddWidgetModal"
