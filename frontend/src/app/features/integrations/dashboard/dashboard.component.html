@@ -17,24 +17,29 @@
 
     <gridster [options]="options" class="w-full h-full bg-transparent">
       @for (item of dashboard(); track item.id) {
-        <gridster-item [item]="item" class="bg-white rounded-lg shadow-sm border flex flex-col overflow-hidden">
+        <gridster-item [item]="item" class="bg-white rounded-lg shadow-sm border !flex flex-col overflow-hidden">
 
           <div
             class="drag-handler bg-gray-50 px-3 py-2 border-b flex justify-between items-center cursor-grab active:cursor-grabbing">
-            <span class="font-semibold text-sm text-gray-700">{{ item.type }}</span>
-            <div class="flex items-center gap-3">
+            <span class="min-w-0 truncate font-semibold text-sm text-gray-700" [title]="item.type">{{ item.type }}</span>
+            <div class="ml-2 -my-1 flex shrink-0 items-center gap-1 cursor-default"
+                 (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
               @if (item.type === 'ADGUARD_STATS') {
                 <button type="button" aria-label="Choose statistics" title="Choose statistics"
-                        class="flex border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
+                        class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
                         (click)="toggleStatsPicker(item.id, $event)">
                   <i class="pi pi-cog"></i>
                 </button>
               }
-              <i class="pi pi-times text-gray-400 hover:text-red-500 cursor-pointer" (click)="removeWidget(item.id)"></i>
+              <button type="button" aria-label="Remove widget" title="Remove widget"
+                      class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
+                      (click)="removeWidget(item.id)">
+                <i class="pi pi-times"></i>
+              </button>
             </div>
           </div>
 
-          <div class="gridster-item-content flex-1 p-2 overflow-hidden relative">
+          <div class="gridster-item-content flex-1 min-h-0 p-2 overflow-hidden relative [container-type:size]">
             @switch (item.type) {
               @case ('ADGUARD_STATUS') {
                 <app-adguard-status-widget [widgetId]="item.id"></app-adguard-status-widget>

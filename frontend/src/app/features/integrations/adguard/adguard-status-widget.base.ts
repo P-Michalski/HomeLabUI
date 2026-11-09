@@ -20,7 +20,7 @@ function formatDuration(ms: number): string {
 }
 
 /** Keeps an AdGuard status up to date and counts down the remaining protection pause. */
-@Directive()
+@Directive({host: {class: 'block h-full'}})
 export abstract class AdguardStatusWidgetBase implements OnInit {
   widgetId = input.required<string>();
 

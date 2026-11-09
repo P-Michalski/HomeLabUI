@@ -1,4 +1,15 @@
-import {Component, inject, OnInit, signal, ViewChild, viewChild, viewChildren} from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+  viewChild,
+  viewChildren
+} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Gridster, GridsterConfig, GridsterConfigService, GridsterItem, GridsterItemConfig} from 'angular-gridster2';
 import {ButtonModule} from 'primeng/button';
@@ -20,6 +31,12 @@ import {
   AdguardTopClientsWidgetComponent
 } from '../adguard/adguard-top-clients-widget/adguard-top-clients-widget.component';
 import {CustomWidgetComponent} from '../custom/custom-widget/custom-widget.component';
+
+// Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
+const GRID_ROW_HEIGHT_PX = 47;
+const GRID_COLUMNS = 24;
+const GRID_MIN_ITEM_SPAN = 2;
+const GRID_STACKED_BELOW_PX = 900;
 
 export interface DashboardGridsterItem extends GridsterItemConfig {
   id: string;
@@ -51,11 +68,13 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, AfterViewInit {
   private dashboardService = inject(DashboardService);
+  private destroyRef = inject(DestroyRef);
 
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
   private statsWidgets = viewChildren(AdguardStatsWidgetComponent);
+  private gridsterElement = viewChild.required(Gridster, {read: ElementRef});
 
   dashboard = signal<DashboardGridsterItem[]>([]);
   showAddIntegrationModal = signal(false);
@@ -63,13 +82,21 @@ export class DashboardComponent implements OnInit {
 
   options: GridsterConfig = {};
   private lastSavedLayoutStr = "";
+  private resizeGrid?: () => void;
 
   ngOnInit() {
     this.options = {
-      gridType: 'scrollVertical',
-      minCols: 12,
-      maxCols: 12,
-      minRows: 10,
+      gridType: 'verticalFixed',
+      fixedRowHeight: GRID_ROW_HEIGHT_PX,
+      keepFixedHeightInMobile: true,
+      mobileBreakpoint: GRID_STACKED_BELOW_PX,
+      initCallback: (_gridster, api) => this.resizeGrid = api.resize,
+      minCols: GRID_COLUMNS,
+      maxCols: GRID_COLUMNS,
+      minRows: 20,
+      maxRows: 200,
+      minItemCols: GRID_MIN_ITEM_SPAN,
+      minItemRows: GRID_MIN_ITEM_SPAN,
       margin: 16,
 
       displayGrid: 'onDrag&Resize',
@@ -86,6 +113,13 @@ export class DashboardComponent implements OnInit {
     };
 
     this.loadDashboard();
+  }
+
+  ngAfterViewInit() {
+    // The grid only listens to window resizes, but a scrollbar can also change its width.
+    const observer = new ResizeObserver(() => this.resizeGrid?.());
+    observer.observe(this.gridsterElement().nativeElement);
+    this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
   loadDashboard() {

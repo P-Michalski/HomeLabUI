@@ -17,8 +17,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'AdGuard Status',
     category: 'Status',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Shows protection state, pause time left, version and DNS service state.'
   },
   {
@@ -26,8 +26,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Protection Control',
     category: 'System',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Turns protection off for a set time or until turned back on.'
   },
   {
@@ -35,8 +35,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Global Statistics',
     category: 'Analytics',
-    defaultWidth: 4,
-    defaultHeight: 2,
+    defaultWidth: 8,
+    defaultHeight: 4,
     description: 'Displays the AdGuard statistics you choose.'
   },
   {
@@ -44,8 +44,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Top Blocked Domains',
     category: 'Analytics',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Lists the most frequently blocked domains.'
   },
   {
@@ -53,8 +53,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Top Queried Domains',
     category: 'Analytics',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Lists the most frequently queried domains.'
   },
   {
@@ -62,8 +62,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Top Upstreams',
     category: 'Analytics',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Lists upstream DNS servers by number of responses.'
   },
   {
@@ -71,8 +71,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Average Response Time',
     category: 'Analytics',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Shows the average response time overall and per upstream.'
   },
   {
@@ -80,8 +80,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Top Clients',
     category: 'Analytics',
-    defaultWidth: 3,
-    defaultHeight: 3,
+    defaultWidth: 6,
+    defaultHeight: 6,
     description: 'Lists devices with the most queries.'
   },
   {
@@ -89,8 +89,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.ADGUARD_HOME,
     name: 'Update Manager',
     category: 'System',
-    defaultWidth: 2,
-    defaultHeight: 2,
+    defaultWidth: 4,
+    defaultHeight: 4,
     description: 'Shows available AdGuard updates and installs them.'
   },
   // Custom Widget
@@ -99,8 +99,8 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     integrationType: IntegrationType.CUSTOM, // Ten widget pojawia się tylko dla customowych integracji
     name: 'Universal Widget (JSON)',
     category: 'Custom',
-    defaultWidth: 4,
-    defaultHeight: 4,
+    defaultWidth: 8,
+    defaultHeight: 8,
     description: 'A dynamic widget rendered entirely from JSON configuration.'
   }
 ];

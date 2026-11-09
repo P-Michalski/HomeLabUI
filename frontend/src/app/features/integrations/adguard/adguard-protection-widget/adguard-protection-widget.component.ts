@@ -27,8 +27,8 @@ export class AdguardProtectionWidgetComponent extends AdguardStatusWidgetBase {
     {label: '24 h', durationMs: 24 * HOUR_MS},
   ];
   readonly units = [
-    {label: 'minutes', value: MINUTE_MS},
-    {label: 'hours', value: HOUR_MS},
+    {label: 'min', value: MINUTE_MS},
+    {label: 'h', value: HOUR_MS},
   ];
 
   customValue = signal<number | null>(15);

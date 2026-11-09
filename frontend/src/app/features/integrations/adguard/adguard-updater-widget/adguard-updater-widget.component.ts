@@ -14,6 +14,7 @@ const RESTART_POLL_ATTEMPTS = 24;
   imports: [ButtonModule],
   templateUrl: './adguard-updater-widget.component.html',
   styleUrl: './adguard-updater-widget.component.scss',
+  host: {class: 'block h-full'},
 })
 export class AdguardUpdaterWidgetComponent implements OnInit {
   widgetId = input.required<string>();

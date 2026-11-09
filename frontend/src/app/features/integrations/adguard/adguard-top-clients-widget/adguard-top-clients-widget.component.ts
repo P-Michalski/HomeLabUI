@@ -10,6 +10,7 @@ import {TopClientDto} from '../../../../core/models/integrations/adguard/adguard
   imports: [CommonModule, TableModule],
   templateUrl: './adguard-top-clients-widget.component.html',
   styleUrl: './adguard-top-clients-widget.component.scss',
+  host: {class: 'block h-full'},
 })
 export class AdguardTopClientsWidgetComponent implements OnInit {
   widgetId = input.required<string>();
