@@ -19,6 +19,7 @@ export enum IntegrationType {
   SYNCTHING = 'SYNCTHING',
   NGINX_PROXY_MANAGER = 'NGINX_PROXY_MANAGER',
   PULSE = 'PULSE',
+  GLANCES = 'GLANCES',
   CUSTOM = 'CUSTOM'
 }
 

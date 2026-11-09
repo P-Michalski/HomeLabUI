@@ -884,6 +884,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'alert-history',
     description: 'Alerts that fired recently.'
   },
+  {
+    type: WidgetType.GLANCES_OVERVIEW,
+    integrationType: IntegrationType.GLANCES,
+    name: 'Overview',
+    category: 'System',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'CPU, memory, load and uptime of the host.'
+  },
+  {
+    type: WidgetType.GLANCES_FILESYSTEMS,
+    integrationType: IntegrationType.GLANCES,
+    name: 'File Systems',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'filesystems',
+    description: 'Mounted file systems, the fullest first.'
+  },
+  {
+    type: WidgetType.GLANCES_NETWORK,
+    integrationType: IntegrationType.GLANCES,
+    name: 'Network',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'network',
+    description: 'Current traffic on each network interface.'
+  },
+  {
+    type: WidgetType.GLANCES_CONTAINERS,
+    integrationType: IntegrationType.GLANCES,
+    name: 'Containers',
+    category: 'Workloads',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Containers on the host and their usage.'
+  },
+  {
+    type: WidgetType.GLANCES_PROCESSES,
+    integrationType: IntegrationType.GLANCES,
+    name: 'Top Processes',
+    category: 'Workloads',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'processes',
+    description: 'Processes using the most CPU.'
+  },
+  {
+    type: WidgetType.GLANCES_SENSORS,
+    integrationType: IntegrationType.GLANCES,
+    name: 'Sensors',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'sensors',
+    description: 'Temperature and fan readings.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
