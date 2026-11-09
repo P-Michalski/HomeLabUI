@@ -5,5 +5,6 @@ public enum IntegrationType {
     UPTIME_KUMA,
     PROXMOX,
     UNIFI,
-    TRUENAS
+    TRUENAS,
+    CUSTOM
 }
