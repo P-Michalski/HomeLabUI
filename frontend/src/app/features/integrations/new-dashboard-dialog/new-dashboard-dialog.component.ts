@@ -15,6 +15,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   NEXTCLOUD: 'Nextcloud',
   IMMICH: 'Immich',
   SYNCTHING: 'Syncthing',
+  NGINX_PROXY_MANAGER: 'Nginx Proxy Manager',
   CUSTOM: 'Custom REST API',
 };
 

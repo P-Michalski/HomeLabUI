@@ -9,5 +9,6 @@ public enum IntegrationType {
     NEXTCLOUD,
     IMMICH,
     SYNCTHING,
+    NGINX_PROXY_MANAGER,
     CUSTOM
 }
