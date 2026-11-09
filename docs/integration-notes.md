@@ -227,6 +227,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Statistics cover the last hour, the default period of Technitium's own dashboard. The daily figures left out queries from the current hour when tested.
 - Developed and tested against Technitium DNS 15.6 in a local container, with real DNS queries. Blocked queries did not appear in that setup, so Top Blocked was only seen empty.
 
+## Gotify
+
+- Create a **client** token under **Clients** in the web interface, not an application token. Application tokens can only send messages.
+- Message counts cover the newest 100 messages.
+- Developed and tested against Gotify 3.1 in a local container, with real messages from two applications.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

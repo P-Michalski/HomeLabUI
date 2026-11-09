@@ -124,6 +124,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.TECHNITIUM]: [
     {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
+  // Gotify reads its client token from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.GOTIFY]: [
+    {label: 'Client Token', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -135,6 +139,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.GOTIFY]: 'X-Gotify-Key',
   [IntegrationType.PROWLARR]: 'X-Api-Key',
   [IntegrationType.LIDARR]: 'X-Api-Key',
   [IntegrationType.PORTAINER]: 'X-API-Key',
@@ -214,6 +219,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Alertmanager', value: IntegrationType.ALERTMANAGER},
     {label: 'What\'s Up Docker', value: IntegrationType.WHATS_UP_DOCKER},
     {label: 'Technitium DNS', value: IntegrationType.TECHNITIUM},
+    {label: 'Gotify', value: IntegrationType.GOTIFY},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
