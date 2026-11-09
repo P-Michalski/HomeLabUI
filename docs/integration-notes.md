@@ -128,6 +128,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Traefik's own API and dashboard routes are hidden from the lists.
 - Developed and tested against Traefik 3.7 in a local container, with the file provider.
 
+## Prometheus
+
+- Use the address of the Prometheus server, by default port 9090.
+- Choose **Basic Auth** when Prometheus or a proxy in front of it requires a login. Basic Auth was not tested.
+- Developed and tested against Prometheus 3.16 in a local container, with one working target, one broken target and a firing alert.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

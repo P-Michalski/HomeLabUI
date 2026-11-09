@@ -60,6 +60,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.PROMETHEUS]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -115,6 +119,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Pulse', value: IntegrationType.PULSE},
     {label: 'Glances', value: IntegrationType.GLANCES},
     {label: 'Traefik', value: IntegrationType.TRAEFIK},
+    {label: 'Prometheus', value: IntegrationType.PROMETHEUS},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

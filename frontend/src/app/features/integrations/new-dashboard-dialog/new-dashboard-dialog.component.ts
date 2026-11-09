@@ -19,6 +19,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   PULSE: 'Pulse',
   GLANCES: 'Glances',
   TRAEFIK: 'Traefik',
+  PROMETHEUS: 'Prometheus',
   CUSTOM: 'Custom REST API',
 };
 
