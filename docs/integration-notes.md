@@ -182,6 +182,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Ollama has no login of its own. Choose **Basic Auth** only when a proxy in front of it requires one. Basic Auth was not tested.
 - Developed and tested against Ollama 0.40 in a local container, with one embedding model on the CPU. GPU use was only covered by unit tests.
 
+## Transmission
+
+- Use the address of the web interface, by default port 9091, without `/transmission/web`. The default RPC path `/transmission/rpc` is assumed.
+- Choose **Basic Auth** with the RPC username and password, or **None** when authentication is turned off. Only Basic Auth was tested.
+- Transmission can refuse requests from addresses outside its RPC whitelist or hosts outside its host whitelist, so the app's address may need adding there.
+- Developed and tested against Transmission 4.1 in a local container, with torrents that had no peers. Active transfers and the error state were only covered by unit tests.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.
