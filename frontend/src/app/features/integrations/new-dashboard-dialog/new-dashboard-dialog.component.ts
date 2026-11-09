@@ -29,6 +29,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   PORTAINER: 'Portainer',
   OLLAMA: 'Ollama',
   TRANSMISSION: 'Transmission',
+  SABNZBD: 'SABnzbd',
   CUSTOM: 'Custom REST API',
 };
 

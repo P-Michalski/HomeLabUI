@@ -1564,6 +1564,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'labels',
     description: 'Torrents and space per label.'
   },
+  {
+    type: WidgetType.SABNZBD_OVERVIEW,
+    integrationType: IntegrationType.SABNZBD,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Speed, queue size, data used and free space.'
+  },
+  {
+    type: WidgetType.SABNZBD_WARNINGS,
+    integrationType: IntegrationType.SABNZBD,
+    name: 'Warnings',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'warnings',
+    description: 'Warnings and errors reported by SABnzbd.'
+  },
+  {
+    type: WidgetType.SABNZBD_QUEUE,
+    integrationType: IntegrationType.SABNZBD,
+    name: 'Queue',
+    category: 'Downloads',
+    defaultWidth: 10,
+    defaultHeight: 4,
+    dataView: 'queue',
+    description: 'Jobs waiting or downloading.'
+  },
+  {
+    type: WidgetType.SABNZBD_HISTORY,
+    integrationType: IntegrationType.SABNZBD,
+    name: 'History',
+    category: 'Downloads',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'history',
+    description: 'Finished and failed downloads.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -189,6 +189,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Transmission can refuse requests from addresses outside its RPC whitelist or hosts outside its host whitelist, so the app's address may need adding there.
 - Developed and tested against Transmission 4.1 in a local container, with torrents that had no peers. Active transfers and the error state were only covered by unit tests.
 
+## SABnzbd
+
+- The API key is under **Config → General → Security**. Use the address of the web interface, by default port 8080.
+- SABnzbd only accepts the key as the `apikey` query parameter, so it can appear in the logs of a proxy in front of SABnzbd.
+- SABnzbd can refuse addresses that are not on its host whitelist, under **Config → Special**.
+- Developed and tested against SABnzbd 5.1 in a local container, without a Usenet server, so no download really ran.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

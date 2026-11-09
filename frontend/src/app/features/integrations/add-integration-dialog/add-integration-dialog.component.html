@@ -96,7 +96,9 @@
         <!-- QUERY PARAM: Pionowo -->
         @if (selectedAuthType === 'QUERY_PARAM') {
           <div class="flex flex-col gap-2">
-            <input pInputText formControlName="paramName" placeholder="Param Name (e.g., token)" class="w-full"/>
+            @if (!fixedParamName) {
+              <input pInputText formControlName="paramName" placeholder="Param Name (e.g., token)" class="w-full"/>
+            }
             <div class="w-full">
               <p-password formControlName="paramValue" [placeholder]="secretPlaceholder('Parameter Value')" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>

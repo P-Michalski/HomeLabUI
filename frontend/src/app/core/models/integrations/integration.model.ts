@@ -31,6 +31,7 @@ export enum IntegrationType {
   PORTAINER = 'PORTAINER',
   OLLAMA = 'OLLAMA',
   TRANSMISSION = 'TRANSMISSION',
+  SABNZBD = 'SABNZBD',
   CUSTOM = 'CUSTOM'
 }
 

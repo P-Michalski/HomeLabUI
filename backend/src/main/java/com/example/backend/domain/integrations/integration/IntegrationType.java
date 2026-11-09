@@ -23,5 +23,6 @@ public enum IntegrationType {
     PORTAINER,
     OLLAMA,
     TRANSMISSION,
+    SABNZBD,
     CUSTOM
 }
