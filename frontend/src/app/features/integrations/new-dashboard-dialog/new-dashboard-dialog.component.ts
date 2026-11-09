@@ -38,6 +38,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   TECHNITIUM: 'Technitium DNS',
   GOTIFY: 'Gotify',
   CHANGEDETECTION: 'Changedetection.io',
+  MINIFLUX: 'Miniflux',
   CUSTOM: 'Custom REST API',
 };
 
