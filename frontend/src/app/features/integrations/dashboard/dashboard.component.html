@@ -5,39 +5,49 @@
       <h2 class="text-xl font-bold text-gray-800 m-0">My Dashboard</h2>
     </div>
     <div class="p-toolbar-group-end gap-2 flex items-center">
-      <p-button label="Widget Studio" icon="pi pi-palette" severity="help"
-                routerLink="/widget-builder"></p-button>
-      <p-button label="Add Integration" icon="pi pi-server" severity="secondary"
-                (onClick)="showAddIntegrationModal.set(true)"></p-button>
-      <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
+      @if (editMode()) {
+        <p-button label="Widget Studio" icon="pi pi-palette" severity="help"
+                  routerLink="/widget-builder"></p-button>
+        <p-button label="Add Integration" icon="pi pi-server" severity="secondary"
+                  (onClick)="showAddIntegrationModal.set(true)"></p-button>
+        <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
+      }
+      <p-button [label]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
+                [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
     </div>
   </p-toolbar>
 
   <div class="flex-1 p-4 overflow-hidden min-h-0">
 
-    <gridster [options]="options" class="w-full h-full bg-transparent">
+    <gridster [options]="options()" class="w-full h-full bg-transparent">
       @for (item of dashboard(); track item.id) {
-        <gridster-item [item]="item" class="bg-white rounded-lg shadow-sm border !flex flex-col overflow-hidden">
+        <gridster-item [item]="item" class="group bg-white rounded-lg shadow-sm border !flex flex-col overflow-hidden">
 
-          <div
-            class="drag-handler bg-gray-50 px-3 py-2 border-b flex justify-between items-center cursor-grab active:cursor-grabbing">
-            <span class="min-w-0 truncate font-semibold text-sm text-gray-700" [title]="item.type">{{ item.type }}</span>
-            <div class="ml-2 -my-1 flex shrink-0 items-center gap-1 cursor-default"
-                 (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-              @if (item.type === 'ADGUARD_STATS') {
-                <button type="button" aria-label="Choose statistics" title="Choose statistics"
-                        class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
-                        (click)="toggleStatsPicker(item.id, $event)">
-                  <i class="pi pi-cog"></i>
-                </button>
+          @if (headerDisplay(item) === 'slideOnEdgeHover') {
+            <div class="peer absolute inset-x-0 top-0 z-[1] h-3"></div>
+          }
+          @if (headerDisplay(item) !== 'none') {
+            <div class="bg-gray-50 px-3 py-2 border-b flex justify-between items-center"
+                 [ngClass]="headerClasses(item)">
+              <span class="min-w-0 truncate font-semibold text-sm text-gray-700"
+                    [title]="widgetTitle(item)">{{ widgetTitle(item) }}</span>
+              @if (editMode()) {
+                <div class="ml-2 -my-1 flex shrink-0 items-center gap-1 cursor-default"
+                     (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
+                  <button type="button" aria-label="Widget settings" title="Widget settings"
+                          class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
+                          (click)="openWidgetSettings(item, $event)">
+                    <i class="pi pi-cog"></i>
+                  </button>
+                  <button type="button" aria-label="Remove widget" title="Remove widget"
+                          class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
+                          (click)="removeWidget(item.id)">
+                    <i class="pi pi-times"></i>
+                  </button>
+                </div>
               }
-              <button type="button" aria-label="Remove widget" title="Remove widget"
-                      class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
-                      (click)="removeWidget(item.id)">
-                <i class="pi pi-times"></i>
-              </button>
             </div>
-          </div>
+          }
 
           <div class="gridster-item-content flex-1 min-h-0 p-2 overflow-hidden relative [container-type:size]">
             @switch (item.type) {
@@ -88,6 +98,47 @@
   </div>
 
 </div>
+
+<p-popover #widgetSettings appendTo="body" (onShow)="revealHeaderOfSettingsItem()" (onHide)="revealedHeaderId.set(null)">
+  @if (settingsItem(); as item) {
+    <div class="flex w-64 flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-semibold text-gray-700" for="widget-title">Title</label>
+        <input pInputText id="widget-title" maxlength="60" class="w-full"
+               [value]="item.settings?.['title'] ?? ''"
+               [placeholder]="defaultWidgetTitle(item)"
+               (change)="setWidgetTitle(item, $any($event.target).value)"/>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-semibold text-gray-700">Header in view mode</span>
+        <p-selectButton [options]="headerModes" optionLabel="label" optionValue="value" size="small"
+                        [allowEmpty]="false" ariaLabelledBy="Header in view mode"
+                        [ngModel]="headerMode(item)"
+                        (onChange)="setHeaderMode(item, $event.value)"></p-selectButton>
+      </div>
+
+      @if (item.type === 'ADGUARD_STATS') {
+        <div class="flex flex-col gap-2 border-t border-gray-200 pt-3">
+          <div class="text-sm font-semibold text-gray-700">Show statistics</div>
+          @for (metric of statMetrics; track metric.key) {
+            <div class="flex items-center gap-2">
+              <p-checkbox [binary]="true" [inputId]="'stat-' + metric.key"
+                          [ngModel]="visibleStats(item).includes(metric.key)"
+                          [disabled]="isOnlyVisibleStat(item, metric.key)"
+                          (onChange)="setStatVisible(item, metric.key, $event.checked)"></p-checkbox>
+              <label class="text-sm cursor-pointer" [for]="'stat-' + metric.key">{{ metric.label }}</label>
+            </div>
+          }
+        </div>
+      }
+
+      @if (settingsSaveFailed()) {
+        <div class="text-xs text-red-600">Could not save your changes.</div>
+      }
+    </div>
+  }
+</p-popover>
 
 <app-add-integration-dialog
   [(visible)]="showAddIntegrationModal"
