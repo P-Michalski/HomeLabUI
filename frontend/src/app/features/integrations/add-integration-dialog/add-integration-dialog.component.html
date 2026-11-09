@@ -30,6 +30,19 @@
       @if (urlError; as message) {
         <small class="text-red-600">{{ message }}</small>
       }
+      <div class="mt-1 flex items-center gap-2">
+        <p-checkbox [binary]="true" formControlName="ignoreTls" inputId="integration-ignore-tls"></p-checkbox>
+        <label class="text-sm cursor-pointer" for="integration-ignore-tls">Ignore certificate errors (self-signed)</label>
+      </div>
+      @if (supportsAdditionalUrls) {
+        <label class="mt-2 font-semibold" for="integration-additional-urls">Other cluster nodes (optional)</label>
+        <textarea pTextarea id="integration-additional-urls" formControlName="additionalUrls" rows="2" class="w-full"
+                  placeholder="One address per line, e.g. https://192.168.1.198:8006"></textarea>
+        <small class="text-gray-500">Used automatically when the address above stops responding.</small>
+        @if (additionalUrlsError; as message) {
+          <small class="text-red-600">{{ message }}</small>
+        }
+      }
     </div>
 
     <!-- Sekcja autoryzacji -->
@@ -43,13 +56,13 @@
       <ng-container formGroupName="authCredentials">
 
         <!-- BASIC: Poziomo -->
-        @if (selectedAuthType === 'BASIC') {
+        @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN') {
           <div class="flex gap-2">
             @if (!usesApiKeyOnly) {
-              <input pInputText formControlName="username" placeholder="Username" class="w-1/2"/>
+              <input pInputText formControlName="username" [placeholder]="usernamePlaceholder" class="w-1/2"/>
             }
             <div [class]="usesApiKeyOnly ? 'w-full' : 'w-1/2'">
-              <p-password formControlName="password" [placeholder]="secretPlaceholder(usesApiKeyOnly ? 'API Key' : 'Password')"
+              <p-password formControlName="password" [placeholder]="secretPlaceholder(secretLabel)"
                           [toggleMask]="true" [feedback]="false" [fluid]="usesApiKeyOnly"
                           class="w-full [&>input]:w-full"></p-password>
             </div>

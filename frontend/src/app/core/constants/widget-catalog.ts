@@ -8,6 +8,12 @@ export interface WidgetDefinition {
   category: string;
   defaultWidth: number;
   defaultHeight: number;
+  /** Set for widgets that show one item chosen in their settings. */
+  target?: 'node' | 'guest';
+  /** Set for widgets that can show several of the chosen items at once. */
+  multiTarget?: boolean;
+  /** Set for widgets whose charts can show different time ranges. */
+  hasHistory?: boolean;
   description?: string;
 }
 
@@ -147,6 +153,190 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 6,
     defaultHeight: 4,
     description: 'Lists tracked certificates by days until expiry.'
+  },
+  // Proxmox
+  {
+    type: WidgetType.PROXMOX_OVERVIEW,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Cluster Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    description: 'Shows nodes, guests, quorum and total CPU and memory use.'
+  },
+  {
+    type: WidgetType.PROXMOX_NODES,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Nodes',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Shows CPU, memory, disk and uptime for each node.'
+  },
+  {
+    type: WidgetType.PROXMOX_GUESTS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Virtual Machines & Containers',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Lists VMs and containers with their status and resource use.'
+  },
+  {
+    type: WidgetType.PROXMOX_STORAGE,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Storage',
+    category: 'Analytics',
+    defaultWidth: 6,
+    defaultHeight: 5,
+    description: 'Shows how full each storage is.'
+  },
+  {
+    type: WidgetType.PROXMOX_TASKS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Recent Tasks',
+    category: 'Analytics',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Lists recent backups, migrations and other tasks with their result.'
+  },
+  {
+    type: WidgetType.PROXMOX_NODE_DETAILS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Node Details',
+    category: 'System',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    description: 'Shows Proxmox version, kernel, load average and swap for each node.'
+  },
+  {
+    type: WidgetType.PROXMOX_NODE_STATS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Node Statistics',
+    category: 'Node',
+    defaultWidth: 12,
+    defaultHeight: 5,
+    target: 'node',
+    hasHistory: true,
+    description: 'Detailed live data and history for a chosen node.'
+  },
+  {
+    type: WidgetType.PROXMOX_NODE_DISKS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Node Disks',
+    category: 'Node',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    target: 'node',
+    multiTarget: true,
+    description: 'Physical disks of a chosen node with health and remaining life.'
+  },
+  {
+    type: WidgetType.PROXMOX_NODE_SERVICES,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Node Services',
+    category: 'Node',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    target: 'node',
+    multiTarget: true,
+    description: 'System services of a chosen node, problems first.'
+  },
+  {
+    type: WidgetType.PROXMOX_NODE_NETWORK,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Node Network',
+    category: 'Node',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    target: 'node',
+    multiTarget: true,
+    description: 'Network interfaces and addresses of a chosen node.'
+  },
+  {
+    type: WidgetType.PROXMOX_GUEST_STATS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Guest Statistics',
+    category: 'Guest',
+    defaultWidth: 12,
+    defaultHeight: 5,
+    target: 'guest',
+    hasHistory: true,
+    description: 'Detailed live data and history for a chosen VM or container.'
+  },
+  {
+    type: WidgetType.PROXMOX_GUEST_CONFIG,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Guest Configuration',
+    category: 'Guest',
+    defaultWidth: 6,
+    defaultHeight: 6,
+    target: 'guest',
+    description: 'CPU, memory, disks and network of a chosen VM or container.'
+  },
+  {
+    type: WidgetType.PROXMOX_GUEST_SNAPSHOTS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Guest Snapshots',
+    category: 'Guest',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    target: 'guest',
+    description: 'Snapshots of a chosen VM or container.'
+  },
+  {
+    type: WidgetType.PROXMOX_TOP_GUESTS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Top Guests',
+    category: 'Analytics',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Running VMs and containers ranked by CPU use.'
+  },
+  {
+    type: WidgetType.PROXMOX_UPDATES,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Pending Updates',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    description: 'Packages waiting to be installed on each node.'
+  },
+  {
+    type: WidgetType.PROXMOX_BACKUPS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Backup Coverage',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    description: 'Backup jobs and guests that no job covers.'
+  },
+  {
+    type: WidgetType.PROXMOX_ZFS,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'ZFS Pools',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    description: 'Health, capacity and fragmentation of ZFS pools.'
+  },
+  {
+    type: WidgetType.PROXMOX_HA,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'High Availability',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    description: 'Quorum and high availability manager status.'
+  },
+  {
+    type: WidgetType.PROXMOX_CLUSTER_LOG,
+    integrationType: IntegrationType.PROXMOX,
+    name: 'Cluster Log',
+    category: 'System',
+    defaultWidth: 10,
+    defaultHeight: 6,
+    description: 'Latest entries from the cluster log.'
   },
   // Custom Widget
   {

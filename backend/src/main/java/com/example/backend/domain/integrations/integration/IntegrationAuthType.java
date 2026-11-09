@@ -6,6 +6,7 @@ public enum IntegrationAuthType {
     BEARER_TOKEN,           // Typowy token Bearer
     CUSTOM_HEADER,          // Klucz API w dowolnym nagłówku (np. X-Api-Key)
     QUERY_PARAM,            // Klucz API doklejany do URL (np. ?apikey=...)
+    PROXMOX_API_TOKEN,      // Token ID jako username, secret jako password
     SESSION_COOKIE_FLOW,    // Wymaga logowania i ciastka - delegowane do specjalnych adapterów
     WEBSOCKET_AUTH          // Zarezerwowane dla WebSocket
 }

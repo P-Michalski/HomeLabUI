@@ -6,6 +6,8 @@ import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
+import {CheckboxModule} from 'primeng/checkbox';
+import {TextareaModule} from 'primeng/textarea';
 import {TooltipModule} from 'primeng/tooltip';
 import {SelectModule} from 'primeng/select';
 import {PopoverModule} from 'primeng/popover';
@@ -26,6 +28,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.UPTIME_KUMA]: [
     {label: 'API Key', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.PROXMOX]: [
+    {label: 'API Token', value: IntegrationAuthType.PROXMOX_API_TOKEN}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -45,6 +50,8 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     ButtonModule,
     InputTextModule,
     PasswordModule,
+    CheckboxModule,
+    TextareaModule,
     TooltipModule,
     SelectModule,
     PopoverModule,
@@ -63,6 +70,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   integrationTypes = signal([
     {label: 'AdGuard Home', value: IntegrationType.ADGUARD_HOME},
     {label: 'Uptime Kuma', value: IntegrationType.UPTIME_KUMA},
+    {label: 'Proxmox VE', value: IntegrationType.PROXMOX},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -85,6 +93,8 @@ export class AddIntegrationDialogComponent implements OnInit {
       paramValue: ['']
     }),
 
+    ignoreTls: [false],
+    additionalUrls: [''],
     isActive: [true]
   });
 
@@ -94,6 +104,41 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get usesApiKeyOnly(): boolean {
     return this.form.get('type')?.value === IntegrationType.UPTIME_KUMA;
+  }
+
+  get supportsAdditionalUrls(): boolean {
+    return this.form.get('type')?.value === IntegrationType.PROXMOX;
+  }
+
+  private get additionalUrls(): string[] {
+    if (!this.supportsAdditionalUrls) {
+      return [];
+    }
+    return (this.form.get('additionalUrls')?.value ?? '')
+      .split(/\r?\n/)
+      .map(url => url.trim())
+      .filter(url => url.length > 0);
+  }
+
+  private get hasInvalidAdditionalUrl(): boolean {
+    return this.additionalUrls.some(url => !/^https?:\/\/.+/.test(url));
+  }
+
+  get additionalUrlsError(): string | null {
+    return this.validationVisible() && this.hasInvalidAdditionalUrl
+      ? 'Every address must start with http:// or https://'
+      : null;
+  }
+
+  get usernamePlaceholder(): string {
+    return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Token ID' : 'Username';
+  }
+
+  get secretLabel(): string {
+    if (this.usesApiKeyOnly) {
+      return 'API Key';
+    }
+    return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Secret' : 'Password';
   }
 
   isTesting = signal(false);
@@ -123,6 +168,8 @@ export class AddIntegrationDialogComponent implements OnInit {
       url: details.url,
       authType: details.authType,
       authCredentials: details.visibleCredentials,
+      ignoreTls: details.ignoreTls,
+      additionalUrls: details.additionalUrls.join('\n'),
       isActive: details.isActive,
     });
     this.form.get('type')?.disable({emitEvent: false});
@@ -137,6 +184,11 @@ export class AddIntegrationDialogComponent implements OnInit {
         if (type) {
           const allowedAuths = AUTH_METHODS_MAP[type as IntegrationType];
           this.authTypes.set(allowedAuths);
+
+          // Proxmox ships with a self-signed certificate.
+          if (!this.isEditing()) {
+            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX);
+          }
 
           // Jeśli aktualnie wybrany typ autoryzacji nie jest obsługiwany przez nową integrację,
           // automatycznie przełączamy na pierwszy domyślny z listy wspieranych.
@@ -155,6 +207,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     this.form.reset({
       type: IntegrationType.ADGUARD_HOME,
       authType: IntegrationAuthType.BASIC,
+      ignoreTls: false,
+      additionalUrls: '',
       isActive: true,
       authCredentials: {headerName: 'X-API-Key', paramName: 'apikey'}
     });
@@ -172,6 +226,7 @@ export class AddIntegrationDialogComponent implements OnInit {
 
     switch (rawValue.authType) {
       case IntegrationAuthType.BASIC:
+      case IntegrationAuthType.PROXMOX_API_TOKEN:
         cleanedCredentials = {username: creds?.username || '', password: creds?.password || ''};
         break;
       case IntegrationAuthType.BEARER_TOKEN:
@@ -195,6 +250,10 @@ export class AddIntegrationDialogComponent implements OnInit {
       url: rawValue.url || '',
       authType: rawValue.authType as IntegrationAuthType,
       authCredentials: cleanedCredentials,
+      settings: {
+        ignoreTls: rawValue.ignoreTls ?? false,
+        ...(this.supportsAdditionalUrls ? {additionalUrls: this.additionalUrls} : {}),
+      },
       isActive: rawValue.isActive ?? true
     };
   }
@@ -206,8 +265,9 @@ export class AddIntegrationDialogComponent implements OnInit {
     }
 
     this.form.markAllAsTouched();
-    this.validationVisible.set(this.form.invalid);
-    return this.form.valid;
+    const isValid = this.form.valid && !this.hasInvalidAdditionalUrl;
+    this.validationVisible.set(!isValid);
+    return isValid;
   }
 
   get nameError(): string | null {

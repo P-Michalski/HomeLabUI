@@ -99,6 +99,63 @@
               @case ('UPTIME_KUMA_CERTIFICATES') {
                 <app-uptime-kuma-widget [widgetId]="item.id" view="certificates"></app-uptime-kuma-widget>
               }
+              @case ('PROXMOX_OVERVIEW') {
+                <app-proxmox-widget [widgetId]="item.id" view="overview"></app-proxmox-widget>
+              }
+              @case ('PROXMOX_NODES') {
+                <app-proxmox-widget [widgetId]="item.id" view="nodes"></app-proxmox-widget>
+              }
+              @case ('PROXMOX_GUESTS') {
+                <app-proxmox-widget [widgetId]="item.id" view="guests"></app-proxmox-widget>
+              }
+              @case ('PROXMOX_STORAGE') {
+                <app-proxmox-widget [widgetId]="item.id" view="storage"></app-proxmox-widget>
+              }
+              @case ('PROXMOX_TASKS') {
+                <app-proxmox-widget [widgetId]="item.id" view="tasks"></app-proxmox-widget>
+              }
+              @case ('PROXMOX_NODE_DETAILS') {
+                <app-proxmox-widget [widgetId]="item.id" view="node-details"></app-proxmox-widget>
+              }
+              @case ('PROXMOX_NODE_STATS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="node-stats" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_GUEST_STATS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="guest-stats" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_NODE_DISKS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="disks" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_NODE_SERVICES') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="services" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_NODE_NETWORK') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="network" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_GUEST_SNAPSHOTS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="snapshots" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_GUEST_CONFIG') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="config" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_TOP_GUESTS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="top-guests" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_UPDATES') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="updates" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_CLUSTER_LOG') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="log" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_BACKUPS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="backups" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_ZFS') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="zfs" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
+              @case ('PROXMOX_HA') {
+                <app-proxmox-detail-widget [widgetId]="item.id" view="ha" [settings]="item.settings"></app-proxmox-detail-widget>
+              }
               @case ('CUSTOM') {
                 <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }
@@ -135,6 +192,45 @@
                         [ngModel]="headerMode(item)"
                         (onChange)="setHeaderMode(item, $event.value)"></p-selectButton>
       </div>
+
+      @if (widgetDefinition(item)?.multiTarget) {
+        <div class="flex flex-col gap-2">
+          <div class="text-sm font-semibold text-gray-700">Nodes</div>
+          @for (option of targetOptions(); track option.value) {
+            <div class="flex items-center gap-2">
+              <p-checkbox [binary]="true" [inputId]="'target-' + option.value"
+                          [ngModel]="selectedTargets().includes(option.value)"
+                          (onChange)="setTargetChosen(item, option.value, $event.checked)"></p-checkbox>
+              <label class="text-sm cursor-pointer" [for]="'target-' + option.value">{{ option.label }}</label>
+            </div>
+          }
+        </div>
+      }
+
+      @if (!widgetDefinition(item)?.multiTarget && widgetDefinition(item)?.target; as target) {
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-semibold text-gray-700" for="widget-target">{{ target === 'node' ? 'Node' : 'VM or container' }}</label>
+          <select id="widget-target" class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm"
+                  (change)="setWidgetTarget(item, $any($event.target).value)">
+            <option value="" disabled [selected]="!item.settings?.['target']">Choose...</option>
+            @for (option of targetOptions(); track option.value) {
+              <option [value]="option.value" [selected]="option.value === item.settings?.['target']">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (widgetDefinition(item)?.hasHistory) {
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-semibold text-gray-700" for="widget-period">History</label>
+          <select id="widget-period" class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm"
+                  (change)="setWidgetPeriod(item, $any($event.target).value)">
+            @for (period of historyPeriods; track period.value) {
+              <option [value]="period.value" [selected]="period.value === (item.settings?.['period'] ?? 'hour')">{{ period.label }}</option>
+            }
+          </select>
+        </div>
+      }
 
       @if (item.type === 'ADGUARD_STATS') {
         <div class="flex flex-col gap-2 border-t border-gray-200 pt-3">

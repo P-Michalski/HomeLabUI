@@ -4,6 +4,7 @@ export enum IntegrationAuthType {
   BEARER_TOKEN = 'BEARER_TOKEN',
   CUSTOM_HEADER = 'CUSTOM_HEADER',
   QUERY_PARAM = 'QUERY_PARAM',
+  PROXMOX_API_TOKEN = 'PROXMOX_API_TOKEN',
   SESSION_COOKIE_FLOW = 'SESSION_COOKIE_FLOW',
   WEBSOCKET_AUTH = 'WEBSOCKET_AUTH'
 }
@@ -11,6 +12,7 @@ export enum IntegrationAuthType {
 export enum IntegrationType {
   ADGUARD_HOME = 'ADGUARD_HOME',
   UPTIME_KUMA = 'UPTIME_KUMA',
+  PROXMOX = 'PROXMOX',
   CUSTOM = 'CUSTOM'
 }
 
@@ -36,6 +38,8 @@ export interface IntegrationDetailsResponse {
   isActive: boolean;
   visibleCredentials: Record<string, string>;
   hasStoredSecret: boolean;
+  ignoreTls: boolean;
+  additionalUrls: string[];
 }
 
 export interface IntegrationResponse {
