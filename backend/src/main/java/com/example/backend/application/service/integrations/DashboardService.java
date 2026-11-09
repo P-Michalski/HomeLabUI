@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -76,6 +77,19 @@ public class DashboardService {
         }
 
         widgetRepository.delete(widget);
+    }
+
+    @Transactional
+    public void updateWidgetSettings(UUID widgetId, UUID userId, Map<String, Object> settings) {
+        DashboardWidget widget = widgetRepository.findById(widgetId)
+                .orElseThrow(() -> new ResourceNotFoundException("Widget not found"));
+
+        if (!widget.getUserId().equals(userId)) {
+            throw new AccessDeniedException("You cannot change a widget that does not belong to you.");
+        }
+
+        widget.setSettings(settings);
+        widgetRepository.save(widget);
     }
 
     @Transactional

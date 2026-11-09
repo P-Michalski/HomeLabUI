@@ -23,10 +23,14 @@ public class AdGuardAdapter implements IntegrationAdapter {
     @Override
     public Object getWidgetData(DashboardWidget widget, Integration integration) {
         return switch (widget.getType()) {
-            case ADGUARD_STATUS -> adGuardService.getStatus(integration);
+            case ADGUARD_STATUS, ADGUARD_PROTECTION -> adGuardService.getStatus(integration);
             case ADGUARD_STATS -> adGuardService.getStats(integration);
             case ADGUARD_TOP_CLIENTS -> adGuardService.getTopClients(integration);
             case ADGUARD_UPDATER -> adGuardService.checkUpdates(integration);
+            case ADGUARD_TOP_BLOCKED_DOMAINS -> adGuardService.getTopEntries(integration, "top_blocked_domains");
+            case ADGUARD_TOP_QUERIED_DOMAINS -> adGuardService.getTopEntries(integration, "top_queried_domains");
+            case ADGUARD_TOP_UPSTREAMS -> adGuardService.getTopEntries(integration, "top_upstreams_responses");
+            case ADGUARD_AVG_RESPONSE_TIME -> adGuardService.getResponseTimes(integration);
             default -> throw new IllegalArgumentException("Unsupported widget type");
         };
     }
@@ -40,11 +44,16 @@ public class AdGuardAdapter implements IntegrationAdapter {
 
         if ("TOGGLE_PROTECTION".equals(action)) {
             boolean enable = Boolean.parseBoolean(params.getOrDefault("enable", "false").toString());
-            long durationMs = Long.parseLong(params.getOrDefault("durationMs", "1800000").toString());
+            long durationMs = Long.parseLong(params.getOrDefault("durationMs", "0").toString());
+            if (durationMs < 0) {
+                throw new IllegalArgumentException("durationMs must not be negative");
+            }
             adGuardService.toggleProtection(integration, enable, durationMs);
         } else if ("UPDATE_SYSTEM".equals(action)) {
             // Dodajemy obsługę przycisku update
             adGuardService.executeUpdate(integration);
+        } else if ("CHECK_UPDATES".equals(action)) {
+            adGuardService.recheckUpdates(integration);
         } else {
             throw new UnsupportedOperationException("Unsupported action: " + action);
         }

@@ -28,6 +28,10 @@ export class DashboardService {
     return this.http.delete<void>(`${this.apiUrl}/widgets/${id}`);
   }
 
+  updateWidgetSettings(id: string, settings: Record<string, any>): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/widgets/${id}/settings`, settings);
+  }
+
   saveLayout(layout: WidgetLayoutDto[]): Observable<void> {
     return this.http.put<void>(`${this.apiUrl}/layout`, layout);
   }

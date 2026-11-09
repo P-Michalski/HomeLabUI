@@ -1,4 +1,4 @@
-import {Component, inject, OnInit, signal, ViewChild, viewChild} from '@angular/core';
+import {Component, inject, OnInit, signal, ViewChild, viewChild, viewChildren} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Gridster, GridsterConfig, GridsterConfigService, GridsterItem, GridsterItemConfig} from 'angular-gridster2';
 import {ButtonModule} from 'primeng/button';
@@ -7,7 +7,14 @@ import {AddIntegrationDialogComponent} from '../add-integration-dialog/add-integ
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
 import {AddWidgetDialogComponent} from '../add-widget-dialog/add-widget-dialog.component';
 import {AdguardStatusWidgetComponent} from '../adguard/adguard-status-widget/adguard-status-widget.component';
+import {
+  AdguardProtectionWidgetComponent
+} from '../adguard/adguard-protection-widget/adguard-protection-widget.component';
+import {
+  AdguardResponseTimeWidgetComponent
+} from '../adguard/adguard-response-time-widget/adguard-response-time-widget.component';
 import {AdguardStatsWidgetComponent} from '../adguard/adguard-stats-widget/adguard-stats-widget.component';
+import {AdguardTopListWidgetComponent} from '../adguard/adguard-top-list-widget/adguard-top-list-widget.component';
 import {AdguardUpdaterWidgetComponent} from '../adguard/adguard-updater-widget/adguard-updater-widget.component';
 import {
   AdguardTopClientsWidgetComponent
@@ -33,9 +40,12 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     Gridster,
     GridsterItem,
     AdguardStatusWidgetComponent,
+    AdguardProtectionWidgetComponent,
     AdguardStatsWidgetComponent,
     AdguardUpdaterWidgetComponent,
     AdguardTopClientsWidgetComponent,
+    AdguardTopListWidgetComponent,
+    AdguardResponseTimeWidgetComponent,
     CustomWidgetComponent,
   ],
   templateUrl: './dashboard.component.html',
@@ -45,6 +55,7 @@ export class DashboardComponent implements OnInit {
   private dashboardService = inject(DashboardService);
 
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
+  private statsWidgets = viewChildren(AdguardStatsWidgetComponent);
 
   dashboard = signal<DashboardGridsterItem[]>([]);
   showAddIntegrationModal = signal(false);
@@ -110,6 +121,10 @@ export class DashboardComponent implements OnInit {
         this.lastSavedLayoutStr = currentLayoutStr;
       });
     }
+  }
+
+  toggleStatsPicker(widgetId: string, event: Event) {
+    this.statsWidgets().find(widget => widget.widgetId() === widgetId)?.togglePicker(event);
   }
 
   removeWidget(id: string) {

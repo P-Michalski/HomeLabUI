@@ -1,0 +1,72 @@
+@if (loadFailed()) {
+  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
+    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
+    <span class="text-sm">Cannot reach AdGuard Home</span>
+  </div>
+} @else if (status(); as st) {
+  <div class="flex h-full flex-col gap-2 overflow-auto">
+    <div class="flex min-w-0 flex-col justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+      <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
+        <i class="pi pi-shield" [class.text-green-500]="st.protectionEnabled"
+           [class.text-orange-500]="!st.protectionEnabled"></i>
+        <span>Protection</span>
+      </div>
+      <div class="mt-1 flex items-baseline gap-2">
+        <span class="text-2xl font-bold text-gray-800">{{ st.protectionEnabled ? 'On' : 'Off' }}</span>
+        @if (!st.protectionEnabled) {
+          <span class="truncate text-sm text-gray-500">
+            @if (isTimedPause()) {
+              back on in {{ remainingLabel() }}
+            } @else {
+              until you turn it back on
+            }
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (st.protectionEnabled) {
+      <div class="flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+        <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
+          <i class="pi pi-clock text-blue-500"></i>
+          <span>Turn off for</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          @for (preset of presets; track preset.durationMs) {
+            <button type="button" class="{{ actionButton }} text-gray-700" [disabled]="isSubmitting()"
+                    (click)="disableFor(preset.durationMs)">{{ preset.label }}</button>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          <p-inputNumber [(ngModel)]="customValue" [min]="1" [max]="10000" size="small" inputStyleClass="w-14"
+                         ariaLabel="Custom duration"></p-inputNumber>
+          <p-select [options]="units" [(ngModel)]="customUnitMs" optionLabel="label" optionValue="value" size="small"
+                    class="min-w-0 flex-1" appendTo="body" ariaLabel="Duration unit"></p-select>
+          <button type="button" class="{{ actionButton }} text-orange-600"
+                  [disabled]="isSubmitting() || !customValue()"
+                  (click)="disableForCustomTime()">Turn off</button>
+        </div>
+      </div>
+
+      <button type="button" class="{{ actionButton }} text-red-500" [disabled]="isSubmitting()"
+              (click)="disableUntilTurnedOn()">
+        <i class="pi pi-power-off mr-1 text-xs"></i>Turn off until I turn it back on
+      </button>
+    } @else {
+      <button type="button" class="{{ actionButton }} flex-1 text-green-600" [disabled]="isSubmitting()"
+              (click)="enable()">
+        <i class="pi mr-1 text-xs" [class.pi-shield]="!isSubmitting()" [class.pi-spin]="isSubmitting()"
+           [class.pi-spinner]="isSubmitting()"></i>Turn protection on
+      </button>
+    }
+
+    @if (actionFailed()) {
+      <div class="text-sm text-red-600">Could not change protection. Check that AdGuard is reachable.</div>
+    }
+  </div>
+} @else {
+  <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+}

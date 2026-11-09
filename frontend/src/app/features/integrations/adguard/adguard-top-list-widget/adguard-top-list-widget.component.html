@@ -1,0 +1,27 @@
+@if (loadFailed()) {
+  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
+    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
+    <span class="text-sm">Cannot reach AdGuard Home</span>
+  </div>
+} @else if (entries(); as list) {
+  @if (list.length === 0) {
+    <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ emptyText() }}</div>
+  } @else {
+    <ol class="flex flex-col h-full gap-2 overflow-auto m-0 p-1 list-none">
+      @for (entry of list; track entry.name) {
+        <li>
+          <div class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="truncate" [title]="entry.name">{{ entry.name }}</span>
+            <span class="font-mono text-gray-600">{{ entry.count | number }}</span>
+          </div>
+          <div class="mt-1 h-1 rounded bg-gray-100">
+            <div class="h-1 rounded {{ barColor() }}" [style.width.%]="barWidth(entry.count)"></div>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+} @else {
+  <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+}

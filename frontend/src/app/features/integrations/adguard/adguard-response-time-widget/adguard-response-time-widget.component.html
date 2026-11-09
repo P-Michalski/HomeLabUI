@@ -1,0 +1,29 @@
+@if (loadFailed()) {
+  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
+    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
+    <span class="text-sm">Cannot reach AdGuard Home</span>
+  </div>
+} @else if (data(); as times) {
+  <div class="flex flex-col h-full gap-3 p-1 overflow-auto">
+    <div class="text-center">
+      <div class="text-3xl font-bold text-gray-800">
+        {{ times.averageMs | number: '1.1-1' }} <span class="text-base font-medium text-gray-500">ms</span>
+      </div>
+      <div class="text-xs font-medium text-gray-500">Average response time</div>
+    </div>
+
+    @if (times.upstreams.length > 0) {
+      <ul class="flex flex-col gap-1 m-0 p-0 list-none border-t border-gray-200 pt-2">
+        @for (item of times.upstreams; track item.upstream) {
+          <li class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="truncate" [title]="item.upstream">{{ item.upstream }}</span>
+            <span class="font-mono text-gray-600 whitespace-nowrap">{{ item.averageMs | number: '1.1-1' }} ms</span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+} @else {
+  <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
+  </div>
+}
