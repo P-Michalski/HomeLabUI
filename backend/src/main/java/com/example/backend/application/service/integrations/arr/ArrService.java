@@ -34,24 +34,26 @@ import static com.example.backend.application.service.integrations.core.ApiRespo
 import static com.example.backend.application.service.integrations.core.ApiResponses.text;
 import static com.example.backend.application.service.integrations.core.ApiResponses.whole;
 
-/** Sonarr and Radarr share one API design, and differ mainly in what a library item is. */
+/** Sonarr, Radarr and Lidarr share one API design, and differ mainly in what a library item is. */
 @Service
 @RequiredArgsConstructor
 public class ArrService {
     public enum Kind {
-        SONARR("Sonarr", "series"),
-        RADARR("Radarr", "movie");
+        SONARR("Sonarr", "series", "/api/v3"),
+        RADARR("Radarr", "movie", "/api/v3"),
+        LIDARR("Lidarr", "artist", "/api/v1");
 
         final String label;
         final String library;
+        final String api;
 
-        Kind(String label, String library) {
+        Kind(String label, String library, String api) {
             this.label = label;
             this.library = library;
+            this.api = api;
         }
     }
 
-    private static final String API = "/api/v3";
     private static final int PAGE_SIZE = 50;
     private static final int LIBRARY_ROWS = 200;
     private static final int UPCOMING_DAYS = 30;
@@ -59,11 +61,11 @@ public class ArrService {
     private final IntegrationHttpClientFactory httpClients;
 
     private Map<String, Object> object(Kind kind, Integration integration, String path, Object... variables) {
-        return ApiResponses.getObject(kind.label, httpClients.getRestClientBuilder(integration).build(), API + path, variables);
+        return ApiResponses.getObject(kind.label, httpClients.getRestClientBuilder(integration).build(), kind.api + path, variables);
     }
 
     private List<Map<String, Object>> list(Kind kind, Integration integration, String path, Object... variables) {
-        return ApiResponses.getList(kind.label, httpClients.getRestClientBuilder(integration).build(), API + path, variables);
+        return ApiResponses.getList(kind.label, httpClients.getRestClientBuilder(integration).build(), kind.api + path, variables);
     }
 
     public void testConnection(Kind kind, Integration integration) {
@@ -82,19 +84,32 @@ public class ArrService {
     }
 
     public List<QueueItem> getQueue(Kind kind, Integration integration) {
-        String extra = kind == Kind.SONARR ? "&includeSeries=true&includeEpisode=true" : "&includeMovie=true";
+        String extra = switch (kind) {
+            case SONARR -> "&includeSeries=true&includeEpisode=true";
+            case RADARR -> "&includeMovie=true";
+            case LIDARR -> "&includeArtist=true&includeAlbum=true";
+        };
         return toQueue(children(object(kind, integration, "/queue?pageSize={size}" + extra, PAGE_SIZE), "records"));
     }
 
     public List<Scheduled> getUpcoming(Kind kind, Integration integration) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        String extra = kind == Kind.SONARR ? "&includeSeries=true" : "";
+        String extra = parentQuery(kind);
         return toUpcoming(kind, list(kind, integration, "/calendar?start={start}&end={end}" + extra, today, today.plusDays(UPCOMING_DAYS)), Instant.now().getEpochSecond());
     }
 
     public Missing getMissing(Kind kind, Integration integration) {
-        String extra = kind == Kind.SONARR ? "&includeSeries=true" : "";
+        String extra = parentQuery(kind);
         return toMissing(kind, object(kind, integration, "/wanted/missing?pageSize={size}&sortDirection=descending" + extra, PAGE_SIZE));
+    }
+
+    /** Asks for the series or artist an episode or album belongs to, so that its name can be shown. */
+    private static String parentQuery(Kind kind) {
+        return switch (kind) {
+            case SONARR -> "&includeSeries=true";
+            case RADARR -> "";
+            case LIDARR -> "&includeArtist=true";
+        };
     }
 
     public List<HealthIssue> getHealth(Kind kind, Integration integration) {
@@ -112,9 +127,13 @@ public class ArrService {
 
     static Library toLibrary(Kind kind, List<Map<String, Object>> library) {
         List<LibraryItem> items = library.stream()
-                .sorted(Comparator.comparing(item -> String.valueOf(text(item, "sortTitle"))))
+                .sorted(Comparator.comparing(item -> String.valueOf(text(item, kind == Kind.LIDARR ? "sortName" : "sortTitle"))))
                 .limit(LIBRARY_ROWS)
-                .map(item -> kind == Kind.SONARR ? series(item) : movie(item))
+                .map(item -> switch (kind) {
+                    case SONARR -> series(item);
+                    case RADARR -> movie(item);
+                    case LIDARR -> artist(item);
+                })
                 .toList();
         return new Library(library.size(), items);
     }
@@ -129,8 +148,14 @@ public class ArrService {
         return new LibraryItem(text(movie, "title"), text(movie, "year"), flag(movie, "monitored"), flag(movie, "hasFile") ? 100 : 0, whole(movie, "sizeOnDisk"));
     }
 
+    private static LibraryItem artist(Map<String, Object> artist) {
+        Map<String, Object> statistics = child(artist, "statistics");
+        long albums = whole(statistics, "albumCount");
+        return new LibraryItem(text(artist, "artistName"), albums + (albums == 1 ? " album" : " albums"), flag(artist, "monitored"), decimal(statistics, "percentOfTracks"), whole(statistics, "sizeOnDisk"));
+    }
+
     private static long size(Kind kind, Map<String, Object> item) {
-        return kind == Kind.SONARR ? whole(child(item, "statistics"), "sizeOnDisk") : whole(item, "sizeOnDisk");
+        return kind == Kind.RADARR ? whole(item, "sizeOnDisk") : whole(child(item, "statistics"), "sizeOnDisk");
     }
 
     static List<QueueItem> toQueue(List<Map<String, Object>> records) {
@@ -145,9 +170,11 @@ public class ArrService {
 
     static List<Scheduled> toUpcoming(Kind kind, List<Map<String, Object>> entries, long now) {
         return entries.stream()
-                .map(entry -> kind == Kind.SONARR
-                        ? episode(entry, epochSeconds(text(entry, "airDateUtc")))
-                        : new Scheduled(text(entry, "title"), text(entry, "year"), nextRelease(entry, now), flag(entry, "hasFile")))
+                .map(entry -> switch (kind) {
+                    case SONARR -> episode(entry, epochSeconds(text(entry, "airDateUtc")));
+                    case RADARR -> new Scheduled(text(entry, "title"), text(entry, "year"), nextRelease(entry, now), flag(entry, "hasFile"));
+                    case LIDARR -> album(entry);
+                })
                 .sorted(Comparator.comparing(Scheduled::date, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
@@ -156,6 +183,11 @@ public class ArrService {
         String number = String.format(Locale.ROOT, "S%02dE%02d", whole(episode, "seasonNumber"), whole(episode, "episodeNumber"));
         String series = text(child(episode, "series"), "title");
         return new Scheduled(series == null ? text(episode, "title") : series, number + " · " + text(episode, "title"), date, flag(episode, "hasFile"));
+    }
+
+    private static Scheduled album(Map<String, Object> album) {
+        Map<String, Object> statistics = child(album, "statistics");
+        return new Scheduled(text(album, "title"), text(child(album, "artist"), "artistName"), epochSeconds(text(album, "releaseDate")), decimal(statistics, "percentOfTracks") >= 100);
     }
 
     /** A movie has separate cinema, digital and disc dates, and the calendar returns it for any of them. */
@@ -170,9 +202,11 @@ public class ArrService {
 
     static Missing toMissing(Kind kind, Map<String, Object> page) {
         List<Scheduled> items = children(page, "records").stream()
-                .map(entry -> kind == Kind.SONARR
-                        ? episode(entry, epochSeconds(text(entry, "airDateUtc")))
-                        : new Scheduled(text(entry, "title"), text(entry, "year"), null, false))
+                .map(entry -> switch (kind) {
+                    case SONARR -> episode(entry, epochSeconds(text(entry, "airDateUtc")));
+                    case RADARR -> new Scheduled(text(entry, "title"), text(entry, "year"), null, false);
+                    case LIDARR -> album(entry);
+                })
                 .toList();
         return new Missing(whole(page, "totalRecords"), items);
     }

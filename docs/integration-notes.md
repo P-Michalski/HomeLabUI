@@ -140,12 +140,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Repositories, issues and notifications are those visible to the account that owns the token.
 - Developed and tested against Gitea 28.3 in a local container. Forgejo uses a similar API but was not tested.
 
-## Sonarr and Radarr
+## Sonarr, Radarr and Lidarr
 
-- The API key is under **Settings → General → Security**. Use the address of the web interface, by default port 8989 for Sonarr and 7878 for Radarr.
-- Sonarr and Radarr are separate integration types, so each instance is added on its own.
+- The API key is under **Settings → General → Security**. Use the address of the web interface, by default port 8989 for Sonarr, 7878 for Radarr and 8686 for Lidarr.
+- Sonarr, Radarr and Lidarr are separate integration types, so each instance is added on its own.
 - Library widgets show at most 200 rows, and the total above them counts everything.
-- Developed and tested against Sonarr 4.0 and Radarr 6.4 in local containers, with one real series and one movie. No download client was connected, so the Download Queue widget has only been seen empty.
+- Developed and tested against Sonarr 4.0 and Radarr 6.4 in local containers, with one real series and one movie. Lidarr was tested at version 3.1 with one real artist. No download client was connected to any of them, so the Download Queue widget has only been seen empty.
 
 ## qBittorrent
 

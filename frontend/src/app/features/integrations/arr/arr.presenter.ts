@@ -66,3 +66,4 @@ function present(noun: string, nounPlural: string, view: string, data: any): Wid
 
 export const presentSonarr: Presenter = (view, data) => present('series', 'series', view, data);
 export const presentRadarr: Presenter = (view, data) => present('movie', 'movies', view, data);
+export const presentLidarr: Presenter = (view, data) => present('artist', 'artists', view, data);
