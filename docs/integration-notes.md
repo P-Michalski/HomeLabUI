@@ -176,6 +176,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Containers are read from local Docker and Docker agent environments. Edge and Kubernetes environments are listed but their containers are not.
 - Developed and tested against Portainer CE 2.45 in a local container, with one Docker environment and one stack.
 
+## Ollama
+
+- Use the address of the Ollama API, by default port 11434. Ollama only listens on localhost until `OLLAMA_HOST` is set, for example to `0.0.0.0`.
+- Ollama has no login of its own. Choose **Basic Auth** only when a proxy in front of it requires one. Basic Auth was not tested.
+- Developed and tested against Ollama 0.40 in a local container, with one embedding model on the CPU. GPU use was only covered by unit tests.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

@@ -29,6 +29,7 @@ export enum IntegrationType {
   PIHOLE = 'PIHOLE',
   JELLYFIN = 'JELLYFIN',
   PORTAINER = 'PORTAINER',
+  OLLAMA = 'OLLAMA',
   CUSTOM = 'CUSTOM'
 }
 

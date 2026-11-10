@@ -21,5 +21,6 @@ public enum IntegrationType {
     PIHOLE,
     JELLYFIN,
     PORTAINER,
+    OLLAMA,
     CUSTOM
 }
