@@ -1434,6 +1434,56 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'tasks',
     description: 'Background tasks, running and failed first.'
   },
+  {
+    type: WidgetType.PORTAINER_OVERVIEW,
+    integrationType: IntegrationType.PORTAINER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Environments, containers, stacks and images.'
+  },
+  {
+    type: WidgetType.PORTAINER_STOPPED_CONTAINERS,
+    integrationType: IntegrationType.PORTAINER,
+    name: 'Stopped or Unhealthy',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'stopped-containers',
+    description: 'Containers that are not running or are failing.'
+  },
+  {
+    type: WidgetType.PORTAINER_ENVIRONMENTS,
+    integrationType: IntegrationType.PORTAINER,
+    name: 'Environments',
+    category: 'Infrastructure',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'environments',
+    description: 'Connected environments and their containers.'
+  },
+  {
+    type: WidgetType.PORTAINER_CONTAINERS,
+    integrationType: IntegrationType.PORTAINER,
+    name: 'Containers',
+    category: 'Infrastructure',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Containers in every Docker environment.'
+  },
+  {
+    type: WidgetType.PORTAINER_STACKS,
+    integrationType: IntegrationType.PORTAINER,
+    name: 'Stacks',
+    category: 'Infrastructure',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'stacks',
+    description: 'Deployed stacks and their state.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

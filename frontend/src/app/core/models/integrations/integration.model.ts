@@ -28,6 +28,7 @@ export enum IntegrationType {
   QBITTORRENT = 'QBITTORRENT',
   PIHOLE = 'PIHOLE',
   JELLYFIN = 'JELLYFIN',
+  PORTAINER = 'PORTAINER',
   CUSTOM = 'CUSTOM'
 }
 

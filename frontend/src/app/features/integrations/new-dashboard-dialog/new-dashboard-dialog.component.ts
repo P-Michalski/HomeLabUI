@@ -26,6 +26,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   QBITTORRENT: 'qBittorrent',
   PIHOLE: 'Pi-hole',
   JELLYFIN: 'Jellyfin',
+  PORTAINER: 'Portainer',
   CUSTOM: 'Custom REST API',
 };
 

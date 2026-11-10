@@ -168,6 +168,14 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Jellyfin only accepted the key as `Authorization: MediaBrowser Token="..."` when tested. `Bearer` and the older `X-Emby-Token` and `X-MediaBrowser-Token` headers were refused.
 - Developed and tested against Jellyfin 12.4 in a local container, with one real movie and a reported playback session. Emby was not tested.
 
+## Portainer
+
+- Create the API key under **My account → Access tokens**. Use the address of Portainer, by default port 9000 or 9443.
+- Environment, stack and container lists depend on what the account behind the key can see. Testing used an administrator.
+- Counts come from Portainer's snapshots, which it refreshes every few minutes, so they can lag behind the Containers widget.
+- Containers are read from local Docker and Docker agent environments. Edge and Kubernetes environments are listed but their containers are not.
+- Developed and tested against Portainer CE 2.45 in a local container, with one Docker environment and one stack.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

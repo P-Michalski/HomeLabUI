@@ -86,6 +86,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.JELLYFIN]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // Portainer reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.PORTAINER]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -97,6 +101,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.PORTAINER]: 'X-API-Key',
   [IntegrationType.JELLYFIN]: 'Authorization',
   [IntegrationType.RADARR]: 'X-Api-Key',
   [IntegrationType.SONARR]: 'X-Api-Key',
@@ -151,6 +156,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'qBittorrent', value: IntegrationType.QBITTORRENT},
     {label: 'Pi-hole', value: IntegrationType.PIHOLE},
     {label: 'Jellyfin', value: IntegrationType.JELLYFIN},
+    {label: 'Portainer', value: IntegrationType.PORTAINER},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

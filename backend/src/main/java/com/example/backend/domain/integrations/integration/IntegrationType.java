@@ -20,5 +20,6 @@ public enum IntegrationType {
     QBITTORRENT,
     PIHOLE,
     JELLYFIN,
+    PORTAINER,
     CUSTOM
 }
