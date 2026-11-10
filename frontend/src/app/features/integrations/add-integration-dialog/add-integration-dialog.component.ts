@@ -98,6 +98,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
     {label: 'None', value: IntegrationAuthType.NONE}
   ],
+  // SABnzbd reads its API key from a fixed query parameter, set by FIXED_PARAM_NAMES.
+  [IntegrationType.SABNZBD]: [
+    {label: 'API Key', value: IntegrationAuthType.QUERY_PARAM}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -116,6 +120,11 @@ const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.IMMICH]: 'x-api-key',
   [IntegrationType.SYNCTHING]: 'X-API-Key',
   [IntegrationType.PULSE]: 'X-API-Token',
+};
+
+// Services that read their API key from one specific query parameter, so there is nothing to ask the user.
+const FIXED_PARAM_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.SABNZBD]: 'apikey',
 };
 
 @Component({
@@ -167,6 +176,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Portainer', value: IntegrationType.PORTAINER},
     {label: 'Ollama', value: IntegrationType.OLLAMA},
     {label: 'Transmission', value: IntegrationType.TRANSMISSION},
+    {label: 'SABnzbd', value: IntegrationType.SABNZBD},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -206,6 +216,11 @@ export class AddIntegrationDialogComponent implements OnInit {
   get fixedHeaderName(): string | undefined {
     const type = this.form.get('type')?.value;
     return type ? FIXED_HEADER_NAMES[type] : undefined;
+  }
+
+  get fixedParamName(): string | undefined {
+    const type = this.form.get('type')?.value;
+    return type ? FIXED_PARAM_NAMES[type] : undefined;
   }
 
   get requiresHttps(): boolean {
@@ -347,7 +362,7 @@ export class AddIntegrationDialogComponent implements OnInit {
         cleanedCredentials = {headerName: this.fixedHeaderName ?? creds?.headerName ?? '', headerValue: creds?.headerValue || ''};
         break;
       case IntegrationAuthType.QUERY_PARAM:
-        cleanedCredentials = {paramName: creds?.paramName || '', paramValue: creds?.paramValue || ''};
+        cleanedCredentials = {paramName: this.fixedParamName ?? creds?.paramName ?? '', paramValue: creds?.paramValue || ''};
         break;
       case IntegrationAuthType.NONE:
       default:
