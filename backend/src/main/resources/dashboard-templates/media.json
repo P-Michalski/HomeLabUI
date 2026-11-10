@@ -1,0 +1,20 @@
+{
+  "id": "media",
+  "name": "Media",
+  "description": "What is playing in Jellyfin, upcoming episodes and movies, and the downloads that bring them in.",
+  "icon": "pi pi-play-circle",
+  "widgets": [
+    {"requiredIntegration": "JELLYFIN", "type": "JELLYFIN_OVERVIEW", "x": 0, "y": 0, "width": 10, "height": 3, "settings": {"title": "Jellyfin"}},
+    {"requiredIntegration": "JELLYFIN", "type": "JELLYFIN_NOW_PLAYING", "x": 10, "y": 0, "width": 8, "height": 3, "settings": {"title": "Now Playing"}},
+    {"requiredIntegration": "QBITTORRENT", "type": "QBITTORRENT_PROBLEMS", "x": 18, "y": 0, "width": 6, "height": 3, "settings": {"title": "Torrent Problems"}},
+    {"requiredIntegration": "QBITTORRENT", "type": "QBITTORRENT_OVERVIEW", "x": 0, "y": 3, "width": 10, "height": 3, "settings": {"title": "qBittorrent"}},
+    {"requiredIntegration": "SONARR", "type": "SONARR_HEALTH", "x": 10, "y": 3, "width": 7, "height": 3, "settings": {"title": "Sonarr Health"}},
+    {"requiredIntegration": "RADARR", "type": "RADARR_HEALTH", "x": 17, "y": 3, "width": 7, "height": 3, "settings": {"title": "Radarr Health"}},
+    {"requiredIntegration": "SONARR", "type": "SONARR_UPCOMING", "x": 0, "y": 6, "width": 8, "height": 5, "settings": {"title": "Upcoming Episodes"}},
+    {"requiredIntegration": "RADARR", "type": "RADARR_UPCOMING", "x": 8, "y": 6, "width": 8, "height": 5, "settings": {"title": "Upcoming Movies"}},
+    {"requiredIntegration": "QBITTORRENT", "type": "QBITTORRENT_ACTIVE", "x": 16, "y": 6, "width": 8, "height": 5, "settings": {"title": "Active Downloads"}},
+    {"requiredIntegration": "SONARR", "type": "SONARR_QUEUE", "x": 0, "y": 11, "width": 8, "height": 4, "settings": {"title": "Sonarr Queue"}},
+    {"requiredIntegration": "RADARR", "type": "RADARR_QUEUE", "x": 8, "y": 11, "width": 8, "height": 4, "settings": {"title": "Radarr Queue"}},
+    {"requiredIntegration": "JELLYFIN", "type": "JELLYFIN_RECENTLY_ADDED", "x": 16, "y": 11, "width": 8, "height": 4, "settings": {"title": "Recently Added"}}
+  ]
+}
