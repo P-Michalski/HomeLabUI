@@ -23,6 +23,11 @@ export class WidgetDataService {
     return this.http.get<T>(`${this.apiUrl}/${widgetId}/data`);
   }
 
+  /** What a widget would show, without adding it to a dashboard. */
+  previewWidgetData<T>(integrationId: string, type: string): Observable<T> {
+    return this.http.get<T>(`${this.apiUrl}/preview`, {params: new HttpParams().set('integrationId', integrationId).set('type', type)});
+  }
+
   getWidgetOptions(widgetId: string): Observable<WidgetOption[]> {
     return this.http.get<WidgetOption[]>(`${this.apiUrl}/${widgetId}/options`);
   }

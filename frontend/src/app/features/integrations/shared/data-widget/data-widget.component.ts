@@ -29,7 +29,9 @@ const TONE_COLORS: Record<MessageTone, string> = {
   host: {class: 'block h-full'},
 })
 export class DataWidgetComponent {
-  widgetId = input.required<string>();
+  /** A widget on a dashboard. Leave empty and set preview to show a widget that is not added yet. */
+  widgetId = input<string>('');
+  preview = input<{integrationId: string; type: string} | null>(null);
   view = input.required<string>();
   integrationType = input.required<IntegrationType>();
 
@@ -55,6 +57,7 @@ export class DataWidgetComponent {
 
     effect(() => {
       this.widgetId();
+      this.preview();
       this.view();
       untracked(() => this.restart());
     });
@@ -75,7 +78,11 @@ export class DataWidgetComponent {
 
   private load() {
     this.request?.unsubscribe();
-    this.request = this.dataService.getWidgetData<unknown>(this.widgetId()).subscribe({
+    const preview = this.preview();
+    const request = preview
+      ? this.dataService.previewWidgetData<unknown>(preview.integrationId, preview.type)
+      : this.dataService.getWidgetData<unknown>(this.widgetId());
+    this.request = request.subscribe({
       next: data => {
         this.data.set(data);
         this.loadFailed.set(false);
