@@ -7,8 +7,11 @@ import com.example.backend.application.service.integrations.core.ApiResponses;
 import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
 import com.example.backend.domain.integrations.integration.Integration;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +28,9 @@ import static com.example.backend.application.service.integrations.core.ApiRespo
 public class AlertmanagerService {
     private static final String SERVICE_NAME = "Alertmanager";
     private static final String API = "/api/v2";
+
+    private static final Duration SILENCE_LENGTH = Duration.ofHours(1);
+    private static final String SILENCE_AUTHOR = "HomeLabUI";
 
     private final IntegrationHttpClientFactory httpClients;
 
@@ -52,6 +58,31 @@ public class AlertmanagerService {
         return toSilences(list(integration, "/silences"));
     }
 
+    /** Silences one alert for an hour, matching all of its labels exactly. */
+    public void silence(Integration integration, Map<String, String> labels) {
+        if (labels == null || labels.isEmpty()) {
+            throw new IllegalStateException("The alert has no labels to silence.");
+        }
+        Instant now = Instant.now();
+        Map<String, Object> silence = Map.of(
+                "matchers", labels.entrySet().stream().map(label -> Map.of("name", label.getKey(), "value", label.getValue(), "isRegex", false, "isEqual", true)).toList(),
+                "startsAt", now.toString(),
+                "endsAt", now.plus(SILENCE_LENGTH).toString(),
+                "createdBy", SILENCE_AUTHOR,
+                "comment", "Silenced for an hour from HomeLabUI");
+        ApiResponses.guarded(SERVICE_NAME, () -> httpClients.getRestClientBuilder(integration).build().post().uri(API + "/silences")
+                .contentType(MediaType.APPLICATION_JSON).body(silence).retrieve().toBodilessEntity());
+    }
+
+    /** Ends a silence early, so its alerts notify again. */
+    public void expire(Integration integration, String silenceId) {
+        if (silenceId == null || !silenceId.matches("[0-9a-fA-F-]{8,64}")) {
+            throw new IllegalStateException("That is not a silence ID.");
+        }
+        ApiResponses.guarded(SERVICE_NAME, () -> httpClients.getRestClientBuilder(integration).build().delete().uri(API + "/silence/{id}", silenceId)
+                .retrieve().toBodilessEntity());
+    }
+
     static Overview toOverview(Map<String, Object> status, List<Alert> alerts, List<Silence> silences, long receivers) {
         return new Overview(
                 text(child(status, "versionInfo"), "version"),
@@ -70,7 +101,8 @@ public class AlertmanagerService {
                     Map<String, Object> labels = child(alert, "labels");
                     Map<String, Object> annotations = child(alert, "annotations");
                     return new Alert(text(labels, "alertname"), text(labels, "severity"), text(child(alert, "status"), "state"), text(labels, "instance"),
-                            annotations.get("summary") != null ? text(annotations, "summary") : text(annotations, "description"), epochSeconds(text(alert, "startsAt")));
+                            annotations.get("summary") != null ? text(annotations, "summary") : text(annotations, "description"), epochSeconds(text(alert, "startsAt")),
+                            labels.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> String.valueOf(entry.getValue()))));
                 })
                 .sorted(Comparator.comparing((Alert alert) -> !"critical".equals(alert.severity()))
                         .thenComparing(Alert::since, Comparator.nullsLast(Comparator.reverseOrder())))
@@ -80,7 +112,7 @@ public class AlertmanagerService {
     /** Silences that have ended stay in Alertmanager for a while, but are no longer of interest. */
     static List<Silence> toSilences(List<Map<String, Object>> silences) {
         return silences.stream()
-                .map(silence -> new Silence(text(silence, "comment"), text(silence, "createdBy"), matchers(children(silence, "matchers")), text(child(silence, "status"), "state"), epochSeconds(text(silence, "endsAt"))))
+                .map(silence -> new Silence(text(silence, "comment"), text(silence, "createdBy"), matchers(children(silence, "matchers")), text(child(silence, "status"), "state"), epochSeconds(text(silence, "endsAt")), text(silence, "id")))
                 .filter(silence -> !"expired".equals(silence.state()))
                 .sorted(Comparator.comparing(Silence::ends, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();

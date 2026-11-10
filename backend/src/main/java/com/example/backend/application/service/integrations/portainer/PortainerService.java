@@ -15,6 +15,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.example.backend.application.service.integrations.core.ApiResponses.child;
@@ -31,6 +32,9 @@ public class PortainerService {
     private static final long STACK_ACTIVE = 1;
     /** Environment types that can be asked for containers directly: a local Docker socket and a Docker agent. */
     private static final Set<Long> DOCKER_TYPES = Set.of(1L, 2L);
+
+    private static final Set<String> CONTAINER_ACTIONS = Set.of("start", "stop", "restart");
+    private static final Pattern CONTAINER_ID = Pattern.compile("[0-9a-f]{12,64}");
 
     private final IntegrationHttpClientFactory httpClients;
 
@@ -67,11 +71,21 @@ public class PortainerService {
         List<Container> all = new ArrayList<>();
         for (Map<String, Object> endpoint : endpoints(integration)) {
             if (whole(endpoint, "Status") == STATUS_UP && DOCKER_TYPES.contains(whole(endpoint, "Type"))) {
-                all.addAll(toContainers(text(endpoint, "Name"), list(integration, "/endpoints/{id}/docker/containers/json?all=1", whole(endpoint, "Id"))));
+                all.addAll(toContainers(text(endpoint, "Name"), whole(endpoint, "Id"), list(integration, "/endpoints/{id}/docker/containers/json?all=1", whole(endpoint, "Id"))));
             }
         }
         all.sort(Comparator.comparing((Container container) -> "running".equals(container.state())).thenComparing(Container::name));
         return all;
+    }
+
+    /** Starts, stops or restarts a container through Portainer's Docker proxy. */
+    public void controlContainer(Integration integration, String action, long endpointId, String containerId) {
+        if (!CONTAINER_ACTIONS.contains(action) || containerId == null || !CONTAINER_ID.matcher(containerId).matches()) {
+            throw new IllegalStateException("That container action is not available.");
+        }
+        ApiResponses.guarded(SERVICE_NAME, () -> httpClients.getRestClientBuilder(integration).build().post()
+                .uri("/api/endpoints/{endpoint}/docker/containers/{id}/{action}", endpointId, containerId, action)
+                .retrieve().toBodilessEntity());
     }
 
     private static Map<String, Object> snapshot(Map<String, Object> endpoint) {
@@ -123,11 +137,12 @@ public class PortainerService {
                 .toList();
     }
 
-    static List<Container> toContainers(String environment, List<Map<String, Object>> containers) {
+    static List<Container> toContainers(String environment, long endpointId, List<Map<String, Object>> containers) {
         return containers.stream()
                 .map(container -> {
                     String health = text(child(container, "Health"), "Status");
-                    return new Container(nameOf(container), environment, text(container, "Image"), text(container, "State"), text(container, "Status"), "none".equals(health) ? null : health);
+                    return new Container(nameOf(container), environment, text(container, "Image"), text(container, "State"), text(container, "Status"), "none".equals(health) ? null : health,
+                            endpointId, text(container, "Id"));
                 })
                 .toList();
     }

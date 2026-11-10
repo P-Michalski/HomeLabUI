@@ -23,6 +23,7 @@ public class PiHoleAdapter implements IntegrationAdapter {
     public Object getWidgetData(DashboardWidget widget, Integration integration) {
         return switch (widget.getType()) {
             case PIHOLE_OVERVIEW -> piHoleService.getOverview(integration);
+            case PIHOLE_BLOCKING -> piHoleService.getBlocking(integration);
             case PIHOLE_TOP_DOMAINS -> piHoleService.getTopDomains(integration);
             case PIHOLE_TOP_BLOCKED -> piHoleService.getTopBlocked(integration);
             case PIHOLE_TOP_CLIENTS -> piHoleService.getTopClients(integration);
@@ -35,7 +36,12 @@ public class PiHoleAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        throw new IllegalStateException("Unsupported action: " + action);
+        if (!"set-blocking".equals(action)) {
+            throw new IllegalStateException("Unsupported action: " + action);
+        }
+        boolean enabled = params != null && Boolean.TRUE.equals(params.get("enabled"));
+        Long seconds = params != null && params.get("seconds") instanceof Number number && number.longValue() > 0 ? number.longValue() : null;
+        piHoleService.setBlocking(integration, enabled, seconds);
     }
 
     @Override

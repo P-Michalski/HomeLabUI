@@ -45,7 +45,7 @@ class PortainerServiceTest {
 
     @Test
     void containerNamesLoseTheirSlashAndNoHealthCheckStaysEmpty() {
-        Container container = PortainerService.toContainers("local", List.of(Map.of("Names", List.of("/web"), "State", "running", "Health", Map.of("Status", "none")))).get(0);
+        Container container = PortainerService.toContainers("local", 1, List.of(Map.of("Names", List.of("/web"), "State", "running", "Health", Map.of("Status", "none")))).get(0);
 
         assertEquals("web", container.name());
         assertNull(container.health());

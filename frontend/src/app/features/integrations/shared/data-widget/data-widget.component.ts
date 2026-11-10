@@ -1,11 +1,13 @@
 import {Component, computed, DestroyRef, effect, inject, input, signal, untracked} from '@angular/core';
-import {interval, Subscription} from 'rxjs';
+import {interval, Subscription, timer} from 'rxjs';
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
+import {AuthService} from '../../../../core/services/auth/auth.service';
 import {DATA_WIDGET_PRESENTERS} from './presenters';
-import {MessageTone, RowStatus, WidgetContent} from './widget-content';
+import {MessageTone, RowStatus, WidgetAction, WidgetContent} from './widget-content';
 
 const REFRESH_INTERVAL_MS = 30_000;
+const ACTION_FOLLOW_UP_MS = 3_000;
 
 const STATUS_COLORS: Record<RowStatus, string> = {
   good: 'bg-green-500',
@@ -36,12 +38,20 @@ export class DataWidgetComponent {
   integrationType = input.required<IntegrationType>();
 
   private dataService = inject(WidgetDataService);
+  private auth = inject(AuthService);
   private request?: Subscription;
   private timer?: Subscription;
+  private followUp?: Subscription;
 
   private data = signal<unknown>(null);
   loadFailed = signal(false);
   errorMessage = signal<string | null>(null);
+
+  /** Actions are for administrators, and only on widgets already on a dashboard, never in a preview. */
+  canAct = computed(() => this.auth.currentUser()?.role === 'ADMIN' && this.widgetId() !== '' && this.preview() === null);
+  pendingAction = signal<WidgetAction | null>(null);
+  actionBusy = signal(false);
+  actionError = signal<string | null>(null);
 
   readonly statusColors = STATUS_COLORS;
   readonly toneColors = TONE_COLORS;
@@ -63,9 +73,42 @@ export class DataWidgetComponent {
     });
   }
 
+  ask(action: WidgetAction) {
+    this.actionError.set(null);
+    this.pendingAction.set(action);
+  }
+
+  cancelAction() {
+    this.pendingAction.set(null);
+    this.actionError.set(null);
+  }
+
+  confirmAction() {
+    const action = this.pendingAction();
+    if (!action || this.actionBusy()) {
+      return;
+    }
+    this.actionBusy.set(true);
+    this.dataService.executeWidgetAction(this.widgetId(), action.action, action.params).subscribe({
+      next: () => {
+        this.actionBusy.set(false);
+        this.pendingAction.set(null);
+        this.load();
+        // Services often finish a change a moment after confirming it, so the widget looks again shortly after.
+        this.followUp?.unsubscribe();
+        this.followUp = timer(ACTION_FOLLOW_UP_MS).subscribe(() => this.load());
+      },
+      error: response => {
+        this.actionBusy.set(false);
+        this.actionError.set(response?.error?.message ?? 'The action failed.');
+      },
+    });
+  }
+
   private stop() {
     this.request?.unsubscribe();
     this.timer?.unsubscribe();
+    this.followUp?.unsubscribe();
   }
 
   private restart() {

@@ -1,5 +1,5 @@
 import {formatBytes} from '../shared/format';
-import {Row, RowStatus, WidgetContent} from '../shared/data-widget/widget-content';
+import {Row, RowStatus, WidgetAction, WidgetContent} from '../shared/data-widget/widget-content';
 
 const ENVIRONMENT_TYPES: Record<number, string> = {1: 'Docker', 2: 'Docker agent', 3: 'Azure', 4: 'Edge agent', 5: 'Kubernetes', 6: 'Kubernetes agent', 7: 'Kubernetes edge'};
 const STACK_TYPES: Record<number, string> = {1: 'Swarm', 2: 'Compose', 3: 'Kubernetes'};
@@ -14,8 +14,20 @@ function containerStatus(container: any): RowStatus {
   return 'idle';
 }
 
+function containerActions(container: any): WidgetAction[] {
+  const params = {endpointId: container.endpointId, containerId: container.id};
+  if (container.state !== 'running') {
+    return [{label: 'Start', icon: 'pi-play', action: 'start', params, confirm: `Start ${container.name}?`}];
+  }
+  return [
+    {label: 'Restart', icon: 'pi-refresh', action: 'restart', params, confirm: `Restart ${container.name}?`},
+    {label: 'Stop', icon: 'pi-stop', action: 'stop', params, confirm: `Stop ${container.name}?`, danger: true},
+  ];
+}
+
 function containerRow(container: any): Row {
   return {
+    actions: containerActions(container),
     title: container.name,
     subtitle: container.environment,
     status: containerStatus(container),

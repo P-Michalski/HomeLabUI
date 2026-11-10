@@ -22,7 +22,7 @@ public final class QBittorrentDtos {
     ) {
     }
 
-    public record Torrent(String name, String state, String group, String category, double percent, long size, double downloadRate, double uploadRate, Long secondsLeft, double ratio) {
+    public record Torrent(String name, String state, String group, String category, double percent, long size, double downloadRate, double uploadRate, Long secondsLeft, double ratio, String hash) {
     }
 
     /** The list is cut to a sensible number of rows, so the total is reported separately. */
