@@ -25,5 +25,6 @@ public enum IntegrationType {
     TRANSMISSION,
     SABNZBD,
     LIDARR,
+    PROWLARR,
     CUSTOM
 }

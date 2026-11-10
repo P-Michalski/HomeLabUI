@@ -106,6 +106,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.LIDARR]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // Prowlarr reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.PROWLARR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -117,6 +121,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.PROWLARR]: 'X-Api-Key',
   [IntegrationType.LIDARR]: 'X-Api-Key',
   [IntegrationType.PORTAINER]: 'X-API-Key',
   [IntegrationType.JELLYFIN]: 'Authorization',
@@ -183,6 +188,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Transmission', value: IntegrationType.TRANSMISSION},
     {label: 'SABnzbd', value: IntegrationType.SABNZBD},
     {label: 'Lidarr', value: IntegrationType.LIDARR},
+    {label: 'Prowlarr', value: IntegrationType.PROWLARR},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

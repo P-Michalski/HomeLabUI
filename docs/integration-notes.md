@@ -196,6 +196,11 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - SABnzbd can refuse addresses that are not on its host whitelist, under **Config → Special**.
 - Developed and tested against SABnzbd 5.1 in a local container, without a Usenet server, so no download really ran.
 
+## Prowlarr
+
+- The API key is under **Settings → General → Security**. Use the address of the web interface, by default port 9696.
+- Developed and tested against Prowlarr 2.7 in a local container, with a small stand-in Newznab indexer and a connected Lidarr. Real indexers and failed queries were not tested.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

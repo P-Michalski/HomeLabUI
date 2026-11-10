@@ -33,6 +33,7 @@ export enum IntegrationType {
   TRANSMISSION = 'TRANSMISSION',
   SABNZBD = 'SABNZBD',
   LIDARR = 'LIDARR',
+  PROWLARR = 'PROWLARR',
   CUSTOM = 'CUSTOM'
 }
 
