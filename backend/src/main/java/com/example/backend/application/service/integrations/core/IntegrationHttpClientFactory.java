@@ -46,6 +46,11 @@ public class IntegrationHttpClientFactory {
         }
     }
 
+    /** For integrations that sign in over their own protocol instead of an HTTP header. */
+    public String getCredential(Integration integration, String key) {
+        return getCredentials(integration).get(key);
+    }
+
     /**
      * Główna metoda zwracająca RestClient.Builder dla danej integracji.
      * Zwracamy Buildera, na wypadek gdyby konkretny serwis chciał
@@ -71,7 +76,7 @@ public class IntegrationHttpClientFactory {
      * przy próbie przejścia na HTTP/2 po zwykłym http://. Opcjonalnie omijamy certyfikaty SSL
      * w środowiskach homelab.
      */
-    private void applyHttpClient(RestClient.Builder builder, Integration integration) {
+    public HttpClient buildHttpClient(Integration integration) {
         Map<String, Object> settings = integration.getSettings();
         boolean ignoreTls = settings != null && Boolean.TRUE.equals(settings.get("ignoreTls"));
         HttpClient.Builder httpClient = HttpClient.newBuilder()
@@ -116,7 +121,11 @@ public class IntegrationHttpClientFactory {
             }
         }
 
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient.build());
+        return httpClient.build();
+    }
+
+    private void applyHttpClient(RestClient.Builder builder, Integration integration) {
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(buildHttpClient(integration));
         requestFactory.setReadTimeout(READ_TIMEOUT);
         builder.requestFactory(requestFactory);
     }

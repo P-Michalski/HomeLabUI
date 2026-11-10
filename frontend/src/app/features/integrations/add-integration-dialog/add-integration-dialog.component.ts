@@ -31,6 +31,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.PROXMOX]: [
     {label: 'API Token', value: IntegrationAuthType.PROXMOX_API_TOKEN}
   ],
+  [IntegrationType.TRUENAS]: [
+    {label: 'API Key', value: IntegrationAuthType.WEBSOCKET_AUTH}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -71,6 +74,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'AdGuard Home', value: IntegrationType.ADGUARD_HOME},
     {label: 'Uptime Kuma', value: IntegrationType.UPTIME_KUMA},
     {label: 'Proxmox VE', value: IntegrationType.PROXMOX},
+    {label: 'TrueNAS', value: IntegrationType.TRUENAS},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -103,7 +107,12 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   get usesApiKeyOnly(): boolean {
-    return this.form.get('type')?.value === IntegrationType.UPTIME_KUMA;
+    const type = this.form.get('type')?.value;
+    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS;
+  }
+
+  get requiresHttps(): boolean {
+    return this.form.get('type')?.value === IntegrationType.TRUENAS;
   }
 
   get supportsAdditionalUrls(): boolean {
@@ -185,9 +194,9 @@ export class AddIntegrationDialogComponent implements OnInit {
           const allowedAuths = AUTH_METHODS_MAP[type as IntegrationType];
           this.authTypes.set(allowedAuths);
 
-          // Proxmox ships with a self-signed certificate.
+          // Proxmox and TrueNAS ship with a self-signed certificate.
           if (!this.isEditing()) {
-            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX);
+            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS);
           }
 
           // Jeśli aktualnie wybrany typ autoryzacji nie jest obsługiwany przez nową integrację,
@@ -227,6 +236,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     switch (rawValue.authType) {
       case IntegrationAuthType.BASIC:
       case IntegrationAuthType.PROXMOX_API_TOKEN:
+      case IntegrationAuthType.WEBSOCKET_AUTH:
         cleanedCredentials = {username: creds?.username || '', password: creds?.password || ''};
         break;
       case IntegrationAuthType.BEARER_TOKEN:

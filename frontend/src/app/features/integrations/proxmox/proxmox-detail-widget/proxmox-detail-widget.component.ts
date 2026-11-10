@@ -3,8 +3,8 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgTemplateOutlet} from '@angular/common';
 import {interval, Subscription} from 'rxjs';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
-import {ProxmoxHistoryChartComponent} from '../proxmox-history-chart/proxmox-history-chart.component';
-import {formatBytes, formatDuration, formatPercent, formatRate} from '../proxmox-format';
+import {HistoryChartComponent} from '../../shared/history-chart/history-chart.component';
+import {formatBytes, formatDuration, formatPercent, formatRate} from '../../shared/format';
 
 export type ProxmoxDetailView = 'node-stats' | 'guest-stats' | 'disks' | 'services' | 'network' | 'snapshots'
   | 'config' | 'top-guests' | 'updates' | 'log' | 'backups' | 'zfs' | 'ha';
@@ -35,7 +35,7 @@ interface HistoryPoint {
 @Component({
   selector: 'app-proxmox-detail-widget',
   standalone: true,
-  imports: [NgTemplateOutlet, ProxmoxHistoryChartComponent],
+  imports: [NgTemplateOutlet, HistoryChartComponent],
   templateUrl: './proxmox-detail-widget.component.html',
   host: {class: 'block h-full'},
 })

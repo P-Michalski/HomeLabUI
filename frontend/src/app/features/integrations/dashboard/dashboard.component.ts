@@ -46,6 +46,7 @@ import {CustomWidgetComponent} from '../custom/custom-widget/custom-widget.compo
 import {UptimeKumaWidgetComponent} from '../uptime-kuma/uptime-kuma-widget/uptime-kuma-widget.component';
 import {ProxmoxWidgetComponent} from '../proxmox/proxmox-widget/proxmox-widget.component';
 import {ProxmoxDetailWidgetComponent} from '../proxmox/proxmox-detail-widget/proxmox-detail-widget.component';
+import {TrueNasWidgetComponent} from '../truenas/truenas-widget/truenas-widget.component';
 import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
 import {NewDashboardDialogComponent} from '../new-dashboard-dialog/new-dashboard-dialog.component';
 import {DashboardSummary} from '../../../core/models/integrations/dashboard.model';
@@ -100,6 +101,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     UptimeKumaWidgetComponent,
     ProxmoxWidgetComponent,
     ProxmoxDetailWidgetComponent,
+    TrueNasWidgetComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -321,6 +323,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   widgetDefinition(item: DashboardGridsterItem) {
     return WIDGET_CATALOG.find(w => w.type === item.type);
+  }
+
+  targetFieldLabel(item: DashboardGridsterItem): string {
+    const labels = {node: 'Node', guest: 'VM or container', pool: 'Pool'};
+    const target = this.widgetDefinition(item)?.target;
+    return target ? labels[target] : '';
   }
 
   defaultWidgetTitle(item: DashboardGridsterItem): string {

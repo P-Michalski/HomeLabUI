@@ -1,7 +1,7 @@
 import {Component, computed, DestroyRef, inject, input, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {interval, timer} from 'rxjs';
-import {formatBytes, formatDuration, formatPercent} from '../proxmox-format';
+import {formatBytes, formatDuration, formatPercent} from '../../shared/format';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
 import {
   ProxmoxClusterOverview,

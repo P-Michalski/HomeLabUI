@@ -30,6 +30,9 @@
       @if (urlError; as message) {
         <small class="text-red-600">{{ message }}</small>
       }
+      @if (requiresHttps) {
+        <small class="text-gray-500">Use an https:// address. TrueNAS revokes API keys sent without encryption.</small>
+      }
       <div class="mt-1 flex items-center gap-2">
         <p-checkbox [binary]="true" formControlName="ignoreTls" inputId="integration-ignore-tls"></p-checkbox>
         <label class="text-sm cursor-pointer" for="integration-ignore-tls">Ignore certificate errors (self-signed)</label>
@@ -56,7 +59,7 @@
       <ng-container formGroupName="authCredentials">
 
         <!-- BASIC: Poziomo -->
-        @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN') {
+        @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN' || selectedAuthType === 'WEBSOCKET_AUTH') {
           <div class="flex gap-2">
             @if (!usesApiKeyOnly) {
               <input pInputText formControlName="username" [placeholder]="usernamePlaceholder" class="w-1/2"/>

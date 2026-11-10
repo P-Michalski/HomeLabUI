@@ -59,6 +59,26 @@ Widgets for a node or guest start empty. Choose the item with **Edit → gear ic
 - Templates are not listed as virtual machines.
 - Recent Tasks hides routine entries such as package list updates and console sessions.
 
+## TrueNAS
+
+Written against TrueNAS 27.0.0-RC.1. Older versions are not supported.
+
+### Connection
+
+- The API is JSON-RPC over a WebSocket at `wss://<host>/api/current`.
+- The address must use `https://`. The app refuses anything else before connecting, because TrueNAS documents that it revokes an API key received over an unencrypted connection. This was deliberately not tested.
+- TrueNAS ships with a self-signed certificate, so **Ignore certificate errors** is needed unless a trusted certificate was installed.
+- Create the API key under **Credentials → Users → API Keys**.
+
+### Permissions
+
+So far only tested with a key belonging to a full administrator. Confirm the minimum role before documenting it for users.
+
+### Limitations
+
+- TrueNAS 27 does not expose SMART data or drive wear through its API, so remaining drive life cannot be shown. **Disk Health** shows pool status, read, write and checksum errors, and temperatures instead.
+- The pool, dataset, share, app, VM and task widgets were checked against an empty test system, with their parsing based on the API schema. Check them again on a system that has this data.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.
