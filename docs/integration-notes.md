@@ -100,6 +100,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Syncthing installed from the official container image cannot update itself, so the Version widget says that updates come from the image.
 - Developed and tested against Syncthing 2.1 in two local containers connected to each other.
 
+## Nginx Proxy Manager
+
+- Use the address of the admin interface, by default port 81, with the email and password of an account. The API has no separate keys.
+- Consider a dedicated account, because the password is what gets stored. Testing used an administrator.
+- The app signs in once and reuses the token until shortly before it expires.
+- Developed and tested against Nginx Proxy Manager 2.16 in a local container, with a custom certificate. Let's Encrypt certificates were not tested.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

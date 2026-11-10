@@ -59,7 +59,7 @@
       <ng-container formGroupName="authCredentials">
 
         <!-- BASIC: Poziomo -->
-        @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN' || selectedAuthType === 'WEBSOCKET_AUTH') {
+        @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN' || selectedAuthType === 'WEBSOCKET_AUTH' || selectedAuthType === 'SESSION_COOKIE_FLOW') {
           <div class="flex gap-2">
             @if (!usesApiKeyOnly) {
               <input pInputText formControlName="username" [placeholder]="usernamePlaceholder" class="w-1/2"/>

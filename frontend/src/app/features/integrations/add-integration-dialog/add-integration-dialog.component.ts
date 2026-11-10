@@ -44,6 +44,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.SYNCTHING]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // Nginx Proxy Manager exchanges the email and password for a short-lived token.
+  [IntegrationType.NGINX_PROXY_MANAGER]: [
+    {label: 'Email and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -94,6 +98,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Nextcloud', value: IntegrationType.NEXTCLOUD},
     {label: 'Immich', value: IntegrationType.IMMICH},
     {label: 'Syncthing', value: IntegrationType.SYNCTHING},
+    {label: 'Nginx Proxy Manager', value: IntegrationType.NGINX_PROXY_MANAGER},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -164,6 +169,9 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   get usernamePlaceholder(): string {
+    if (this.selectedAuthType === IntegrationAuthType.SESSION_COOKIE_FLOW) {
+      return 'Email';
+    }
     return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Token ID' : 'Username';
   }
 
@@ -261,6 +269,7 @@ export class AddIntegrationDialogComponent implements OnInit {
       case IntegrationAuthType.BASIC:
       case IntegrationAuthType.PROXMOX_API_TOKEN:
       case IntegrationAuthType.WEBSOCKET_AUTH:
+      case IntegrationAuthType.SESSION_COOKIE_FLOW:
         cleanedCredentials = {username: creds?.username || '', password: creds?.password || ''};
         break;
       case IntegrationAuthType.BEARER_TOKEN:

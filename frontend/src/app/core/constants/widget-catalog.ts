@@ -724,6 +724,86 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'update',
     description: 'Whether a new Syncthing version is available.'
   },
+  {
+    type: WidgetType.NPM_OVERVIEW,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'overview',
+    description: 'Number of hosts, streams and certificates, and the version.'
+  },
+  {
+    type: WidgetType.NPM_PROXY_HOSTS,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Proxy Hosts',
+    category: 'Hosts',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'proxy-hosts',
+    description: 'Proxy hosts, where they forward to, and their HTTPS state.'
+  },
+  {
+    type: WidgetType.NPM_REDIRECTS,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Redirects',
+    category: 'Hosts',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'redirects',
+    description: 'Redirection hosts and their targets.'
+  },
+  {
+    type: WidgetType.NPM_STREAMS,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Streams',
+    category: 'Hosts',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'streams',
+    description: 'TCP and UDP streams.'
+  },
+  {
+    type: WidgetType.NPM_DEAD_HOSTS,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: '404 Hosts',
+    category: 'Hosts',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'dead-hosts',
+    description: 'Hosts that answer with a 404 page.'
+  },
+  {
+    type: WidgetType.NPM_CERTIFICATES,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Certificates',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'certificates',
+    description: 'TLS certificates, the ones expiring first on top.'
+  },
+  {
+    type: WidgetType.NPM_ACCESS_LISTS,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Access Lists',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'access-lists',
+    description: 'Access lists and how many hosts use them.'
+  },
+  {
+    type: WidgetType.NPM_AUDIT_LOG,
+    integrationType: IntegrationType.NGINX_PROXY_MANAGER,
+    name: 'Audit Log',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'audit-log',
+    description: 'Recent changes made in Nginx Proxy Manager.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
