@@ -47,6 +47,7 @@ import {UptimeKumaWidgetComponent} from '../uptime-kuma/uptime-kuma-widget/uptim
 import {ProxmoxWidgetComponent} from '../proxmox/proxmox-widget/proxmox-widget.component';
 import {ProxmoxDetailWidgetComponent} from '../proxmox/proxmox-detail-widget/proxmox-detail-widget.component';
 import {TrueNasWidgetComponent} from '../truenas/truenas-widget/truenas-widget.component';
+import {DataWidgetComponent} from '../shared/data-widget/data-widget.component';
 import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
 import {NewDashboardDialogComponent} from '../new-dashboard-dialog/new-dashboard-dialog.component';
 import {DashboardSummary} from '../../../core/models/integrations/dashboard.model';
@@ -102,6 +103,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     ProxmoxWidgetComponent,
     ProxmoxDetailWidgetComponent,
     TrueNasWidgetComponent,
+    DataWidgetComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

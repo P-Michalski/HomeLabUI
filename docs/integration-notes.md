@@ -79,6 +79,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - TrueNAS 27 does not expose SMART data or drive wear through its API, so remaining drive life cannot be shown. **Disk Health** shows pool status, read, write and checksum errors, and temperatures instead.
 - The pool, dataset, share, app, VM and task widgets were checked against an empty test system, with their parsing based on the API schema. Check them again on a system that has this data.
 
+## Nextcloud
+
+- Sign in with an administrator account and an app password from **Personal settings → Security → Devices & sessions**. The server information used by most widgets is limited to administrators.
+- The address needs to be listed in the `trusted_domains` setting of Nextcloud, otherwise it refuses the request.
+- Notifications are those of the account used for the integration.
+- Developed and tested against Nextcloud 34 in a local container.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

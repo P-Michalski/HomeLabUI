@@ -14,6 +14,7 @@ export enum IntegrationType {
   UPTIME_KUMA = 'UPTIME_KUMA',
   PROXMOX = 'PROXMOX',
   TRUENAS = 'TRUENAS',
+  NEXTCLOUD = 'NEXTCLOUD',
   CUSTOM = 'CUSTOM'
 }
 

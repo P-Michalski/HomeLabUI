@@ -6,5 +6,6 @@ public enum IntegrationType {
     PROXMOX,
     UNIFI,
     TRUENAS,
+    NEXTCLOUD,
     CUSTOM
 }

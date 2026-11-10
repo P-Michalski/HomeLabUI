@@ -246,9 +246,14 @@
                 <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }
               @default {
-                <div class="w-full h-full flex items-center justify-center text-gray-400 text-sm text-center">
-                  Unsupported or missing view for <br> {{ item.type }}
-                </div>
+                @if (widgetDefinition(item)?.dataView; as view) {
+                  <app-data-widget [widgetId]="item.id" [view]="view"
+                                   [integrationType]="widgetDefinition(item)!.integrationType"></app-data-widget>
+                } @else {
+                  <div class="w-full h-full flex items-center justify-center text-gray-400 text-sm text-center">
+                    Unsupported or missing view for <br> {{ item.type }}
+                  </div>
+                }
               }
             }
           </div>
