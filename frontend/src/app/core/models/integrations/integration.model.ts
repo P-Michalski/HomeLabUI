@@ -16,6 +16,7 @@ export enum IntegrationType {
   TRUENAS = 'TRUENAS',
   NEXTCLOUD = 'NEXTCLOUD',
   IMMICH = 'IMMICH',
+  SYNCTHING = 'SYNCTHING',
   CUSTOM = 'CUSTOM'
 }
 

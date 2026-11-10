@@ -41,6 +41,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.IMMICH]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  [IntegrationType.SYNCTHING]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -53,6 +56,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.IMMICH]: 'x-api-key',
+  [IntegrationType.SYNCTHING]: 'X-API-Key',
 };
 
 @Component({
@@ -89,6 +93,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'TrueNAS', value: IntegrationType.TRUENAS},
     {label: 'Nextcloud', value: IntegrationType.NEXTCLOUD},
     {label: 'Immich', value: IntegrationType.IMMICH},
+    {label: 'Syncthing', value: IntegrationType.SYNCTHING},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
