@@ -28,5 +28,6 @@ public enum IntegrationType {
     PROWLARR,
     NETDATA,
     ALERTMANAGER,
+    WHATS_UP_DOCKER,
     CUSTOM
 }

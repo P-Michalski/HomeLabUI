@@ -1804,6 +1804,36 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'silences',
     description: 'Current and upcoming silences.'
   },
+  {
+    type: WidgetType.WHATS_UP_DOCKER_OVERVIEW,
+    integrationType: IntegrationType.WHATS_UP_DOCKER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Containers, available updates, watchers and triggers.'
+  },
+  {
+    type: WidgetType.WHATS_UP_DOCKER_UPDATES,
+    integrationType: IntegrationType.WHATS_UP_DOCKER,
+    name: 'Available Updates',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 4,
+    dataView: 'updates',
+    description: 'Containers with a newer image available.'
+  },
+  {
+    type: WidgetType.WHATS_UP_DOCKER_CONTAINERS,
+    integrationType: IntegrationType.WHATS_UP_DOCKER,
+    name: 'Containers',
+    category: 'Containers',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Watched containers, updates first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
