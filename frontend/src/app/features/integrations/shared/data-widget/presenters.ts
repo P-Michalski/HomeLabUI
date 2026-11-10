@@ -1,5 +1,6 @@
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {Presenter} from './widget-content';
+import {presentGlances} from '../../glances/glances.presenter';
 import {presentPulse} from '../../pulse/pulse.presenter';
 import {presentNginxProxyManager} from '../../nginx-proxy-manager/nginx-proxy-manager.presenter';
 import {presentSyncthing} from '../../syncthing/syncthing.presenter';
@@ -8,6 +9,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.GLANCES]: presentGlances,
   [IntegrationType.PULSE]: presentPulse,
   [IntegrationType.NGINX_PROXY_MANAGER]: presentNginxProxyManager,
   [IntegrationType.SYNCTHING]: presentSyncthing,

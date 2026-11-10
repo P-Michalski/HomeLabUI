@@ -11,5 +11,6 @@ public enum IntegrationType {
     SYNCTHING,
     NGINX_PROXY_MANAGER,
     PULSE,
+    GLANCES,
     CUSTOM
 }

@@ -52,6 +52,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.PULSE]: [
     {label: 'API Token', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  [IntegrationType.GLANCES]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -105,6 +109,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Syncthing', value: IntegrationType.SYNCTHING},
     {label: 'Nginx Proxy Manager', value: IntegrationType.NGINX_PROXY_MANAGER},
     {label: 'Pulse', value: IntegrationType.PULSE},
+    {label: 'Glances', value: IntegrationType.GLANCES},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -237,10 +242,10 @@ export class AddIntegrationDialogComponent implements OnInit {
             this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS);
           }
 
-          // Jeśli aktualnie wybrany typ autoryzacji nie jest obsługiwany przez nową integrację,
-          // automatycznie przełączamy na pierwszy domyślny z listy wspieranych.
+          // A new integration starts with the first method of its type. When editing, the saved method
+          // stays, unless the integration type no longer supports it.
           const currentAuth = this.form.get('authType')?.value;
-          if (!allowedAuths.find(a => a.value === currentAuth)) {
+          if (!this.isEditing() || !allowedAuths.find(a => a.value === currentAuth)) {
             this.form.get('authType')?.setValue(allowedAuths[0].value);
           }
         }

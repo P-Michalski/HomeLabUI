@@ -113,6 +113,14 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The `API_TOKEN` environment variable did not authorize requests on Pulse 6.7 in testing, so use a token created in the interface.
 - Developed and tested against Pulse 6.7 in a local container, with one real host reported by `pulse-agent`, including an offline alert. Virtual machines, containers and storage were not available in that setup, so they still need checking against a real installation.
 
+## Glances
+
+- Run Glances in web server mode (`glances -w`) and use its address, by default port 61208. Version 4 of the API is required.
+- Choose **None** unless Glances was started with `--password`, in which case choose **Basic Auth**. Basic Auth was not tested.
+- The Containers widget needs Glances to have access to the Docker socket.
+- Sensors depend on the hardware and were empty in the container used for testing, so that widget is only covered by its empty state.
+- Developed and tested against Glances 4.5 in a local container.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

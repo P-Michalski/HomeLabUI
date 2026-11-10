@@ -1,15 +1,45 @@
 package com.example.backend.application.service.integrations.core;
 
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
 
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
 /** Small helpers for reading the loosely typed JSON returned by the services we integrate with. */
 public final class ApiResponses {
+    private static final ParameterizedTypeReference<Map<String, Object>> OBJECT = new ParameterizedTypeReference<>() {
+    };
+    private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST = new ParameterizedTypeReference<>() {
+    };
+
     private ApiResponses() {
+    }
+
+    /** Reads a JSON object, treating an empty response as an empty object. */
+    public static Map<String, Object> getObject(String service, RestClient client, String path, Object... variables) {
+        Map<String, Object> body = guarded(service, () -> client.get().uri(path, variables).retrieve().body(OBJECT));
+        return body == null ? Map.of() : body;
+    }
+
+    /** Reads a JSON array, treating an empty response as an empty list. */
+    public static List<Map<String, Object>> getList(String service, RestClient client, String path, Object... variables) {
+        List<Map<String, Object>> body = guarded(service, () -> client.get().uri(path, variables).retrieve().body(LIST));
+        return body == null ? List.of() : body;
+    }
+
+    /** Parses an ISO date with an offset. Missing or unreadable dates give null. */
+    public static Long epochSeconds(String date) {
+        try {
+            return date == null ? null : OffsetDateTime.parse(date).toEpochSecond();
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     /** Turns the usual call failures into messages a widget can show. */
