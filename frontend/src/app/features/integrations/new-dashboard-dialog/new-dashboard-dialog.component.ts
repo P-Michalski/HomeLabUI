@@ -40,6 +40,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   CHANGEDETECTION: 'Changedetection.io',
   MINIFLUX: 'Miniflux',
   AUDIOBOOKSHELF: 'Audiobookshelf',
+  NAVIDROME: 'Navidrome',
   CUSTOM: 'Custom REST API',
 };
 

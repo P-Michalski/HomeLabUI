@@ -251,6 +251,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Use the address of the web interface. In a container it listens on port 80 by default.
 - Developed and tested against Audiobookshelf 2.37 in a local container, with one audiobook and an open listening session. Podcast libraries were only covered by unit tests.
 
+## Navidrome
+
+- Sign in with a Navidrome username and password. The integration uses the Subsonic API, which has no separate keys.
+- The password itself is not sent. Each request carries a salted MD5 token, the method the Subsonic protocol defines.
+- Album totals count an album once per artist, because the protocol has no overall count.
+- Developed and tested against Navidrome 0.64 in a local container, with generated tracks and a real now playing entry. Other Subsonic servers were not tested.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

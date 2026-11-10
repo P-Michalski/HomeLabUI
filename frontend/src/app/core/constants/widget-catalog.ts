@@ -2054,6 +2054,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'recently-added',
     description: 'The newest books and podcasts.'
   },
+  {
+    type: WidgetType.NAVIDROME_OVERVIEW,
+    integrationType: IntegrationType.NAVIDROME,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Songs, albums, artists and the library scan.'
+  },
+  {
+    type: WidgetType.NAVIDROME_NOW_PLAYING,
+    integrationType: IntegrationType.NAVIDROME,
+    name: 'Now Playing',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'now-playing',
+    description: 'What people are listening to.'
+  },
+  {
+    type: WidgetType.NAVIDROME_RECENT_ALBUMS,
+    integrationType: IntegrationType.NAVIDROME,
+    name: 'Recently Added',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'recent-albums',
+    description: 'The newest albums in the library.'
+  },
+  {
+    type: WidgetType.NAVIDROME_GENRES,
+    integrationType: IntegrationType.NAVIDROME,
+    name: 'Genres',
+    category: 'Library',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'genres',
+    description: 'Genres by number of songs.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
