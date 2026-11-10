@@ -1,8 +1,9 @@
-import {Component, EventEmitter, inject, Input, model, OnInit, output, Output, signal} from '@angular/core';
+import {Component, computed, ElementRef, inject, model, OnInit, output, signal, viewChild} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {DialogModule} from 'primeng/dialog';
 import {TreeModule} from 'primeng/tree';
 import {ButtonModule} from 'primeng/button';
+import {InputTextModule} from 'primeng/inputtext';
 import {IntegrationService} from '../../../core/services/integrations/integration.service';
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
 import {IntegrationResponse} from '../../../core/models/integrations/integration.model';
@@ -10,6 +11,22 @@ import {TreeNode} from 'primeng/api';
 import {WIDGET_CATALOG, WidgetDefinition} from '../../../core/constants/widget-catalog';
 import {Router} from '@angular/router';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
+import {DataWidgetComponent} from '../shared/data-widget/data-widget.component';
+import {INTEGRATION_LABELS} from '../new-dashboard-dialog/new-dashboard-dialog.component';
+
+/** One widget that can be added for one specific integration. */
+interface WidgetChoice {
+  key: string;
+  integration: IntegrationResponse;
+  widget: WidgetDefinition;
+  searchText: string;
+}
+
+/** Narrows the list to one integration, or to one category of it. */
+interface Selection {
+  integrationId: string;
+  category?: string;
+}
 
 @Component({
   selector: 'app-add-widget-dialog',
@@ -19,6 +36,8 @@ import {WidgetType} from '../../../core/models/integrations/widget.model';
     DialogModule,
     TreeModule,
     ButtonModule,
+    InputTextModule,
+    DataWidgetComponent,
   ],
   templateUrl: './add-widget-dialog.component.html',
   styleUrl: './add-widget-dialog.component.scss',
@@ -31,89 +50,102 @@ export class AddWidgetDialogComponent implements OnInit {
   private integrationService = inject(IntegrationService);
   private dashboardService = inject(DashboardService);
   private router = inject(Router);
+  private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
 
   integrations = signal<IntegrationResponse[]>([]);
-  treeNodes = signal<TreeNode[]>([]);
+  search = signal('');
+  selection = signal<Selection | null>(null);
   selectedNode = signal<TreeNode | null>(null);
+  previewKey = signal<string | null>(null);
 
-  availableWidgets = signal<WidgetDefinition[]>([]);
-  filteredWidgets = signal<WidgetDefinition[]>([]);
+  private choices = computed<WidgetChoice[]>(() =>
+    [...this.integrations()]
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}))
+      .flatMap(integration => WIDGET_CATALOG
+        .filter(widget => widget.integrationType === integration.type)
+        .map(widget => ({
+          key: `${integration.id}:${widget.type}`,
+          integration,
+          widget,
+          searchText: [widget.name, widget.description, widget.category, integration.name, INTEGRATION_LABELS[integration.type]]
+            .join(' ')
+            .toLowerCase(),
+        }))));
+
+  /** Every word typed has to appear somewhere in the widget, its category or its integration. */
+  private matchingChoices = computed(() => {
+    const words = this.search().toLowerCase().split(/\s+/).filter(word => word.length > 0);
+    return this.choices().filter(choice => words.every(word => choice.searchText.includes(word)));
+  });
+
+  visibleChoices = computed(() => {
+    const selection = this.selection();
+    return this.matchingChoices().filter(choice => !selection
+      || (choice.integration.id === selection.integrationId && (!selection.category || choice.widget.category === selection.category)));
+  });
+
+  treeNodes = computed<TreeNode[]>(() => {
+    const matching = this.matchingChoices();
+    const integrations = [...new Map(matching.map(choice => [choice.integration.id, choice.integration])).values()];
+    return integrations.map(integration => ({
+      label: integration.name,
+      data: {integrationId: integration.id} satisfies Selection,
+      children: [...new Set(matching.filter(choice => choice.integration.id === integration.id).map(choice => choice.widget.category))]
+        .map(category => ({label: category, data: {integrationId: integration.id, category} satisfies Selection})),
+    }));
+  });
 
   ngOnInit() {
     this.loadData();
   }
 
   public loadData() {
-    this.integrationService.getAllowedIntegrations().subscribe(res => {
-      this.integrations.set(res);
-      if (res.length > 0) {
-        this.buildTree(res);
-        const available = WIDGET_CATALOG.filter(w =>
-          res.some(i => i.type === w.integrationType)
-        );
-        this.availableWidgets.set(available);
-        this.filteredWidgets.set(available);
-      }
-    });
+    this.integrationService.getAllowedIntegrations().subscribe(integrations => this.integrations.set(integrations));
   }
 
-  private buildTree(integrations: IntegrationResponse[]) {
-    const nodes: TreeNode[] = [{
-      label: 'All Integrations',
-      data: 'ALL',
-      expanded: true,
-      children: integrations.map(int => {
-        const categories = [...new Set(WIDGET_CATALOG.filter(w => w.integrationType === int.type).map(w => w.category))];
-        return {
-          label: int.name,
-          data: int,
-          expanded: true,
-          children: categories.map(cat => ({
-            label: cat,
-            data: {integrationId: int.id, integrationType: int.type, category: cat}
-          }))
-        };
-      })
-    }];
-    this.treeNodes.set(nodes);
+  focusSearch() {
+    this.searchBox()?.nativeElement.focus();
   }
 
-  onNodeSelect(event: any) {
-    const data = event.node.data;
-    if (data === 'ALL') {
-      this.filteredWidgets.set(this.availableWidgets());
-    } else if (data.id) {
-      this.filteredWidgets.set(this.availableWidgets().filter(w => w.integrationType === data.type));
-    } else if (data.category) {
-      this.filteredWidgets.set(this.availableWidgets().filter(w =>
-        w.integrationType === data.integrationType && w.category === data.category
-      ));
-    }
+  typeLabel(choice: WidgetChoice): string {
+    return INTEGRATION_LABELS[choice.integration.type] ?? choice.integration.type;
   }
 
-  addWidget(widgetDef: WidgetDefinition) {
-    const integration = this.integrations().find(i => i.type === widgetDef.integrationType);
-    if (!integration) return;
+  onSearch(text: string) {
+    this.search.set(text);
+    this.previewKey.set(null);
+  }
 
-    if (widgetDef.type === WidgetType.CUSTOM) {
+  onNodeSelect(event: {node: TreeNode}) {
+    this.selection.set(event.node.data as Selection);
+    this.previewKey.set(null);
+  }
+
+  showAll() {
+    this.selection.set(null);
+    this.selectedNode.set(null);
+  }
+
+  togglePreview(choice: WidgetChoice) {
+    this.previewKey.update(key => key === choice.key ? null : choice.key);
+  }
+
+  addWidget(choice: WidgetChoice) {
+    if (choice.widget.type === WidgetType.CUSTOM) {
       this.close();
-      this.router.navigate(['/widget-builder'], {
-        queryParams: {integrationId: integration.id}
-      });
+      this.router.navigate(['/widget-builder'], {queryParams: {integrationId: choice.integration.id}});
       return;
     }
 
-    const payload = {
-      integrationId: integration.id,
-      type: widgetDef.type,
+    this.dashboardService.addWidget({
+      integrationId: choice.integration.id,
+      type: choice.widget.type,
       positionX: 0,
       positionY: 0,
-      width: widgetDef.defaultWidth,
-      height: widgetDef.defaultHeight,
+      width: choice.widget.defaultWidth,
+      height: choice.widget.defaultHeight,
       settings: {}
-    };
-
-    this.dashboardService.addWidget(payload).subscribe(() => {
+    }).subscribe(() => {
       this.widgetAdded.emit();
       this.close();
     });
@@ -121,5 +153,6 @@ export class AddWidgetDialogComponent implements OnInit {
 
   close() {
     this.visible.set(false);
+    this.previewKey.set(null);
   }
 }

@@ -7,7 +7,7 @@ import {IntegrationResponse} from '../../../core/models/integrations/integration
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
 import {IntegrationService} from '../../../core/services/integrations/integration.service';
 
-const INTEGRATION_LABELS: Record<string, string> = {
+export const INTEGRATION_LABELS: Record<string, string> = {
   ADGUARD_HOME: 'AdGuard Home',
   UPTIME_KUMA: 'Uptime Kuma',
   PROXMOX: 'Proxmox',

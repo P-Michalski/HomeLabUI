@@ -4,6 +4,8 @@ import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
 import com.example.backend.application.service.integrations.core.CustomProxyService;
+import com.example.backend.domain.integrations.integration.Integration;
+import com.example.backend.domain.integrations.integration.IntegrationRepository;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
 import com.example.backend.domain.integrations.widget.DashboardWidgetRepository;
 import com.example.backend.domain.integrations.widget.WidgetType;
@@ -29,6 +31,7 @@ public class WidgetDataController {
     private final List<IntegrationAdapter> adapters;
     private final CustomProxyService universalProxyService;
     private final IntegrationSecurityService integrationSecurityService;
+    private final IntegrationRepository integrationRepository;
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -78,6 +81,26 @@ public class WidgetDataController {
 
         Object data = getAdapter(widget).getWidgetData(widget, widget.getIntegration());
         return ResponseEntity.ok(data);
+    }
+
+    /** Shows what a widget would display, before it is added to a dashboard. Nothing is saved. */
+    @GetMapping("/preview")
+    public ResponseEntity<?> previewWidgetData(@RequestParam UUID integrationId, @RequestParam WidgetType type) {
+        User currentUser = getCurrentUser();
+        integrationSecurityService.verifyCanRead(currentUser, integrationId);
+        if (type == WidgetType.CUSTOM) {
+            throw new IllegalStateException("Custom widgets have no preview.");
+        }
+
+        Integration integration = integrationRepository.findById(integrationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Integration with ID " + integrationId + " not found"));
+        DashboardWidget preview = DashboardWidget.builder()
+                .userId(currentUser.getId())
+                .integration(integration)
+                .type(type)
+                .settings(Map.of())
+                .build();
+        return ResponseEntity.ok(getAdapter(preview).getWidgetData(preview, integration));
     }
 
     @GetMapping("/{widgetId}/options")
