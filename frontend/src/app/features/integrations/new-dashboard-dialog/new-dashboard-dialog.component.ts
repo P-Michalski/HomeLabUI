@@ -36,6 +36,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   ALERTMANAGER: 'Alertmanager',
   WHATS_UP_DOCKER: 'What\'s Up Docker',
   TECHNITIUM: 'Technitium DNS',
+  GOTIFY: 'Gotify',
   CUSTOM: 'Custom REST API',
 };
 

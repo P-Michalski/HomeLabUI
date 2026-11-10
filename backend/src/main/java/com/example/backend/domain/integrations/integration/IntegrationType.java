@@ -30,5 +30,6 @@ public enum IntegrationType {
     ALERTMANAGER,
     WHATS_UP_DOCKER,
     TECHNITIUM,
+    GOTIFY,
     CUSTOM
 }

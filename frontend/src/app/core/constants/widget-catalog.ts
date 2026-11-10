@@ -1894,6 +1894,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'top-clients',
     description: 'Clients sending the most queries in the last hour.'
   },
+  {
+    type: WidgetType.GOTIFY_OVERVIEW,
+    integrationType: IntegrationType.GOTIFY,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Messages, applications, clients and health.'
+  },
+  {
+    type: WidgetType.GOTIFY_HIGH_PRIORITY,
+    integrationType: IntegrationType.GOTIFY,
+    name: 'High Priority',
+    category: 'Messages',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'high-priority',
+    description: 'Urgent messages only.'
+  },
+  {
+    type: WidgetType.GOTIFY_MESSAGES,
+    integrationType: IntegrationType.GOTIFY,
+    name: 'Messages',
+    category: 'Messages',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'messages',
+    description: 'The newest messages from every application.'
+  },
+  {
+    type: WidgetType.GOTIFY_APPLICATIONS,
+    integrationType: IntegrationType.GOTIFY,
+    name: 'Applications',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'applications',
+    description: 'Applications that send messages.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
