@@ -51,6 +51,11 @@ public class JellyfinService {
         return ApiResponses.getList(SERVICE_NAME, client(integration), path);
     }
 
+    /** Numbers recorded every few minutes for the history widget. */
+    public Map<String, Double> collectMetrics(Integration integration) {
+        return Map.of("playing", (double) toStreams(list(integration, "/Sessions")).size());
+    }
+
     public void testConnection(Integration integration) {
         object(integration, "/System/Info");
     }

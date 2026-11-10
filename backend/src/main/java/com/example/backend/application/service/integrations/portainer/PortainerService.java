@@ -51,6 +51,13 @@ public class PortainerService {
         return list(integration, "/endpoints?excludeSnapshotRaw=true");
     }
 
+    /** Numbers recorded every few minutes for the history widget. */
+    public Map<String, Double> collectMetrics(Integration integration) {
+        List<Environment> environments = toEnvironments(endpoints(integration));
+        return Map.of("running", (double) environments.stream().mapToLong(Environment::running).sum(),
+                "stopped", (double) environments.stream().mapToLong(Environment::stopped).sum());
+    }
+
     public void testConnection(Integration integration) {
         endpoints(integration);
     }

@@ -1,4 +1,5 @@
 import {formatBytes, formatDuration, formatPercent, formatRate} from '../shared/format';
+import {chartContent} from '../shared/data-widget/widget-content';
 import {Row, RowStatus, WidgetContent} from '../shared/data-widget/widget-content';
 
 const GROUP_STATUS: Record<string, RowStatus> = {downloading: 'warning', seeding: 'good', problem: 'bad', stopped: 'idle'};
@@ -47,6 +48,8 @@ export function presentQbittorrent(view: string, data: any): WidgetContent {
         title: category.name,
         meta: [`${category.torrents} ${category.torrents === 1 ? 'torrent' : 'torrents'}`, ...(category.size > 0 ? [formatBytes(category.size)] : [])],
       }))};
+    case 'history':
+      return chartContent(data, 'Transfer speed', formatRate, null);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }

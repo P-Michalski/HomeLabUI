@@ -24,6 +24,8 @@ export class HistoryChartComponent {
   format = input.required<(value: number) => string>();
   /** A fixed top of the scale, such as 100 for percentages. Otherwise the highest value is used. */
   maxValue = input<number | null>(null);
+  /** Grows the chart to the height of its container instead of the compact default. */
+  fill = input(false);
 
   readonly viewBox = `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`;
   readonly seriesStrokes = SERIES_STROKES;

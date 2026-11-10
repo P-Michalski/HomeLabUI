@@ -42,6 +42,11 @@ public class GlancesService {
         return ApiResponses.getList(SERVICE_NAME, httpClients.getRestClientBuilder(integration).build(), API + path);
     }
 
+    /** Numbers recorded every few minutes for the history widget. */
+    public Map<String, Double> collectMetrics(Integration integration) {
+        return Map.of("cpu", decimal(object(integration, "/cpu"), "total"), "memory", decimal(object(integration, "/mem"), "percent"));
+    }
+
     public void testConnection(Integration integration) {
         object(integration, "/status");
     }

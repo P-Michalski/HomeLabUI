@@ -1,4 +1,5 @@
 import {formatBytes} from '../shared/format';
+import {chartContent} from '../shared/data-widget/widget-content';
 import {Row, RowStatus, WidgetAction, WidgetContent} from '../shared/data-widget/widget-content';
 
 const ENVIRONMENT_TYPES: Record<number, string> = {1: 'Docker', 2: 'Docker agent', 3: 'Azure', 4: 'Edge agent', 5: 'Kubernetes', 6: 'Kubernetes agent', 7: 'Kubernetes edge'};
@@ -71,6 +72,8 @@ export function presentPortainer(view: string, data: any): WidgetContent {
       }
       return {kind: 'rows', rows: stopped.map(containerRow), emptyText: ''};
     }
+    case 'history':
+      return chartContent(data, 'Containers', (value: number) => String(Math.round(value)), null);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }

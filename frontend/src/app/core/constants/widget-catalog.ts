@@ -2144,6 +2144,61 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'workflows',
     description: 'All workflows, active ones first.'
   },
+  {
+    type: WidgetType.GLANCES_HISTORY,
+    integrationType: IntegrationType.GLANCES,
+    name: 'CPU and Memory History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'CPU and memory over time, recorded every 5 minutes.'
+  },
+  {
+    type: WidgetType.NETDATA_HISTORY,
+    integrationType: IntegrationType.NETDATA,
+    name: 'CPU and Memory History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'CPU and memory over time, recorded every 5 minutes.'
+  },
+  {
+    type: WidgetType.QBITTORRENT_HISTORY,
+    integrationType: IntegrationType.QBITTORRENT,
+    name: 'Transfer History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Transfer speed over time, recorded every 5 minutes.'
+  },
+  {
+    type: WidgetType.PORTAINER_HISTORY,
+    integrationType: IntegrationType.PORTAINER,
+    name: 'Container History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Containers over time, recorded every 5 minutes.'
+  },
+  {
+    type: WidgetType.JELLYFIN_HISTORY,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Stream History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Active streams over time, recorded every 5 minutes.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
