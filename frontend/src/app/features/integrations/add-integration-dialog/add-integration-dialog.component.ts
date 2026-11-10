@@ -18,6 +18,23 @@ import {
   IntegrationRequest,
   IntegrationType
 } from '../../../core/models/integrations/integration.model';
+import {HelpLine, INTEGRATION_HELP} from './integration-help';
+
+/** A piece of a setup note, where the notes use **bold** for screen names and `code` for values. */
+export interface HelpPart {
+  text: string;
+  bold?: boolean;
+  code?: boolean;
+}
+
+export function helpParts(text: string): HelpPart[] {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(part => part.length > 0).map(part => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return {text: part.slice(2, -2), bold: true};
+    }
+    return part.startsWith('`') && part.endsWith('`') ? {text: part.slice(1, -1), code: true} : {text: part};
+  });
+}
 
 // Mapa definiująca, jakie typy autoryzacji wspiera dana integracja
 const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: IntegrationAuthType }[]> = {
@@ -313,6 +330,25 @@ export class AddIntegrationDialogComponent implements OnInit {
   get usesSingleSecret(): boolean {
     const type = this.form.get('type')?.value;
     return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS || type === IntegrationType.PIHOLE;
+  }
+
+  /** Setup notes for the chosen type, so users can see where to find the key without leaving the form. */
+  get setupHelp(): HelpLine[] {
+    const type = this.form.get('type')?.value as IntegrationType | null;
+    return type ? INTEGRATION_HELP[type] ?? [] : [];
+  }
+
+  get selectedTypeLabel(): string {
+    const type = this.form.get('type')?.value;
+    return this.integrationTypes().find(option => option.value === type)?.label ?? '';
+  }
+
+  helpCode(line: HelpLine): string | null {
+    return 'code' in line ? line.code : null;
+  }
+
+  helpText(line: HelpLine): HelpPart[] {
+    return 'text' in line ? helpParts(line.text) : [];
   }
 
   get fixedHeaderName(): string | undefined {

@@ -2,6 +2,8 @@
 
 Working notes for the future user documentation and connection guides. Add setup requirements, surprises and known limitations here as they are found.
 
+The add integration form shows each section to the user. After editing this file, run `npm run integration-help` in `frontend` to update the form. Bullets starting with "Developed and tested against" stay out of the form.
+
 ## All integrations
 
 - Only administrators can add, edit, test or delete integrations. Accounts created through Google or GitHub sign-in start with the `USER` role.
