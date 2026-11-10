@@ -21,6 +21,7 @@ export enum IntegrationType {
   PULSE = 'PULSE',
   GLANCES = 'GLANCES',
   TRAEFIK = 'TRAEFIK',
+  PROMETHEUS = 'PROMETHEUS',
   CUSTOM = 'CUSTOM'
 }
 

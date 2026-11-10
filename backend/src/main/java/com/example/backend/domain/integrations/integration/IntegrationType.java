@@ -13,5 +13,6 @@ public enum IntegrationType {
     PULSE,
     GLANCES,
     TRAEFIK,
+    PROMETHEUS,
     CUSTOM
 }

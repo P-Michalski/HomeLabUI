@@ -1004,6 +1004,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'entrypoints',
     description: 'Addresses Traefik listens on.'
   },
+  {
+    type: WidgetType.PROMETHEUS_OVERVIEW,
+    integrationType: IntegrationType.PROMETHEUS,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Targets, alerts, stored series and retention.'
+  },
+  {
+    type: WidgetType.PROMETHEUS_DOWN_TARGETS,
+    integrationType: IntegrationType.PROMETHEUS,
+    name: 'Targets Down',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'down-targets',
+    description: 'Scrape targets that are not responding.'
+  },
+  {
+    type: WidgetType.PROMETHEUS_ALERTS,
+    integrationType: IntegrationType.PROMETHEUS,
+    name: 'Alerts',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'alerts',
+    description: 'Alerts that are firing or about to fire.'
+  },
+  {
+    type: WidgetType.PROMETHEUS_TARGETS,
+    integrationType: IntegrationType.PROMETHEUS,
+    name: 'Targets',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'targets',
+    description: 'All scrape targets, the ones down first.'
+  },
+  {
+    type: WidgetType.PROMETHEUS_RULES,
+    integrationType: IntegrationType.PROMETHEUS,
+    name: 'Rules',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'rules',
+    description: 'Alerting and recording rules and their state.'
+  },
+  {
+    type: WidgetType.PROMETHEUS_TOP_METRICS,
+    integrationType: IntegrationType.PROMETHEUS,
+    name: 'Top Metrics',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'top-metrics',
+    description: 'Metrics that store the most series.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
