@@ -114,6 +114,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.ALERTMANAGER]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -194,6 +198,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Lidarr', value: IntegrationType.LIDARR},
     {label: 'Prowlarr', value: IntegrationType.PROWLARR},
     {label: 'Netdata', value: IntegrationType.NETDATA},
+    {label: 'Alertmanager', value: IntegrationType.ALERTMANAGER},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

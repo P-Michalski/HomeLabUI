@@ -35,6 +35,7 @@ export enum IntegrationType {
   LIDARR = 'LIDARR',
   PROWLARR = 'PROWLARR',
   NETDATA = 'NETDATA',
+  ALERTMANAGER = 'ALERTMANAGER',
   CUSTOM = 'CUSTOM'
 }
 

@@ -33,6 +33,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   LIDARR: 'Lidarr',
   PROWLARR: 'Prowlarr',
   NETDATA: 'Netdata',
+  ALERTMANAGER: 'Alertmanager',
   CUSTOM: 'Custom REST API',
 };
 
