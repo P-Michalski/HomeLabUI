@@ -26,5 +26,6 @@ public enum IntegrationType {
     SABNZBD,
     LIDARR,
     PROWLARR,
+    NETDATA,
     CUSTOM
 }

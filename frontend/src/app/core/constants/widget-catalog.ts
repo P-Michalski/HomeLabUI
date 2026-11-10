@@ -1724,6 +1724,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'history',
     description: 'Recent searches and grabs.'
   },
+  {
+    type: WidgetType.NETDATA_OVERVIEW,
+    integrationType: IntegrationType.NETDATA,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'CPU, memory, load, uptime and alarm counts.'
+  },
+  {
+    type: WidgetType.NETDATA_ALARMS,
+    integrationType: IntegrationType.NETDATA,
+    name: 'Active Alarms',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'alarms',
+    description: 'Alarms in the warning or critical state.'
+  },
+  {
+    type: WidgetType.NETDATA_THROUGHPUT,
+    integrationType: IntegrationType.NETDATA,
+    name: 'Throughput',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'throughput',
+    description: 'Current network and disk traffic.'
+  },
+  {
+    type: WidgetType.NETDATA_DISK_SPACE,
+    integrationType: IntegrationType.NETDATA,
+    name: 'Disk Space',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'disk-space',
+    description: 'Space used on each mounted disk.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
