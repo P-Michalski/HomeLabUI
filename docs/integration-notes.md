@@ -147,6 +147,14 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Library widgets show at most 200 rows, and the total above them counts everything.
 - Developed and tested against Sonarr 4.0 and Radarr 6.4 in local containers, with one real series and one movie. No download client was connected, so the Download Queue widget has only been seen empty.
 
+## qBittorrent
+
+- Enable the Web UI and use its address with the same username and password. The API has no separate keys.
+- The port in the address must be the port qBittorrent itself listens on. With a different port published by Docker, for example `18090:8090`, qBittorrent refuses the sign-in with the correct password. Publish the same port on both sides and set `WEBUI_PORT` to match.
+- qBittorrent temporarily bans an address after repeated failed sign-ins.
+- The app signs in once and reuses the session until qBittorrent stops accepting it.
+- Developed and tested against qBittorrent 5.3 in a local container, with torrents that had no peers. Active transfers and the error state were only covered by unit tests.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

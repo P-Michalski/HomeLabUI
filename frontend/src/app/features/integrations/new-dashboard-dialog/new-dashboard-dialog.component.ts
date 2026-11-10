@@ -23,6 +23,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   GITEA: 'Gitea',
   SONARR: 'Sonarr',
   RADARR: 'Radarr',
+  QBITTORRENT: 'qBittorrent',
   CUSTOM: 'Custom REST API',
 };
 

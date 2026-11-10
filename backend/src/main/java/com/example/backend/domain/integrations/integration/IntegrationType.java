@@ -17,5 +17,6 @@ public enum IntegrationType {
     GITEA,
     SONARR,
     RADARR,
+    QBITTORRENT,
     CUSTOM
 }

@@ -25,6 +25,7 @@ export enum IntegrationType {
   GITEA = 'GITEA',
   SONARR = 'SONARR',
   RADARR = 'RADARR',
+  QBITTORRENT = 'QBITTORRENT',
   CUSTOM = 'CUSTOM'
 }
 
