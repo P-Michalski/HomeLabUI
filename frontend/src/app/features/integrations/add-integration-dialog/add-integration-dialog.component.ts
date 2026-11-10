@@ -82,6 +82,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.PIHOLE]: [
     {label: 'Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // Jellyfin reads its API key from the Authorization header, in the form built by JellyfinService.
+  [IntegrationType.JELLYFIN]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -93,6 +97,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.JELLYFIN]: 'Authorization',
   [IntegrationType.RADARR]: 'X-Api-Key',
   [IntegrationType.SONARR]: 'X-Api-Key',
   [IntegrationType.IMMICH]: 'x-api-key',
@@ -145,6 +150,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Radarr', value: IntegrationType.RADARR},
     {label: 'qBittorrent', value: IntegrationType.QBITTORRENT},
     {label: 'Pi-hole', value: IntegrationType.PIHOLE},
+    {label: 'Jellyfin', value: IntegrationType.JELLYFIN},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

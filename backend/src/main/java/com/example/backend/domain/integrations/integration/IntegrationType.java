@@ -19,5 +19,6 @@ public enum IntegrationType {
     RADARR,
     QBITTORRENT,
     PIHOLE,
+    JELLYFIN,
     CUSTOM
 }

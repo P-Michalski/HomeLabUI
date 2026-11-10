@@ -1374,6 +1374,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'upstreams',
     description: 'DNS servers in use and their response time.'
   },
+  {
+    type: WidgetType.JELLYFIN_OVERVIEW,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Library counts, playback and server state.'
+  },
+  {
+    type: WidgetType.JELLYFIN_NOW_PLAYING,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Now Playing',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'now-playing',
+    description: 'What people are watching or listening to.'
+  },
+  {
+    type: WidgetType.JELLYFIN_LIBRARIES,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Libraries',
+    category: 'Library',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'libraries',
+    description: 'Media libraries and their folders.'
+  },
+  {
+    type: WidgetType.JELLYFIN_RECENTLY_ADDED,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Recently Added',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'recently-added',
+    description: 'The newest movies, episodes and songs.'
+  },
+  {
+    type: WidgetType.JELLYFIN_ACTIVITY,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Activity',
+    category: 'Server',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'activity',
+    description: 'Sign-ins, playback and server events.'
+  },
+  {
+    type: WidgetType.JELLYFIN_TASKS,
+    integrationType: IntegrationType.JELLYFIN,
+    name: 'Scheduled Tasks',
+    category: 'Server',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'tasks',
+    description: 'Background tasks, running and failed first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

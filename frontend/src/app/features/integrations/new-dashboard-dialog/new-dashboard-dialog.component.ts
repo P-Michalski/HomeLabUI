@@ -25,6 +25,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   RADARR: 'Radarr',
   QBITTORRENT: 'qBittorrent',
   PIHOLE: 'Pi-hole',
+  JELLYFIN: 'Jellyfin',
   CUSTOM: 'Custom REST API',
 };
 

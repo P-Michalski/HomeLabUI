@@ -162,6 +162,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Pi-hole allows a limited number of sessions, so the app signs in once and reuses the session. Testing a connection closes its session afterwards.
 - Developed and tested against Pi-hole 6.5 in a local container, with real queries and a blocked domain. Installations without a password were not tested.
 
+## Jellyfin
+
+- Create the API key under **Dashboard → API Keys**. Use the address of the web interface, by default port 8096.
+- Jellyfin only accepted the key as `Authorization: MediaBrowser Token="..."` when tested. `Bearer` and the older `X-Emby-Token` and `X-MediaBrowser-Token` headers were refused.
+- Developed and tested against Jellyfin 12.4 in a local container, with one real movie and a reported playback session. Emby was not tested.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.
