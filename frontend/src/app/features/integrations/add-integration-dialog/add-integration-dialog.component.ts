@@ -102,6 +102,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.SABNZBD]: [
     {label: 'API Key', value: IntegrationAuthType.QUERY_PARAM}
   ],
+  // Lidarr reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.LIDARR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -113,6 +117,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.LIDARR]: 'X-Api-Key',
   [IntegrationType.PORTAINER]: 'X-API-Key',
   [IntegrationType.JELLYFIN]: 'Authorization',
   [IntegrationType.RADARR]: 'X-Api-Key',
@@ -177,6 +182,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Ollama', value: IntegrationType.OLLAMA},
     {label: 'Transmission', value: IntegrationType.TRANSMISSION},
     {label: 'SABnzbd', value: IntegrationType.SABNZBD},
+    {label: 'Lidarr', value: IntegrationType.LIDARR},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

@@ -1604,6 +1604,76 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'history',
     description: 'Finished and failed downloads.'
   },
+  {
+    type: WidgetType.LIDARR_OVERVIEW,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Artists, missing albums, queue and health.'
+  },
+  {
+    type: WidgetType.LIDARR_HEALTH,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Health',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'health',
+    description: 'Problems reported by the application.'
+  },
+  {
+    type: WidgetType.LIDARR_DISKS,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Disk Space',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'disks',
+    description: 'Space on the disks in use.'
+  },
+  {
+    type: WidgetType.LIDARR_LIBRARY,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Library',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'library',
+    description: 'Artists and how complete they are.'
+  },
+  {
+    type: WidgetType.LIDARR_UPCOMING,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Upcoming',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'upcoming',
+    description: 'Albums released in the next 30 days.'
+  },
+  {
+    type: WidgetType.LIDARR_MISSING,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Missing',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'missing',
+    description: 'Monitored albums without files.'
+  },
+  {
+    type: WidgetType.LIDARR_QUEUE,
+    integrationType: IntegrationType.LIDARR,
+    name: 'Download Queue',
+    category: 'Downloads',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'queue',
+    description: 'Current downloads and their progress.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -24,5 +24,6 @@ public enum IntegrationType {
     OLLAMA,
     TRANSMISSION,
     SABNZBD,
+    LIDARR,
     CUSTOM
 }

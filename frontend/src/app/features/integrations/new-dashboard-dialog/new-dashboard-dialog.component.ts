@@ -30,6 +30,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   OLLAMA: 'Ollama',
   TRANSMISSION: 'Transmission',
   SABNZBD: 'SABnzbd',
+  LIDARR: 'Lidarr',
   CUSTOM: 'Custom REST API',
 };
 

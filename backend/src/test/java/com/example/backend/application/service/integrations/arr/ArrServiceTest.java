@@ -61,6 +61,21 @@ class ArrServiceTest {
     }
 
     @Test
+    void artistsReadTheirStatisticsAndAlbumsNameTheirArtist() {
+        Library library = ArrService.toLibrary(Kind.LIDARR, List.of(Map.of("artistName", "Band", "sortName", "band", "monitored", true,
+                "statistics", Map.of("albumCount", 2, "percentOfTracks", 50.0, "sizeOnDisk", 9))));
+        Scheduled album = ArrService.toUpcoming(Kind.LIDARR, List.of(Map.of("title", "Record", "artist", Map.of("artistName", "Band"),
+                "releaseDate", "1970-01-01T00:01:40Z", "statistics", Map.of("percentOfTracks", 100.0))), 0).get(0);
+
+        assertEquals("2 albums", library.items().get(0).detail());
+        assertEquals(50, library.items().get(0).percent());
+        assertEquals("Record", album.title());
+        assertEquals("Band", album.detail());
+        assertEquals(100L, album.date());
+        assertEquals(true, album.downloaded());
+    }
+
+    @Test
     void errorsComeBeforeWarnings() {
         List<HealthIssue> issues = ArrService.toHealth(List.of(Map.of("type", "warning", "message", "a"), Map.of("type", "error", "message", "b")));
 

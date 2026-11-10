@@ -7,7 +7,7 @@ import {presentPortainer} from '../../portainer/portainer.presenter';
 import {presentJellyfin} from '../../jellyfin/jellyfin.presenter';
 import {presentPihole} from '../../pihole/pihole.presenter';
 import {presentQbittorrent} from '../../qbittorrent/qbittorrent.presenter';
-import {presentRadarr, presentSonarr} from '../../arr/arr.presenter';
+import {presentLidarr, presentRadarr, presentSonarr} from '../../arr/arr.presenter';
 import {presentGitea} from '../../gitea/gitea.presenter';
 import {presentPrometheus} from '../../prometheus/prometheus.presenter';
 import {presentTraefik} from '../../traefik/traefik.presenter';
@@ -20,6 +20,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.LIDARR]: presentLidarr,
   [IntegrationType.SABNZBD]: presentSabnzbd,
   [IntegrationType.TRANSMISSION]: presentTransmission,
   [IntegrationType.OLLAMA]: presentOllama,

@@ -32,6 +32,7 @@ export enum IntegrationType {
   OLLAMA = 'OLLAMA',
   TRANSMISSION = 'TRANSMISSION',
   SABNZBD = 'SABNZBD',
+  LIDARR = 'LIDARR',
   CUSTOM = 'CUSTOM'
 }
 
