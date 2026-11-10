@@ -7,5 +7,6 @@ public enum IntegrationType {
     UNIFI,
     TRUENAS,
     NEXTCLOUD,
+    IMMICH,
     CUSTOM
 }

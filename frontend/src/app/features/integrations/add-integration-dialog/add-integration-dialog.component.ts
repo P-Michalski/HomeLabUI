@@ -37,6 +37,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.NEXTCLOUD]: [
     {label: 'App Password', value: IntegrationAuthType.BASIC}
   ],
+  // Immich reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.IMMICH]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -44,6 +48,11 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'Custom Header', value: IntegrationAuthType.CUSTOM_HEADER},
     {label: 'Query Parameter', value: IntegrationAuthType.QUERY_PARAM}
   ]
+};
+
+// Services that read their API key from one specific header, so there is nothing to ask the user.
+const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.IMMICH]: 'x-api-key',
 };
 
 @Component({
@@ -79,6 +88,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Proxmox VE', value: IntegrationType.PROXMOX},
     {label: 'TrueNAS', value: IntegrationType.TRUENAS},
     {label: 'Nextcloud', value: IntegrationType.NEXTCLOUD},
+    {label: 'Immich', value: IntegrationType.IMMICH},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
@@ -113,6 +123,11 @@ export class AddIntegrationDialogComponent implements OnInit {
   get usesApiKeyOnly(): boolean {
     const type = this.form.get('type')?.value;
     return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS;
+  }
+
+  get fixedHeaderName(): string | undefined {
+    const type = this.form.get('type')?.value;
+    return type ? FIXED_HEADER_NAMES[type] : undefined;
   }
 
   get requiresHttps(): boolean {
@@ -247,7 +262,7 @@ export class AddIntegrationDialogComponent implements OnInit {
         cleanedCredentials = {token: creds?.token || ''};
         break;
       case IntegrationAuthType.CUSTOM_HEADER:
-        cleanedCredentials = {headerName: creds?.headerName || '', headerValue: creds?.headerValue || ''};
+        cleanedCredentials = {headerName: this.fixedHeaderName ?? creds?.headerName ?? '', headerValue: creds?.headerValue || ''};
         break;
       case IntegrationAuthType.QUERY_PARAM:
         cleanedCredentials = {paramName: creds?.paramName || '', paramValue: creds?.paramValue || ''};

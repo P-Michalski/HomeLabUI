@@ -13,6 +13,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   PROXMOX: 'Proxmox',
   TRUENAS: 'TrueNAS',
   NEXTCLOUD: 'Nextcloud',
+  IMMICH: 'Immich',
   CUSTOM: 'Custom REST API',
 };
 

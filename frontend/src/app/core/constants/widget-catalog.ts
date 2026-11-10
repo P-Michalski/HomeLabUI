@@ -584,6 +584,86 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'notifications',
     description: 'Notifications of the connected account.'
   },
+  {
+    type: WidgetType.IMMICH_OVERVIEW,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'overview',
+    description: 'Photos, videos, library size, users and version.'
+  },
+  {
+    type: WidgetType.IMMICH_STORAGE,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Storage',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'storage',
+    description: 'Disk use and the space taken by photos and videos.'
+  },
+  {
+    type: WidgetType.IMMICH_VERSION,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Version',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'version',
+    description: 'Whether a new Immich release is available.'
+  },
+  {
+    type: WidgetType.IMMICH_QUEUES,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Job Queues',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'queues',
+    description: 'Background jobs, busy and failing queues first.'
+  },
+  {
+    type: WidgetType.IMMICH_FEATURES,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Features',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 5,
+    dataView: 'features',
+    description: 'Which server features are turned on.'
+  },
+  {
+    type: WidgetType.IMMICH_USERS,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Users',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'users',
+    description: 'Space used by each person, with quotas.'
+  },
+  {
+    type: WidgetType.IMMICH_ALBUMS,
+    integrationType: IntegrationType.IMMICH,
+    name: 'Albums',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'albums',
+    description: 'Albums of the connected account, largest first.'
+  },
+  {
+    type: WidgetType.IMMICH_LIBRARIES,
+    integrationType: IntegrationType.IMMICH,
+    name: 'External Libraries',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'libraries',
+    description: 'External libraries and when they were last scanned.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -83,7 +83,9 @@
         <!-- CUSTOM HEADER: Pionowo -->
         @if (selectedAuthType === 'CUSTOM_HEADER') {
           <div class="flex flex-col gap-2">
-            <input pInputText formControlName="headerName" placeholder="Header Name (e.g., X-API-Key)" class="w-full"/>
+            @if (!fixedHeaderName) {
+              <input pInputText formControlName="headerName" placeholder="Header Name (e.g., X-API-Key)" class="w-full"/>
+            }
             <div class="w-full">
               <p-password formControlName="headerValue" [placeholder]="secretPlaceholder('API Key Value')" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
