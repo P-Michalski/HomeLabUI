@@ -20,6 +20,7 @@ export enum IntegrationType {
   NGINX_PROXY_MANAGER = 'NGINX_PROXY_MANAGER',
   PULSE = 'PULSE',
   GLANCES = 'GLANCES',
+  TRAEFIK = 'TRAEFIK',
   CUSTOM = 'CUSTOM'
 }
 

@@ -944,6 +944,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'sensors',
     description: 'Temperature and fan readings.'
   },
+  {
+    type: WidgetType.TRAEFIK_OVERVIEW,
+    integrationType: IntegrationType.TRAEFIK,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Routers, services, warnings and errors.'
+  },
+  {
+    type: WidgetType.TRAEFIK_PROBLEMS,
+    integrationType: IntegrationType.TRAEFIK,
+    name: 'Problems',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'problems',
+    description: 'Broken routers and services with servers down.'
+  },
+  {
+    type: WidgetType.TRAEFIK_HTTP_ROUTERS,
+    integrationType: IntegrationType.TRAEFIK,
+    name: 'HTTP Routers',
+    category: 'Routing',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'http-routers',
+    description: 'HTTP routers and their status.'
+  },
+  {
+    type: WidgetType.TRAEFIK_TCP_UDP_ROUTERS,
+    integrationType: IntegrationType.TRAEFIK,
+    name: 'TCP and UDP Routers',
+    category: 'Routing',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'tcp-udp-routers',
+    description: 'TCP and UDP routers and their status.'
+  },
+  {
+    type: WidgetType.TRAEFIK_SERVICES,
+    integrationType: IntegrationType.TRAEFIK,
+    name: 'Services',
+    category: 'Routing',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'services',
+    description: 'HTTP services and how many servers are up.'
+  },
+  {
+    type: WidgetType.TRAEFIK_ENTRYPOINTS,
+    integrationType: IntegrationType.TRAEFIK,
+    name: 'Entry Points',
+    category: 'Routing',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'entrypoints',
+    description: 'Addresses Traefik listens on.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

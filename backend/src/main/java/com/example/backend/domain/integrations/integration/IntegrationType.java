@@ -12,5 +12,6 @@ public enum IntegrationType {
     NGINX_PROXY_MANAGER,
     PULSE,
     GLANCES,
+    TRAEFIK,
     CUSTOM
 }

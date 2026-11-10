@@ -18,6 +18,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   NGINX_PROXY_MANAGER: 'Nginx Proxy Manager',
   PULSE: 'Pulse',
   GLANCES: 'Glances',
+  TRAEFIK: 'Traefik',
   CUSTOM: 'Custom REST API',
 };
 
