@@ -132,6 +132,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.CHANGEDETECTION]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // Miniflux reads its API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.MINIFLUX]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -143,6 +147,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.MINIFLUX]: 'X-Auth-Token',
   [IntegrationType.CHANGEDETECTION]: 'x-api-key',
   [IntegrationType.GOTIFY]: 'X-Gotify-Key',
   [IntegrationType.PROWLARR]: 'X-Api-Key',
@@ -226,6 +231,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Technitium DNS', value: IntegrationType.TECHNITIUM},
     {label: 'Gotify', value: IntegrationType.GOTIFY},
     {label: 'Changedetection.io', value: IntegrationType.CHANGEDETECTION},
+    {label: 'Miniflux', value: IntegrationType.MINIFLUX},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

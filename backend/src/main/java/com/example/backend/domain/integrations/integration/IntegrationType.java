@@ -32,5 +32,6 @@ public enum IntegrationType {
     TECHNITIUM,
     GOTIFY,
     CHANGEDETECTION,
+    MINIFLUX,
     CUSTOM
 }

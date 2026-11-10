@@ -1974,6 +1974,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'watches',
     description: 'Every watched site, failures first.'
   },
+  {
+    type: WidgetType.MINIFLUX_OVERVIEW,
+    integrationType: IntegrationType.MINIFLUX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Unread articles, feeds and failing feeds.'
+  },
+  {
+    type: WidgetType.MINIFLUX_CATEGORIES,
+    integrationType: IntegrationType.MINIFLUX,
+    name: 'Categories',
+    category: 'Reading',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'categories',
+    description: 'Categories and their unread articles.'
+  },
+  {
+    type: WidgetType.MINIFLUX_UNREAD,
+    integrationType: IntegrationType.MINIFLUX,
+    name: 'Unread',
+    category: 'Reading',
+    defaultWidth: 10,
+    defaultHeight: 5,
+    dataView: 'unread',
+    description: 'The newest unread articles.'
+  },
+  {
+    type: WidgetType.MINIFLUX_FEEDS,
+    integrationType: IntegrationType.MINIFLUX,
+    name: 'Feeds',
+    category: 'Reading',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'feeds',
+    description: 'Feeds, failing ones first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

@@ -239,6 +239,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Changedetection.io refuses to check addresses on private networks unless `ALLOW_IANA_RESTRICTED_ADDRESSES=true` is set. Local services then appear under **Failing Sites**.
 - Developed and tested against Changedetection.io 0.70 in a local container, with a real detected change and a site that could not be reached.
 
+## Miniflux
+
+- Create the API key under **Settings → API Keys**. Use the address of the web interface, without `/v1`.
+- Feeds and articles are those of the account that owns the key.
+- Developed and tested against Miniflux 2.3 in a local container, with two real feeds. A failing feed was only covered by unit tests.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.
