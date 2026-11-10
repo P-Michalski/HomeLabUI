@@ -28,6 +28,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   JELLYFIN: 'Jellyfin',
   PORTAINER: 'Portainer',
   OLLAMA: 'Ollama',
+  TRANSMISSION: 'Transmission',
   CUSTOM: 'Custom REST API',
 };
 

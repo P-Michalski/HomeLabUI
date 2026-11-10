@@ -22,5 +22,6 @@ public enum IntegrationType {
     JELLYFIN,
     PORTAINER,
     OLLAMA,
+    TRANSMISSION,
     CUSTOM
 }

@@ -1514,6 +1514,56 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'models',
     description: 'Downloaded models, the largest first.'
   },
+  {
+    type: WidgetType.TRANSMISSION_OVERVIEW,
+    integrationType: IntegrationType.TRANSMISSION,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Transfer speed, torrent counts and free space.'
+  },
+  {
+    type: WidgetType.TRANSMISSION_PROBLEMS,
+    integrationType: IntegrationType.TRANSMISSION,
+    name: 'Problems',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'problems',
+    description: 'Torrents with errors.'
+  },
+  {
+    type: WidgetType.TRANSMISSION_ACTIVE,
+    integrationType: IntegrationType.TRANSMISSION,
+    name: 'Active Transfers',
+    category: 'Torrents',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'active',
+    description: 'Torrents that are transferring right now.'
+  },
+  {
+    type: WidgetType.TRANSMISSION_TORRENTS,
+    integrationType: IntegrationType.TRANSMISSION,
+    name: 'Torrents',
+    category: 'Torrents',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'torrents',
+    description: 'All torrents, the newest first.'
+  },
+  {
+    type: WidgetType.TRANSMISSION_LABELS,
+    integrationType: IntegrationType.TRANSMISSION,
+    name: 'Labels',
+    category: 'Torrents',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'labels',
+    description: 'Torrents and space per label.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

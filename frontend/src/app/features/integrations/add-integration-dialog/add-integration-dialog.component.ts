@@ -94,6 +94,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  [IntegrationType.TRANSMISSION]: [
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
+    {label: 'None', value: IntegrationAuthType.NONE}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -162,6 +166,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Jellyfin', value: IntegrationType.JELLYFIN},
     {label: 'Portainer', value: IntegrationType.PORTAINER},
     {label: 'Ollama', value: IntegrationType.OLLAMA},
+    {label: 'Transmission', value: IntegrationType.TRANSMISSION},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 
