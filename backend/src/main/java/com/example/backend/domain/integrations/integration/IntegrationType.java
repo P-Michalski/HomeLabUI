@@ -15,5 +15,7 @@ public enum IntegrationType {
     TRAEFIK,
     PROMETHEUS,
     GITEA,
+    SONARR,
+    RADARR,
     CUSTOM
 }

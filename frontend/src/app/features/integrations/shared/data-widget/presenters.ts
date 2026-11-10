@@ -1,5 +1,6 @@
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {Presenter} from './widget-content';
+import {presentRadarr, presentSonarr} from '../../arr/arr.presenter';
 import {presentGitea} from '../../gitea/gitea.presenter';
 import {presentPrometheus} from '../../prometheus/prometheus.presenter';
 import {presentTraefik} from '../../traefik/traefik.presenter';
@@ -12,6 +13,8 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.RADARR]: presentRadarr,
+  [IntegrationType.SONARR]: presentSonarr,
   [IntegrationType.GITEA]: presentGitea,
   [IntegrationType.PROMETHEUS]: presentPrometheus,
   [IntegrationType.TRAEFIK]: presentTraefik,

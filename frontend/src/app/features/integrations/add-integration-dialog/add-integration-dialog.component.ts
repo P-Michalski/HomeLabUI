@@ -67,6 +67,13 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.GITEA]: [
     {label: 'Access Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
+  // Sonarr and Radarr read their API key from a fixed header, set by FIXED_HEADER_NAMES.
+  [IntegrationType.SONARR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  [IntegrationType.RADARR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -78,6 +85,8 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.RADARR]: 'X-Api-Key',
+  [IntegrationType.SONARR]: 'X-Api-Key',
   [IntegrationType.IMMICH]: 'x-api-key',
   [IntegrationType.SYNCTHING]: 'X-API-Key',
   [IntegrationType.PULSE]: 'X-API-Token',
@@ -124,6 +133,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Traefik', value: IntegrationType.TRAEFIK},
     {label: 'Prometheus', value: IntegrationType.PROMETHEUS},
     {label: 'Gitea', value: IntegrationType.GITEA},
+    {label: 'Sonarr', value: IntegrationType.SONARR},
+    {label: 'Radarr', value: IntegrationType.RADARR},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]);
 

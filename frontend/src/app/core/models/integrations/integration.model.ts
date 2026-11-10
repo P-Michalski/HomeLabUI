@@ -23,6 +23,8 @@ export enum IntegrationType {
   TRAEFIK = 'TRAEFIK',
   PROMETHEUS = 'PROMETHEUS',
   GITEA = 'GITEA',
+  SONARR = 'SONARR',
+  RADARR = 'RADARR',
   CUSTOM = 'CUSTOM'
 }
 

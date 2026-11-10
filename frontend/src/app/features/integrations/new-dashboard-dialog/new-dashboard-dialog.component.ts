@@ -21,6 +21,8 @@ const INTEGRATION_LABELS: Record<string, string> = {
   TRAEFIK: 'Traefik',
   PROMETHEUS: 'Prometheus',
   GITEA: 'Gitea',
+  SONARR: 'Sonarr',
+  RADARR: 'Radarr',
   CUSTOM: 'Custom REST API',
 };
 
