@@ -1,4 +1,4 @@
-import {Component, computed, DestroyRef, inject, model, OnInit, output, signal} from '@angular/core';
+import {Component, computed, DestroyRef, inject, model, OnInit, output, signal, viewChild} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -9,7 +9,7 @@ import {PasswordModule} from 'primeng/password';
 import {CheckboxModule} from 'primeng/checkbox';
 import {TextareaModule} from 'primeng/textarea';
 import {TooltipModule} from 'primeng/tooltip';
-import {SelectModule} from 'primeng/select';
+import {Select, SelectModule} from 'primeng/select';
 import {PopoverModule} from 'primeng/popover';
 import {IntegrationService} from '../../../core/services/integrations/integration.service';
 import {
@@ -151,6 +151,13 @@ const FIXED_PARAM_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.SABNZBD]: 'apikey',
 };
 
+/** Alphabetical by name. Custom REST API is not a product, so it stays at the end. */
+function sortedIntegrationTypes(types: { label: string; value: IntegrationType }[]) {
+  const isCustom = (type: IntegrationType) => type === IntegrationType.CUSTOM;
+  return [...types].sort((a, b) =>
+    Number(isCustom(a.value)) - Number(isCustom(b.value)) || a.label.localeCompare(b.label, 'en', {sensitivity: 'base'}));
+}
+
 @Component({
   selector: 'app-add-integration-dialog',
   standalone: true,
@@ -178,7 +185,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   private integrationService = inject(IntegrationService);
   private destroyRef = inject(DestroyRef);
 
-  integrationTypes = signal([
+  integrationTypes = signal(sortedIntegrationTypes([
     {label: 'AdGuard Home', value: IntegrationType.ADGUARD_HOME},
     {label: 'Uptime Kuma', value: IntegrationType.UPTIME_KUMA},
     {label: 'Proxmox VE', value: IntegrationType.PROXMOX},
@@ -208,10 +215,42 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'What\'s Up Docker', value: IntegrationType.WHATS_UP_DOCKER},
     {label: 'Technitium DNS', value: IntegrationType.TECHNITIUM},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
-  ]);
+  ]));
+
+  private typeSelect = viewChild<Select>('typeSelect');
+  private keysTypedBeforeTypeSearch = '';
 
   // Lista autoryzacji zależy od wybranej integracji (domyślnie inicjowana dla AdGuard)
   authTypes = signal(AUTH_METHODS_MAP[IntegrationType.ADGUARD_HOME]);
+
+  /**
+   * Typing on the closed list opens it, but keys pressed before its search box has focus would be lost.
+   * Once the box is open, typing goes straight to it and no longer reaches this handler.
+   */
+  rememberKeyTypedBeforeTypeSearch(event: KeyboardEvent) {
+    if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      this.keysTypedBeforeTypeSearch += event.key;
+    }
+  }
+
+  searchWithKeysTypedBeforeTypeSearch() {
+    const select = this.typeSelect();
+    const search = select?.filterViewChild?.nativeElement;
+    if (select && search && this.keysTypedBeforeTypeSearch) {
+      search.value = this.keysTypedBeforeTypeSearch + search.value;
+      select.onFilterInputChange({target: search} as unknown as Event);
+    }
+    this.keysTypedBeforeTypeSearch = '';
+  }
+
+  /** Lets Enter pick the best match straight after typing: a name starting with the text, or else the first result. */
+  highlightBestTypeMatch(typed: string) {
+    const select = this.typeSelect();
+    if (select) {
+      const startsWithTyped = select.visibleOptions().findIndex((option: {label: string}) => option.label.toLowerCase().startsWith(typed.toLowerCase()));
+      select.focusedOptionIndex.set(startsWithTyped >= 0 ? startsWithTyped : select.findFirstOptionIndex());
+    }
+  }
 
   form = this.fb.group({
     name: ['', Validators.required],
