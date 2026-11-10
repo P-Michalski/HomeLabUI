@@ -41,6 +41,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   MINIFLUX: 'Miniflux',
   AUDIOBOOKSHELF: 'Audiobookshelf',
   NAVIDROME: 'Navidrome',
+  N8N: 'n8n',
   CUSTOM: 'Custom REST API',
 };
 

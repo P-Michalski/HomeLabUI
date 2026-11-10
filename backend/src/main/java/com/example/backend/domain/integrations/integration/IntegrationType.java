@@ -35,5 +35,6 @@ public enum IntegrationType {
     MINIFLUX,
     AUDIOBOOKSHELF,
     NAVIDROME,
+    N8N,
     CUSTOM
 }
