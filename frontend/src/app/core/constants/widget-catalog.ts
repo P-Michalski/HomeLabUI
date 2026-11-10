@@ -1834,6 +1834,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'containers',
     description: 'Watched containers, updates first.'
   },
+  {
+    type: WidgetType.TECHNITIUM_OVERVIEW,
+    integrationType: IntegrationType.TECHNITIUM,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Queries, blocked and cached answers, clients and zones.'
+  },
+  {
+    type: WidgetType.TECHNITIUM_UPDATES,
+    integrationType: IntegrationType.TECHNITIUM,
+    name: 'Updates',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'updates',
+    description: 'Whether a new version is available.'
+  },
+  {
+    type: WidgetType.TECHNITIUM_ZONES,
+    integrationType: IntegrationType.TECHNITIUM,
+    name: 'Zones',
+    category: 'DNS',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'zones',
+    description: 'Zones hosted on the server.'
+  },
+  {
+    type: WidgetType.TECHNITIUM_TOP_DOMAINS,
+    integrationType: IntegrationType.TECHNITIUM,
+    name: 'Top Domains',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'top-domains',
+    description: 'Most requested domains in the last hour.'
+  },
+  {
+    type: WidgetType.TECHNITIUM_TOP_BLOCKED,
+    integrationType: IntegrationType.TECHNITIUM,
+    name: 'Top Blocked',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'top-blocked',
+    description: 'Most blocked domains in the last hour.'
+  },
+  {
+    type: WidgetType.TECHNITIUM_TOP_CLIENTS,
+    integrationType: IntegrationType.TECHNITIUM,
+    name: 'Top Clients',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'top-clients',
+    description: 'Clients sending the most queries in the last hour.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
