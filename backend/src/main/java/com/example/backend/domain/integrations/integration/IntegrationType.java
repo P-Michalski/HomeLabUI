@@ -18,5 +18,6 @@ public enum IntegrationType {
     SONARR,
     RADARR,
     QBITTORRENT,
+    PIHOLE,
     CUSTOM
 }

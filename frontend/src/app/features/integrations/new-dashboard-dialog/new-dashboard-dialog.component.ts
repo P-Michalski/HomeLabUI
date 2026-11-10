@@ -24,6 +24,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   SONARR: 'Sonarr',
   RADARR: 'Radarr',
   QBITTORRENT: 'qBittorrent',
+  PIHOLE: 'Pi-hole',
   CUSTOM: 'Custom REST API',
 };
 

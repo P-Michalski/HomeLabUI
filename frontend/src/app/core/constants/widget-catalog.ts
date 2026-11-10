@@ -1304,6 +1304,76 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'categories',
     description: 'Torrents and space per category.'
   },
+  {
+    type: WidgetType.PIHOLE_OVERVIEW,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Queries, blocked share, clients and blocking state.'
+  },
+  {
+    type: WidgetType.PIHOLE_UPDATES,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Updates',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'updates',
+    description: 'Installed components and available updates.'
+  },
+  {
+    type: WidgetType.PIHOLE_MESSAGES,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Diagnostics',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'messages',
+    description: 'Problems reported by Pi-hole.'
+  },
+  {
+    type: WidgetType.PIHOLE_TOP_DOMAINS,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Top Domains',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'top-domains',
+    description: 'Most requested domains.'
+  },
+  {
+    type: WidgetType.PIHOLE_TOP_BLOCKED,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Top Blocked',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'top-blocked',
+    description: 'Most frequently blocked domains.'
+  },
+  {
+    type: WidgetType.PIHOLE_TOP_CLIENTS,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Top Clients',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'top-clients',
+    description: 'Devices sending the most queries.'
+  },
+  {
+    type: WidgetType.PIHOLE_UPSTREAMS,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Upstream Servers',
+    category: 'Traffic',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'upstreams',
+    description: 'DNS servers in use and their response time.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,
