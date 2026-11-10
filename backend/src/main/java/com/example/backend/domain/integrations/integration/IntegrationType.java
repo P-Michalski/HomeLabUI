@@ -31,5 +31,6 @@ public enum IntegrationType {
     WHATS_UP_DOCKER,
     TECHNITIUM,
     GOTIFY,
+    CHANGEDETECTION,
     CUSTOM
 }
