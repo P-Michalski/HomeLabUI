@@ -39,6 +39,7 @@ const INTEGRATION_LABELS: Record<string, string> = {
   GOTIFY: 'Gotify',
   CHANGEDETECTION: 'Changedetection.io',
   MINIFLUX: 'Miniflux',
+  AUDIOBOOKSHELF: 'Audiobookshelf',
   CUSTOM: 'Custom REST API',
 };
 

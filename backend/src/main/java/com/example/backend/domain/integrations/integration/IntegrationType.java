@@ -33,5 +33,6 @@ public enum IntegrationType {
     GOTIFY,
     CHANGEDETECTION,
     MINIFLUX,
+    AUDIOBOOKSHELF,
     CUSTOM
 }

@@ -245,6 +245,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Feeds and articles are those of the account that owns the key.
 - Developed and tested against Miniflux 2.3 in a local container, with two real feeds. A failing feed was only covered by unit tests.
 
+## Audiobookshelf
+
+- Create the API key under **Settings → API Keys**, for an administrator account. Listening sessions are limited to administrators.
+- Use the address of the web interface. In a container it listens on port 80 by default.
+- Developed and tested against Audiobookshelf 2.37 in a local container, with one audiobook and an open listening session. Podcast libraries were only covered by unit tests.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

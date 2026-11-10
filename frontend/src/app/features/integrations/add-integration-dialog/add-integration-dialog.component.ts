@@ -136,6 +136,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.MINIFLUX]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  [IntegrationType.AUDIOBOOKSHELF]: [
+    {label: 'API Key', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -232,6 +235,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Gotify', value: IntegrationType.GOTIFY},
     {label: 'Changedetection.io', value: IntegrationType.CHANGEDETECTION},
     {label: 'Miniflux', value: IntegrationType.MINIFLUX},
+    {label: 'Audiobookshelf', value: IntegrationType.AUDIOBOOKSHELF},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
