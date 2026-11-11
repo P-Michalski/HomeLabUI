@@ -91,8 +91,9 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> updateUserAsAdmin(
             @PathVariable UUID id,
-            @Valid @RequestBody AdminUserUpdateRequest request) {
-        return ResponseEntity.ok(userService.updateUserAsAdmin(id, request));
+            @Valid @RequestBody AdminUserUpdateRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(userService.updateUserAsAdmin(id, request, authentication.getName()));
     }
 
     @PostMapping("/{id}/password-reset-request")

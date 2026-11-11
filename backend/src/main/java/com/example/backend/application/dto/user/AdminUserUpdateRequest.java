@@ -1,13 +1,17 @@
 package com.example.backend.application.dto.user;
 
 import com.example.backend.domain.user.Role;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * A partial update: a field left out (null) keeps its current value, and an empty string clears a text
+ * field. Before, a missing field was written as null or false, so sending only a new role also disabled
+ * the account.
+ */
 @Data
 @Builder
 @AllArgsConstructor
@@ -28,12 +32,9 @@ public class AdminUserUpdateRequest {
     @Size(max = 5, message = "Locale must be up to 5 characters (e.g. pl, en-US)")
     private String locale;
 
-    @NotNull
     private Role role;
 
-    @NotNull
-    private boolean enabled;
+    private Boolean enabled;
 
-    @NotNull
-    private boolean locked;
+    private Boolean locked;
 }
