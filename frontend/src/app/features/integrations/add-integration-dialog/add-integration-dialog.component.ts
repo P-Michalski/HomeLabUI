@@ -164,6 +164,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.N8N]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  [IntegrationType.HOME_ASSISTANT]: [
+    {label: 'Long-Lived Access Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -264,6 +267,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Audiobookshelf', value: IntegrationType.AUDIOBOOKSHELF},
     {label: 'Navidrome', value: IntegrationType.NAVIDROME},
     {label: 'n8n', value: IntegrationType.N8N},
+    {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
