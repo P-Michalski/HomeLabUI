@@ -1,4 +1,5 @@
 import {formatPercent} from '../shared/format';
+import {chartContent} from '../shared/data-widget/widget-content';
 import {Row, RowStatus, shortDateTime, WidgetContent} from '../shared/data-widget/widget-content';
 
 function taskStatus(task: any): RowStatus {
@@ -67,6 +68,8 @@ export function presentJellyfin(view: string, data: any): WidgetContent {
         meta: taskMeta(task),
         tooltip: task.error ?? '',
       }))};
+    case 'history':
+      return chartContent(data, 'Active streams', (value: number) => String(Math.round(value)), null);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }

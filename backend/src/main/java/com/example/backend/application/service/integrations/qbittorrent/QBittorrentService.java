@@ -88,6 +88,12 @@ public class QBittorrentService {
     }
 
     /** Opens a session and closes it again, so that testing does not leave sessions behind. */
+    /** Numbers recorded every few minutes for the history widget. */
+    public Map<String, Double> collectMetrics(Integration integration) {
+        Map<String, Object> transfer = call(integration, client -> ApiResponses.getObjectUnguarded(client, API + "/transfer/info"));
+        return Map.of("download", decimal(transfer, "dl_info_speed"), "upload", decimal(transfer, "up_info_speed"));
+    }
+
     public void testConnection(Integration integration) {
         String cookie = logIn(integration);
         ApiResponses.guarded(SERVICE_NAME, () -> httpClients.getRestClientBuilder(integration).defaultHeader(HttpHeaders.COOKIE, cookie).build()

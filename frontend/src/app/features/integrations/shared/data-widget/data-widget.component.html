@@ -66,6 +66,13 @@
         </div>
       }
 
+      @case ('chart') {
+        <div class="h-full overflow-hidden p-1">
+          <app-history-chart [title]="widget.title" [times]="widget.times" [series]="widget.series"
+                             [format]="widget.format" [maxValue]="widget.maxValue" [fill]="true"></app-history-chart>
+        </div>
+      }
+
       @case ('message') {
         <div class="flex h-full flex-col items-center justify-center gap-1 p-2 text-center">
           <i class="pi text-2xl" [class]="widget.icon + ' ' + toneColors[widget.tone]"></i>

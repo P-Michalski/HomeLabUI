@@ -1,4 +1,5 @@
 import {formatDuration, formatPercent, formatRate} from '../shared/format';
+import {chartContent} from '../shared/data-widget/widget-content';
 import {percentOf, Row, shortDateTime, WidgetContent} from '../shared/data-widget/widget-content';
 
 function gib(value: number): string {
@@ -38,6 +39,8 @@ export function presentNetdata(view: string, data: any): WidgetContent {
         meta: [`${gib(disk.usedGib)} / ${gib(disk.totalGib)}`],
         barPercent: percentOf(disk.usedGib, disk.totalGib),
       }))};
+    case 'history':
+      return chartContent(data, 'CPU and memory', formatPercent, 100);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }

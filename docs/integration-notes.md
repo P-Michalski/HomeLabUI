@@ -272,6 +272,13 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Action buttons are shown to administrators only, and every action asks for confirmation first. The server also checks the execute permission of the integration.
 - The account or key behind the integration needs the right to make the change. For Portainer that means control over the containers, not just read access.
 
+## History
+
+- Glances, Netdata, qBittorrent, Portainer and Jellyfin have a **History** widget. The app records a few numbers from each of these integrations every 5 minutes and keeps them for 31 days.
+- The chart range is chosen in the widget settings, like the Proxmox charts. Longer ranges are averaged into at most 120 points.
+- Recording starts when the integration is added, so a new History widget first shows "Collecting data".
+- The interval and how long samples are kept can be changed with the `homelab.metrics.interval` and `homelab.metrics.retention` settings, for example `PT1M` and `P7D`.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

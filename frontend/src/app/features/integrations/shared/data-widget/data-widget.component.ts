@@ -4,6 +4,7 @@ import {IntegrationType} from '../../../../core/models/integrations/integration.
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
 import {AuthService} from '../../../../core/services/auth/auth.service';
 import {DATA_WIDGET_PRESENTERS} from './presenters';
+import {HistoryChartComponent} from '../history-chart/history-chart.component';
 import {MessageTone, RowStatus, WidgetAction, WidgetContent} from './widget-content';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -27,6 +28,7 @@ const TONE_COLORS: Record<MessageTone, string> = {
 @Component({
   selector: 'app-data-widget',
   standalone: true,
+  imports: [HistoryChartComponent],
   templateUrl: './data-widget.component.html',
   host: {class: 'block h-full'},
 })

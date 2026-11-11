@@ -40,6 +40,13 @@ public class NetdataService {
         return toLatest(object(integration, "/data?chart={chart}&after=-1&points=1&format=json&options=absolute", chart));
     }
 
+    /** Numbers recorded every few minutes for the history widget. */
+    public Map<String, Double> collectMetrics(Integration integration) {
+        Map<String, Double> ram = latest(integration, "system.ram");
+        double total = total(ram);
+        return Map.of("cpu", total(latest(integration, "system.cpu")), "memory", total > 0 ? ram.getOrDefault("used", 0.0) / total * 100 : 0);
+    }
+
     public void testConnection(Integration integration) {
         object(integration, "/info");
     }

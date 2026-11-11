@@ -26,4 +26,9 @@ public interface IntegrationAdapter {
     default List<WidgetOptionDto> getWidgetOptions(DashboardWidget widget, Integration integration) {
         return List.of();
     }
+
+    /** Numbers to record every few minutes for the history widgets. Most integrations record none. */
+    default Map<String, Double> collectMetrics(Integration integration) {
+        return Map.of();
+    }
 }

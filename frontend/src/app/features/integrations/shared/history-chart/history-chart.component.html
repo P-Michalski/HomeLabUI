@@ -1,4 +1,4 @@
-<figure class="m-0 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+<figure class="m-0 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" [class]="fill() ? 'flex h-full flex-col' : ''">
   <figcaption class="flex flex-wrap items-center justify-between gap-x-3 text-xs font-medium text-gray-500">
     <span>{{ title() }}</span>
     @if (series().length > 1) {
@@ -12,7 +12,7 @@
     }
   </figcaption>
 
-  <div class="relative mt-1 h-16 cursor-crosshair" role="img" [attr.aria-label]="summary()"
+  <div class="relative mt-1 cursor-crosshair" [class]="fill() ? 'min-h-16 flex-1' : 'h-16'" role="img" [attr.aria-label]="summary()"
        (pointermove)="onPointerMove($event)" (pointerleave)="hoverIndex.set(null)">
     <svg class="absolute inset-0 h-full w-full overflow-visible" [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
       <line x1="0" x2="100" y1="40" y2="40" class="stroke-gray-300" stroke-width="1" vector-effect="non-scaling-stroke"></line>

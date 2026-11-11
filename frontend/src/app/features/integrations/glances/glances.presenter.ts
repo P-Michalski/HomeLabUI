@@ -1,4 +1,5 @@
 import {formatBytes, formatDuration, formatPercent, formatRate} from '../shared/format';
+import {chartContent} from '../shared/data-widget/widget-content';
 import {Row, RowStatus, WidgetContent} from '../shared/data-widget/widget-content';
 
 function containerStatus(status: string): RowStatus {
@@ -52,6 +53,8 @@ export function presentGlances(view: string, data: any): WidgetContent {
         title: sensor.name,
         meta: [`${sensor.value} ${sensor.unit ?? ''}`.trim()],
       }))};
+    case 'history':
+      return chartContent(data, 'CPU and memory', formatPercent, 100);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }
