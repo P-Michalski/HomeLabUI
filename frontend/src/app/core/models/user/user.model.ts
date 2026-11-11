@@ -11,6 +11,8 @@ export interface UserResponse {
   avatarUrl?: string;
   description?: string;
   locale?: string;
+  /** The appearance saved on the account, as JSON; see ThemeService. */
+  themeConfig?: string | null;
   role: UserRole;
   provider: AuthProvider;
   mfaEnabled: boolean;

@@ -77,6 +77,10 @@ public class User implements UserDetails {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    /** The appearance the user picked, as JSON written by the frontend. */
+    @Column(name = "theme_config", columnDefinition = "TEXT")
+    private String themeConfig;
+
     @CreationTimestamp
     @Column(name = "created_at")
     private ZonedDateTime createdAt;

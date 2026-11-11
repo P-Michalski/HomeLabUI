@@ -1,4 +1,9 @@
 import {TestBed} from '@angular/core/testing';
+import {provideHttpClient} from '@angular/common/http';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
+import {provideRouter} from '@angular/router';
+import {AuthService} from './auth/auth.service';
+import {UserResponse} from '../models/user/user.model';
 
 import {effectiveMode, loadThemeConfig, ThemeService} from './theme.service';
 
@@ -7,11 +12,14 @@ describe('ThemeService', () => {
 
   beforeEach(() => {
     localStorage.removeItem('app-theme-config');
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]});
     service = TestBed.inject(ThemeService);
   });
 
-  afterEach(() => localStorage.removeItem('app-theme-config'));
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.removeItem('app-theme-config');
+  });
 
   it('should be created', () => {
     expect(service).toBeTruthy();
@@ -26,6 +34,35 @@ describe('ThemeService', () => {
     service.setTheme('custom');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(document.documentElement.dataset['theme']).toBeUndefined();
+  });
+
+  it('takes the theme saved on the account when the user signs in, and saves changes back', () => {
+    vi.useFakeTimers();
+    const http = TestBed.inject(HttpTestingController);
+    const auth = TestBed.inject(AuthService);
+    auth.currentUser.set({username: 'admin', themeConfig: JSON.stringify({theme: 'neon'})} as UserResponse);
+    TestBed.tick();
+    expect(service.config().theme).toBe('neon');
+    expect(document.documentElement.dataset['theme']).toBe('neon');
+    http.expectNone(r => r.url.endsWith('/users/me/theme'));
+
+    service.setTheme('sand');
+    service.setTheme('moss');
+    vi.advanceTimersByTime(700);
+    const saved = http.expectOne(r => r.url.endsWith('/users/me/theme'));
+    expect(saved.request.method).toBe('PUT');
+    expect(saved.request.body.theme).toBe('moss');
+    http.verify();
+  });
+
+  it('copies the browser theme to an account that has none yet', () => {
+    vi.useFakeTimers();
+    const http = TestBed.inject(HttpTestingController);
+    service.setTheme('forest');
+    TestBed.inject(AuthService).currentUser.set({username: 'admin', themeConfig: null} as UserResponse);
+    TestBed.tick();
+    vi.advanceTimersByTime(700);
+    expect(http.expectOne(r => r.url.endsWith('/users/me/theme')).request.body.theme).toBe('forest');
   });
 });
 

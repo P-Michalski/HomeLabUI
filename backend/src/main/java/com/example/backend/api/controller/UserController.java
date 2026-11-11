@@ -6,6 +6,7 @@ import com.example.backend.application.dto.user.mfa.MfaSetupResponse;
 import com.example.backend.application.dto.user.password.ChangePasswordRequest;
 import com.example.backend.application.dto.user.password.PasswordResetResponse;
 import com.example.backend.application.service.MfaService;
+import com.example.backend.application.service.UserPreferencesService;
 import com.example.backend.application.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -23,6 +25,7 @@ import java.util.UUID;
 public class UserController {
     private final UserService userService;
     private final MfaService mfaService;
+    private final UserPreferencesService userPreferencesService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
@@ -34,6 +37,13 @@ public class UserController {
             Authentication authentication,
             @Valid @RequestBody UserProfileUpdateRequest request) {
         return ResponseEntity.ok(userService.updateCurrentUser(authentication.getName(), request));
+    }
+
+    @PutMapping("/me/theme")
+    public ResponseEntity<UserResponse> updateTheme(
+            Authentication authentication,
+            @RequestBody Map<String, Object> themeConfig) {
+        return ResponseEntity.ok(userPreferencesService.updateThemeConfig(authentication.getName(), themeConfig));
     }
 
     @PutMapping("/me/password")

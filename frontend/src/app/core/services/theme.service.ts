@@ -1,4 +1,5 @@
-import {Inject, Injectable, signal} from '@angular/core';
+import {effect, inject, Inject, Injectable, signal, untracked} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
 import {DOCUMENT} from '@angular/common';
 import {usePreset, definePreset} from '@primeng/themes';
 import Aura from '@primeng/themes/aura';
@@ -6,6 +7,9 @@ import {ThemeAccent, ThemeConfig, ThemeMode, ThemePreset, ThemeSurface} from '..
 import {AppTheme, AppThemeId, DEFAULT_THEME_ID, findAppTheme} from '../models/theme/app-themes';
 import {applyThemeToDocument} from '../models/theme/theme-css';
 import {PrimeNG} from 'primeng/config';
+import {AuthService} from './auth/auth.service';
+import {UserResponse} from '../models/user/user.model';
+import {environment} from '../../../environments/environment';
 
 const STORAGE_KEY = 'app-theme-config';
 
@@ -162,6 +166,10 @@ export function applyInitialTheme() {
 export class ThemeService {
   public config = signal<ThemeConfig>(loadThemeConfig());
 
+  private auth = inject(AuthService);
+  private http = inject(HttpClient);
+  private saveTimer?: ReturnType<typeof setTimeout>;
+
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private primengConfig: PrimeNG
@@ -169,6 +177,13 @@ export class ThemeService {
     this.applyThemeDOM(this.config());
     // The first paint used Aura; switch to the custom theme's own preset once it has loaded.
     if (needsBasePreset(this.config())) void this.applyPreset(this.config());
+
+    // The theme lives on the account so it follows the user to every device. The copy in localStorage only
+    // makes the first paint right; once the user is known, the account's theme wins.
+    effect(() => {
+      const user = this.auth.currentUser();
+      untracked(() => this.adoptAccountTheme(user));
+    });
   }
 
   public setTheme(theme: AppThemeId | 'custom') {
@@ -207,13 +222,40 @@ export class ThemeService {
     this.updateState(newConfig);
   }
 
-  private updateState(partialConfig: Partial<ThemeConfig>) {
+  private updateState(partialConfig: Partial<ThemeConfig>, saveToAccount = true) {
     const newConfig = {...this.config(), ...partialConfig};
     this.config.set(newConfig);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+    if (saveToAccount) this.saveToAccount(newConfig);
 
     void this.applyPreset(newConfig);
     this.applyThemeDOM(newConfig);
+  }
+
+  private adoptAccountTheme(user: UserResponse | null) {
+    if (!user) return;
+    if (!user.themeConfig) {
+      // First sign-in since themes moved to the account: keep what this browser already had.
+      this.saveToAccount(this.config());
+      return;
+    }
+    try {
+      const saved = {...DEFAULT_CONFIG, ...JSON.parse(user.themeConfig)} as ThemeConfig;
+      if (JSON.stringify(saved) !== JSON.stringify(this.config())) this.updateState(saved, false);
+    } catch {
+      console.error('Ignoring an unreadable theme saved on the account.');
+    }
+  }
+
+  /** Saves shortly after the last change, so clicking through themes sends one request. */
+  private saveToAccount(config: ThemeConfig) {
+    if (!this.auth.currentUser()) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => {
+      this.http.put<UserResponse>(`${environment.apiUrl}/users/me/theme`, config).subscribe({
+        error: () => console.error('Could not save the theme to the account; it is kept in this browser.')
+      });
+    }, 600);
   }
 
   private async applyPreset(config: ThemeConfig) {
