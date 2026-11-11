@@ -99,3 +99,8 @@
 .cw-anim-glow {
   animation: cwGlow 2.4s ease-in-out infinite;
 }
+
+// Longer translations (Polish) must not wrap the top bar buttons onto two lines.
+header ::ng-deep .p-button {
+  white-space: nowrap;
+}

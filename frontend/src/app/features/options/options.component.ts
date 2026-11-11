@@ -22,9 +22,11 @@ interface ThemePreview {
   accent: string;
 }
 
+import {TranslatePipe} from '@ngx-translate/core';
+
 @Component({
   selector: 'app-options',
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -44,9 +46,9 @@ export class OptionsComponent {
   public themeService = inject(ThemeService);
 
   public groups: { id: AppThemeGroup; label: string }[] = [
-    {id: 'light', label: 'Jasne'},
-    {id: 'dark', label: 'Ciemne'},
-    {id: 'special', label: 'Wyjątkowe'}
+    {id: 'light', label: 'APP.APPEARANCE.LIGHT'},
+    {id: 'dark', label: 'APP.APPEARANCE.DARK'},
+    {id: 'special', label: 'APP.APPEARANCE.SPECIAL'}
   ];
 
   public presets: ThemePreset[] = ['Aura', 'Lara', 'Nora', 'Material'];

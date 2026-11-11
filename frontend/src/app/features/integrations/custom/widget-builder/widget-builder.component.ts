@@ -42,10 +42,12 @@ import {UserMenuComponent} from '../../../../shared/components/user-menu/user-me
 
 import {themedContainer, themedElement, themedElementStyle} from '../../../../core/models/integrations/custom-widget-theme';
 import {CheckboxModule} from 'primeng/checkbox';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+
 @Component({
   selector: 'app-widget-builder',
   standalone: true,
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     UserMenuComponent,
     CheckboxModule,
@@ -109,6 +111,7 @@ export class WidgetBuilderComponent implements OnInit {
   containerStyle = signal<WidgetContainerStyle>(structuredClone(DEFAULT_CONTAINER_STYLE));
   /** New widgets follow the app theme; the canvas previews them the way the dashboard will show them. */
   followAppTheme = signal(true);
+  private i18n = inject(TranslateService);
 
   // Źródło danych GET
   dataSourceEndpoint = signal<string>('/control/status');
@@ -480,7 +483,7 @@ export class WidgetBuilderComponent implements OnInit {
       } else if (!this.hasMovedDuringDrag) {
         this.createElementFromPreset(preset);
       } else if (first && !first.valid) {
-        this.showToast('Space is occupied! Drop on free cells.');
+        this.showToast(this.i18n.instant('APP.STUDIO.OCCUPIED'));
       }
     }
 
@@ -498,7 +501,7 @@ export class WidgetBuilderComponent implements OnInit {
         this.justAddedId.set(floatingElem.id);
         setTimeout(() => this.justAddedId.set(null), 320);
       } else if (first && !first.valid) {
-        this.showToast('Cannot drop here — space is occupied!');
+        this.showToast(this.i18n.instant('APP.STUDIO.CANNOT_DROP'));
       }
     }
 
@@ -512,7 +515,7 @@ export class WidgetBuilderComponent implements OnInit {
       } else if (!this.hasMovedDuringDrag) {
         this.autoPlaceBundle(bundle);
       } else if (previews.length > 0 && !allValid) {
-        this.showToast('Not enough free space here for this Multi-Pack!');
+        this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_PACK_HERE'));
       }
     }
 
@@ -572,7 +575,7 @@ export class WidgetBuilderComponent implements OnInit {
         }
       }
     }
-    this.showToast('Not enough free contiguous space for this Multi-Pack.');
+    this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_PACK'));
   }
 
   // --- DETEKCJA KOLIZJI I POJEDYNCZE ELEMENTY ---
@@ -608,7 +611,7 @@ export class WidgetBuilderComponent implements OnInit {
         : this.findFirstFreeSlot(w, h);
 
     if (!pos) {
-      this.showToast('No free space left on the widget grid!');
+      this.showToast(this.i18n.instant('APP.STUDIO.GRID_FULL'));
       return;
     }
 
@@ -638,7 +641,7 @@ export class WidgetBuilderComponent implements OnInit {
       el.position.y = newY;
       this.refreshElements();
     } else {
-      this.showToast('Blocked by border or another element.');
+      this.showToast(this.i18n.instant('APP.STUDIO.BLOCKED'));
     }
   }
 
@@ -653,7 +656,7 @@ export class WidgetBuilderComponent implements OnInit {
       el.position.h = newH;
       this.refreshElements();
     } else {
-      this.showToast('Cannot expand further.');
+      this.showToast(this.i18n.instant('APP.STUDIO.CANNOT_EXPAND'));
     }
   }
 
@@ -662,7 +665,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (!el) return;
     const slot = this.findFirstFreeSlot(el.position.w, el.position.h);
     if (!slot) {
-      this.showToast('Not enough free space to duplicate.');
+      this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_DUPLICATE'));
       return;
     }
 
@@ -828,7 +831,7 @@ export class WidgetBuilderComponent implements OnInit {
 
   saveWidget() {
     if (!this.selectedIntegrationId()) {
-      this.showToast('Select an integration in the top bar first!');
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
       return;
     }
 
@@ -863,7 +866,7 @@ export class WidgetBuilderComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to save custom widget', err);
-        this.showToast('Failed to save widget.');
+        this.showToast(this.i18n.instant('APP.STUDIO.SAVE_FAILED'));
         this.isSaving.set(false);
       }
     });

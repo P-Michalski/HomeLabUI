@@ -1,5 +1,5 @@
 <p-dialog
-  [header]="isEditing() ? 'Edit Integration' : 'Add Integration'"
+  [header]="(isEditing() ? 'APP.INTEGRATION_FORM.EDIT' : 'APP.INTEGRATIONS.ADD') | translate"
   [(visible)]="visible"
   [modal]="true"
   appendTo="body"
@@ -10,25 +10,25 @@
     <!-- Integration Type & Name -->
     <div class="flex gap-4">
       <div class="flex flex-col gap-1 w-1/2">
-        <label class="font-semibold">Integration Type</label>
+        <label class="font-semibold">{{ 'APP.INTEGRATION_FORM.TYPE' | translate }}</label>
         <p-select #typeSelect [options]="integrationTypes()" formControlName="type" optionLabel="label" optionValue="value"
-                  [filter]="true" filterBy="label" filterPlaceholder="Search integrations" [resetFilterOnHide]="true"
+                  [filter]="true" filterBy="label" [filterPlaceholder]="'APP.INTEGRATIONS.SEARCH' | translate" [resetFilterOnHide]="true"
                   scrollHeight="320px" class="w-full" appendTo="body"
                   (keydown)="rememberKeyTypedBeforeTypeSearch($event)" (onShow)="searchWithKeysTypedBeforeTypeSearch()"
                   (onFilter)="highlightBestTypeMatch($event.filter)"></p-select>
       </div>
       <div class="flex flex-col gap-1 w-1/2">
-        <label class="font-semibold">Name</label>
-        <input pInputText formControlName="name" maxlength="50" placeholder="e.g., My Local AdGuard" class="w-full"/>
+        <label class="font-semibold">{{ 'APP.INTEGRATION_FORM.NAME' | translate }}</label>
+        <input pInputText formControlName="name" maxlength="50" [placeholder]="'APP.INTEGRATION_FORM.NAME_PLACEHOLDER' | translate" class="w-full"/>
         @if (nameError; as message) {
-          <small class="text-red-600">{{ message }}</small>
+          <small class="text-red-600">{{ message | translate }}</small>
         }
       </div>
     </div>
 
     @if (setupHelp.length > 0) {
       <details open class="rounded border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-gray-700">
-        <summary class="cursor-pointer font-semibold text-gray-800">How to connect {{ selectedTypeLabel }}</summary>
+        <summary class="cursor-pointer font-semibold text-gray-800">{{ 'APP.INTEGRATION_FORM.HOW_TO' | translate: {type: selectedTypeLabel} }}</summary>
         <ul class="m-0 mt-2 flex max-h-48 list-disc flex-col gap-1 overflow-y-auto pl-5 pr-1">
           @for (line of setupHelp; track $index) {
             @if (helpCode(line); as code) {
@@ -44,25 +44,25 @@
 
     <!-- URL -->
     <div class="flex flex-col gap-1">
-      <label class="font-semibold">URL Address</label>
+      <label class="font-semibold">{{ 'APP.INTEGRATION_FORM.URL' | translate }}</label>
       <input pInputText formControlName="url" placeholder="http://192.168.1.100:8080" class="w-full"/>
       @if (urlError; as message) {
-        <small class="text-red-600">{{ message }}</small>
+        <small class="text-red-600">{{ message | translate }}</small>
       }
       @if (requiresHttps) {
-        <small class="text-gray-500">Use an https:// address. TrueNAS revokes API keys sent without encryption.</small>
+        <small class="text-gray-500">{{ 'APP.INTEGRATION_FORM.HTTPS' | translate }}</small>
       }
       <div class="mt-1 flex items-center gap-2">
         <p-checkbox [binary]="true" formControlName="ignoreTls" inputId="integration-ignore-tls"></p-checkbox>
-        <label class="text-sm cursor-pointer" for="integration-ignore-tls">Ignore certificate errors (self-signed)</label>
+        <label class="text-sm cursor-pointer" for="integration-ignore-tls">{{ 'APP.INTEGRATION_FORM.IGNORE_TLS' | translate }}</label>
       </div>
       @if (supportsAdditionalUrls) {
-        <label class="mt-2 font-semibold" for="integration-additional-urls">Other cluster nodes (optional)</label>
+        <label class="mt-2 font-semibold" for="integration-additional-urls">{{ 'APP.INTEGRATION_FORM.OTHER_NODES' | translate }}</label>
         <textarea pTextarea id="integration-additional-urls" formControlName="additionalUrls" rows="2" class="w-full"
-                  placeholder="One address per line, e.g. https://192.168.1.198:8006"></textarea>
-        <small class="text-gray-500">Used automatically when the address above stops responding.</small>
+                  [placeholder]="'APP.INTEGRATION_FORM.OTHER_NODES_PLACEHOLDER' | translate"></textarea>
+        <small class="text-gray-500">{{ 'APP.INTEGRATION_FORM.OTHER_NODES_NOTE' | translate }}</small>
         @if (additionalUrlsError; as message) {
-          <small class="text-red-600">{{ message }}</small>
+          <small class="text-red-600">{{ message | translate }}</small>
         }
       }
     </div>
@@ -70,7 +70,7 @@
     <!-- Sekcja autoryzacji -->
     <div class="p-4 border border-gray-200 rounded-md bg-gray-50 flex flex-col gap-4">
       <div class="flex items-center justify-between">
-        <label class="font-semibold text-gray-700">Authentication</label>
+        <label class="font-semibold text-gray-700">{{ 'APP.INTEGRATION_FORM.AUTH' | translate }}</label>
         <p-select [options]="authTypes()" formControlName="authType" optionLabel="label" optionValue="value"
                   class="w-48" appendTo="body"></p-select>
       </div>
@@ -81,10 +81,10 @@
         @if (selectedAuthType === 'BASIC' || selectedAuthType === 'PROXMOX_API_TOKEN' || selectedAuthType === 'WEBSOCKET_AUTH' || selectedAuthType === 'SESSION_COOKIE_FLOW') {
           <div class="flex gap-2">
             @if (!usesSingleSecret) {
-              <input pInputText formControlName="username" [placeholder]="usernamePlaceholder" class="w-1/2"/>
+              <input pInputText formControlName="username" [placeholder]="usernamePlaceholder | translate" class="w-1/2"/>
             }
             <div [class]="usesSingleSecret ? 'w-full' : 'w-1/2'">
-              <p-password formControlName="password" [placeholder]="secretPlaceholder(secretLabel)"
+              <p-password formControlName="password" [placeholder]="secretPlaceholder(secretLabel) | translate"
                           [toggleMask]="true" [feedback]="false" [fluid]="usesSingleSecret"
                           class="w-full [&>input]:w-full"></p-password>
             </div>
@@ -94,7 +94,7 @@
         <!-- BEARER: Pionowo, długa wartość -->
         @if (selectedAuthType === 'BEARER_TOKEN') {
           <div class="w-full">
-            <p-password formControlName="token" [placeholder]="secretPlaceholder('Bearer Token (e.g., eyJhb...)')" [toggleMask]="true"
+            <p-password formControlName="token" [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.BEARER') | translate" [toggleMask]="true"
                         [feedback]="false" class="w-full [&>input]:w-full"></p-password>
           </div>
         }
@@ -103,10 +103,10 @@
         @if (selectedAuthType === 'CUSTOM_HEADER') {
           <div class="flex flex-col gap-2">
             @if (!fixedHeaderName) {
-              <input pInputText formControlName="headerName" placeholder="Header Name (e.g., X-API-Key)" class="w-full"/>
+              <input pInputText formControlName="headerName" [placeholder]="'APP.INTEGRATION_FORM.HEADER_NAME' | translate" class="w-full"/>
             }
             <div class="w-full">
-              <p-password formControlName="headerValue" [placeholder]="secretPlaceholder('API Key Value')" [toggleMask]="true"
+              <p-password formControlName="headerValue" [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.API_KEY_VALUE') | translate" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
             </div>
           </div>
@@ -116,40 +116,40 @@
         @if (selectedAuthType === 'QUERY_PARAM') {
           <div class="flex flex-col gap-2">
             @if (!fixedParamName) {
-              <input pInputText formControlName="paramName" placeholder="Param Name (e.g., token)" class="w-full"/>
+              <input pInputText formControlName="paramName" [placeholder]="'APP.INTEGRATION_FORM.PARAM_NAME' | translate" class="w-full"/>
             }
             <div class="w-full">
-              <p-password formControlName="paramValue" [placeholder]="secretPlaceholder('Parameter Value')" [toggleMask]="true"
+              <p-password formControlName="paramValue" [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.PARAM_VALUE') | translate" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
             </div>
           </div>
         }
 
         @if (selectedAuthType === 'NONE') {
-          <div class="text-sm text-gray-500 italic">No authentication required for this service.</div>
+          <div class="text-sm text-gray-500 italic">{{ 'APP.INTEGRATION_FORM.NO_AUTH' | translate }}</div>
         }
       </ng-container>
     </div>
 
     @if (testSuccess() === true) {
-      <div class="text-green-600 text-sm font-semibold">Connection successful!</div>
+      <div class="text-green-600 text-sm font-semibold">{{ 'APP.INTEGRATION_FORM.TEST_OK' | translate }}</div>
     }
     @if (testSuccess() === false) {
-      <div class="text-red-600 text-sm font-semibold">Connection failed. Check your data or logs.</div>
+      <div class="text-red-600 text-sm font-semibold">{{ 'APP.INTEGRATION_FORM.TEST_FAILED' | translate }}</div>
     }
     @if (saveFailed()) {
-      <div class="text-red-600 text-sm font-semibold">Could not save the integration.</div>
+      <div class="text-red-600 text-sm font-semibold">{{ 'APP.INTEGRATION_FORM.SAVE_FAILED' | translate }}</div>
     }
 
   </form>
 
   <ng-template pTemplate="footer">
     <div class="flex justify-between w-full">
-      <p-button label="Test Connection" icon="pi pi-wifi" severity="secondary" [loading]="isTesting()"
+      <p-button [label]="'APP.INTEGRATION_FORM.TEST' | translate" icon="pi pi-wifi" severity="secondary" [loading]="isTesting()"
                 (onClick)="testConnection()"></p-button>
       <div>
-        <p-button label="Cancel" severity="secondary" class="mr-2" (onClick)="close()"></p-button>
-        <p-button label="Save" icon="pi pi-check" [loading]="isSaving()" (onClick)="save()"></p-button>
+        <p-button [label]="'APP.COMMON.CANCEL' | translate" severity="secondary" class="mr-2" (onClick)="close()"></p-button>
+        <p-button [label]="'APP.COMMON.SAVE' | translate" icon="pi pi-check" [loading]="isSaving()" (onClick)="save()"></p-button>
       </div>
     </div>
   </ng-template>

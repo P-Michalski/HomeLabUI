@@ -5,11 +5,12 @@ import {InputTextModule} from 'primeng/inputtext';
 import {AddIntegrationDialogComponent} from '../add-integration-dialog/add-integration-dialog.component';
 import {IntegrationService} from '../../../core/services/integrations/integration.service';
 import {IntegrationResponse} from '../../../core/models/integrations/integration.model';
+import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
   selector: 'app-integrations-manager-dialog',
   standalone: true,
-  imports: [ButtonModule, DialogModule, InputTextModule, AddIntegrationDialogComponent],
+  imports: [TranslatePipe, ButtonModule, DialogModule, InputTextModule, AddIntegrationDialogComponent],
   templateUrl: './integrations-manager-dialog.component.html',
 })
 export class IntegrationsManagerDialogComponent {
@@ -56,7 +57,7 @@ export class IntegrationsManagerDialogComponent {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Could not load integrations.');
+        this.errorMessage.set('APP.INTEGRATIONS.LOAD_FAILED');
       },
     });
   }
@@ -75,7 +76,7 @@ export class IntegrationsManagerDialogComponent {
     this.confirmingDeleteId.set(null);
     this.integrationService.getIntegrationDetails(integration.id).subscribe({
       next: details => this.integrationForm().openForEdit(details),
-      error: () => this.errorMessage.set('Could not open this integration.'),
+      error: () => this.errorMessage.set('APP.INTEGRATIONS.OPEN_FAILED'),
     });
   }
 
@@ -90,7 +91,7 @@ export class IntegrationsManagerDialogComponent {
       },
       error: () => {
         this.deletingId.set(null);
-        this.errorMessage.set('Could not delete this integration.');
+        this.errorMessage.set('APP.INTEGRATIONS.DELETE_FAILED');
       },
     });
   }

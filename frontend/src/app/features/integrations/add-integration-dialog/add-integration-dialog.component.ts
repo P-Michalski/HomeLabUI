@@ -202,10 +202,12 @@ function sortedIntegrationTypes(types: { label: string; value: IntegrationType }
     Number(isCustom(a.value)) - Number(isCustom(b.value)) || a.label.localeCompare(b.label, 'en', {sensitivity: 'base'}));
 }
 
+import {TranslatePipe} from '@ngx-translate/core';
+
 @Component({
   selector: 'app-add-integration-dialog',
   standalone: true,
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     ReactiveFormsModule,
     DialogModule,
@@ -385,22 +387,22 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get additionalUrlsError(): string | null {
     return this.validationVisible() && this.hasInvalidAdditionalUrl
-      ? 'Every address must start with http:// or https://'
+      ? 'APP.INTEGRATION_FORM.ADDRESSES_INVALID'
       : null;
   }
 
   get usernamePlaceholder(): string {
     if (this.selectedAuthType === IntegrationAuthType.SESSION_COOKIE_FLOW && this.form.get('type')?.value === IntegrationType.NGINX_PROXY_MANAGER) {
-      return 'Email';
+      return 'APP.INTEGRATION_FORM.EMAIL';
     }
-    return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Token ID' : 'Username';
+    return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Token ID' : 'APP.INTEGRATION_FORM.USERNAME';
   }
 
   get secretLabel(): string {
     if (this.usesSingleSecret) {
-      return this.form.get('type')?.value === IntegrationType.PIHOLE ? 'Password' : 'API Key';
+      return this.form.get('type')?.value === IntegrationType.PIHOLE ? 'APP.INTEGRATION_FORM.PASSWORD' : 'APP.INTEGRATION_FORM.API_KEY';
     }
-    return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Secret' : 'Password';
+    return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Secret' : 'APP.INTEGRATION_FORM.PASSWORD';
   }
 
   isTesting = signal(false);
@@ -415,7 +417,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   secretPlaceholder(label: string): string {
     const editing = this.editing();
     const keepsStoredSecret = editing?.hasStoredSecret && editing.authType === this.selectedAuthType;
-    return keepsStoredSecret ? 'Keep current' : label;
+    return keepsStoredSecret ? 'APP.INTEGRATION_FORM.KEEP' : label;
   }
 
   openForNew() {
@@ -535,7 +537,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   get nameError(): string | null {
-    return this.validationVisible() && this.form.get('name')?.invalid ? 'Name is required.' : null;
+    return this.validationVisible() && this.form.get('name')?.invalid ? 'APP.INTEGRATION_FORM.NAME_REQUIRED' : null;
   }
 
   get urlError(): string | null {
@@ -543,7 +545,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     if (!this.validationVisible() || !url?.invalid) {
       return null;
     }
-    return url.hasError('required') ? 'URL is required.' : 'URL must start with http:// or https://';
+    return url.hasError('required') ? 'APP.INTEGRATION_FORM.URL_REQUIRED' : 'APP.INTEGRATION_FORM.URL_INVALID';
   }
 
   testConnection() {

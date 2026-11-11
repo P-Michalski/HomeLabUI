@@ -11,11 +11,13 @@ import {AvatarModule} from 'primeng/avatar';
 import {DividerModule} from 'primeng/divider';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
+import {TranslatePipe} from '@ngx-translate/core';
+import {LanguageService} from '../../../core/services/language.service';
 
 @Component({
   selector: 'app-user-menu',
   standalone: true,
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     PopoverModule,
     DialogModule,
@@ -34,6 +36,7 @@ export class UserMenuComponent {
   private eRef = inject(ElementRef);
   private haptics = inject(HapticsService);
   private router = inject(Router);
+  languageService = inject(LanguageService);
 
   user = this.authService.currentUser;
   userInitials = computed(() => {

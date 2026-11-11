@@ -83,6 +83,8 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
 }
 
 import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.component';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {LanguageService} from '../../../core/services/language.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -116,6 +118,7 @@ import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.
     TrueNasWidgetComponent,
     DataWidgetComponent,
     UserMenuComponent,
+    TranslatePipe,
     SelectModule,
     TooltipModule,
     TieredMenuModule,
@@ -131,7 +134,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   readonly kiosk = inject(KioskMode);
-  readonly kioskIntervals = KIOSK_INTERVALS;
+  readonly kioskIntervals = computed(() => {
+    this.language.currentLanguage();
+    return KIOSK_INTERVALS.map(option => option.value === 0 ? {...option, label: this.t('APP.KIOSK.OFF')} : option);
+  });
+  private i18n = inject(TranslateService);
+  private language = inject(LanguageService);
+  private t = (key: string, params?: Record<string, unknown>): string => this.i18n.instant(key, params);
 
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
   private gridsterElement = viewChild.required(Gridster, {read: ElementRef});
@@ -143,18 +152,22 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   readonly statMetrics = ADGUARD_STAT_METRICS;
   readonly historyPeriods = [
-    {label: 'Last hour', value: 'hour'},
-    {label: 'Last day', value: 'day'},
-    {label: 'Last week', value: 'week'},
-    {label: 'Last month', value: 'month'},
+    {label: 'APP.WIDGET.PERIOD_HOUR', value: 'hour'},
+    {label: 'APP.WIDGET.PERIOD_DAY', value: 'day'},
+    {label: 'APP.WIDGET.PERIOD_WEEK', value: 'week'},
+    {label: 'APP.WIDGET.PERIOD_MONTH', value: 'month'},
   ];
   targetOptions = signal<WidgetOption[]>([]);
   selectedTargets = signal<string[]>([]);
-  readonly headerModes: {label: string; value: HeaderMode}[] = [
-    {label: 'Shown', value: 'shown'},
-    {label: 'On hover', value: 'hover'},
-    {label: 'Hidden', value: 'hidden'},
-  ];
+  // Select options need their labels as text, so they are translated here and follow the language.
+  readonly headerModes = computed(() => {
+    this.language.currentLanguage();
+    return [
+      {label: this.t('APP.WIDGET.HEADER_SHOWN'), value: 'shown' as HeaderMode},
+      {label: this.t('APP.WIDGET.HEADER_HOVER'), value: 'hover' as HeaderMode},
+      {label: this.t('APP.WIDGET.HEADER_HIDDEN'), value: 'hidden' as HeaderMode},
+    ];
+  });
 
   dashboards = signal<DashboardSummary[]>([]);
   readonly activeDashboardId = this.dashboardService.activeDashboardId;
@@ -286,7 +299,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       next: renamed => this.dashboards.update(list => list.map(item => item.id === renamed.id ? renamed : item)),
       error: () => {
         input.value = board.name;
-        this.boardError.set('Could not rename the dashboard.');
+        this.boardError.set('APP.DASHBOARD.RENAME_FAILED');
       },
     });
   }
@@ -296,7 +309,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       next: () => this.loadDashboards(),
       error: response => {
         this.confirmingDelete.set(false);
-        this.boardError.set(response?.error?.message ?? 'Could not delete the dashboard.');
+        this.boardError.set(response?.error?.message ?? 'APP.DASHBOARD.DELETE_FAILED');
       },
     });
   }
@@ -406,7 +419,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   targetFieldLabel(item: DashboardGridsterItem): string {
-    const labels = {node: 'Node', guest: 'VM or container', pool: 'Pool'};
+    const labels = {node: 'APP.WIDGET.TARGET_NODE', guest: 'APP.WIDGET.TARGET_GUEST', pool: 'APP.WIDGET.TARGET_POOL'};
     const target = this.widgetDefinition(item)?.target;
     return target ? labels[target] : '';
   }
@@ -517,7 +530,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       this.updateLayoutSnapshot();
       if (removed && boardId) {
         // Undo puts the same widget back where it was, with its settings.
-        this.showNotice('Widget removed', 'Undo', () => this.createCopy(removed, boardId, removed.y ?? 0, 'Widget restored'));
+        this.showNotice(this.t('APP.NOTICE.REMOVED'), this.t('APP.NOTICE.UNDO'), () => this.createCopy(removed, boardId, removed.y ?? 0, this.t('APP.NOTICE.RESTORED')));
       }
     });
   }
@@ -525,9 +538,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   openWidgetMenu(item: DashboardGridsterItem, event: Event) {
     const otherBoards = this.dashboards().filter(board => board.id !== this.activeDashboardId());
     this.widgetMenuItems.set([
-      {label: 'Duplicate', icon: 'pi pi-copy', command: () => this.duplicateWidget(item)},
+      {label: this.t('APP.WIDGET.DUPLICATE'), icon: 'pi pi-copy', command: () => this.duplicateWidget(item)},
       {
-        label: 'Move to board', icon: 'pi pi-arrow-right-arrow-left', disabled: otherBoards.length === 0,
+        label: this.t('APP.WIDGET.MOVE'), icon: 'pi pi-arrow-right-arrow-left', disabled: otherBoards.length === 0,
         items: otherBoards.map(board => ({label: board.name, command: () => this.moveWidget(item, board)}))
       },
     ]);
@@ -536,7 +549,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
   duplicateWidget(item: DashboardGridsterItem) {
     const boardId = this.activeDashboardId();
-    if (boardId) this.createCopy(item, boardId, bottomOf(this.dashboard()), 'Widget duplicated');
+    if (boardId) this.createCopy(item, boardId, bottomOf(this.dashboard()), this.t('APP.NOTICE.DUPLICATED'));
   }
 
   /** Adds the widget at the bottom of the other board, then removes it here. */
@@ -548,12 +561,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
           next: () => this.dashboardService.removeWidget(item.id).subscribe(() => {
             this.dashboard.update(items => items.filter(w => w.id !== item.id));
             this.updateLayoutSnapshot();
-            this.showNotice('Moved to ' + target.name, 'Open board', () => this.selectDashboard(target.id));
+            this.showNotice(this.t('APP.NOTICE.MOVED', {board: target.name}), this.t('APP.NOTICE.OPEN_BOARD'), () => this.selectDashboard(target.id));
           }),
-          error: () => this.showNotice('Could not move the widget.'),
+          error: () => this.showNotice(this.t('APP.NOTICE.MOVE_FAILED')),
         });
       },
-      error: () => this.showNotice('Could not move the widget.'),
+      error: () => this.showNotice(this.t('APP.NOTICE.MOVE_FAILED')),
     });
   }
 
@@ -572,7 +585,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         }
         this.showNotice(done);
       },
-      error: () => this.showNotice('Could not add the widget.'),
+      error: () => this.showNotice(this.t('APP.NOTICE.ADD_FAILED')),
     });
   }
 

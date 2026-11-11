@@ -8,11 +8,13 @@ import {UserService} from '../../../core/services/user/user.service';
 import {MessageService} from 'primeng/api';
 import {UserProfileUpdateRequest} from '../../../core/models/user/profile/profile.model';
 import {UserResponse} from '../../../core/models/user/user.model';
+import {TranslatePipe} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,
@@ -26,6 +28,7 @@ export class UserProfileComponent {
   private userService = inject(UserService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  private i18n = inject(TranslateService);
 
   loading = signal(false);
   user = this.authService.currentUser;
@@ -74,11 +77,11 @@ export class UserProfileComponent {
     this.userService.updateProfile(request).subscribe({
       next: (updatedUser) => {
         this.authService.currentUser.set(updatedUser);
-        this.messageService.add({severity: 'success', summary: 'Sukces', detail: 'Profil zaktualizowany'});
+        this.messageService.add({severity: 'success', summary: this.i18n.instant('APP.COMMON.SUCCESS'), detail: this.i18n.instant('APP.PROFILE.SAVED')});
         this.loading.set(false);
       },
       error: () => {
-        this.messageService.add({severity: 'error', summary: 'Błąd', detail: 'Nie udało się zaktualizować profilu'});
+        this.messageService.add({severity: 'error', summary: this.i18n.instant('APP.COMMON.ERROR'), detail: this.i18n.instant('APP.PROFILE.SAVE_FAILED')});
         this.loading.set(false);
       }
     });
