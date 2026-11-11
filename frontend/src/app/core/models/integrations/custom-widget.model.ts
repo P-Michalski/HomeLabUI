@@ -69,6 +69,8 @@ export interface CustomWidgetSettings {
   };
   microGrid: { columns: number; rows: number };
   containerStyle?: WidgetContainerStyle;
+  /** Swap the design's neutral colours for the app theme's; see custom-widget-theme.ts. Missing means true. */
+  followAppTheme?: boolean;
   elements: CustomElementConfig[];
 }
 

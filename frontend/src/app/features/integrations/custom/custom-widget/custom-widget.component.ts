@@ -16,6 +16,8 @@ const DEFAULT_SETTINGS: CustomWidgetSettings = {
   elements: []
 };
 
+import {themedSettings} from '../../../../core/models/integrations/custom-widget-theme';
+
 @Component({
   selector: 'app-custom-widget',
   standalone: true,
@@ -39,11 +41,11 @@ export class CustomWidgetComponent implements OnInit {
     if (!raw || !raw.microGrid || !raw.elements) {
       return DEFAULT_SETTINGS;
     }
-    return {
+    return themedSettings({
       ...DEFAULT_SETTINGS,
       ...raw,
       containerStyle: {...DEFAULT_CONTAINER_STYLE, ...(raw.containerStyle || {})}
-    };
+    });
   });
 
   ngOnInit() {

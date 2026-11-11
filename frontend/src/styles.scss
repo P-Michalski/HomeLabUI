@@ -28,6 +28,20 @@ body {
   scrollbar-color: rgb(var(--hl-gray-300)) transparent;
 }
 
+// How much of a Widget Studio design's own tinted colours survives when the widget follows the theme
+// (see custom-widget-theme.ts): all of it on light themes, a hint on dark ones.
+:root {
+  --hl-design-bg-mix: 100%;
+  --hl-design-border-mix: 100%;
+  --hl-design-text-mix: 100%;
+}
+
+:root.dark {
+  --hl-design-bg-mix: 16%;
+  --hl-design-border-mix: 35%;
+  --hl-design-text-mix: 45%;
+}
+
 // angular-gridster2 paints its items white with an unlayered rule, which beats Tailwind's `bg-white`.
 .hl-page gridster-item {
   background-color: rgb(var(--hl-card));
