@@ -38,11 +38,14 @@ export interface PresetViewItem {
   previewElem: CustomElementConfig;
 }
 
+import {UserMenuComponent} from '../../../../shared/components/user-menu/user-menu.component';
+
 @Component({
   selector: 'app-widget-builder',
   standalone: true,
   imports: [
     CommonModule,
+    UserMenuComponent,
     FormsModule,
     ButtonModule,
     InputTextModule,

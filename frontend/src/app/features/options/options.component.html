@@ -5,7 +5,10 @@
       <h1 class="m-0 text-2xl font-bold text-color">Wygląd</h1>
       <p class="m-0 mt-1 text-sm text-color-secondary">Motyw zmienia całą aplikację: dashboard, okna i Widget Studio. Zapisuje się w tej przeglądarce.</p>
     </div>
-    <p-button label="Wróć do dashboardu" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
+    <div class="flex items-center gap-2">
+      <p-button label="Wróć do dashboardu" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
+      <app-user-menu></app-user-menu>
+    </div>
   </div>
 
   @for (group of groups; track group.id) {
