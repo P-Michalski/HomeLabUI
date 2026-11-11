@@ -1,5 +1,7 @@
-<div class="hl-page flex flex-col h-screen w-full bg-gray-100">
+<div class="hl-page flex flex-col h-screen w-full bg-gray-100"
+     [class.cursor-none]="kiosk.active() && !kiosk.controlsVisible()">
 
+  @if (!kiosk.active()) {
   <p-toolbar class="border-none rounded-none shadow-sm bg-white">
     <div class="p-toolbar-group-start min-w-0 flex-[1_1_16rem] gap-2">
       <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Dashboards">
@@ -44,11 +46,42 @@
                   (onClick)="showIntegrationsModal.set(true)"></p-button>
         <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
+      @if (!editMode()) {
+        <p-button icon="pi pi-desktop" severity="secondary" [text]="true" ariaLabel="Kiosk mode"
+                  pTooltip="Kiosk mode: full screen, boards in turn" tooltipPosition="bottom"
+                  (onClick)="enterKiosk()"></p-button>
+      }
       <p-button [label]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
                 [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
       <app-user-menu></app-user-menu>
     </div>
   </p-toolbar>
+  } @else {
+    <!-- Kiosk: a thin bar counting down to the next board, and controls that show on any movement. -->
+    @if (kiosk.rotating()) {
+      @for (c of [kiosk.cycle()]; track c) {
+        <div class="kiosk-progress" [style.animation-duration.s]="kiosk.intervalSeconds()" aria-hidden="true"></div>
+      }
+    }
+    <div class="kiosk-bar" [class.kiosk-bar--hidden]="!kiosk.controlsVisible()" role="toolbar" aria-label="Kiosk controls">
+      <span class="max-w-48 truncate px-2 text-sm font-semibold text-color">{{ activeDashboardName() }}</span>
+      <span class="flex items-center gap-1" aria-hidden="true">
+        @for (board of dashboards(); track board.id) {
+          <span class="h-1.5 w-1.5 rounded-full" [class]="board.id === activeDashboardId() ? 'bg-primary' : 'bg-gray-300'"></span>
+        }
+      </span>
+      <p-button icon="pi pi-chevron-left" [text]="true" severity="secondary" ariaLabel="Previous board" (onClick)="kiosk.step(-1)"></p-button>
+      <p-button [icon]="kiosk.paused() ? 'pi pi-play' : 'pi pi-pause'" [text]="true" severity="secondary"
+                [ariaLabel]="kiosk.paused() ? 'Resume rotation' : 'Pause rotation'" (onClick)="kiosk.togglePause()"></p-button>
+      <p-button icon="pi pi-chevron-right" [text]="true" severity="secondary" ariaLabel="Next board" (onClick)="kiosk.step(1)"></p-button>
+      <p-select [options]="kioskIntervals" optionLabel="label" optionValue="value" [ngModel]="kiosk.intervalSeconds()"
+                (ngModelChange)="kiosk.setInterval($event)" ariaLabel="Switch boards every" appendTo="body"
+                size="small" class="w-24"></p-select>
+      <p-button [icon]="kiosk.fullscreen() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'" [text]="true" severity="secondary"
+                [ariaLabel]="kiosk.fullscreen() ? 'Leave full screen' : 'Full screen'" (onClick)="kiosk.toggleFullscreen()"></p-button>
+      <p-button icon="pi pi-times" label="Exit" [text]="true" severity="secondary" (onClick)="exitKiosk()"></p-button>
+    </div>
+  }
 
   <div class="flex-1 p-4 overflow-hidden min-h-0">
 
