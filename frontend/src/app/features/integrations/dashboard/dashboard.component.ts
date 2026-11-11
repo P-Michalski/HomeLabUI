@@ -15,6 +15,8 @@ import {CommonModule} from '@angular/common';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {SelectModule} from 'primeng/select';
 import {TooltipModule} from 'primeng/tooltip';
+import {TieredMenu, TieredMenuModule} from 'primeng/tieredmenu';
+import {MenuItem} from 'primeng/api';
 import {KIOSK_INTERVALS, KioskMode} from './kiosk-mode';
 import {Gridster, GridsterConfig, GridsterConfigService, GridsterItem, GridsterItemConfig} from 'angular-gridster2';
 import {FormsModule} from '@angular/forms';
@@ -55,7 +57,8 @@ import {TrueNasWidgetComponent} from '../truenas/truenas-widget/truenas-widget.c
 import {DataWidgetComponent} from '../shared/data-widget/data-widget.component';
 import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
 import {NewDashboardDialogComponent} from '../new-dashboard-dialog/new-dashboard-dialog.component';
-import {DashboardSummary} from '../../../core/models/integrations/dashboard.model';
+import {DashboardSummary, DashboardWidgetRequest} from '../../../core/models/integrations/dashboard.model';
+import {WidgetType} from '../../../core/models/integrations/widget.model';
 import {Subscription} from 'rxjs';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
@@ -114,6 +117,7 @@ import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.
     UserMenuComponent,
     SelectModule,
     TooltipModule,
+    TieredMenuModule,
   ],
   providers: [KioskMode],
   templateUrl: './dashboard.component.html',
@@ -131,6 +135,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
   private gridsterElement = viewChild.required(Gridster, {read: ElementRef});
   private settingsPopover = viewChild.required<Popover>('widgetSettings');
+  private widgetMenu = viewChild.required<TieredMenu>('widgetMenu');
+  widgetMenuItems = signal<MenuItem[]>([]);
+  notice = signal<{text: string; actionLabel?: string; action?: () => void} | null>(null);
+  private noticeTimer?: ReturnType<typeof setTimeout>;
 
   readonly statMetrics = ADGUARD_STAT_METRICS;
   readonly historyPeriods = [
@@ -488,14 +496,93 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   removeWidget(id: string) {
+    const removed = this.dashboard().find(w => w.id === id);
+    const boardId = this.activeDashboardId();
     this.dashboardService.removeWidget(id).subscribe(() => {
       this.dashboard.update(items => items.filter(w => w.id !== id));
       this.updateLayoutSnapshot();
+      if (removed && boardId) {
+        // Undo puts the same widget back where it was, with its settings.
+        this.showNotice('Widget removed', 'Undo', () => this.createCopy(removed, boardId, removed.y ?? 0, 'Widget restored'));
+      }
     });
+  }
+
+  openWidgetMenu(item: DashboardGridsterItem, event: Event) {
+    const otherBoards = this.dashboards().filter(board => board.id !== this.activeDashboardId());
+    this.widgetMenuItems.set([
+      {label: 'Duplicate', icon: 'pi pi-copy', command: () => this.duplicateWidget(item)},
+      {
+        label: 'Move to board', icon: 'pi pi-arrow-right-arrow-left', disabled: otherBoards.length === 0,
+        items: otherBoards.map(board => ({label: board.name, command: () => this.moveWidget(item, board)}))
+      },
+    ]);
+    this.widgetMenu().toggle(event);
+  }
+
+  duplicateWidget(item: DashboardGridsterItem) {
+    const boardId = this.activeDashboardId();
+    if (boardId) this.createCopy(item, boardId, bottomOf(this.dashboard()), 'Widget duplicated');
+  }
+
+  /** Adds the widget at the bottom of the other board, then removes it here. */
+  moveWidget(item: DashboardGridsterItem, target: DashboardSummary) {
+    this.dashboardService.getDashboardWidgets(target.id).subscribe({
+      next: widgets => {
+        const bottom = Math.max(0, ...widgets.map(w => w.positionY + w.height));
+        this.dashboardService.addWidget(this.copyRequest(item, target.id, bottom)).subscribe({
+          next: () => this.dashboardService.removeWidget(item.id).subscribe(() => {
+            this.dashboard.update(items => items.filter(w => w.id !== item.id));
+            this.updateLayoutSnapshot();
+            this.showNotice('Moved to ' + target.name, 'Open board', () => this.selectDashboard(target.id));
+          }),
+          error: () => this.showNotice('Could not move the widget.'),
+        });
+      },
+      error: () => this.showNotice('Could not move the widget.'),
+    });
+  }
+
+  runNoticeAction() {
+    const action = this.notice()?.action;
+    this.notice.set(null);
+    action?.();
+  }
+
+  private createCopy(item: DashboardGridsterItem, boardId: string, y: number, done: string) {
+    this.dashboardService.addWidget(this.copyRequest(item, boardId, y)).subscribe({
+      next: created => {
+        if (this.activeDashboardId() === boardId) {
+          this.dashboard.update(items => [...items, {...created, x: created.positionX, y: created.positionY, cols: created.width, rows: created.height}]);
+          this.updateLayoutSnapshot();
+        }
+        this.showNotice(done);
+      },
+      error: () => this.showNotice('Could not add the widget.'),
+    });
+  }
+
+  private copyRequest(item: DashboardGridsterItem, dashboardId: string, y: number): DashboardWidgetRequest {
+    return {
+      dashboardId, integrationId: item.integrationId, type: item.type as WidgetType,
+      positionX: item.x ?? 0, positionY: y, width: item.cols ?? 4, height: item.rows ?? 4,
+      settings: item.settings ? structuredClone(item.settings) : undefined,
+    };
+  }
+
+  private showNotice(text: string, actionLabel?: string, action?: () => void) {
+    clearTimeout(this.noticeTimer);
+    this.notice.set({text, actionLabel, action});
+    this.noticeTimer = setTimeout(() => this.notice.set(null), action ? 8000 : 4000);
   }
 
   openAddWidgetDialog() {
     this.showAddWidgetModal.set(true);
     this.addWidgetDialog()?.loadData();
   }
+}
+
+/** The first free row under every widget, where a copy can go without pushing anything aside. */
+function bottomOf(items: DashboardGridsterItem[]): number {
+  return Math.max(0, ...items.map(item => (item.y ?? 0) + (item.rows ?? 0)));
 }

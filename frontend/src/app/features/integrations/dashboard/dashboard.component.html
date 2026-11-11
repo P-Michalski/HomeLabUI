@@ -105,6 +105,12 @@
                           (click)="openWidgetSettings(item, $event)">
                     <i class="pi pi-cog"></i>
                   </button>
+                  <button type="button" aria-label="More widget actions" title="Duplicate or move"
+                          aria-haspopup="menu"
+                          class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
+                          (click)="openWidgetMenu(item, $event)">
+                    <i class="pi pi-ellipsis-v"></i>
+                  </button>
                   <button type="button" aria-label="Remove widget" title="Remove widget"
                           class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
                           (click)="removeWidget(item.id)">
@@ -394,3 +400,16 @@
   (openAddIntegration)="showAddWidgetModal.set(false); showIntegrationsModal.set(true)"
   (widgetAdded)="loadDashboard()">
 </app-add-widget-dialog>
+
+<p-tieredMenu #widgetMenu [model]="widgetMenuItems()" [popup]="true" appendTo="body"></p-tieredMenu>
+
+<!-- Short notice after removing, duplicating or moving a widget, with Undo or a link to the board. -->
+@if (notice(); as n) {
+  <div class="widget-notice" role="status">
+    <span class="text-sm">{{ n.text }}</span>
+    @if (n.actionLabel) {
+      <button type="button" class="widget-notice__action" (click)="runNoticeAction()">{{ n.actionLabel }}</button>
+    }
+    <button type="button" class="widget-notice__close" aria-label="Dismiss" (click)="notice.set(null)"><i class="pi pi-times text-xs"></i></button>
+  </div>
+}
