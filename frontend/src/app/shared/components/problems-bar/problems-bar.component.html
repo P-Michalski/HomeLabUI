@@ -60,7 +60,7 @@
                     } @else {
                       <span class="block break-words text-gray-800">{{ problem.title }}</span>
                       @if (problem.detail) {
-                        <span class="block truncate text-xs text-gray-500" [title]="problem.detail">{{ problem.detail }}</span>
+                        <span class="block truncate text-xs text-gray-500" [title]="problem.detail | wt">{{ problem.detail | wt }}</span>
                       }
                     }
                   </span>

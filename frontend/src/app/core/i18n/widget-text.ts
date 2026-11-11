@@ -136,6 +136,10 @@ export function translateWidgetText<T>(text: T): T {
   if (typeof text !== 'string' || !text || language !== 'pl') return text;
   const exact = WIDGET_TEXT_PL[text];
   if (exact) return exact as T;
+  // Details joined from several parts ("critical · firing · 11 Nov") are translated part by part.
+  if (text.includes(' · ')) {
+    return text.split(' · ').map(part => translateWidgetText(part)).join(' · ') as T;
+  }
   for (const [pattern, to] of RULES) {
     const match = text.match(pattern);
     const translated = match ? to(match) : null;

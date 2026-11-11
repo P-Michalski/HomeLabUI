@@ -31,6 +31,8 @@ describe('translateWidgetText', () => {
     expect(translateWidgetText('3 of 4 queues working')).toBe('pracujące kolejki: 3 z 4');
     expect(translateWidgetText('Restart nginx?')).toBe('Uruchomić ponownie nginx?');
     expect(translateWidgetText('Checked 11 Nov, 18:56')).toBe('Sprawdzono 11 Nov, 18:56');
+    expect(translateWidgetText('critical · firing · 11 Nov, 09:43')).toBe('krytyczny · aktywny · 11 Nov, 09:43');
+    expect(translateWidgetText('HTTP router · the service does not exist')).toBe('router HTTP · the service does not exist');
   });
 
   it('passes data it does not know through unchanged', () => {
