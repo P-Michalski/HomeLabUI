@@ -7,7 +7,7 @@
       <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
         <i class="pi pi-shield" [class.text-green-500]="st.protectionEnabled"
            [class.text-orange-500]="!st.protectionEnabled"></i>
-        <span>Protection</span>
+        <span>{{ 'Protection' | wt }}</span>
       </div>
       <div class="mt-1 flex items-baseline gap-2">
         <span class="text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800">{{ st.protectionEnabled ? 'On' : 'Off' }}</span>
@@ -27,13 +27,13 @@
       <div class="flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
         <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
           <i class="pi pi-clock text-blue-500"></i>
-          <span>Turn off for</span>
+          <span>{{ 'Turn off for' | wt }}</span>
         </div>
 
         <div class="grid grid-cols-4 gap-1.5">
           @for (preset of presets; track preset.durationMs) {
             <button type="button" class="{{ actionButton }} !px-0 text-gray-700 whitespace-nowrap [@container(max-width:300px)]:text-xs" [disabled]="isSubmitting()"
-                    (click)="disableFor(preset.durationMs)">{{ preset.label }}</button>
+                    (click)="disableFor(preset.durationMs)">{{ preset.label | wt }}</button>
           }
         </div>
 
@@ -50,18 +50,18 @@
 
       <button type="button" class="{{ actionButton }} text-red-500" [disabled]="isSubmitting()"
               (click)="disableUntilTurnedOn()">
-        <i class="pi pi-power-off mr-1 text-xs"></i>Turn off until I turn it back on
+        <i class="pi pi-power-off mr-1 text-xs"></i>{{ 'Turn off until I turn it back on' | wt }}
       </button>
     } @else {
       <button type="button" class="{{ actionButton }} flex-1 text-green-600" [disabled]="isSubmitting()"
               (click)="enable()">
         <i class="pi mr-1 text-xs" [class.pi-shield]="!isSubmitting()" [class.pi-spin]="isSubmitting()"
-           [class.pi-spinner]="isSubmitting()"></i>Turn protection on
+           [class.pi-spinner]="isSubmitting()"></i>{{ 'Turn protection on' | wt }}
       </button>
     }
 
     @if (actionFailed()) {
-      <div class="text-sm text-red-600">Could not change protection. Check that AdGuard is reachable.</div>
+      <div class="text-sm text-red-600">{{ 'Could not change protection. Check that AdGuard is reachable.' | wt }}</div>
     }
   </div>
 } @else {

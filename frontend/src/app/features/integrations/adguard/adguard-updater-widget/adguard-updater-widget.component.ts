@@ -8,10 +8,12 @@ import {AdGuardUpdateDto} from '../../../../core/models/integrations/adguard/adg
 const RESTART_POLL_INTERVAL_MS = 5000;
 const RESTART_POLL_ATTEMPTS = 24;
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-adguard-updater-widget',
   standalone: true,
-  imports: [ButtonModule],
+  imports: [WidgetTextPipe, ButtonModule],
   templateUrl: './adguard-updater-widget.component.html',
   styleUrl: './adguard-updater-widget.component.scss',
   host: {class: 'block h-full'},

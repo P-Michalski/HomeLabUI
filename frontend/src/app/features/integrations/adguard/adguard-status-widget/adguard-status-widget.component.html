@@ -29,7 +29,7 @@
       <dt class="text-gray-500">Version</dt>
       <dd class="m-0 font-medium">{{ st.version }}</dd>
 
-      <dt class="text-gray-500">DNS service</dt>
+      <dt class="text-gray-500">{{ 'DNS service' | wt }}</dt>
       <dd class="m-0 font-medium" [class.text-green-600]="st.running" [class.text-red-600]="!st.running">
         {{ st.running ? 'Running' : 'Stopped' }}
       </dd>

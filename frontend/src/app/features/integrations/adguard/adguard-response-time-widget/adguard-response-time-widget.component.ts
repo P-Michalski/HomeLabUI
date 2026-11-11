@@ -6,10 +6,12 @@ import {AdGuardResponseTimeDto} from '../../../../core/models/integrations/adgua
 
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-adguard-response-time-widget',
   standalone: true,
-  imports: [WidgetErrorComponent, DecimalPipe],
+  imports: [WidgetTextPipe, WidgetErrorComponent, DecimalPipe],
   templateUrl: './adguard-response-time-widget.component.html',
   styleUrl: './adguard-response-time-widget.component.scss',
   host: {class: 'block h-full'},

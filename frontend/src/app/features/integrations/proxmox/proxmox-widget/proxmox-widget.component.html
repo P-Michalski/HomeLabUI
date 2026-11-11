@@ -12,7 +12,7 @@
           <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-1 [@container(max-width:240px)]:flex-row [@container(max-width:240px)]:justify-between">
             <div class="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500">
               <i class="pi {{ tile.icon }} {{ tile.iconColor }}"></i>
-              <span class="truncate">{{ tile.label }}</span>
+              <span class="truncate">{{ tile.label | wt }}</span>
             </div>
             <div class="mt-1 whitespace-nowrap text-[clamp(1.125rem,7cqw,1.75rem)] leading-tight font-bold text-gray-800 [@container(max-width:240px)]:mt-0">
               {{ tile.value }}
@@ -38,7 +38,7 @@
                 @for (metric of nodeMetrics(node); track metric.label) {
                   <div class="min-w-0">
                     <div class="flex items-baseline justify-between gap-2 text-xs">
-                      <span class="text-gray-500">{{ metric.label }}</span>
+                      <span class="text-gray-500">{{ metric.label | wt }}</span>
                       <span class="truncate font-mono text-gray-600" [title]="metric.detail">{{ metric.detail }}</span>
                     </div>
                     <div class="mt-1 h-1 rounded bg-gray-200">
@@ -57,7 +57,7 @@
       @if (guests().length === 0) {
         <div class="flex flex-col h-full items-center justify-center gap-2 p-2 text-center text-gray-500">
           <i class="pi pi-desktop text-3xl text-gray-400"></i>
-          <div class="text-sm">No virtual machines or containers yet</div>
+          <div class="text-sm">{{ 'No virtual machines or containers yet' | wt }}</div>
         </div>
       } @else {
         <ul class="flex flex-col h-full gap-1 overflow-auto m-0 p-1 list-none">
@@ -75,7 +75,7 @@
                   {{ percentLabel(guest.cpuUsage * 100) }} · {{ bytes(guest.memoryUsed) }}
                 </span>
               } @else {
-                <span class="text-xs text-gray-400 [@container(max-width:380px)]:hidden">{{ guest.status }}</span>
+                <span class="text-xs text-gray-400 [@container(max-width:380px)]:hidden">{{ guest.status | wt }}</span>
               }
               <div class="flex shrink-0 items-center gap-0.5">
                 @if (busyVmid() === guest.vmid) {
@@ -101,8 +101,8 @@
                 <div class="mt-1 flex flex-wrap items-center justify-between gap-2 rounded border border-gray-200 bg-gray-50 px-2 py-1">
                   <span class="text-xs text-red-600">{{ powerLabel(confirming()!.command) }} {{ guest.name ?? guest.vmid }}?</span>
                   <div class="flex gap-1">
-                    <button type="button" class="cursor-pointer rounded border border-gray-200 bg-white px-2 py-0.5 text-xs" (click)="confirming.set(null)">Cancel</button>
-                    <button type="button" class="cursor-pointer rounded border-0 bg-red-500 px-2 py-0.5 text-xs font-semibold text-white" (click)="confirmPower(guest)">Confirm</button>
+                    <button type="button" class="cursor-pointer rounded border border-gray-200 bg-white px-2 py-0.5 text-xs" (click)="confirming.set(null)">{{ 'Cancel' | wt }}</button>
+                    <button type="button" class="cursor-pointer rounded border-0 bg-red-500 px-2 py-0.5 text-xs font-semibold text-white" (click)="confirmPower(guest)">{{ 'Confirm' | wt }}</button>
                   </div>
                 </div>
               }
@@ -127,7 +127,7 @@
               @if (item.available) {
                 <span class="font-mono text-xs whitespace-nowrap text-gray-600">{{ bytes(item.used) }} / {{ bytes(item.total) }}</span>
               } @else {
-                <span class="text-xs text-red-600">Unavailable</span>
+                <span class="text-xs text-red-600">{{ 'Unavailable' | wt }}</span>
               }
             </div>
             <div class="mt-1 h-1 rounded bg-gray-100">
@@ -141,7 +141,7 @@
 
     @case ('tasks') {
       @if (tasks().length === 0) {
-        <div class="flex items-center justify-center h-full text-sm text-gray-400">No recent tasks</div>
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ 'No recent tasks' | wt }}</div>
       } @else {
         <ul class="flex flex-col h-full gap-1 overflow-auto m-0 p-1 list-none">
           @for (task of tasks(); track task.id) {
@@ -164,10 +164,10 @@
     @case ('node-details') {
       <div class="flex flex-col h-full gap-1 overflow-auto p-1 text-sm">
         <div class="grid grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)_8rem_6rem] gap-2 text-xs font-medium text-gray-500 [@container(max-width:520px)]:grid-cols-[minmax(0,1fr)_4rem_8rem]">
-          <span>Node</span>
+          <span>{{ 'Node' | wt }}</span>
           <span>Version</span>
-          <span class="[@container(max-width:520px)]:hidden">Kernel</span>
-          <span class="text-right">Load 1/5/15</span>
+          <span class="[@container(max-width:520px)]:hidden">{{ 'Kernel' | wt }}</span>
+          <span class="text-right">{{ 'Load 1/5/15' | wt }}</span>
           <span class="text-right [@container(max-width:520px)]:hidden">Swap</span>
         </div>
         @for (node of nodeDetails(); track node.name) {

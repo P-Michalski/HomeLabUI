@@ -2,7 +2,7 @@
   <div class="flex flex-col h-full items-center justify-center gap-2 p-2 text-center text-gray-500">
     <i class="pi pi-cog text-3xl text-gray-400"></i>
     <div class="text-sm">Choose a {{ targetName() }} in this widget's settings</div>
-    <div class="text-xs">Click Edit, then the gear icon on this widget.</div>
+    <div class="text-xs">{{ 'Click Edit, then the gear icon on this widget.' | wt }}</div>
   </div>
 } @else if (loadFailed()) {
   <app-widget-error service="Proxmox" [error]="loadError()" [widgetId]="widgetId()" (retry)="retry()"></app-widget-error>
@@ -36,7 +36,7 @@
         <div class="flex items-center justify-center gap-2 text-sm">
           <span class="h-2.5 w-2.5 rounded-full" [class]="data().status === 'running' ? 'bg-green-500' : 'bg-gray-400'"></span>
           <span class="font-semibold text-gray-800">{{ data().name ?? data().vmid }}</span>
-          <span class="text-xs text-gray-500">{{ data().type === 'qemu' ? 'VM' : 'Container' }} {{ data().vmid }} on {{ data().node }} · {{ data().status }}</span>
+          <span class="text-xs text-gray-500">{{ data().type === 'qemu' ? 'VM' : 'Container' }} {{ data().vmid }} on {{ data().node }} · {{ data().status | wt }}</span>
         </div>
         <div class="grid shrink-0 gap-2 grid-cols-[repeat(auto-fit,minmax(80px,1fr))]">
           @for (tile of guestTiles(); track tile.label) {
@@ -53,7 +53,7 @@
             </div>
           </div>
         } @else {
-          <div class="py-4 text-center text-sm text-gray-400">No history yet for this period</div>
+          <div class="py-4 text-center text-sm text-gray-400">{{ 'No history yet for this period' | wt }}</div>
         }
       </div>
     }
@@ -102,7 +102,7 @@
                 <li class="flex items-center gap-2 text-sm" [title]="service.description">
                   <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="serviceColor(service)"></span>
                   <span class="min-w-0 flex-1 truncate">{{ service.name }}</span>
-                  <span class="whitespace-nowrap text-xs text-gray-500">{{ service.state }}{{ service.enabled ? '' : ' · disabled' }}</span>
+                  <span class="whitespace-nowrap text-xs text-gray-500">{{ service.state | wt }}{{ service.enabled ? '' : ' · disabled' }}</span>
                 </li>
               } @empty {
                 <li class="text-center text-sm text-gray-400">{{ group.available ? 'No services found' : 'Node unavailable' }}</li>
@@ -136,7 +136,7 @@
 
     @case ('snapshots') {
       @if (data().length === 0) {
-        <div class="flex items-center justify-center h-full text-sm text-gray-400">No snapshots</div>
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ 'No snapshots' | wt }}</div>
       } @else {
         <ul class="flex flex-col h-full gap-1 overflow-auto m-0 p-1 list-none [justify-content:safe_center]">
           @for (snapshot of data(); track snapshot.name) {
@@ -161,7 +161,7 @@
 
     @case ('top-guests') {
       @if (topGuests().length === 0) {
-        <div class="flex items-center justify-center h-full text-sm text-gray-400">No running VMs or containers</div>
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ 'No running VMs or containers' | wt }}</div>
       } @else {
         <ol class="flex flex-col h-full gap-2 overflow-auto m-0 p-1 list-none [justify-content:safe_center]">
           @for (guest of topGuests(); track guest.vmid) {
@@ -185,7 +185,7 @@
           <li class="flex items-baseline justify-between gap-3 text-sm">
             <span class="truncate font-medium text-gray-800">{{ node.node }}</span>
             @if (!node.available) {
-              <span class="text-xs text-gray-400">Unavailable</span>
+              <span class="text-xs text-gray-400">{{ 'Unavailable' | wt }}</span>
             } @else if (node.total === 0) {
               <span class="text-xs text-green-600">Up to date</span>
             } @else {
@@ -206,7 +206,7 @@
             <span class="min-w-0 flex-1 truncate text-gray-700">{{ entry.message }}</span>
           </li>
         } @empty {
-          <li class="flex h-full items-center justify-center text-sm text-gray-400">No log entries</li>
+          <li class="flex h-full items-center justify-center text-sm text-gray-400">{{ 'No log entries' | wt }}</li>
         }
       </ul>
     }
@@ -214,14 +214,14 @@
     @case ('backups') {
       <div class="flex h-full flex-col gap-3 overflow-auto p-1 text-sm">
         <section>
-          <div class="text-xs font-medium text-gray-500">Backup jobs</div>
+          <div class="text-xs font-medium text-gray-500">{{ 'Backup jobs' | wt }}</div>
           @for (job of data().jobs; track job.id) {
             <div class="flex items-baseline justify-between gap-3">
               <span class="min-w-0 truncate" [title]="job.comment ?? ''">{{ job.target }} <span class="text-xs text-gray-400">to {{ job.storage }}</span></span>
               <span class="whitespace-nowrap text-xs text-gray-500">{{ job.enabled ? job.schedule : 'Disabled' }}</span>
             </div>
           } @empty {
-            <div class="text-orange-600">No backup jobs configured</div>
+            <div class="text-orange-600">{{ 'No backup jobs configured' | wt }}</div>
           }
         </section>
         <section>
@@ -232,7 +232,7 @@
               <span class="whitespace-nowrap text-xs text-gray-500">{{ guest.type === 'qemu' ? 'VM' : 'Container' }} {{ guest.vmid }}</span>
             </div>
           } @empty {
-            <div class="text-green-600">Every guest is covered</div>
+            <div class="text-green-600">{{ 'Every guest is covered' | wt }}</div>
           }
         </section>
       </div>
@@ -252,7 +252,7 @@
             </div>
           </li>
         } @empty {
-          <li class="text-center text-sm text-gray-400">No ZFS pools</li>
+          <li class="text-center text-sm text-gray-400">{{ 'No ZFS pools' | wt }}</li>
         }
       </ol>
     }
@@ -262,10 +262,10 @@
         @for (entry of data(); track entry.id) {
           <li class="flex items-baseline justify-between gap-3 text-sm">
             <span class="truncate capitalize text-gray-800">{{ entry.type }} <span class="text-xs normal-case text-gray-400">{{ entry.node }}</span></span>
-            <span class="truncate text-xs text-gray-600" [title]="entry.status">{{ entry.status }}</span>
+            <span class="truncate text-xs text-gray-600" [title]="entry.status">{{ entry.status | wt }}</span>
           </li>
         } @empty {
-          <li class="text-center text-sm text-gray-400">High availability is not configured</li>
+          <li class="text-center text-sm text-gray-400">{{ 'High availability is not configured' | wt }}</li>
         }
       </ul>
     }
@@ -281,7 +281,7 @@
 <ng-template #statTile let-tile>
   <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
     <!-- w-full lets truncate work; without it a long detail line widens the tile and pushes others to a new row. -->
-    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
+    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label | wt }}</div>
     <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
     <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
   </div>

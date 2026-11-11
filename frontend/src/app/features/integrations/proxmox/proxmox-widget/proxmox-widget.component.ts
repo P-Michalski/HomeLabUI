@@ -63,10 +63,12 @@ const TASK_ICONS: Record<ProxmoxTask['result'], string> = {
 
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-proxmox-widget',
   standalone: true,
-  imports: [WidgetErrorComponent],
+  imports: [WidgetTextPipe, WidgetErrorComponent],
   templateUrl: './proxmox-widget.component.html',
   host: {class: 'block h-full'},
 })

@@ -29,9 +29,9 @@
                  [class.col-span-2]="previewKey() === choice.key">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <h4 class="m-0 truncate font-bold">{{ choice.widget.name }}</h4>
+                  <h4 class="m-0 truncate font-bold">{{ choice.widget.name | wt }}</h4>
                   <div class="truncate text-xs text-gray-500" [title]="choice.integration.name">
-                    {{ choice.integration.name }} · {{ choice.widget.category }}
+                    {{ choice.integration.name }} · {{ choice.widget.category | wt }}
                   </div>
                 </div>
                 <span class="whitespace-nowrap text-xs text-gray-400">{{ choice.widget.defaultWidth }}×{{ choice.widget.defaultHeight }}</span>
@@ -43,7 +43,7 @@
                                    [view]="choice.widget.dataView" [integrationType]="choice.widget.integrationType"></app-data-widget>
                 </div>
               } @else {
-                <p class="m-0 min-h-10 text-sm text-gray-600">{{ choice.widget.description ?? typeLabel(choice) }}</p>
+                <p class="m-0 min-h-10 text-sm text-gray-600">{{ (choice.widget.description | wt) ?? typeLabel(choice) }}</p>
               }
 
               <div class="mt-auto flex gap-2">

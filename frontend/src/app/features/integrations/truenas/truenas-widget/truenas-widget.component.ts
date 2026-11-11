@@ -21,10 +21,12 @@ import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive
 
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-truenas-widget',
   standalone: true,
-  imports: [WidgetErrorComponent, FitGridDirective, NgTemplateOutlet, HistoryChartComponent],
+  imports: [WidgetTextPipe, WidgetErrorComponent, FitGridDirective, NgTemplateOutlet, HistoryChartComponent],
   templateUrl: './truenas-widget.component.html',
   host: {class: 'block h-full'},
 })
