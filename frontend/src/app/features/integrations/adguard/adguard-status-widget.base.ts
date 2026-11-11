@@ -29,11 +29,17 @@ export abstract class AdguardStatusWidgetBase implements OnInit {
 
   status = signal<AdGuardStatusDto | null>(null);
   loadFailed = signal(false);
+  loadError = signal<unknown>(null);
 
   private pauseEndsAt = 0;
   private remainingMs = signal(0);
   remainingLabel = computed(() => formatDuration(this.remainingMs()));
   isTimedPause = computed(() => this.remainingMs() > 0);
+
+  retry() {
+    this.loadFailed.set(false);
+    this.loadData();
+  }
 
   ngOnInit() {
     this.loadData();
@@ -54,7 +60,10 @@ export abstract class AdguardStatusWidgetBase implements OnInit {
           this.pauseEndsAt = pauseMs > 0 ? Date.now() + pauseMs : 0;
           this.remainingMs.set(pauseMs);
         },
-        error: () => this.loadFailed.set(true),
+        error: (error: unknown) => {
+          this.loadError.set(error);
+          this.loadFailed.set(true);
+        },
       });
   }
 

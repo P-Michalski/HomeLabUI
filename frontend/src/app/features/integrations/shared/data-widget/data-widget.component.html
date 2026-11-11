@@ -1,9 +1,6 @@
 <div class="relative h-full">
 @if (loadFailed()) {
-  <div class="flex flex-col h-full items-center justify-center gap-2 p-2 text-center text-gray-500">
-    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
-    <span class="text-sm">{{ errorMessage() ?? ('APP.WIDGET.UNREACHABLE' | translate) }}</span>
-  </div>
+  <app-widget-error [service]="serviceName()" [error]="loadError()" [widgetId]="widgetId()" (retry)="retry()"></app-widget-error>
 } @else {
   @if (content(); as widget) {
     @switch (widget.kind) {

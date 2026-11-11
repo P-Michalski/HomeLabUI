@@ -19,10 +19,12 @@ const SERVICE_NAMES: Record<string, string> = {
 
 import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive';
 
+import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
+
 @Component({
   selector: 'app-truenas-widget',
   standalone: true,
-  imports: [FitGridDirective, NgTemplateOutlet, HistoryChartComponent],
+  imports: [WidgetErrorComponent, FitGridDirective, NgTemplateOutlet, HistoryChartComponent],
   templateUrl: './truenas-widget.component.html',
   host: {class: 'block h-full'},
 })
@@ -38,6 +40,7 @@ export class TrueNasWidgetComponent {
   // The data shape depends on the view, so the template reads it loosely.
   data = signal<any>(null);
   loadFailed = signal(false);
+  loadError = signal<unknown>(null);
   errorMessage = signal<string | null>(null);
 
   readonly bytes = formatBytes;
@@ -120,6 +123,11 @@ export class TrueNasWidgetComponent {
     this.timer = interval(period).subscribe(() => this.loadData());
   }
 
+  retry() {
+    this.loadFailed.set(false);
+    this.loadData();
+  }
+
   private loadData() {
     this.request?.unsubscribe();
     this.request = this.dataService.getWidgetData<unknown>(this.widgetId()).subscribe({
@@ -128,7 +136,7 @@ export class TrueNasWidgetComponent {
         this.loadFailed.set(false);
       },
       error: response => {
-        this.errorMessage.set(response?.error?.message ?? null);
+        this.loadError.set(response);
         this.loadFailed.set(true);
       },
     });

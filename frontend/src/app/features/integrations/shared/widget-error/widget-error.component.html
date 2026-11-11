@@ -1,0 +1,16 @@
+<div class="flex h-full flex-col items-center justify-center gap-1.5 overflow-auto p-2 text-center" role="alert">
+  <i class="text-2xl text-orange-500" [class]="icon()" aria-hidden="true"></i>
+  <span class="text-sm font-semibold text-gray-800">{{ ('APP.WIDGET_ERROR.' + reason() + '.TITLE') | translate: {service: service() || ('APP.WIDGET_ERROR.THE_SERVICE' | translate)} }}</span>
+  @if (detail(); as text) {
+    <span class="max-w-full text-xs text-gray-500">{{ text }}</span>
+  }
+  <span class="max-w-full text-xs text-gray-500">{{ ('APP.WIDGET_ERROR.' + reason() + '.HINT') | translate }}</span>
+  <span class="mt-1 flex flex-wrap justify-center gap-2">
+    <button type="button" class="flex cursor-pointer items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-50"
+            (click)="retry.emit()"><i class="pi pi-refresh text-xs"></i>{{ 'APP.WIDGET_ERROR.RETRY' | translate }}</button>
+    @if (canEdit()) {
+      <button type="button" class="flex cursor-pointer items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-50"
+              (click)="editIntegration()"><i class="pi pi-pencil text-xs"></i>{{ 'APP.WIDGET_ERROR.EDIT' | translate }}</button>
+    }
+  </span>
+</div>

@@ -304,5 +304,38 @@ export default {
     TARGET_POOL: "Pula",
     TITLE: "Tytuł",
     UNREACHABLE: "Brak połączenia z usługą"
+  },
+  WIDGET_ERROR: {
+    THE_SERVICE: "usługa",
+    RETRY: "Spróbuj ponownie",
+    EDIT: "Edytuj integrację",
+    AUTH: {
+      TITLE: "{{service}}: odrzucono dane logowania",
+      HINT: "Sprawdź klucz, token albo hasło w ustawieniach integracji."
+    },
+    FORBIDDEN: {
+      TITLE: "{{service}}: brak uprawnień",
+      HINT: "Logowanie działa, ale konto lub token nie ma uprawnienia. Notatki w formularzu integracji mówią, czego potrzeba."
+    },
+    UNREACHABLE: {
+      TITLE: "Brak połączenia: {{service}}",
+      HINT: "Sprawdź, czy usługa działa i czy jej adres jest osiągalny z serwera HomeLabUI."
+    },
+    NOT_FOUND: {
+      TITLE: "{{service}}: nie ma takiej strony",
+      HINT: "Użyj głównego adresu usługi, bez ścieżki po porcie."
+    },
+    SERVER_ERROR: {
+      TITLE: "{{service}} zgłasza błąd",
+      HINT: "Problem jest po stronie usługi. Sprawdź jej logi albo spróbuj za chwilę."
+    },
+    BAD_RESPONSE: {
+      TITLE: "Nieoczekiwana odpowiedź: {{service}}",
+      HINT: "Sprawdź, czy adres wskazuje właściwą usługę i czy jej wersja jest obsługiwana."
+    },
+    UNKNOWN: {
+      TITLE: "Nie udało się wczytać danych",
+      HINT: "Spróbuj ponownie. Jeśli to się powtarza, więcej powiedzą logi backendu."
+    }
   }
 };

@@ -16,5 +16,7 @@ public class ApiErrorResponse {
     private int status;
     private String message;
     private String error;
+    /** For failed calls to an integrated service: AUTH, FORBIDDEN, UNREACHABLE, NOT_FOUND, SERVER_ERROR or BAD_RESPONSE. */
+    private String reason;
     private Map<String, String> validationErrors;
 }

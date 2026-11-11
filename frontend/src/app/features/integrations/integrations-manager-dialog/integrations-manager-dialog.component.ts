@@ -72,9 +72,14 @@ export class IntegrationsManagerDialogComponent {
   }
 
   edit(integration: IntegrationResponse) {
+    this.editById(integration.id);
+  }
+
+  /** Opens the form for one integration, for example from a widget whose key was rejected. */
+  editById(integrationId: string) {
     this.errorMessage.set(null);
     this.confirmingDeleteId.set(null);
-    this.integrationService.getIntegrationDetails(integration.id).subscribe({
+    this.integrationService.getIntegrationDetails(integrationId).subscribe({
       next: details => this.integrationForm().openForEdit(details),
       error: () => this.errorMessage.set('APP.INTEGRATIONS.OPEN_FAILED'),
     });

@@ -61,9 +61,12 @@ const TASK_ICONS: Record<ProxmoxTask['result'], string> = {
   FAILED: 'pi-times-circle text-red-500',
 };
 
+import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
+
 @Component({
   selector: 'app-proxmox-widget',
   standalone: true,
+  imports: [WidgetErrorComponent],
   templateUrl: './proxmox-widget.component.html',
   host: {class: 'block h-full'},
 })
@@ -76,6 +79,7 @@ export class ProxmoxWidgetComponent implements OnInit {
 
   private data = signal<unknown>(null);
   loadFailed = signal(false);
+  loadError = signal<unknown>(null);
   // Fixed at each refresh, because a clock read during rendering can change between Angular's checks.
   private now = Date.now();
 
@@ -109,6 +113,11 @@ export class ProxmoxWidgetComponent implements OnInit {
     interval(REFRESH_INTERVAL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
   }
 
+  retry() {
+    this.loadFailed.set(false);
+    this.loadData();
+  }
+
   private loadData() {
     this.dataService.getWidgetData<unknown>(this.widgetId())
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -118,7 +127,10 @@ export class ProxmoxWidgetComponent implements OnInit {
           this.data.set(data);
           this.loadFailed.set(false);
         },
-        error: () => this.loadFailed.set(true),
+        error: (error: unknown) => {
+          this.loadError.set(error);
+          this.loadFailed.set(true);
+        },
       });
   }
 

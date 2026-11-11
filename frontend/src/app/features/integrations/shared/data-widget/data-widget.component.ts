@@ -28,10 +28,13 @@ const TONE_COLORS: Record<MessageTone, string> = {
 /** Shows any widget that can be described as tiles, a list or a single message. */
 import {TranslatePipe} from '@ngx-translate/core';
 
+import {WidgetErrorComponent} from '../widget-error/widget-error.component';
+import {INTEGRATION_LABELS} from '../../new-dashboard-dialog/new-dashboard-dialog.component';
+
 @Component({
   selector: 'app-data-widget',
   standalone: true,
-  imports: [TranslatePipe, HistoryChartComponent, FitGridDirective],
+  imports: [WidgetErrorComponent, TranslatePipe, HistoryChartComponent, FitGridDirective],
   styleUrl: './data-widget.component.scss',
   templateUrl: './data-widget.component.html',
   host: {class: 'block h-full'},
@@ -51,7 +54,8 @@ export class DataWidgetComponent {
 
   private data = signal<unknown>(null);
   loadFailed = signal(false);
-  errorMessage = signal<string | null>(null);
+  loadError = signal<unknown>(null);
+  serviceName = computed(() => INTEGRATION_LABELS[this.integrationType()] ?? '');
 
   /** Actions are for administrators, and only on widgets already on a dashboard, never in a preview. */
   canAct = computed(() => this.auth.currentUser()?.role === 'ADMIN' && this.widgetId() !== '' && this.preview() === null);
@@ -117,6 +121,10 @@ export class DataWidgetComponent {
     this.followUp?.unsubscribe();
   }
 
+  retry() {
+    this.restart();
+  }
+
   private restart() {
     this.stop();
     this.data.set(null);
@@ -137,7 +145,7 @@ export class DataWidgetComponent {
         this.loadFailed.set(false);
       },
       error: response => {
-        this.errorMessage.set(response?.error?.message ?? null);
+        this.loadError.set(response);
         this.loadFailed.set(true);
       },
     });

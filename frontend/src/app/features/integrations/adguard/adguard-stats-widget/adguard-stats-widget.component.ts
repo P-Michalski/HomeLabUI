@@ -52,9 +52,12 @@ export function resolveVisibleStats(settings: Record<string, any> | undefined): 
   return known.length > 0 ? known : DEFAULT_VISIBLE;
 }
 
+import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
+
 @Component({
   selector: 'app-adguard-stats-widget',
   standalone: true,
+  imports: [WidgetErrorComponent],
   templateUrl: './adguard-stats-widget.component.html',
   styleUrl: './adguard-stats-widget.component.scss',
   host: {class: 'block h-full'},
@@ -68,6 +71,7 @@ export class AdguardStatsWidgetComponent implements OnInit {
 
   stats = signal<AdGuardStatsDto | null>(null);
   loadFailed = signal(false);
+  loadError = signal<unknown>(null);
 
   tiles = computed(() => {
     const stats = this.stats();
@@ -80,6 +84,11 @@ export class AdguardStatsWidgetComponent implements OnInit {
       .map(metric => ({...metric, displayValue: metric.value(stats)}));
   });
 
+  retry() {
+    this.loadFailed.set(false);
+    this.ngOnInit();
+  }
+
   ngOnInit() {
     this.dataService.getWidgetData<AdGuardStatsDto>(this.widgetId())
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -88,7 +97,10 @@ export class AdguardStatsWidgetComponent implements OnInit {
           this.stats.set(data);
           this.loadFailed.set(false);
         },
-        error: () => this.loadFailed.set(true),
+        error: (error: unknown) => {
+          this.loadError.set(error);
+          this.loadFailed.set(true);
+        },
       });
   }
 }

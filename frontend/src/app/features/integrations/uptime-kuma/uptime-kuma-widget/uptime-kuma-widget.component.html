@@ -1,8 +1,6 @@
 @if (loadFailed()) {
-  <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
-    <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
-    <span class="text-sm">Cannot reach Uptime Kuma</span>
-  </div>
+  <app-widget-error service="Uptime Kuma" [error]="loadError()" [widgetId]="widgetId()"
+                    (retry)="retry()"></app-widget-error>
 } @else if (monitors() === null) {
   <div class="flex items-center justify-center h-full text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i>
   </div>

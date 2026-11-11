@@ -26,10 +26,12 @@ const STATUS_DOT: Record<UptimeKumaStatus, string> = {
   UNKNOWN: 'bg-gray-400',
 };
 
+import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
+
 @Component({
   selector: 'app-uptime-kuma-widget',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [WidgetErrorComponent, NgTemplateOutlet],
   templateUrl: './uptime-kuma-widget.component.html',
   host: {class: 'block h-full'},
 })
@@ -44,6 +46,7 @@ export class UptimeKumaWidgetComponent implements OnInit {
 
   monitors = signal<UptimeKumaMonitorDto[] | null>(null);
   loadFailed = signal(false);
+  loadError = signal<unknown>(null);
 
   sortedMonitors = computed(() => [...(this.monitors() ?? [])].sort((a, b) =>
     STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status] || a.name.localeCompare(b.name)));
@@ -77,6 +80,11 @@ export class UptimeKumaWidgetComponent implements OnInit {
     interval(REFRESH_INTERVAL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
   }
 
+  retry() {
+    this.loadFailed.set(false);
+    this.loadData();
+  }
+
   private loadData() {
     this.dataService.getWidgetData<UptimeKumaMonitorDto[]>(this.widgetId())
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -85,7 +93,10 @@ export class UptimeKumaWidgetComponent implements OnInit {
           this.monitors.set(data);
           this.loadFailed.set(false);
         },
-        error: () => this.loadFailed.set(true),
+        error: (error: unknown) => {
+          this.loadError.set(error);
+          this.loadFailed.set(true);
+        },
       });
   }
 
