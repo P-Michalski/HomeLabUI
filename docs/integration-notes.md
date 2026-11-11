@@ -25,7 +25,7 @@ The add integration form shows each section to the user. After editing this file
 
 ### Required permissions
 
-Tokens created with privilege separation do not inherit the permissions of their user, even for `root@pam`. Without further setup the token can only read the Proxmox version and node names, and other requests fail with `403 Permission check failed`.
+A token created with privilege separation only gets the privileges that both the token and its user have. Without further setup the token can only read the Proxmox version and node names, and other requests fail with `403 Permission check failed`.
 
 Read access, required by all widgets:
 
@@ -35,6 +35,23 @@ pveum acl modify / --tokens 'root@pam!HomeLabUI' --roles PVEAuditor
 
 Or in the web interface: **Datacenter → Permissions → Add → API Token Permission**, with Path `/`, the token, Role `PVEAuditor`, and **Propagate** enabled.
 
+`root@pam` already has every privilege, so a role on the token is enough. For a token of a dedicated user, give the same roles to the user as well. Otherwise requests still fail with `403 Permission check failed (/, Sys.Audit)`, even though the token has the role:
+
+```bash
+pveum acl modify / --users 'homelabui@pve' --roles PVEAuditor
+pveum acl modify / --tokens 'homelabui@pve!dashboard' --roles PVEAuditor
+```
+
+`PVEAuditor` is enough for every widget except these two:
+
+- **Cluster Log** needs `Sys.Syslog`. Without it Proxmox answers with an empty log instead of an error, so the widget simply shows no entries.
+- **Pending Updates** needs `Sys.Modify`, and shows each node as unavailable without it. `Sys.Modify` also allows changing node settings such as the network configuration, so only grant it if the widget is worth that.
+
+```bash
+pveum role add HomeLabUILogs --privs "Sys.Syslog"
+pveum acl modify / --tokens 'root@pam!HomeLabUI' --roles HomeLabUILogs
+```
+
 Starting and stopping virtual machines and containers also needs `VM.PowerMgmt`:
 
 ```bash
@@ -42,7 +59,7 @@ pveum role add HomeLabUIPower --privs "VM.PowerMgmt"
 pveum acl modify / --tokens 'root@pam!HomeLabUI' --roles HomeLabUIPower
 ```
 
-The detailed widgets (node and guest statistics, disks, services, updates, backups and others) have so far only been tested with a token that has broader privileges than `PVEAuditor`. Confirm the minimum set before documenting it for users.
+Checked on Proxmox VE 9.2 with a dedicated user and a token that only had `PVEAuditor`. Every other widget returned its data, including node and guest statistics, disks, services, network, snapshots, guest configuration, backups, ZFS and High Availability.
 
 ### Choosing a node or guest
 
