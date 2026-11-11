@@ -6,9 +6,14 @@ import Lara from '@primeng/themes/lara';
 import Nora from '@primeng/themes/nora';
 import Material from '@primeng/themes/material';
 import {ThemeAccent, ThemeConfig, ThemeMode, ThemePreset, ThemeSurface} from '../models/theme/theme.model';
+import {AppTheme, AppThemeId, DEFAULT_THEME_ID, findAppTheme} from '../models/theme/app-themes';
+import {applyThemeToDocument} from '../models/theme/theme-css';
 import {PrimeNG} from 'primeng/config';
 
+const STORAGE_KEY = 'app-theme-config';
+
 export const DEFAULT_CONFIG: ThemeConfig = {
+  theme: DEFAULT_THEME_ID,
   mode: 'light',
   preset: 'Aura',
   accent: 'emerald',
@@ -17,7 +22,35 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   ripple: true
 };
 
+const SQUARE_CORNERS = {none: '0', xs: '0', sm: '0', md: '0', lg: '0', xl: '0'};
+
+/** The ready-made theme in use, or undefined for the custom theme. */
+export function activeAppTheme(config: ThemeConfig): AppTheme | undefined {
+  return config.theme === 'custom' ? undefined : findAppTheme(config.theme) ?? findAppTheme(DEFAULT_THEME_ID);
+}
+
+export function effectiveMode(config: ThemeConfig): ThemeMode {
+  return activeAppTheme(config)?.mode ?? config.mode;
+}
+
+function buildThemePreset(theme: AppTheme) {
+  const {'0': _, ...primary} = theme.primary;
+  return definePreset(Aura, {
+    ...(theme.square ? {primitive: {borderRadius: SQUARE_CORNERS}} : {}),
+    semantic: {
+      primary,
+      colorScheme: {
+        light: {surface: theme.surface},
+        dark: {surface: theme.surface}
+      }
+    }
+  });
+}
+
 export function buildAppPreset(config: ThemeConfig) {
+  const theme = activeAppTheme(config);
+  if (theme) return buildThemePreset(theme);
+
   const getPaletteTokens = (colorName: string) => {
     if (colorName === 'noir') {
       return {
@@ -78,45 +111,55 @@ export function buildAppPreset(config: ThemeConfig) {
   return definePreset(basePreset, {semantic});
 }
 
-export function getInitialThemePreset() {
-  let config = {...DEFAULT_CONFIG};
-  if (typeof window !== 'undefined') {
-    const saved = localStorage.getItem('app-theme-config');
-    if (saved) {
-      try {
-        config = {...config, ...JSON.parse(saved)};
-      } catch (e) {
-        console.error('Błąd parsowania motywu:', e);
-      }
+/**
+ * Reads the saved theme. Configs saved before themes existed have no `theme` field. They keep their
+ * colours as the custom theme, unless they never changed the old defaults.
+ */
+export function loadThemeConfig(): ThemeConfig {
+  if (typeof localStorage === 'undefined') return {...DEFAULT_CONFIG};
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return {...DEFAULT_CONFIG};
+  try {
+    const parsed = JSON.parse(saved) as Partial<ThemeConfig>;
+    const config = {...DEFAULT_CONFIG, ...parsed};
+    if (!parsed.theme) {
+      const untouched = config.mode === DEFAULT_CONFIG.mode && config.preset === DEFAULT_CONFIG.preset
+        && config.accent === DEFAULT_CONFIG.accent && config.surface === DEFAULT_CONFIG.surface;
+      config.theme = untouched ? DEFAULT_THEME_ID : 'custom';
     }
+    return config;
+  } catch (e) {
+    console.error('Error parsing app theme.', e);
+    return {...DEFAULT_CONFIG};
   }
-  return buildAppPreset(config);
+}
+
+export function getInitialThemePreset() {
+  return buildAppPreset(loadThemeConfig());
+}
+
+/** Runs before Angular starts, so the first paint already has the right colours. */
+export function applyInitialTheme() {
+  if (typeof document === 'undefined') return;
+  const config = loadThemeConfig();
+  applyThemeToDocument(document.documentElement, effectiveMode(config), activeAppTheme(config));
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class ThemeService {
-  public config = signal<ThemeConfig>({...DEFAULT_CONFIG});
+  public config = signal<ThemeConfig>(loadThemeConfig());
 
   constructor(
     @Inject(DOCUMENT) private document: Document,
     private primengConfig: PrimeNG
   ) {
-    this.initTheme();
+    this.applyThemeDOM(this.config());
   }
 
-  private initTheme() {
-    const savedConfig = localStorage.getItem('app-theme-config');
-    if (savedConfig) {
-      try {
-        const parsed = JSON.parse(savedConfig) as ThemeConfig;
-        this.config.set(parsed);
-      } catch (error) {
-        console.error('Error parsing app theme.', error);
-      }
-    }
-    this.applyThemeDOM(this.config());
+  public setTheme(theme: AppThemeId | 'custom') {
+    this.updateState({theme});
   }
 
   public setMode(mode: ThemeMode) {
@@ -154,24 +197,17 @@ export class ThemeService {
   private updateState(partialConfig: Partial<ThemeConfig>) {
     const newConfig = {...this.config(), ...partialConfig};
     this.config.set(newConfig);
-    localStorage.setItem('app-theme-config', JSON.stringify(newConfig));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
 
-    const newPreset = buildAppPreset(newConfig);
-    usePreset(newPreset);
-
+    usePreset(buildAppPreset(newConfig));
     this.applyThemeDOM(newConfig);
   }
 
   private applyThemeDOM(config: ThemeConfig) {
-    const htmlTag = this.document.querySelector('html');
+    const htmlTag = this.document.documentElement;
     if (!htmlTag) return;
 
-    if (config.mode === 'dark') {
-      htmlTag.classList.add('dark');
-    } else {
-      htmlTag.classList.remove('dark');
-    }
-
+    applyThemeToDocument(htmlTag, effectiveMode(config), activeAppTheme(config));
     htmlTag.setAttribute('dir', config.rtl ? 'rtl' : 'ltr');
     this.primengConfig.ripple.set(config.ripple);
   }

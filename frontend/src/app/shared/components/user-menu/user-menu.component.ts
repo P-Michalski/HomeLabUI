@@ -1,5 +1,6 @@
 import {Component, computed, ElementRef, HostListener, inject, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
+import {Router} from '@angular/router';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
 import {UserProfileComponent} from '../user-profile/user-profile.component';
@@ -34,6 +35,7 @@ export class UserMenuComponent {
   private authService = inject(AuthService);
   private eRef = inject(ElementRef);
   private haptics = inject(HapticsService);
+  private router = inject(Router);
 
   user = this.authService.currentUser;
   userInitials = computed(() => {
@@ -58,6 +60,12 @@ export class UserMenuComponent {
     this.isMenuOpen.set(false);
     this.settingsVisible.set(true);
     popover.hide();
+  }
+
+  openAppearance(popover: any) {
+    this.isMenuOpen.set(false);
+    popover.hide();
+    this.router.navigate(['/options']);
   }
 
   logout(event: Event, popover: any) {

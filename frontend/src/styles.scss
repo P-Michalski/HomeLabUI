@@ -10,3 +10,130 @@
 }
 
 /* Reszta Twoich globalnych styli (jeśli jakieś masz) */
+
+// ---------------------------------------------------------------------------
+// App themes. Colours come from CSS variables set by ThemeService (see theme-css.ts);
+// the rules below only add what the three special themes do beyond colour.
+// `.hl-page` marks the full-screen root of the dashboard and the Widget Studio.
+// ---------------------------------------------------------------------------
+
+body {
+  background-color: rgb(var(--hl-gray-100));
+  color: var(--p-text-color);
+}
+
+// angular-gridster2 paints its items white with an unlayered rule, which beats Tailwind's `bg-white`.
+.hl-page gridster-item {
+  background-color: rgb(var(--hl-card));
+}
+
+@mixin square-corners {
+  --hl-radius-sm: 0;
+  --hl-radius-default: 0;
+  --hl-radius-md: 0;
+  --hl-radius-lg: 0;
+  --hl-radius-xl: 0;
+  --hl-radius-2xl: 0;
+  --hl-radius-3xl: 0;
+}
+
+// Terminal: green phosphor, monospace, faint scanlines.
+html[data-theme='terminal'] {
+  @include square-corners;
+  --hl-font-sans: ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
+
+  body {
+    background-color: #020803;
+    text-shadow: 0 0 2px rgb(51 255 102 / 0.35);
+  }
+
+  .hl-page {
+    background-color: #020803;
+    background-image: radial-gradient(ellipse at center, rgb(20 60 25 / 0.35) 0%, transparent 75%);
+  }
+
+  // Scanlines over everything. They ignore the pointer and print as nothing.
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.16) 0, rgb(0 0 0 / 0.16) 1px, transparent 1px, transparent 3px);
+  }
+
+  gridster-item {
+    border-color: rgb(51 255 102 / 0.35) !important;
+    box-shadow: 0 0 0 1px rgb(51 255 102 / 0.08), 0 0 14px -6px rgb(51 255 102 / 0.6) !important;
+  }
+
+  ::selection {
+    background: #33ff66;
+    color: #020803;
+  }
+}
+
+// Neon 84: synthwave sky, a perspective grid on the horizon and glowing cards.
+html[data-theme='neon'] {
+  body {
+    background-color: #110a22;
+  }
+
+  .hl-page {
+    background:
+      linear-gradient(to bottom, transparent 0, transparent 62%, rgb(240 171 252 / 0.10) 62.2%, transparent 62.6%),
+      repeating-linear-gradient(to right, rgb(232 121 249 / 0.13) 0, rgb(232 121 249 / 0.13) 1px, transparent 1px, transparent 64px) bottom / 100% 38% no-repeat,
+      repeating-linear-gradient(to bottom, rgb(34 211 238 / 0.10) 0, rgb(34 211 238 / 0.10) 1px, transparent 1px, transparent 32px) bottom / 100% 38% no-repeat,
+      linear-gradient(to bottom, #110a22 0%, #1f0f3a 45%, #3a1050 62%, #160b2b 62.6%, #0d0719 100%);
+  }
+
+  gridster-item {
+    border-color: rgb(232 121 249 / 0.45) !important;
+    box-shadow: 0 0 0 1px rgb(232 121 249 / 0.12), 0 0 22px -6px rgb(217 70 239 / 0.65), 0 0 40px -18px rgb(34 211 238 / 0.6) !important;
+  }
+
+  .p-button:not(.p-button-text):not(.p-button-outlined) {
+    box-shadow: 0 0 14px -2px rgb(217 70 239 / 0.6);
+  }
+
+  ::selection {
+    background: #22d3ee;
+    color: #110a22;
+  }
+}
+
+// Newsprint: serif type, ink rules and offset shadows like cut-out columns.
+html[data-theme='newsprint'] {
+  @include square-corners;
+  --hl-font-sans: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+
+  .hl-page {
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgb(36 31 23 / 0.04) 27px, rgb(36 31 23 / 0.04) 28px);
+  }
+
+  gridster-item {
+    border: 1px solid #241f17 !important;
+    box-shadow: 4px 4px 0 #241f17 !important;
+  }
+
+  // Widget headers read like section headings.
+  gridster-item > div:first-of-type > span {
+    font-variant: small-caps;
+    letter-spacing: 0.06em;
+  }
+
+  .p-button:not(.p-button-text):not(.p-button-link) {
+    box-shadow: 2px 2px 0 #241f17;
+  }
+
+  ::selection {
+    background: #241f17;
+    color: #fffdf7;
+  }
+}
+
+@media print {
+  html[data-theme='terminal'] body::after {
+    display: none;
+  }
+}

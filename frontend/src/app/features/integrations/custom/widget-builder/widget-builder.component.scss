@@ -1,6 +1,6 @@
 .canvas-backdrop {
-  background-color: #f1f5f9;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-color: rgb(var(--hl-slate-100));
+  background-image: radial-gradient(rgb(var(--hl-slate-300)) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
