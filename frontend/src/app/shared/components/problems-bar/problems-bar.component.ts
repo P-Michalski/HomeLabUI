@@ -1,10 +1,11 @@
 import {Component, computed, inject, input, OnDestroy, OnInit, output, signal} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {PopoverModule} from 'primeng/popover';
-import {WidgetTextPipe} from '../../pipes/widget-text.pipe';
+import {RouterLink} from '@angular/router';
 import {firstValueFrom} from 'rxjs';
 import {Problem, ProblemsService} from '../../../core/services/problems/problems.service';
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
+import {ProblemItemComponent} from './problem-item.component';
 
 interface ProblemGroup {
   integrationId: string;
@@ -13,13 +14,14 @@ interface ProblemGroup {
 }
 
 /**
- * A toolbar button that counts the problems reported by all integrations, with the list in a popover.
- * In kiosk mode it is a small badge in the corner that only shows when something is wrong.
+ * A toolbar button that counts new problems from all integrations, with the list in a popover where they
+ * can be accepted. Accepted problems and the history live on the problem log page. In kiosk mode it is a
+ * small badge in the corner that only shows while there is something new.
  */
 @Component({
   selector: 'app-problems-bar',
   standalone: true,
-  imports: [TranslatePipe, PopoverModule, WidgetTextPipe],
+  imports: [TranslatePipe, PopoverModule, RouterLink, ProblemItemComponent],
   templateUrl: './problems-bar.component.html',
   styleUrl: './problems-bar.component.scss',
 })
@@ -31,16 +33,16 @@ export class ProblemsBarComponent implements OnInit, OnDestroy {
 
   readonly service = inject(ProblemsService);
   private dashboards = inject(DashboardService);
-  /** The integration whose board is being looked up, to show a spinner on its row. */
   locating = signal<string | null>(null);
   notOnABoard = signal<string | null>(null);
 
   groups = computed<ProblemGroup[]>(() => {
     const groups = new Map<string, ProblemGroup>();
-    for (const problem of this.service.problems()) {
-      const group = groups.get(problem.integrationId) ?? {integrationId: problem.integrationId, integrationName: problem.integrationName, problems: []};
+    for (const problem of this.service.active()) {
+      const key = problem.integrationId ?? problem.integrationName;
+      const group = groups.get(key) ?? {integrationId: key, integrationName: problem.integrationName, problems: []};
       group.problems.push(problem);
-      groups.set(problem.integrationId, group);
+      groups.set(key, group);
     }
     return [...groups.values()];
   });

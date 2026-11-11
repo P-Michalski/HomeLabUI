@@ -17,14 +17,20 @@
   </button>
 }
 
-<p-popover #list appendTo="body" styleClass="w-96 max-w-[95vw]">
+<p-popover #list appendTo="body" styleClass="w-[26rem] max-w-[95vw]">
   <div class="flex max-h-[70vh] flex-col gap-2">
     <div class="flex items-center justify-between gap-2">
       <span class="font-semibold text-color">{{ 'APP.PROBLEMS.TITLE' | translate }}</span>
-      <button type="button" class="problems-refresh" (click)="service.refresh()" [disabled]="service.checking()"
-              [attr.aria-label]="'APP.PROBLEMS.REFRESH' | translate" [title]="'APP.PROBLEMS.REFRESH' | translate">
-        <i class="pi pi-refresh" [class.pi-spin]="service.checking()"></i>
-      </button>
+      <span class="flex items-center gap-1">
+        @if (service.count() > 1) {
+          <button type="button" class="problems-refresh" (click)="service.acknowledgeAll()">
+            <i class="pi pi-check-square"></i>{{ 'APP.PROBLEMS.ACCEPT_ALL' | translate }}</button>
+        }
+        <button type="button" class="problems-refresh" (click)="service.refresh()" [disabled]="service.checking()"
+                [attr.aria-label]="'APP.PROBLEMS.REFRESH' | translate" [title]="'APP.PROBLEMS.REFRESH' | translate">
+          <i class="pi pi-refresh" [class.pi-spin]="service.checking()"></i>
+        </button>
+      </span>
     </div>
 
     @if (!service.checked()) {
@@ -49,27 +55,20 @@
             @if (notOnABoard() === group.integrationId) {
               <div class="mb-1 text-xs text-gray-500">{{ 'APP.PROBLEMS.NOT_ON_BOARD' | translate }}</div>
             }
-            <ul class="m-0 flex list-none flex-col gap-1 p-0">
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
               @for (problem of group.problems; track problem.id) {
-                <li class="flex items-start gap-2 text-sm">
-                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class]="problem.severity === 'bad' ? 'bg-red-500' : 'bg-orange-400'"></span>
-                  <span class="min-w-0 flex-1">
-                    @if (problem.unreachable) {
-                      <span class="block text-gray-800">{{ ('APP.WIDGET_ERROR.' + (problem.reason ?? 'UNKNOWN') + '.TITLE') | translate: {service: problem.integrationName} }}</span>
-                      <span class="block text-xs text-gray-500">{{ 'APP.PROBLEMS.NOT_CHECKED' | translate }}</span>
-                    } @else {
-                      <span class="block break-words text-gray-800">{{ problem.title }}</span>
-                      @if (problem.detail) {
-                        <span class="block truncate text-xs text-gray-500" [title]="problem.detail | wt">{{ problem.detail | wt }}</span>
-                      }
-                    }
-                  </span>
-                </li>
+                <li><app-problem-item [problem]="problem" (acknowledge)="service.acknowledge(problem)"></app-problem-item></li>
               }
             </ul>
           </li>
         }
       </ul>
     }
+
+    <div class="flex items-center justify-between gap-2 border-t border-gray-200 pt-2 text-xs text-color-secondary">
+      <span>{{ 'APP.PROBLEMS.ACCEPTED_COUNT' | translate: {count: service.acknowledged().length} }}</span>
+      <a routerLink="/problems" class="font-semibold text-primary no-underline hover:underline" (click)="list.hide()">
+        {{ 'APP.PROBLEMS.OPEN_LOG' | translate }} →</a>
+    </div>
   </div>
 </p-popover>
