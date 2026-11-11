@@ -12,7 +12,7 @@
   <p-dialog [(visible)]="settingsVisible" [modal]="true" [header]="'APP.MENU.ACCOUNT_SETTINGS' | translate" [style]="{width: '800px'}"
             [breakpoints]="{'960px': '95vw'}">
     <div class="flex flex-col md:flex-row gap-6 mt-4">
-      <div class="w-full md:w-64 flex flex-col gap-2 border-r border-surface-200 pr-4">
+      <div class="w-full md:w-64 flex flex-col gap-2 md:border-r border-gray-200 md:pr-4">
         <p-button [label]="'APP.MENU.PROFILE' | translate" icon="pi pi-user" [text]="true"
                   [severity]="activeTab() === 'PROFILE' ? 'primary' : 'secondary'" styleClass="w-full justify-start"
                   (onClick)="activeTab.set('PROFILE')"></p-button>

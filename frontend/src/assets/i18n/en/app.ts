@@ -163,7 +163,7 @@ export default {
     FIRST_NAME: "First name",
     HEADING: "Personal details",
     LAST_NAME: "Last name",
-    LOCALE: "Language (locale)",
+    LOCALE: "Language",
     SAVE: "Save changes",
     SAVED: "Profile updated",
     SAVE_FAILED: "Could not update the profile"

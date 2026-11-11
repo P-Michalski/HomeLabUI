@@ -163,7 +163,7 @@ export default {
     FIRST_NAME: "Imię",
     HEADING: "Dane osobowe",
     LAST_NAME: "Nazwisko",
-    LOCALE: "Język (locale)",
+    LOCALE: "Język",
     SAVE: "Zapisz zmiany",
     SAVED: "Profil zaktualizowany",
     SAVE_FAILED: "Nie udało się zaktualizować profilu"
