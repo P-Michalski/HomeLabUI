@@ -34,9 +34,12 @@
               }
             }
 
-            @if (template.missingIntegrations.length > 0) {
+            @if (template.missingIntegrations.length === template.requiredIntegrations.length) {
               <div class="text-center text-xs text-orange-600">Add {{ missing(template) }} first</div>
             } @else {
+              @if (template.missingIntegrations.length > 0) {
+                <div class="text-center text-xs text-gray-500">Without {{ missing(template) }}, whose widgets are left out</div>
+              }
               <p-button label="Add dashboard" icon="pi pi-download" severity="secondary" styleClass="w-full"
                         [disabled]="busy()" (onClick)="addTemplate(template)"></p-button>
             }

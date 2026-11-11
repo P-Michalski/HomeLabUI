@@ -1,0 +1,16 @@
+{
+  "id": "docker",
+  "name": "Docker",
+  "description": "Containers and stacks from Portainer next to the image updates What's Up Docker has found.",
+  "icon": "pi pi-box",
+  "widgets": [
+    {"requiredIntegration": "PORTAINER", "type": "PORTAINER_OVERVIEW", "x": 0, "y": 0, "width": 12, "height": 3, "settings": {"title": "Portainer"}},
+    {"requiredIntegration": "WHATS_UP_DOCKER", "type": "WHATS_UP_DOCKER_OVERVIEW", "x": 12, "y": 0, "width": 12, "height": 3, "settings": {"title": "What's Up Docker"}},
+    {"requiredIntegration": "PORTAINER", "type": "PORTAINER_STOPPED_CONTAINERS", "x": 0, "y": 3, "width": 12, "height": 3, "settings": {"title": "Stopped or Unhealthy"}},
+    {"requiredIntegration": "WHATS_UP_DOCKER", "type": "WHATS_UP_DOCKER_UPDATES", "x": 12, "y": 3, "width": 12, "height": 3, "settings": {"title": "Available Updates"}},
+    {"requiredIntegration": "PORTAINER", "type": "PORTAINER_CONTAINERS", "x": 0, "y": 6, "width": 12, "height": 6, "settings": {"title": "Containers"}},
+    {"requiredIntegration": "PORTAINER", "type": "PORTAINER_STACKS", "x": 12, "y": 6, "width": 6, "height": 3, "settings": {"title": "Stacks"}},
+    {"requiredIntegration": "PORTAINER", "type": "PORTAINER_ENVIRONMENTS", "x": 18, "y": 6, "width": 6, "height": 3, "settings": {"title": "Environments"}},
+    {"requiredIntegration": "WHATS_UP_DOCKER", "type": "WHATS_UP_DOCKER_CONTAINERS", "x": 12, "y": 9, "width": 12, "height": 3, "settings": {"title": "Watched Containers"}}
+  ]
+}

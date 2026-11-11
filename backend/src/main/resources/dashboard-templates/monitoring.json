@@ -1,0 +1,16 @@
+{
+  "id": "monitoring",
+  "name": "Monitoring",
+  "description": "Host load from Netdata, Prometheus targets and the alerts Alertmanager is handling.",
+  "icon": "pi pi-chart-line",
+  "widgets": [
+    {"requiredIntegration": "NETDATA", "type": "NETDATA_OVERVIEW", "x": 0, "y": 0, "width": 12, "height": 3, "settings": {"title": "Netdata"}},
+    {"requiredIntegration": "PROMETHEUS", "type": "PROMETHEUS_OVERVIEW", "x": 12, "y": 0, "width": 12, "height": 3, "settings": {"title": "Prometheus"}},
+    {"requiredIntegration": "ALERTMANAGER", "type": "ALERTMANAGER_ALERTS", "x": 0, "y": 3, "width": 8, "height": 4, "settings": {"title": "Active Alerts"}},
+    {"requiredIntegration": "PROMETHEUS", "type": "PROMETHEUS_DOWN_TARGETS", "x": 8, "y": 3, "width": 8, "height": 4, "settings": {"title": "Targets Down"}},
+    {"requiredIntegration": "NETDATA", "type": "NETDATA_ALARMS", "x": 16, "y": 3, "width": 8, "height": 4, "settings": {"title": "Netdata Alarms"}},
+    {"requiredIntegration": "PROMETHEUS", "type": "PROMETHEUS_TARGETS", "x": 0, "y": 7, "width": 8, "height": 5, "settings": {"title": "Prometheus Targets"}},
+    {"requiredIntegration": "ALERTMANAGER", "type": "ALERTMANAGER_SILENCES", "x": 8, "y": 7, "width": 8, "height": 5, "settings": {"title": "Silences"}},
+    {"requiredIntegration": "NETDATA", "type": "NETDATA_DISK_SPACE", "x": 16, "y": 7, "width": 8, "height": 5, "settings": {"title": "Disk Space"}}
+  ]
+}

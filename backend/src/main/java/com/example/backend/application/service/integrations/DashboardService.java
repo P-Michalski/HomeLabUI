@@ -204,7 +204,24 @@ public class DashboardService {
         DashboardTemplate template = templateCatalog.findById(request.templateId())
                 .orElseThrow(() -> new ResourceNotFoundException("Dashboard template not found"));
         Map<IntegrationType, UUID> chosen = request.integrations() == null ? Map.of() : request.integrations();
-        return createWithWidgets(currentUser, template.name(), template.widgets(), chosen);
+        return createWithWidgets(currentUser, template.name(), widgetsForAvailableIntegrations(currentUser, template), chosen);
+    }
+
+    /**
+     * A template can be used with only some of its integrations, so a user without one of them still gets the rest.
+     * Widgets of the missing integrations are left out.
+     */
+    private List<WidgetExportDto> widgetsForAvailableIntegrations(User currentUser, DashboardTemplate template) {
+        Set<IntegrationType> available = integrationSecurityService.getAllowedIntegrationsForUser(currentUser).stream()
+                .map(Integration::getType)
+                .collect(Collectors.toSet());
+        List<WidgetExportDto> widgets = template.widgets().stream()
+                .filter(widget -> available.contains(widget.requiredIntegration()))
+                .toList();
+        if (widgets.isEmpty()) {
+            throw new IllegalStateException("Add at least one of the integrations this dashboard uses first.");
+        }
+        return widgets;
     }
 
     public DashboardExportDto exportDashboard(UUID dashboardId, UUID userId) {

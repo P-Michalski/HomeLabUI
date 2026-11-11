@@ -118,6 +118,20 @@ class DashboardServiceTest {
     }
 
     @Test
+    void aTemplateLeavesOutWidgetsOfMissingIntegrations() {
+        when(catalog.findById("t")).thenReturn(Optional.of(new DashboardTemplate("t", "T", "", "", List.of(
+                proxmoxWidget(), new WidgetExportDto(IntegrationType.JELLYFIN, WidgetType.JELLYFIN_OVERVIEW, 8, 0, 10, 3, null)))));
+        Integration proxmox = integration(IntegrationType.PROXMOX);
+        when(security.getAllowedIntegrationsForUser(user)).thenReturn(List.of(proxmox));
+
+        service.createFromTemplate(user, new CreateFromTemplateRequest("t", null));
+
+        ArgumentCaptor<DashboardWidget> saved = ArgumentCaptor.forClass(DashboardWidget.class);
+        verify(widgets, times(1)).save(saved.capture());
+        assertEquals(WidgetType.PROXMOX_NODES, saved.getValue().getType());
+    }
+
+    @Test
     void aTemplateUsesTheChosenIntegration() {
         offerTemplate();
         Integration first = integration(IntegrationType.PROXMOX);
