@@ -71,6 +71,7 @@ export class OptionsComponent {
   previewFont(theme: AppTheme): string | null {
     if (theme.id === 'terminal') return 'ui-monospace, Consolas, monospace';
     if (theme.id === 'newsprint') return 'Georgia, serif';
+    if (theme.id === 'bauhaus') return "Futura, 'Century Gothic', 'Trebuchet MS', sans-serif";
     return null;
   }
 
@@ -78,7 +79,7 @@ export class OptionsComponent {
   private buildPreview(theme: AppTheme): ThemePreview {
     const {surface: s, primary: p} = theme;
     return theme.mode === 'dark'
-      ? {page: s['950'], card: s['900'], border: s['700'], text: s['100'], muted: s['600'], accent: p['400']}
+      ? {page: s['950'], card: s['900'], border: s['700'], text: s['100'], muted: s['600'], accent: p[theme.accentFill?.color ?? '400']}
       : {page: s['100'], card: s['0'], border: s['200'], text: s['800'], muted: s['300'], accent: p['500']};
   }
 }

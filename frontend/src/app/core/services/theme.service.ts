@@ -35,13 +35,22 @@ export function effectiveMode(config: ThemeConfig): ThemeMode {
 
 function buildThemePreset(theme: AppTheme) {
   const {'0': _, ...primary} = theme.primary;
+  const fill = theme.accentFill;
+  const accent = fill ? {
+    primary: {
+      color: `{primary.${fill.color}}`,
+      contrastColor: fill.contrast,
+      hoverColor: `{primary.${fill.hover}}`,
+      activeColor: `{primary.${fill.active}}`
+    }
+  } : {};
   return definePreset(Aura, {
     ...(theme.square ? {primitive: {borderRadius: SQUARE_CORNERS}} : {}),
     semantic: {
       primary,
       colorScheme: {
-        light: {surface: theme.surface},
-        dark: {surface: theme.surface}
+        light: {surface: theme.surface, ...(theme.mode === 'light' ? accent : {})},
+        dark: {surface: theme.surface, ...(theme.mode === 'dark' ? accent : {})}
       }
     }
   });

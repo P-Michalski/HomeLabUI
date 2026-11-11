@@ -132,6 +132,91 @@ html[data-theme='newsprint'] {
   }
 }
 
+// Blueprint: drafting paper with a fine and a coarse white grid, outlined cards and lettered headings.
+html[data-theme='blueprint'] {
+  @include square-corners;
+
+  body {
+    background-color: #12274a;
+  }
+
+  .hl-page {
+    background-color: #12274a;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.13) 1px, transparent 1px),
+      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  }
+
+  gridster-item {
+    border: 1px solid rgb(240 247 255 / 0.55) !important;
+    box-shadow: 0 0 0 4px rgb(18 39 74 / 0.9), 0 0 0 5px rgb(240 247 255 / 0.18) !important;
+  }
+
+  // Widget headers read like the title block of a drawing.
+  gridster-item > div:first-of-type > span {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+  }
+
+  ::selection {
+    background: #f0f7ff;
+    color: #12274a;
+  }
+}
+
+// Bauhaus: cream paper, heavy black frames, hard shadows and a red-yellow-blue marker on each heading.
+html[data-theme='bauhaus'] {
+  @include square-corners;
+  --hl-font-sans: Futura, 'Century Gothic', 'Avenir Next', 'Trebuchet MS', sans-serif;
+
+  .hl-page {
+    background-image:
+      radial-gradient(circle at 92% 12%, rgb(31 79 209 / 0.10) 0, rgb(31 79 209 / 0.10) 9rem, transparent 9rem),
+      linear-gradient(135deg, transparent 0, transparent 88%, rgb(230 57 70 / 0.08) 88%);
+  }
+
+  gridster-item {
+    border: 2px solid #12100c !important;
+    box-shadow: 6px 6px 0 #12100c !important;
+  }
+
+  gridster-item > div:first-of-type {
+    border-bottom: 2px solid #12100c !important;
+  }
+
+  // Three small shapes in the Bauhaus primaries before each widget title.
+  gridster-item > div:first-of-type > span {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 26px;
+      height: 8px;
+      margin-right: 8px;
+      vertical-align: 1px;
+      background:
+        radial-gradient(circle at 4px 4px, #e63946 3.5px, transparent 4px),
+        linear-gradient(#f2c230, #f2c230) 10px 0 / 8px 8px no-repeat,
+        linear-gradient(to top right, transparent 50%, #1f4fd1 50%) 20px 0 / 8px 8px no-repeat;
+    }
+  }
+
+  .p-button:not(.p-button-text):not(.p-button-link) {
+    box-shadow: 3px 3px 0 #12100c;
+  }
+
+  ::selection {
+    background: #1f4fd1;
+    color: #fffcf2;
+  }
+}
+
 @media print {
   html[data-theme='terminal'] body::after {
     display: none;

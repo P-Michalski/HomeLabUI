@@ -4,8 +4,9 @@ export type PaletteStep = '0' | '50' | '100' | '200' | '300' | '400' | '500' | '
 export type Palette = Record<PaletteStep, string>;
 
 export type AppThemeId = 'default' | 'glacier' | 'sand' | 'lavender'
-  | 'graphite' | 'midnight' | 'forest' | 'mocha'
-  | 'terminal' | 'neon' | 'newsprint';
+  | 'blossom'
+  | 'graphite' | 'midnight' | 'forest' | 'mocha' | 'moss'
+  | 'terminal' | 'neon' | 'newsprint' | 'blueprint' | 'bauhaus';
 
 export type AppThemeGroup = 'light' | 'dark' | 'special';
 
@@ -23,6 +24,12 @@ export interface AppTheme {
   primary: Palette;
   /** Backgrounds, cards, borders and text: every `gray-*`, `slate-*` and `bg-white` utility. */
   surface: Palette;
+  /**
+   * Overrides the accent steps used for filled buttons and similar surfaces. Dark themes normally use
+   * the light 400 step with dark text; a deep accent sets a darker step with white text instead, while
+   * links and other accent text keep the lighter steps so they stay readable.
+   */
+  accentFill?: { color: PaletteStep; hover: PaletteStep; active: PaletteStep; contrast: string };
   /** Sharp corners everywhere, for the themes that want a printed or terminal look. */
   square?: boolean;
   /**
@@ -74,6 +81,12 @@ export const APP_THEMES: AppTheme[] = [
     surface: palette(['#ffffff', '#f8f7fc', '#f0eef8', '#e1ddf0', '#c8c1e1', '#a198c6', '#7e74a6', '#655b8a', '#514971', '#3d3757', '#2a253e', '#1a1628'])
   },
   {
+    id: 'blossom', name: 'Blossom', group: 'light', mode: 'light',
+    description: 'Pudrowy róż ze śliwkowym akcentem.',
+    primary: palette(['#ffffff', '#fdf4fb', '#fae8f6', '#f3cdeb', '#e8a6d9', '#d575bd', '#b94ea0', '#9c3a86', '#80306d', '#692a5a', '#57264b', '#35102c']),
+    surface: palette(['#ffffff', '#fcf8fa', '#f7eff3', '#ecdde5', '#dbc3cf', '#b89dab', '#957a88', '#76606c', '#5e4c56', '#453840', '#2f262c', '#1d171b'])
+  },
+  {
     id: 'graphite', name: 'Graphite', group: 'dark', mode: 'dark',
     description: 'Neutralna ciemna szarość z indygo.',
     primary: INDIGO, surface: ZINC
@@ -96,6 +109,13 @@ export const APP_THEMES: AppTheme[] = [
     primary: VIOLET, surface: STONE
   },
   {
+    id: 'moss', name: 'Moss', group: 'dark', mode: 'dark',
+    description: 'Ciepły brąz węgla z ciemnozielonym akcentem.',
+    primary: palette(['#ffffff', '#eef6f0', '#d5eadb', '#a9d3b5', '#78b98c', '#4f9e6a', '#3a8455', '#2f6e46', '#275b3a', '#1f4a2f', '#183a25', '#0d2215']),
+    surface: STONE,
+    accentFill: {color: '500', hover: '600', active: '700', contrast: '#ffffff'}
+  },
+  {
     id: 'terminal', name: 'Terminal', group: 'special', mode: 'dark', square: true,
     description: 'Zielony luminofor na czerni, czcionka maszynowa i delikatne linie kineskopu.',
     primary: palette(['#ffffff', '#ecffef', '#ccffd5', '#9dffae', '#66ff85', '#33ff66', '#1fe052', '#15b03f', '#128833', '#116a2b', '#0f5725', '#033112']),
@@ -112,6 +132,18 @@ export const APP_THEMES: AppTheme[] = [
     description: 'Tusz na papierze: szeryfowa czcionka, liniatura i cienie jak z druku.',
     primary: palette(['#ffffff', '#f6f4ef', '#e9e5db', '#d3cbb9', '#b3a78c', '#8c7f63', '#5b513e', '#3f382b', '#2e2920', '#241f17', '#1a160f', '#0f0c08']),
     surface: palette(['#fffdf7', '#faf6ec', '#f3ecdc', '#e4dac3', '#cdbf9f', '#a8997a', '#857759', '#675b43', '#4e4533', '#383124', '#241f17', '#14110c'])
+  },
+  {
+    id: 'blueprint', name: 'Blueprint', group: 'special', mode: 'dark', square: true,
+    description: 'Plan techniczny: biała siatka na granatowym papierze i nagłówki jak opisy rysunku.',
+    primary: palette(['#ffffff', '#f0f9ff', '#e0f2fe', '#bae6fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7', '#0369a1', '#075985', '#0c4a6e', '#082f49']),
+    surface: palette(['#f0f7ff', '#dcebfb', '#c0d9f5', '#94bdec', '#6a9fd9', '#4a82c2', '#3567a6', '#285189', '#1f3f6e', '#183258', '#12274a', '#0b1c38'])
+  },
+  {
+    id: 'bauhaus', name: 'Bauhaus', group: 'special', mode: 'light', square: true,
+    description: 'Geometria: kremowe tło, grube czarne ramki, kobaltowy akcent i kolorowe znaczniki.',
+    primary: palette(['#ffffff', '#eef3ff', '#dbe5ff', '#b7caff', '#88a6fb', '#5a7ff0', '#1f4fd1', '#1a41b0', '#17368f', '#152e73', '#13285d', '#0b173a']),
+    surface: palette(['#fffcf2', '#fbf6e8', '#f4ecd6', '#e6dabb', '#cfbf98', '#a89a76', '#82765a', '#625944', '#4a4334', '#332e24', '#1f1b15', '#12100c'])
   }
 ];
 

@@ -31,7 +31,7 @@ describe('OptionsComponent', () => {
   it('shows every theme and switches to the one clicked', () => {
     fixture.detectChanges();
     const cards: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.theme-card'));
-    expect(cards.length).toBe(11);
+    expect(cards.length).toBe(15);
     expect(cards.filter(card => card.getAttribute('aria-pressed') === 'true').map(card => card.textContent)).toEqual([
       expect.stringContaining('Default')
     ]);
