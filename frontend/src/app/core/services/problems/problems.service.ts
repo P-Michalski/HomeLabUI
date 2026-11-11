@@ -161,7 +161,7 @@ export class ProblemsService {
         checked.push({integrationId: integration.id, source: result.source});
         for (const found of result.found) {
           reports.push({
-            fingerprint: `${integration.id}|${result.source}|${found.title}`,
+            fingerprint: `${integration.id}|${result.source}|${stableTitle(found.title)}`,
             integrationId: integration.id,
             integrationName: integration.name,
             source: result.source,
@@ -193,4 +193,12 @@ export class ProblemsService {
 
 function sortBySeverity(problems: Problem[]): Problem[] {
   return [...problems].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'bad' ? -1 : 1));
+}
+
+/**
+ * The part of a title that identifies a problem. Numbers are left out, so "Node memory at 89.0%" and
+ * "Node memory at 89.1%" stay one ongoing problem instead of closing and reopening on every reading.
+ */
+export function stableTitle(title: string): string {
+  return title.replace(/\d+(?:[.,]\d+)*/g, '#');
 }
