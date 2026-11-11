@@ -15,12 +15,12 @@
   @switch (view()) {
     @case ('node-stats') {
       <div class="flex h-full flex-col gap-2 overflow-auto">
-        <div class="grid shrink-0 gap-2 grid-cols-[repeat(auto-fit,minmax(96px,1fr))]">
+        <div class="grid shrink-0 gap-2 grid-cols-[repeat(auto-fit,minmax(80px,1fr))]">
           @for (tile of nodeTiles(); track tile.label) {
             <ng-container *ngTemplateOutlet="statTile; context: {$implicit: tile}"></ng-container>
           }
         </div>
-        <div class="min-h-0 flex-1">
+        <div class="min-h-0 flex-1 overflow-y-auto">
           <div [hlFitGrid]="4" [sizes]="{preferredWidth: 220, preferredHeight: 120, minWidth: 150, minHeight: 72, maxHeight: 400}">
             <app-history-chart title="CPU" [fill]="true" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
             <app-history-chart title="Memory" [fill]="true" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
@@ -41,13 +41,13 @@
           <span class="font-semibold text-gray-800">{{ data().name ?? data().vmid }}</span>
           <span class="text-xs text-gray-500">{{ data().type === 'qemu' ? 'VM' : 'Container' }} {{ data().vmid }} on {{ data().node }} · {{ data().status }}</span>
         </div>
-        <div class="grid shrink-0 gap-2 grid-cols-[repeat(auto-fit,minmax(96px,1fr))]">
+        <div class="grid shrink-0 gap-2 grid-cols-[repeat(auto-fit,minmax(80px,1fr))]">
           @for (tile of guestTiles(); track tile.label) {
             <ng-container *ngTemplateOutlet="statTile; context: {$implicit: tile}"></ng-container>
           }
         </div>
         @if (times().length > 1) {
-          <div class="min-h-0 flex-1">
+          <div class="min-h-0 flex-1 overflow-y-auto">
             <div [hlFitGrid]="4" [sizes]="{preferredWidth: 220, preferredHeight: 120, minWidth: 150, minHeight: 72, maxHeight: 400}">
               <app-history-chart title="CPU" [fill]="true" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
               <app-history-chart title="Memory" [fill]="true" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
@@ -283,8 +283,9 @@
 
 <ng-template #statTile let-tile>
   <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
-    <div class="truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
-    <div class="truncate text-lg font-bold leading-tight text-gray-800">{{ tile.value }}</div>
-    <div class="h-4 truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
+    <!-- w-full lets truncate work; without it a long detail line widens the tile and pushes others to a new row. -->
+    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
+    <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
+    <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
   </div>
 </ng-template>
