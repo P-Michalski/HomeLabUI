@@ -340,5 +340,16 @@ export default {
       TITLE: "Nie udało się wczytać danych",
       HINT: "Spróbuj ponownie. Jeśli to się powtarza, więcej powiedzą logi backendu."
     }
+  },
+  PROBLEMS: {
+    TITLE: "Problemy w homelabie",
+    COUNT: "Problemy: {{count}}",
+    ALL_GOOD: "Brak zgłoszonych problemów",
+    NONE: "Nic nie wymaga uwagi. Tu pojawią się alerty, nieudane sprawdzenia i błędy z Twoich integracji.",
+    CHECKING: "Sprawdzam integracje…",
+    REFRESH: "Sprawdź teraz",
+    SHOW: "Pokaż",
+    NOT_ON_BOARD: "Żadna tablica nie ma jeszcze widżetu tej integracji.",
+    NOT_CHECKED: "Nie udało się sprawdzić jej alertów, więc mogą umknąć."
   }
 };

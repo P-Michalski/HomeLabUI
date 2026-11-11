@@ -1,0 +1,75 @@
+@if (compact()) {
+  @if (service.count() > 0) {
+    <button type="button" class="problems-badge" [class]="'problems-badge--' + tone()" (click)="list.toggle($event)"
+            [attr.aria-label]="'APP.PROBLEMS.COUNT' | translate: {count: service.count()}">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ service.count() }}
+    </button>
+  }
+} @else {
+  <button type="button" class="problems-button" [class]="'problems-button--' + tone()" (click)="list.toggle($event)"
+          aria-haspopup="dialog"
+          [attr.aria-label]="(service.count() ? 'APP.PROBLEMS.COUNT' : 'APP.PROBLEMS.ALL_GOOD') | translate: {count: service.count()}"
+          [title]="(service.count() ? 'APP.PROBLEMS.COUNT' : 'APP.PROBLEMS.ALL_GOOD') | translate: {count: service.count()}">
+    <i class="pi" [class]="service.count() ? 'pi-bell' : 'pi-check-circle'" aria-hidden="true"></i>
+    @if (service.count() > 0) {
+      <span class="problems-count">{{ service.count() }}</span>
+    }
+  </button>
+}
+
+<p-popover #list appendTo="body" styleClass="w-96 max-w-[95vw]">
+  <div class="flex max-h-[70vh] flex-col gap-2">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-semibold text-color">{{ 'APP.PROBLEMS.TITLE' | translate }}</span>
+      <button type="button" class="problems-refresh" (click)="service.refresh()" [disabled]="service.checking()"
+              [attr.aria-label]="'APP.PROBLEMS.REFRESH' | translate" [title]="'APP.PROBLEMS.REFRESH' | translate">
+        <i class="pi pi-refresh" [class.pi-spin]="service.checking()"></i>
+      </button>
+    </div>
+
+    @if (!service.checked()) {
+      <div class="py-4 text-center text-sm text-color-secondary"><i class="pi pi-spin pi-spinner mr-2"></i>{{ 'APP.PROBLEMS.CHECKING' | translate }}</div>
+    } @else if (groups().length === 0) {
+      <div class="flex flex-col items-center gap-1 py-4 text-center text-sm text-color-secondary">
+        <i class="pi pi-check-circle text-2xl text-green-600"></i>{{ 'APP.PROBLEMS.NONE' | translate }}
+      </div>
+    } @else {
+      <ul class="m-0 flex list-none flex-col gap-2 overflow-y-auto p-0">
+        @for (group of groups(); track group.integrationId) {
+          <li class="rounded-lg border border-gray-200 bg-gray-50 p-2">
+            <div class="mb-1 flex items-center justify-between gap-2">
+              <span class="truncate text-sm font-semibold text-gray-800">{{ group.integrationName }}</span>
+              <button type="button" class="problems-show" (click)="show(group, list)" [disabled]="locating() === group.integrationId">
+                @if (locating() === group.integrationId) {
+                  <i class="pi pi-spin pi-spinner text-xs"></i>
+                }
+                {{ 'APP.PROBLEMS.SHOW' | translate }}
+              </button>
+            </div>
+            @if (notOnABoard() === group.integrationId) {
+              <div class="mb-1 text-xs text-gray-500">{{ 'APP.PROBLEMS.NOT_ON_BOARD' | translate }}</div>
+            }
+            <ul class="m-0 flex list-none flex-col gap-1 p-0">
+              @for (problem of group.problems; track problem.id) {
+                <li class="flex items-start gap-2 text-sm">
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class]="problem.severity === 'bad' ? 'bg-red-500' : 'bg-orange-400'"></span>
+                  <span class="min-w-0 flex-1">
+                    @if (problem.unreachable) {
+                      <span class="block text-gray-800">{{ ('APP.WIDGET_ERROR.' + (problem.reason ?? 'UNKNOWN') + '.TITLE') | translate: {service: problem.integrationName} }}</span>
+                      <span class="block text-xs text-gray-500">{{ 'APP.PROBLEMS.NOT_CHECKED' | translate }}</span>
+                    } @else {
+                      <span class="block break-words text-gray-800">{{ problem.title }}</span>
+                      @if (problem.detail) {
+                        <span class="block truncate text-xs text-gray-500" [title]="problem.detail">{{ problem.detail }}</span>
+                      }
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</p-popover>

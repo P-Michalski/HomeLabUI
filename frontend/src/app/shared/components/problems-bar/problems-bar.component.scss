@@ -1,0 +1,109 @@
+.problems-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+
+  &:hover {
+    background: var(--p-content-hover-background);
+    border-color: var(--p-content-border-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+
+  .pi {
+    font-size: 1.1rem;
+  }
+}
+
+.problems-button--good {
+  color: rgb(var(--hl-green-600));
+}
+
+.problems-button--warning {
+  color: rgb(var(--hl-orange-500));
+}
+
+.problems-button--bad {
+  color: rgb(var(--hl-red-600));
+}
+
+.problems-count {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.1rem;
+  text-align: center;
+  color: #fff;
+  background: currentColor;
+
+  .problems-button--warning & {
+    background: rgb(var(--hl-orange-500));
+  }
+
+  .problems-button--bad & {
+    background: rgb(var(--hl-red-600));
+  }
+}
+
+// Kiosk: a badge in the top-right corner, only while something is wrong.
+.problems-badge {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.5);
+}
+
+.problems-badge--warning {
+  background: rgb(234 88 12);
+}
+
+.problems-badge--bad {
+  background: rgb(220 38 38);
+}
+
+.problems-refresh,
+.problems-show {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.375rem;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+
+  &:hover:not(:disabled) {
+    color: var(--p-text-color);
+  }
+}

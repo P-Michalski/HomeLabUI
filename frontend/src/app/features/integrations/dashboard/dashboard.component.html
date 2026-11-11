@@ -46,6 +46,7 @@
                   (onClick)="showIntegrationsModal.set(true)"></p-button>
         <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
+      <app-problems-bar (openBoard)="selectDashboard($event)"></app-problems-bar>
       @if (!editMode()) {
         <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
                   [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
@@ -63,6 +64,7 @@
         <div class="kiosk-progress" [style.animation-duration.s]="kiosk.intervalSeconds()" aria-hidden="true"></div>
       }
     }
+    <app-problems-bar [compact]="true" (openBoard)="selectDashboard($event)"></app-problems-bar>
     <div class="kiosk-bar" [class.kiosk-bar--hidden]="!kiosk.controlsVisible()" role="toolbar" [attr.aria-label]="'APP.KIOSK.CONTROLS' | translate">
       <span class="max-w-48 truncate px-2 text-sm font-semibold text-color">{{ activeDashboardName() }}</span>
       <span class="flex items-center gap-1" aria-hidden="true">
