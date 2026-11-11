@@ -257,7 +257,9 @@ export default {
     TILE_STYLE: "Tile Style",
     UNIT: "Unit suffix",
     WIDGET_NAME: "Widget name",
-    WIDTH: "Width (1-12)"
+    WIDTH: "Width (1-12)",
+    SAVE_CHANGES: "Save changes",
+    NOT_FOUND: "This widget is not on the active dashboard any more."
   },
   THEMES: {
     bauhaus: "Geometry: cream paper, heavy black frames, a cobalt accent and colour markers.",
@@ -303,7 +305,8 @@ export default {
     TARGET_NODE: "Node",
     TARGET_POOL: "Pool",
     TITLE: "Title",
-    UNREACHABLE: "Cannot reach this service"
+    UNREACHABLE: "Cannot reach this service",
+    EDIT_IN_STUDIO: "Edit in Widget Studio"
   },
   WIDGET_ERROR: {
     THE_SERVICE: "the service",

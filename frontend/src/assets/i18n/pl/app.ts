@@ -257,7 +257,9 @@ export default {
     TILE_STYLE: "Styl kafelka",
     UNIT: "Jednostka",
     WIDGET_NAME: "Nazwa widżetu",
-    WIDTH: "Szerokość (1-12)"
+    WIDTH: "Szerokość (1-12)",
+    SAVE_CHANGES: "Zapisz zmiany",
+    NOT_FOUND: "Tego widżetu nie ma już na aktywnej tablicy."
   },
   THEMES: {
     bauhaus: "Geometria: kremowe tło, grube czarne ramki, kobaltowy akcent i kolorowe znaczniki.",
@@ -303,7 +305,8 @@ export default {
     TARGET_NODE: "Węzeł",
     TARGET_POOL: "Pula",
     TITLE: "Tytuł",
-    UNREACHABLE: "Brak połączenia z usługą"
+    UNREACHABLE: "Brak połączenia z usługą",
+    EDIT_IN_STUDIO: "Edytuj w Widget Studio"
   },
   WIDGET_ERROR: {
     THE_SERVICE: "usługa",

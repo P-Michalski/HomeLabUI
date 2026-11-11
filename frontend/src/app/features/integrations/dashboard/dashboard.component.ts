@@ -549,6 +549,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   openWidgetMenu(item: DashboardGridsterItem, event: Event) {
     const otherBoards = this.dashboards().filter(board => board.id !== this.activeDashboardId());
     this.widgetMenuItems.set([
+      ...(item.type === 'CUSTOM' ? [{
+        label: this.t('APP.WIDGET.EDIT_IN_STUDIO'), icon: 'pi pi-palette',
+        command: () => this.router.navigate(['/widget-builder'], {queryParams: {widgetId: item.id}})
+      }] : []),
       {label: this.t('APP.WIDGET.DUPLICATE'), icon: 'pi pi-copy', command: () => this.duplicateWidget(item)},
       {
         label: this.t('APP.WIDGET.MOVE'), icon: 'pi pi-arrow-right-arrow-left', disabled: otherBoards.length === 0,

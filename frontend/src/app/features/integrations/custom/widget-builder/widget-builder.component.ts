@@ -44,6 +44,7 @@ import {themedContainer, themedElement, themedElementStyle} from '../../../../co
 import {CheckboxModule} from 'primeng/checkbox';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 
+import {switchMap} from 'rxjs';
 @Component({
   selector: 'app-widget-builder',
   standalone: true,
@@ -111,6 +112,8 @@ export class WidgetBuilderComponent implements OnInit {
   containerStyle = signal<WidgetContainerStyle>(structuredClone(DEFAULT_CONTAINER_STYLE));
   /** New widgets follow the app theme; the canvas previews them the way the dashboard will show them. */
   followAppTheme = signal(true);
+  /** Set when an existing widget is open; saving then updates it instead of adding a new one. */
+  editing = signal<{id: string; x: number; y: number} | null>(null);
   private i18n = inject(TranslateService);
 
   // Źródło danych GET
@@ -186,8 +189,11 @@ export class WidgetBuilderComponent implements OnInit {
 
   ngOnInit() {
     const preselectedIntegrationId = this.route.snapshot.queryParamMap.get('integrationId');
+    const widgetId = this.route.snapshot.queryParamMap.get('widgetId');
+    if (widgetId) this.loadWidgetForEditing(widgetId);
     this.integrationService.getAllowedIntegrations().subscribe(list => {
       this.integrations.set(list);
+      if (this.editing()) return;
       if (preselectedIntegrationId && list.some(i => i.id === preselectedIntegrationId)) {
         this.selectedIntegrationId.set(preselectedIntegrationId);
       } else if (list.length > 0) {
@@ -829,6 +835,39 @@ export class WidgetBuilderComponent implements OnInit {
     }, 2600);
   }
 
+  /**
+   * Opens a widget that is already on the active dashboard. Its integration stays fixed, because a widget
+   * cannot move to another integration; everything else, including its size, can change.
+   */
+  private loadWidgetForEditing(widgetId: string) {
+    const boardId = this.dashboardService.activeDashboardId();
+    if (!boardId) return;
+    this.dashboardService.getDashboardWidgets(boardId).subscribe(widgets => {
+      const widget = widgets.find(w => w.id === widgetId && w.type === WidgetType.CUSTOM);
+      if (!widget) {
+        this.showToast(this.i18n.instant('APP.STUDIO.NOT_FOUND'));
+        return;
+      }
+      const settings = (widget.settings ?? {}) as Partial<CustomWidgetSettings>;
+      this.editing.set({id: widget.id, x: widget.positionX, y: widget.positionY});
+      this.selectedIntegrationId.set(widget.integrationId);
+      this.widgetName.set(settings.name ?? this.widgetName());
+      if (settings.dataSource) {
+        this.dataSourceEndpoint.set(settings.dataSource.endpoint);
+        this.refreshIntervalSec.set(settings.dataSource.refreshIntervalSec ?? this.refreshIntervalSec());
+      }
+      if (settings.microGrid) {
+        this.microColumns.set(settings.microGrid.columns);
+        this.microRows.set(settings.microGrid.rows);
+      }
+      this.containerStyle.set({...structuredClone(DEFAULT_CONTAINER_STYLE), ...(settings.containerStyle ?? {})});
+      this.followAppTheme.set(settings.followAppTheme !== false);
+      this.elements.set(structuredClone(settings.elements ?? []));
+      this.macroWidth.set(Math.max(1, Math.round(widget.width / this.dashboardUnitsPerTile)));
+      this.macroHeight.set(Math.max(1, Math.round(widget.height / this.dashboardUnitsPerTile)));
+    });
+  }
+
   saveWidget() {
     if (!this.selectedIntegrationId()) {
       this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
@@ -851,6 +890,27 @@ export class WidgetBuilderComponent implements OnInit {
     };
 
     this.isSaving.set(true);
+    const editing = this.editing();
+    if (editing) {
+      // Settings first, then the size; the widget keeps its place on the board.
+      this.dashboardService.updateWidgetSettings(editing.id, settings as any).pipe(
+        switchMap(() => this.dashboardService.saveLayout([{
+          id: editing.id, x: editing.x, y: editing.y,
+          width: this.macroWidth() * this.dashboardUnitsPerTile, height: this.macroHeight() * this.dashboardUnitsPerTile
+        }]))
+      ).subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.goBack();
+        },
+        error: (err) => {
+          console.error('Failed to save custom widget', err);
+          this.showToast(this.i18n.instant('APP.STUDIO.SAVE_FAILED'));
+          this.isSaving.set(false);
+        }
+      });
+      return;
+    }
     this.dashboardService.addWidget({
       integrationId: this.selectedIntegrationId(),
       type: WidgetType.CUSTOM,
