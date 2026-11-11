@@ -1,4 +1,5 @@
 import {formatPercent} from '../shared/format';
+import {formatDuration} from '../shared/format';
 import {percentOf, Row, shortDateTime, WidgetContent} from '../shared/data-widget/widget-content';
 
 function rankedRows(entries: any[]): Row[] {
@@ -17,6 +18,21 @@ export function presentPihole(view: string, data: any): WidgetContent {
         {label: 'Clients', value: String(data.clients)},
         {label: 'Blocking', value: data.blocking === 'enabled' ? 'On' : data.blocking === 'disabled' ? 'Off' : data.blocking},
       ]};
+    case 'blocking':
+      if (data.state === 'enabled') {
+        return {kind: 'message', icon: 'pi-shield', tone: 'good', text: 'Blocking is on', actions: [
+          {label: 'Off for 5 minutes', icon: 'pi-clock', action: 'set-blocking', params: {enabled: false, seconds: 300}, confirm: 'Turn blocking off for 5 minutes?', danger: true},
+          {label: 'Turn off', icon: 'pi-power-off', action: 'set-blocking', params: {enabled: false}, confirm: 'Turn blocking off until it is turned back on?', danger: true},
+        ]};
+      }
+      return {
+        kind: 'message',
+        icon: 'pi-exclamation-triangle',
+        tone: 'warning',
+        text: data.state === 'disabled' ? 'Blocking is off' : `Blocking is ${data.state ?? 'unknown'}`,
+        detail: data.secondsLeft ? `Back on in ${formatDuration(data.secondsLeft)}` : undefined,
+        actions: [{label: 'Turn on', icon: 'pi-shield', action: 'set-blocking', params: {enabled: true}, confirm: 'Turn blocking back on?'}],
+      };
     case 'top-domains':
       return {kind: 'rows', rows: rankedRows(data), emptyText: 'No queries yet'};
     case 'top-blocked':

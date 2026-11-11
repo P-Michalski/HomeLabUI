@@ -32,7 +32,8 @@ public class PortainerAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        throw new IllegalStateException("Unsupported action: " + action);
+        long endpointId = params != null && params.get("endpointId") instanceof Number number ? number.longValue() : -1;
+        portainerService.controlContainer(integration, action, endpointId, params == null ? null : String.valueOf(params.get("containerId")));
     }
 
     @Override

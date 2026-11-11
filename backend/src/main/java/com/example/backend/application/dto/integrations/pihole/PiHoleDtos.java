@@ -8,6 +8,10 @@ public final class PiHoleDtos {
     public record Overview(long queries, long blocked, double percentBlocked, long cached, long blocklistDomains, long clients, String blocking) {
     }
 
+    /** Seconds until blocking turns itself back on, when it was turned off for a while. */
+    public record Blocking(String state, Long secondsLeft) {
+    }
+
     public record Ranked(String name, long count) {
     }
 

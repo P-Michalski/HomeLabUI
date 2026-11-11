@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.example.backend.application.service.integrations.core.ApiResponses.child;
@@ -41,6 +42,9 @@ public class QBittorrentService {
     private static final Set<String> DOWNLOADING = Set.of("downloading", "metaDL", "forcedMetaDL", "forcedDL", "stalledDL", "allocating", "queuedDL", "checkingDL", "checkingResumeData");
     private static final Set<String> SEEDING = Set.of("uploading", "stalledUP", "forcedUP", "queuedUP", "checkingUP");
     private static final Set<String> PROBLEMS = Set.of("error", "missingFiles", "unknown");
+
+    /** Version 1 hashes have 40 hex digits and version 2 hashes 64. */
+    private static final Pattern TORRENT_HASH = Pattern.compile("[0-9a-fA-F]{40}|[0-9a-fA-F]{64}");
 
     private final IntegrationHttpClientFactory httpClients;
     private final SessionCache sessions = new SessionCache();
@@ -88,6 +92,22 @@ public class QBittorrentService {
         String cookie = logIn(integration);
         ApiResponses.guarded(SERVICE_NAME, () -> httpClients.getRestClientBuilder(integration).defaultHeader(HttpHeaders.COOKIE, cookie).build()
                 .post().uri(API + "/auth/logout").retrieve().toBodilessEntity());
+    }
+
+    /** qBittorrent 5 renamed pause and resume to stop and start, so older versions get the old names. */
+    public void setPaused(Integration integration, String hash, boolean paused) {
+        if (hash == null || !TORRENT_HASH.matcher(hash).matches()) {
+            throw new IllegalStateException("That is not a torrent hash.");
+        }
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("hashes", hash);
+        call(integration, client -> {
+            try {
+                return client.post().uri(API + (paused ? "/torrents/stop" : "/torrents/start")).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().toBodilessEntity();
+            } catch (HttpClientErrorException.NotFound e) {
+                return client.post().uri(API + (paused ? "/torrents/pause" : "/torrents/resume")).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().toBodilessEntity();
+            }
+        });
     }
 
     public Overview getOverview(Integration integration) {
@@ -158,7 +178,8 @@ public class QBittorrentService {
                 decimal(torrent, "dlspeed"),
                 decimal(torrent, "upspeed"),
                 eta > 0 && eta < UNKNOWN_ETA ? eta : null,
-                decimal(torrent, "ratio")
+                decimal(torrent, "ratio"),
+                text(torrent, "hash")
         );
     }
 

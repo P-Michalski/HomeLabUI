@@ -31,7 +31,18 @@ public class AlertmanagerAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        throw new IllegalStateException("Unsupported action: " + action);
+        switch (action) {
+            case "silence" -> alertmanagerService.silence(integration, labelsOf(params));
+            case "expire" -> alertmanagerService.expire(integration, params == null ? null : String.valueOf(params.get("silenceId")));
+            default -> throw new IllegalStateException("Unsupported action: " + action);
+        }
+    }
+
+    private static Map<String, String> labelsOf(Map<String, Object> params) {
+        if (params == null || !(params.get("labels") instanceof Map<?, ?> labels)) {
+            return Map.of();
+        }
+        return labels.entrySet().stream().collect(java.util.stream.Collectors.toMap(entry -> String.valueOf(entry.getKey()), entry -> String.valueOf(entry.getValue())));
     }
 
     @Override

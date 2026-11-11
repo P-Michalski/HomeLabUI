@@ -33,7 +33,12 @@ public class QBittorrentAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        throw new IllegalStateException("Unsupported action: " + action);
+        String hash = params == null ? null : String.valueOf(params.get("hash"));
+        switch (action) {
+            case "pause" -> qBittorrentService.setPaused(integration, hash, true);
+            case "resume" -> qBittorrentService.setPaused(integration, hash, false);
+            default -> throw new IllegalStateException("Unsupported action: " + action);
+        }
     }
 
     @Override

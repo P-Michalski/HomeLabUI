@@ -1,5 +1,6 @@
 package com.example.backend.application.service.integrations.pihole;
 
+import com.example.backend.application.dto.integrations.pihole.PiHoleDtos.Blocking;
 import com.example.backend.application.dto.integrations.pihole.PiHoleDtos.Component;
 import com.example.backend.application.dto.integrations.pihole.PiHoleDtos.Message;
 import com.example.backend.application.dto.integrations.pihole.PiHoleDtos.Overview;
@@ -18,6 +19,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -90,6 +92,25 @@ public class PiHoleService {
 
     public Overview getOverview(Integration integration) {
         return toOverview(object(integration, "/stats/summary"), object(integration, "/dns/blocking"));
+    }
+
+    public Blocking getBlocking(Integration integration) {
+        Map<String, Object> blocking = object(integration, "/dns/blocking");
+        return new Blocking(text(blocking, "blocking"), blocking.get("timer") instanceof Number timer ? Math.round(timer.doubleValue()) : null);
+    }
+
+    /** Turns ad blocking on or off. Pi-hole turns it back on by itself after the given number of seconds, if any. */
+    public void setBlocking(Integration integration, boolean enabled, Long seconds) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("blocking", enabled);
+        body.put("timer", enabled ? null : seconds);
+        sessions.call(integration, () -> logIn(integration), sid -> {
+            try {
+                return client(integration, sid).post().uri(API + "/dns/blocking").contentType(MediaType.APPLICATION_JSON).body(body).retrieve().toBodilessEntity();
+            } catch (ResourceAccessException e) {
+                throw new IllegalStateException("Cannot reach Pi-hole.");
+            }
+        });
     }
 
     public List<Ranked> getTopDomains(Integration integration) {

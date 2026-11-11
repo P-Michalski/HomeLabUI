@@ -1315,6 +1315,16 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Queries, blocked share, clients and blocking state.'
   },
   {
+    type: WidgetType.PIHOLE_BLOCKING,
+    integrationType: IntegrationType.PIHOLE,
+    name: 'Blocking Control',
+    category: 'Status',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'blocking',
+    description: 'Shows whether blocking is on, and turns it off for a while or back on.'
+  },
+  {
     type: WidgetType.PIHOLE_UPDATES,
     integrationType: IntegrationType.PIHOLE,
     name: 'Updates',

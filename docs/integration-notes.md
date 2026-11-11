@@ -266,6 +266,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Recent run counts cover the latest 50 runs.
 - Developed and tested against n8n 2.46 in a local container, with real active workflows, a successful run and failed runs.
 
+## Actions
+
+- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, and Alertmanager silences an alert for an hour or ends a silence.
+- Action buttons are shown to administrators only, and every action asks for confirmation first. The server also checks the execute permission of the integration.
+- The account or key behind the integration needs the right to make the change. For Portainer that means control over the containers, not just read access.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

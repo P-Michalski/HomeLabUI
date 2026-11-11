@@ -14,6 +14,6 @@ public final class PortainerDtos {
     public record Stack(String name, long type, boolean active, String environment) {
     }
 
-    public record Container(String name, String environment, String image, String state, String status, String health) {
+    public record Container(String name, String environment, String image, String state, String status, String health, long endpointId, String id) {
     }
 }

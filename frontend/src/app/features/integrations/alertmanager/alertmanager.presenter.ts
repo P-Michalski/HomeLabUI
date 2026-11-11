@@ -7,6 +7,9 @@ function alertRow(alert: any): Row {
     status: alert.state !== 'active' ? 'idle' : alert.severity === 'critical' ? 'bad' : 'warning',
     meta: [shortDateTime(alert.since)],
     tooltip: alert.summary ?? '',
+    actions: alert.state === 'active'
+      ? [{label: 'Silence for 1 hour', icon: 'pi-volume-off', action: 'silence', params: {labels: alert.labels}, confirm: `Silence ${alert.name} for an hour?`}]
+      : [],
   };
 }
 
@@ -36,6 +39,9 @@ export function presentAlertmanager(view: string, data: any): WidgetContent {
         status: silence.state === 'active' ? 'good' : 'idle',
         meta: [`Ends ${shortDateTime(silence.ends)}`],
         tooltip: silence.matchers,
+        actions: silence.state === 'active'
+          ? [{label: 'Expire', icon: 'pi-times', action: 'expire', params: {silenceId: silence.id}, confirm: `End the silence "${silence.comment || silence.matchers}" now?`, danger: true}]
+          : [],
       }))};
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};

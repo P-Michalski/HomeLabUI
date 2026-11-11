@@ -19,6 +19,7 @@ class AlertmanagerServiceTest {
                 Map.of("labels", Map.of("alertname", "High", "severity", "critical"), "status", Map.of("state", "active"), "annotations", Map.of("description", "gone"), "startsAt", "2026-01-01T00:00:00Z")));
 
         assertEquals("High", alerts.get(0).name());
+        assertEquals("critical", alerts.get(0).labels().get("severity"));
         assertEquals("gone", alerts.get(0).summary());
     }
 
@@ -37,8 +38,8 @@ class AlertmanagerServiceTest {
     @Test
     void overviewCountsStates() {
         Overview overview = AlertmanagerService.toOverview(Map.of("versionInfo", Map.of("version", "0.32"), "cluster", Map.of("status", "ready")),
-                List.of(new Alert("a", null, "active", null, null, null), new Alert("b", null, "suppressed", null, null, null)),
-                List.of(new Silence("c", "me", "", "active", null), new Silence("d", "me", "", "pending", null)), 3);
+                List.of(new Alert("a", null, "active", null, null, null, Map.of()), new Alert("b", null, "suppressed", null, null, null, Map.of())),
+                List.of(new Silence("c", "me", "", "active", null, "1"), new Silence("d", "me", "", "pending", null, "2")), 3);
 
         assertEquals(1, overview.active());
         assertEquals(1, overview.suppressed());

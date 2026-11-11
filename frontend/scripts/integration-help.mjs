@@ -45,7 +45,7 @@ const SECTIONS = {
   'Custom REST API': ['CUSTOM'],
 };
 // General notes and test reports are for maintainers, not for someone filling in the form.
-const SKIPPED_SECTIONS = new Set(['All integrations']);
+const SKIPPED_SECTIONS = new Set(['All integrations', 'Actions']);
 const isTestReport = text => /^(Developed and tested|Written against)/.test(text);
 
 const help = {};

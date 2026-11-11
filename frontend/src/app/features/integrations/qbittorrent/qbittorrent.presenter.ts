@@ -15,6 +15,9 @@ function torrentRow(torrent: any): Row {
       ...(torrent.secondsLeft === null ? [] : [formatDuration(torrent.secondsLeft)]),
     ],
     barPercent: torrent.percent,
+    actions: [torrent.group === 'stopped'
+      ? {label: 'Resume', icon: 'pi-play', action: 'resume', params: {hash: torrent.hash}, confirm: `Resume ${torrent.name}?`}
+      : {label: 'Pause', icon: 'pi-pause', action: 'pause', params: {hash: torrent.hash}, confirm: `Pause ${torrent.name}?`, danger: true}],
     tooltip: torrent.size > 0 ? `${formatBytes(torrent.size)} · ratio ${torrent.ratio.toFixed(2)}` : '',
   };
 }
