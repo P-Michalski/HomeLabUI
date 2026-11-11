@@ -1,0 +1,16 @@
+// A fitted tile scales its value with its own height, so short tiles stay readable and tall ones fill out.
+.hl-fit-grid--fitted .fit-tile {
+  container-type: size;
+  overflow: hidden;
+}
+
+.hl-fit-grid--fitted .fit-tile__value {
+  font-size: clamp(1.05rem, 46cqh, 1.75rem);
+}
+
+// The detail line is the first thing to go when a tile gets very short.
+@container (max-height: 52px) {
+  .fit-tile__detail {
+    display: none;
+  }
+}

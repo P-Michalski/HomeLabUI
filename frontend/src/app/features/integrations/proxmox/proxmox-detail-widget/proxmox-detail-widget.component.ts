@@ -32,10 +32,12 @@ interface HistoryPoint {
   ioWait: number;
 }
 
+import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive';
+
 @Component({
   selector: 'app-proxmox-detail-widget',
   standalone: true,
-  imports: [NgTemplateOutlet, HistoryChartComponent],
+  imports: [FitGridDirective, NgTemplateOutlet, HistoryChartComponent],
   templateUrl: './proxmox-detail-widget.component.html',
   host: {class: 'block h-full'},
 })
