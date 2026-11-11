@@ -42,6 +42,12 @@ body {
   --hl-design-text-mix: 45%;
 }
 
+// When the grid stacks into one column (phones, narrow windows), each widget gets the height the dashboard
+// computed for it (stackedHeight), instead of its desktop height. Gridster sets an inline height, hence !important.
+gridster.mobile gridster-item {
+  height: var(--hl-stacked-height) !important;
+}
+
 // angular-gridster2 paints its items white with an unlayered rule, which beats Tailwind's `bg-white`.
 .hl-page gridster-item {
   background-color: rgb(var(--hl-card));

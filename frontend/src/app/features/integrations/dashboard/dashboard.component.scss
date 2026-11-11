@@ -108,3 +108,14 @@ gridster {
   color: inherit;
   opacity: 0.7;
 }
+
+// On a phone the toolbar buttons show only their icons, so the bar stays one row in edit mode too.
+@media (max-width: 640px) {
+  :host ::ng-deep .dashboard-toolbar .p-toolbar-group-end .p-button-label {
+    display: none;
+  }
+
+  :host ::ng-deep .dashboard-toolbar .p-toolbar-group-end .p-button {
+    gap: 0;
+  }
+}
