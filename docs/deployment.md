@@ -1,0 +1,37 @@
+# Running HomeLabUI on a server
+
+The frontend calls the API at `/api` on its own address. In development, `ng serve` forwards `/api` to the backend on port 8080 (`frontend/proxy.conf.json`). On a server, put one reverse proxy in front of both, so the browser sees a single origin:
+
+- `/` serves the built frontend (`frontend/dist/frontend/browser`), falling back to `index.html` for app routes.
+- `/api/` goes to the backend.
+- `/oauth2/` and `/login/oauth2/` go to the backend too, if GitHub or Google sign-in is used.
+
+Example for nginx:
+
+```nginx
+server {
+    listen 80;
+    server_name homelab.example.lan;
+
+    root /srv/homelabui/browser;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location ~ ^/(api|oauth2|login/oauth2)/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+Backend settings in `.env` for a server:
+
+| Variable | Set it to |
+|---|---|
+| `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset links and the OAuth return go there. It defaults to `http://localhost:4200`. |
+| `CORS_ALLOWED_ORIGINS` | Only needed when the app is served from another host or port than the API. A comma-separated list of origins. It defaults to `http://localhost:4200`. |
+
+| `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |
