@@ -3,19 +3,23 @@
   [(visible)]="visible"
   [modal]="true"
   [style]="{ width: '680px', maxWidth: '95vw' }"
-  (onShow)="load()">
+  (onShow)="onShow()">
 
   <div class="flex flex-col gap-3">
-    <div class="flex justify-end">
+    <div class="flex items-center gap-2">
+      <input #searchBox pInputText type="search" class="min-w-0 flex-1" placeholder="Search by name, type or address"
+             aria-label="Search integrations" [value]="search()" (input)="search.set(searchBox.value)"/>
       <p-button label="Add Integration" icon="pi pi-plus" size="small" (onClick)="add()"></p-button>
     </div>
 
     @if (integrations().length === 0 && !isLoading()) {
       <div class="py-8 text-center text-sm text-gray-500">No integrations yet</div>
+    } @else if (visibleIntegrations().length === 0 && !isLoading()) {
+      <div class="py-8 text-center text-sm text-gray-500">No integrations match "{{ search() }}"</div>
     }
 
     <ul class="m-0 flex list-none flex-col gap-2 p-0">
-      @for (integration of integrations(); track integration.id) {
+      @for (integration of visibleIntegrations(); track integration.id) {
         <li class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
           <div class="flex items-center gap-3">
             <div class="min-w-0 flex-1">
