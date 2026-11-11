@@ -346,7 +346,7 @@
 
 <ng-template #statTile let-tile>
   <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
-    <div class="truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
+    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
     <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
     <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
   </div>
