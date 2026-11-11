@@ -1,6 +1,7 @@
-import {Component, inject, model, output, signal, viewChild} from '@angular/core';
+import {Component, computed, ElementRef, inject, model, output, signal, viewChild} from '@angular/core';
 import {ButtonModule} from 'primeng/button';
 import {DialogModule} from 'primeng/dialog';
+import {InputTextModule} from 'primeng/inputtext';
 import {AddIntegrationDialogComponent} from '../add-integration-dialog/add-integration-dialog.component';
 import {IntegrationService} from '../../../core/services/integrations/integration.service';
 import {IntegrationResponse} from '../../../core/models/integrations/integration.model';
@@ -8,7 +9,7 @@ import {IntegrationResponse} from '../../../core/models/integrations/integration
 @Component({
   selector: 'app-integrations-manager-dialog',
   standalone: true,
-  imports: [ButtonModule, DialogModule, AddIntegrationDialogComponent],
+  imports: [ButtonModule, DialogModule, InputTextModule, AddIntegrationDialogComponent],
   templateUrl: './integrations-manager-dialog.component.html',
 })
 export class IntegrationsManagerDialogComponent {
@@ -17,12 +18,34 @@ export class IntegrationsManagerDialogComponent {
 
   private integrationService = inject(IntegrationService);
   private integrationForm = viewChild.required(AddIntegrationDialogComponent);
+  private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
 
   integrations = signal<IntegrationResponse[]>([]);
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
   confirmingDeleteId = signal<string | null>(null);
   deletingId = signal<string | null>(null);
+  search = signal('');
+
+  /** Alphabetical by name, then by type, so integrations of one service with the same name stay together. */
+  private sortedIntegrations = computed(() =>
+    [...this.integrations()].sort((a, b) =>
+      a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}) || this.typeLabel(a).localeCompare(this.typeLabel(b), 'en', {sensitivity: 'base'})));
+
+  /** Every typed word must appear in the name, the type or the address. */
+  visibleIntegrations = computed(() => {
+    const words = this.search().toLowerCase().split(/\s+/).filter(word => word.length > 0);
+    return this.sortedIntegrations().filter(integration => {
+      const text = [integration.name, this.typeLabel(integration), integration.url].join(' ').toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+  });
+
+  onShow() {
+    this.search.set('');
+    this.load();
+    this.searchBox()?.nativeElement.focus();
+  }
 
   load() {
     this.isLoading.set(true);
