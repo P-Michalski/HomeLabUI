@@ -304,5 +304,38 @@ export default {
     TARGET_POOL: "Pool",
     TITLE: "Title",
     UNREACHABLE: "Cannot reach this service"
+  },
+  WIDGET_ERROR: {
+    THE_SERVICE: "the service",
+    RETRY: "Try again",
+    EDIT: "Edit integration",
+    AUTH: {
+      TITLE: "{{service}} rejected the login details",
+      HINT: "Check the key, token or password in the integration settings."
+    },
+    FORBIDDEN: {
+      TITLE: "{{service}} does not allow this",
+      HINT: "The login works, but the account or token lacks a permission. The setup notes in the integration form list what it needs."
+    },
+    UNREACHABLE: {
+      TITLE: "Cannot reach {{service}}",
+      HINT: "Check that the service is running and that its address is reachable from the HomeLabUI server."
+    },
+    NOT_FOUND: {
+      TITLE: "{{service}} has no such page",
+      HINT: "Use the service's main address, without a path after the port."
+    },
+    SERVER_ERROR: {
+      TITLE: "{{service}} reported an error",
+      HINT: "The problem is on the service's side. Check its logs, or try again in a moment."
+    },
+    BAD_RESPONSE: {
+      TITLE: "Unexpected answer from {{service}}",
+      HINT: "Check that the address points to the right service and that its version is supported."
+    },
+    UNKNOWN: {
+      TITLE: "Could not load the data",
+      HINT: "Try again. If it keeps failing, the backend logs say more."
+    }
   }
 };

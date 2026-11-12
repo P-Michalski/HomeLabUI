@@ -83,6 +83,8 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
 }
 
 import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.component';
+import {IntegrationEditorService} from '../../../core/services/integrations/integration-editor.service';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../core/services/language.service';
 
@@ -143,6 +145,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private t = (key: string, params?: Record<string, unknown>): string => this.i18n.instant(key, params);
 
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
+  private integrationsManager = viewChild(IntegrationsManagerDialogComponent);
+  private integrationEditor = inject(IntegrationEditorService);
   private gridsterElement = viewChild.required(Gridster, {read: ElementRef});
   private settingsPopover = viewChild.required<Popover>('widgetSettings');
   private widgetMenu = viewChild.required<TieredMenu>('widgetMenu');
@@ -219,6 +223,13 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.loadDashboards();
 
     this.kiosk.onRotate(step => this.showNeighbourBoard(step));
+    // A widget's error can ask for its integration's settings; the board knows which integration that is.
+    this.integrationEditor.editForWidget$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(widgetId => {
+      const item = this.dashboard().find(widget => widget.id === widgetId);
+      if (!item) return;
+      this.showIntegrationsModal.set(true);
+      this.integrationsManager()?.editById(item.integrationId);
+    });
     // A wall screen can bookmark /dashboard?kiosk=1 (and &rotate=60) to start straight in kiosk mode.
     const query = this.route.snapshot.queryParamMap;
     if (query.get('kiosk') === '1') {

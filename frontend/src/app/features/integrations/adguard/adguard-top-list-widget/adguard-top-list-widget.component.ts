@@ -5,10 +5,12 @@ import {WidgetDataService} from '../../../../core/services/integrations/widget-d
 import {TopEntryDto} from '../../../../core/models/integrations/adguard/adguard.model';
 
 /** Ranked list used by the top blocked domains, top queried domains and top upstreams widgets. */
+import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
+
 @Component({
   selector: 'app-adguard-top-list-widget',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [WidgetErrorComponent, DecimalPipe],
   templateUrl: './adguard-top-list-widget.component.html',
   styleUrl: './adguard-top-list-widget.component.scss',
   host: {class: 'block h-full'},
@@ -23,8 +25,14 @@ export class AdguardTopListWidgetComponent implements OnInit {
 
   entries = signal<TopEntryDto[] | null>(null);
   loadFailed = signal(false);
+  loadError = signal<unknown>(null);
 
   private maxCount = computed(() => Math.max(1, ...(this.entries() ?? []).map(entry => entry.count)));
+
+  retry() {
+    this.loadFailed.set(false);
+    this.ngOnInit();
+  }
 
   ngOnInit() {
     this.dataService.getWidgetData<TopEntryDto[]>(this.widgetId())
@@ -34,7 +42,10 @@ export class AdguardTopListWidgetComponent implements OnInit {
           this.entries.set(data);
           this.loadFailed.set(false);
         },
-        error: () => this.loadFailed.set(true),
+        error: (error: unknown) => {
+          this.loadError.set(error);
+          this.loadFailed.set(true);
+        },
       });
   }
 

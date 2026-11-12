@@ -59,11 +59,12 @@ public final class ApiResponses {
         try {
             return call.get();
         } catch (HttpClientErrorException.Unauthorized e) {
-            throw new IllegalStateException(service + " rejected the login details.");
+            throw new IntegrationCallException(service + " rejected the login details.", IntegrationCallException.Reason.AUTH);
         } catch (HttpClientErrorException.Forbidden e) {
-            throw new IllegalStateException(service + " does not allow this account to read that data.");
+            throw new IntegrationCallException(service + " does not allow this account to read that data.",
+                    IntegrationCallException.Reason.FORBIDDEN);
         } catch (ResourceAccessException e) {
-            throw new IllegalStateException("Cannot reach " + service + ".");
+            throw new IntegrationCallException("Cannot reach " + service + ".", IntegrationCallException.Reason.UNREACHABLE);
         }
     }
 

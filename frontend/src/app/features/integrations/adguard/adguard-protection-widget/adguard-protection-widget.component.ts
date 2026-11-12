@@ -8,10 +8,12 @@ import {AdguardStatusWidgetBase} from '../adguard-status-widget.base';
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
+import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
+
 @Component({
   selector: 'app-adguard-protection-widget',
   standalone: true,
-  imports: [FormsModule, ButtonModule, InputNumberModule, SelectModule],
+  imports: [WidgetErrorComponent, FormsModule, ButtonModule, InputNumberModule, SelectModule],
   templateUrl: './adguard-protection-widget.component.html',
   styleUrl: './adguard-protection-widget.component.scss',
   host: {class: 'block h-full'},
