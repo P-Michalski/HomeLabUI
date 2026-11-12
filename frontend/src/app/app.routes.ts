@@ -33,6 +33,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'problems',
+    loadComponent: () => import('./features/problems/problem-log.component').then(m => m.ProblemLogComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'dashboard',
     loadComponent: () => import('./features/integrations/dashboard/dashboard.component').then(m => m.DashboardComponent),
     canActivate: [authGuard],
