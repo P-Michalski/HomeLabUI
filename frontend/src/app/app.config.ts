@@ -14,16 +14,10 @@ import {AuthService} from './core/services/auth/auth.service';
 import {lastValueFrom} from 'rxjs';
 import {MessageService} from 'primeng/api';
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
-import {getInitialThemePreset} from './core/services/theme.service';
+import {applyInitialTheme, getInitialThemePreset, ThemeService} from './core/services/theme.service';
 import {StaticTranslateLoader} from '../assets/i18n/static-translate.loader';
 
-const preInitDarkCheck = () => {
-  const saved = localStorage.getItem('app-theme-config');
-  if (saved && saved.includes('"mode":"dark"')) {
-    document.documentElement.classList.add('dark');
-  }
-};
-preInitDarkCheck();
+applyInitialTheme();
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -53,6 +47,10 @@ export const appConfig: ApplicationConfig = {
           }
         }
       }
+    }),
+    provideAppInitializer(() => {
+      // Applies the saved direction and ripple setting on every page, not only on the options page.
+      inject(ThemeService);
     }),
     provideAppInitializer(async () => {
       const authService = inject(AuthService);

@@ -151,6 +151,10 @@ export const ICON_CATALOG: { label: string; value: string }[] = [
 ];
 
 export const ELEMENT_THEME_SWATCHES = [
+  {
+    name: 'App Theme', bg: 'var(--p-content-background)', text: 'var(--p-text-color)',
+    accent: 'var(--p-primary-color)', border: 'var(--p-content-border-color)'
+  },
   {name: 'Clean White', bg: '#ffffff', text: '#1e293b', accent: '#2563eb', border: '#e2e8f0'},
   {name: 'Ocean Blue', bg: '#eff6ff', text: '#1e3a8a', accent: '#2563eb', border: '#bfdbfe'},
   {name: 'Emerald Mint', bg: '#ecfdf5', text: '#065f46', accent: '#10b981', border: '#a7f3d0'},
@@ -161,7 +165,13 @@ export const ELEMENT_THEME_SWATCHES = [
   {name: 'Transparent', bg: 'transparent', text: '#334155', accent: '#3b82f6', border: 'transparent'}
 ];
 
+// 'App Theme' uses the app's CSS variables, so the widget changes with the theme picked under Appearance.
+// The others are fixed colours and look the same in every theme.
 export const CONTAINER_THEMES: { name: string; style: Partial<WidgetContainerStyle> }[] = [
+  {
+    name: 'App Theme',
+    style: {backgroundColor: 'var(--p-content-background)', backgroundGradient: '', borderColor: 'var(--p-content-border-color)'}
+  },
   {name: 'Default Light', style: {backgroundColor: '#ffffff', backgroundGradient: '', borderColor: '#e2e8f0'}},
   {name: 'Soft Slate', style: {backgroundColor: '#f8fafc', backgroundGradient: '', borderColor: '#cbd5e1'}},
   {
@@ -187,6 +197,26 @@ export const CONTAINER_THEMES: { name: string; style: Partial<WidgetContainerSty
       backgroundGradient: 'linear-gradient(135deg, #fff1f2 0%, #fef3c7 100%)',
       borderColor: '#fecdd3'
     }
+  },
+  {
+    name: 'Terminal',
+    style: {
+      backgroundColor: '#030b05',
+      backgroundGradient: 'repeating-linear-gradient(0deg, rgba(51, 255, 102, 0.05) 0px, rgba(51, 255, 102, 0.05) 1px, #030b05 1px, #030b05 3px)',
+      borderColor: '#1fe052'
+    }
+  },
+  {
+    name: 'Neon 84',
+    style: {
+      backgroundColor: '#1c1233',
+      backgroundGradient: 'linear-gradient(160deg, #1c1233 0%, #3a1050 70%, #4a044e 100%)',
+      borderColor: '#e879f9'
+    }
+  },
+  {
+    name: 'Newsprint',
+    style: {backgroundColor: '#fffdf7', backgroundGradient: '', borderColor: '#241f17'}
   }
 ];
 
