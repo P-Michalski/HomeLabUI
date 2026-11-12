@@ -1,7 +1,6 @@
 import {Routes} from '@angular/router';
 import {authGuard} from './core/guards/auth.guard';
 import {guestGuard} from './core/guards/guest.guard';
-import {WidgetBuilderComponent} from './features/integrations/custom/widget-builder/widget-builder.component';
 
 export const routes: Routes = [
   {
@@ -40,7 +39,8 @@ export const routes: Routes = [
   },
   {
     path: 'widget-builder',
-    component: WidgetBuilderComponent,
+    loadComponent: () => import('./features/integrations/custom/widget-builder/widget-builder.component')
+      .then(m => m.WidgetBuilderComponent),
     canActivate: [authGuard]
   },
   // Fallback route for unmatched paths

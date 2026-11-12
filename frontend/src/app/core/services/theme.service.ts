@@ -2,9 +2,6 @@ import {Inject, Injectable, signal} from '@angular/core';
 import {DOCUMENT} from '@angular/common';
 import {usePreset, definePreset} from '@primeng/themes';
 import Aura from '@primeng/themes/aura';
-import Lara from '@primeng/themes/lara';
-import Nora from '@primeng/themes/nora';
-import Material from '@primeng/themes/material';
 import {ThemeAccent, ThemeConfig, ThemeMode, ThemePreset, ThemeSurface} from '../models/theme/theme.model';
 import {AppTheme, AppThemeId, DEFAULT_THEME_ID, findAppTheme} from '../models/theme/app-themes';
 import {applyThemeToDocument} from '../models/theme/theme-css';
@@ -56,7 +53,29 @@ function buildThemePreset(theme: AppTheme) {
   });
 }
 
-export function buildAppPreset(config: ThemeConfig) {
+/**
+ * Lara, Nora and Material are only used by the custom theme, so they are loaded on demand rather than
+ * shipped in the initial bundle. Aura, which every ready-made theme uses, is always there.
+ */
+export async function loadBasePreset(preset: ThemePreset): Promise<any> {
+  switch (preset) {
+    case 'Lara':
+      return (await import('@primeng/themes/lara')).default;
+    case 'Nora':
+      return (await import('@primeng/themes/nora')).default;
+    case 'Material':
+      return (await import('@primeng/themes/material')).default;
+    default:
+      return Aura;
+  }
+}
+
+/** Needs a base other than Aura only for a custom theme with another preset; see loadBasePreset. */
+export function needsBasePreset(config: ThemeConfig): boolean {
+  return !activeAppTheme(config) && config.preset !== 'Aura';
+}
+
+export function buildAppPreset(config: ThemeConfig, basePreset: any = Aura) {
   const theme = activeAppTheme(config);
   if (theme) return buildThemePreset(theme);
 
@@ -76,23 +95,6 @@ export function buildAppPreset(config: ThemeConfig) {
       900: `{${colorName}.900}`, 950: `{${colorName}.950}`
     };
   };
-
-  let basePreset;
-  switch (config.preset) {
-    case 'Lara':
-      basePreset = Lara;
-      break;
-    case 'Nora':
-      basePreset = Nora;
-      break;
-    case 'Material':
-      basePreset = Material;
-      break;
-    case 'Aura':
-    default:
-      basePreset = Aura;
-      break;
-  }
 
   const semantic: any = {
     primary: getPaletteTokens(config.accent),
@@ -165,6 +167,8 @@ export class ThemeService {
     private primengConfig: PrimeNG
   ) {
     this.applyThemeDOM(this.config());
+    // The first paint used Aura; switch to the custom theme's own preset once it has loaded.
+    if (needsBasePreset(this.config())) void this.applyPreset(this.config());
   }
 
   public setTheme(theme: AppThemeId | 'custom') {
@@ -208,8 +212,15 @@ export class ThemeService {
     this.config.set(newConfig);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
 
-    usePreset(buildAppPreset(newConfig));
+    void this.applyPreset(newConfig);
     this.applyThemeDOM(newConfig);
+  }
+
+  private async applyPreset(config: ThemeConfig) {
+    const base = needsBasePreset(config) ? await loadBasePreset(config.preset) : Aura;
+    // Ignore a slow load that finished after the user had already picked something else.
+    if (this.config() !== config) return;
+    usePreset(buildAppPreset(config, base));
   }
 
   private applyThemeDOM(config: ThemeConfig) {
