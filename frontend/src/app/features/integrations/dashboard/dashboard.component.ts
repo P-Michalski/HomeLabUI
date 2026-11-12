@@ -1,6 +1,8 @@
 import {
   AfterViewInit,
   Component,
+  computed,
+  HostListener,
   DestroyRef,
   ElementRef,
   inject,
@@ -10,7 +12,10 @@ import {
   viewChild
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {RouterLink} from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {SelectModule} from 'primeng/select';
+import {TooltipModule} from 'primeng/tooltip';
+import {KIOSK_INTERVALS, KioskMode} from './kiosk-mode';
 import {Gridster, GridsterConfig, GridsterConfigService, GridsterItem, GridsterItemConfig} from 'angular-gridster2';
 import {FormsModule} from '@angular/forms';
 import {ButtonModule} from 'primeng/button';
@@ -107,7 +112,10 @@ import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.
     TrueNasWidgetComponent,
     DataWidgetComponent,
     UserMenuComponent,
+    SelectModule,
+    TooltipModule,
   ],
+  providers: [KioskMode],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -115,6 +123,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private dashboardService = inject(DashboardService);
   private widgetDataService = inject(WidgetDataService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  readonly kiosk = inject(KioskMode);
+  readonly kioskIntervals = KIOSK_INTERVALS;
 
   addWidgetDialog = viewChild(AddWidgetDialogComponent);
   private gridsterElement = viewChild.required(Gridster, {read: ElementRef});
@@ -183,6 +195,47 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     });
 
     this.loadDashboards();
+
+    this.kiosk.onRotate(step => this.showNeighbourBoard(step));
+    // A wall screen can bookmark /dashboard?kiosk=1 (and &rotate=60) to start straight in kiosk mode.
+    const query = this.route.snapshot.queryParamMap;
+    if (query.get('kiosk') === '1') {
+      const rotate = Number(query.get('rotate'));
+      if (KIOSK_INTERVALS.some(option => option.value === rotate) && query.has('rotate')) this.kiosk.setInterval(rotate);
+      this.kiosk.enter();
+    }
+  }
+
+  activeDashboardName = computed(() => this.dashboards().find(board => board.id === this.activeDashboardId())?.name ?? '');
+
+  enterKiosk() {
+    if (this.editMode()) this.toggleEditMode();
+    this.kiosk.enter();
+    this.kiosk.toggleFullscreen();
+    void this.router.navigate([], {queryParams: {kiosk: 1}, replaceUrl: true});
+  }
+
+  exitKiosk() {
+    this.kiosk.exit();
+    void this.router.navigate([], {queryParams: {}, replaceUrl: true});
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!this.kiosk.active()) return;
+    if (event.key === 'Escape' && !document.fullscreenElement) {
+      event.preventDefault();
+      this.exitKiosk();
+      return;
+    }
+    if (this.kiosk.handleKey(event.key)) event.preventDefault();
+  }
+
+  private showNeighbourBoard(step: number) {
+    const boards = this.dashboards();
+    if (boards.length < 2) return;
+    const index = boards.findIndex(board => board.id === this.activeDashboardId());
+    this.selectDashboard(boards[(index + step + boards.length) % boards.length].id);
   }
 
   ngAfterViewInit() {
