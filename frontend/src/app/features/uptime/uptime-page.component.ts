@@ -100,7 +100,7 @@ export class UptimePageComponent implements OnInit, OnDestroy {
     const checked = list.filter(row => row.uptime !== null);
     const known = list.filter(row => row.up !== null);
     const withResponse = checked.filter(row => row.responseMs !== null);
-    const worst: IntegrationUptime | null = [...checked].sort((a, b) => a.uptime! - b.uptime!)[0] ?? null;
+    const worst: IntegrationUptime | null = checked.length ? [...checked].sort((a, b) => a.uptime! - b.uptime!)[0] : null;
     return {
       upNow: known.filter(row => row.up).length,
       known: known.length,
