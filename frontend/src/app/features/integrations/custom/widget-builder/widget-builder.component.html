@@ -166,7 +166,7 @@
               <div #previewBox
                    [ngStyle]="getVisualBoxStyle(item.previewElem)"
                    class="h-14 flex items-center justify-center p-1.5 overflow-hidden pointer-events-none transition-transform group-hover:scale-[1.02]">
-                <ng-container *ngTemplateOutlet="elementVisual; context: { elem: item.previewElem }"></ng-container>
+                <ng-container *ngTemplateOutlet="elementVisual; context: { elem: shown(item.previewElem) }"></ng-container>
               </div>
             </div>
           }
@@ -354,7 +354,7 @@
                  class="group relative flex items-center justify-center p-1.5 cursor-grab active:cursor-grabbing transition-all overflow-hidden">
 
               <!-- Wspólny szablon wizualny 1:1 -->
-              <ng-container *ngTemplateOutlet="elementVisual; context: { elem: elem }"></ng-container>
+              <ng-container *ngTemplateOutlet="elementVisual; context: { elem: shown(elem) }"></ng-container>
 
               <!-- UCHWYTY RESIZE ELEMENTU -->
               @if (selectedElementId() === elem.id && !draggingCanvasElement()) {
@@ -403,6 +403,16 @@
       @if (rightTab() === 'tile') {
         <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
           <div class="font-bold text-xs uppercase text-slate-500 border-b pb-1.5">Widget Container Appearance</div>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2">
+            <p-checkbox [binary]="true" [ngModel]="followAppTheme()" (ngModelChange)="followAppTheme.set($event)"
+                        inputId="follow-app-theme"></p-checkbox>
+            <span class="flex flex-col gap-0.5">
+              <span class="text-xs font-semibold text-slate-700">Follow app theme</span>
+              <span class="text-[11px] leading-snug text-slate-500">White, grey and black colours take the theme's card,
+                border and text colours, so the widget fits every theme. Coloured accents stay. Turn off to keep the
+                exact colours below.</span>
+            </span>
+          </label>
           <div>
             <label class="text-xs font-semibold text-slate-600 block mb-2">Container Themes</label>
             <div class="grid grid-cols-2 gap-2">
@@ -671,7 +681,7 @@
       [style.top.px]="pointerPos().y - dragOffset().y"
       [style.width.px]="dragPixelSize().w"
       [style.height.px]="dragPixelSize().h">
-      <ng-container *ngTemplateOutlet="elementVisual; context: { elem: ghostElem }"></ng-container>
+      <ng-container *ngTemplateOutlet="elementVisual; context: { elem: shown(ghostElem) }"></ng-container>
     </div>
   }
 

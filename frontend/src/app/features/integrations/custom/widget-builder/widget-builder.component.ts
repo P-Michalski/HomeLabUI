@@ -40,12 +40,15 @@ export interface PresetViewItem {
 
 import {UserMenuComponent} from '../../../../shared/components/user-menu/user-menu.component';
 
+import {themedContainer, themedElement, themedElementStyle} from '../../../../core/models/integrations/custom-widget-theme';
+import {CheckboxModule} from 'primeng/checkbox';
 @Component({
   selector: 'app-widget-builder',
   standalone: true,
   imports: [
     CommonModule,
     UserMenuComponent,
+    CheckboxModule,
     FormsModule,
     ButtonModule,
     InputTextModule,
@@ -104,6 +107,8 @@ export class WidgetBuilderComponent implements OnInit {
   microColumns = signal<number>(12);
   microRows = signal<number>(12);
   containerStyle = signal<WidgetContainerStyle>(structuredClone(DEFAULT_CONTAINER_STYLE));
+  /** New widgets follow the app theme; the canvas previews them the way the dashboard will show them. */
+  followAppTheme = signal(true);
 
   // Źródło danych GET
   dataSourceEndpoint = signal<string>('/control/status');
@@ -731,8 +736,13 @@ export class WidgetBuilderComponent implements OnInit {
   }
 
   // --- WSPÓLNE METODY STYLÓW DLA PODGLĄDU, DUCHA 1:1 I PŁÓTNA ---
+  /** An element as the dashboard will draw it: with the theme's colours when the widget follows the theme. */
+  shown(elem: CustomElementConfig): CustomElementConfig {
+    return this.followAppTheme() ? themedElement(elem) : elem;
+  }
+
   getVisualBoxStyle(elem: CustomElementConfig): any {
-    const st = elem.style || {};
+    const st = this.shown(elem).style || {};
     const bStyle = st.borderStyle || 'solid';
     return {
       'background-color': st.backgroundColor === 'transparent' ? 'transparent' : (st.backgroundColor || '#ffffff'),
@@ -761,11 +771,12 @@ export class WidgetBuilderComponent implements OnInit {
   }
 
   getBundleSubItemStyle(item: WidgetBundlePreset['items'][0]): any {
-    const st = item.style || {};
+    const original = {...item.style, backgroundColor: item.style?.backgroundColor === 'transparent' ? '#f8fafc' : (item.style?.backgroundColor || '#ffffff')};
+    const st = this.followAppTheme() ? themedElementStyle(original) : original;
     return {
       'grid-column': `${item.relX + 1} / span ${item.w}`,
       'grid-row': `${item.relY + 1} / span ${item.h}`,
-      'background-color': st.backgroundColor === 'transparent' ? '#f8fafc' : (st.backgroundColor || '#ffffff'),
+      'background-color': st.backgroundColor,
       'color': st.textColor || '#1e293b',
       'border': `1px solid ${st.borderColor || '#cbd5e1'}`,
       'border-radius': '4px'
@@ -773,7 +784,7 @@ export class WidgetBuilderComponent implements OnInit {
   }
 
   getOuterWidgetStyle(): any {
-    const cs = this.containerStyle();
+    const cs = this.followAppTheme() ? themedContainer(this.containerStyle()) : this.containerStyle();
     return {
       'width.px': this.macroWidth() * 135,
       'height.px': this.macroHeight() * 115,
@@ -832,6 +843,7 @@ export class WidgetBuilderComponent implements OnInit {
         rows: this.microRows()
       },
       containerStyle: this.containerStyle(),
+      followAppTheme: this.followAppTheme(),
       elements: this.elements()
     };
 
