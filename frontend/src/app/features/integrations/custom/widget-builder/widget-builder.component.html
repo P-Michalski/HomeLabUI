@@ -5,13 +5,13 @@
     class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shadow-2xs shrink-0 z-30">
     <div class="flex items-center gap-3">
       <p-button icon="pi pi-arrow-left" severity="secondary" [text]="true" size="small"
-                pTooltip="Back to Dashboard" (onClick)="goBack()"></p-button>
+                [pTooltip]="'APP.APPEARANCE.BACK' | translate" (onClick)="goBack()"></p-button>
       <div class="h-5 w-[1px] bg-slate-200"></div>
       <div class="flex items-center gap-2">
         <i class="pi pi-sparkles text-blue-600"></i>
         <input pInputText [ngModel]="widgetName()" (ngModelChange)="widgetName.set($event)"
                class="font-semibold text-sm border-transparent hover:border-slate-300 focus:border-blue-500 px-2 py-1 rounded transition w-52"
-               placeholder="Widget Name"/>
+               [placeholder]="'APP.STUDIO.WIDGET_NAME' | translate"/>
       </div>
     </div>
 
@@ -19,25 +19,25 @@
       <p-select [options]="integrations()"
                 [ngModel]="selectedIntegrationId()"
                 (ngModelChange)="selectedIntegrationId.set($event)"
-                optionLabel="name" optionValue="id" placeholder="Select Integration"
+                optionLabel="name" optionValue="id" [placeholder]="'APP.STUDIO.SELECT_INTEGRATION' | translate"
                 class="w-48 text-xs" appendTo="body"></p-select>
 
       <!-- Popover: Źródło danych GET -->
-      <p-button label="Data Source" icon="pi pi-database" severity="secondary" size="small" [outlined]="true"
+      <p-button [label]="'APP.STUDIO.DATA_SOURCE' | translate" icon="pi pi-database" severity="secondary" size="small" [outlined]="true"
                 (onClick)="dsPop.toggle($event)"></p-button>
       <p-popover #dsPop appendTo="body">
         <div class="flex flex-col gap-3 w-80 p-1">
           <div class="flex items-center justify-between border-b pb-2">
-            <span class="font-bold text-sm text-slate-800">GET Data Polling</span>
+            <span class="font-bold text-sm text-slate-800">{{ 'APP.STUDIO.POLLING' | translate }}</span>
             <span class="text-[11px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">REST Proxy</span>
           </div>
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-semibold text-slate-600">Endpoint Path</label>
+            <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.ENDPOINT' | translate }}</label>
             <input pInputText [ngModel]="dataSourceEndpoint()" (ngModelChange)="dataSourceEndpoint.set($event)"
                    placeholder="/control/status" class="w-full text-sm font-mono"/>
           </div>
           <div class="flex flex-col gap-1">
-            <label class="text-xs font-semibold text-slate-600">Auto-Refresh Interval (sec)</label>
+            <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.REFRESH' | translate }}</label>
             <p-inputNumber [ngModel]="refreshIntervalSec()" (ngModelChange)="refreshIntervalSec.set($event)"
                            [min]="2" [max]="3600" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
           </div>
@@ -45,21 +45,21 @@
       </p-popover>
 
       <!-- Popover: Rozmiar Makro i Mikro -->
-      <p-button [label]="macroWidth() + 'x' + macroHeight() + ' Tile (' + microColumns() + 'x' + microRows() + ')'"
+      <p-button [label]="macroWidth() + '×' + macroHeight() + ' (' + microColumns() + '×' + microRows() + ')'"
                 icon="pi pi-th-large" severity="secondary" size="small" [outlined]="true"
                 (onClick)="gridPop.toggle($event)"></p-button>
       <p-popover #gridPop appendTo="body">
         <div class="flex flex-col gap-4 w-80 p-1">
           <div>
-            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">Dashboard Tile Size (Macro)</div>
+            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">{{ 'APP.STUDIO.TILE_SIZE' | translate }}</div>
             <div class="grid grid-cols-2 gap-2">
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Width (1-12)</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.WIDTH' | translate }}</label>
                 <p-inputNumber [ngModel]="macroWidth()" (ngModelChange)="macroWidth.set($event)"
                                [min]="1" [max]="12" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Height (1-12)</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.HEIGHT' | translate }}</label>
                 <p-inputNumber [ngModel]="macroHeight()" (ngModelChange)="macroHeight.set($event)"
                                [min]="1" [max]="12" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
@@ -67,15 +67,15 @@
           </div>
 
           <div>
-            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">Internal Micro-Grid Density</div>
+            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">{{ 'APP.STUDIO.MICRO_GRID' | translate }}</div>
             <div class="grid grid-cols-2 gap-2">
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Columns</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.COLUMNS' | translate }}</label>
                 <p-inputNumber [ngModel]="microColumns()" (ngModelChange)="microColumns.set($event)"
                                [min]="1" [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Rows</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ROWS' | translate }}</label>
                 <p-inputNumber [ngModel]="microRows()" (ngModelChange)="microRows.set($event)"
                                [min]="1" [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
               </div>
@@ -85,15 +85,15 @@
       </p-popover>
 
       <!-- Styl kafelka -->
-      <p-button label="Tile Style" icon="pi pi-palette" severity="secondary" size="small" [outlined]="true"
+      <p-button [label]="'APP.STUDIO.TILE_STYLE' | translate" icon="pi pi-palette" severity="secondary" size="small" [outlined]="true"
                 (onClick)="selectedElementId.set(null); rightTab.set('tile')"></p-button>
 
       <!-- Podgląd JSON -->
       <p-button icon="pi pi-code" severity="secondary" size="small" [outlined]="true"
-                pTooltip="Inspect JSON Schema" (onClick)="jsonPop.toggle($event)"></p-button>
+                [pTooltip]="'APP.STUDIO.INSPECT_JSON' | translate" (onClick)="jsonPop.toggle($event)"></p-button>
       <p-popover #jsonPop appendTo="body">
         <div class="w-96 p-1 flex flex-col gap-2">
-          <div class="font-bold text-xs uppercase text-slate-500">Live JSON Configuration</div>
+          <div class="font-bold text-xs uppercase text-slate-500">{{ 'APP.STUDIO.LIVE_JSON' | translate }}</div>
           <pre
             class="bg-slate-900 text-emerald-400 p-3 rounded-lg text-[11px] font-mono max-h-80 overflow-auto">{{ formattedSchemaJson() }}</pre>
         </div>
@@ -101,9 +101,9 @@
     </div>
 
     <div class="flex items-center gap-2">
-      <p-button label="Clear" icon="pi pi-trash" severity="danger" [text]="true" size="small"
+      <p-button [label]="'APP.STUDIO.CLEAR' | translate" icon="pi pi-trash" severity="danger" [text]="true" size="small"
                 [disabled]="elements().length === 0" (onClick)="clearCanvas()"></p-button>
-      <p-button label="Save Widget" icon="pi pi-check" size="small"
+      <p-button [label]="'APP.STUDIO.SAVE' | translate" icon="pi pi-check" size="small"
                 [loading]="isSaving()" (onClick)="saveWidget()"></p-button>
       <app-user-menu></app-user-menu>
     </div>
@@ -118,17 +118,17 @@
         <button type="button" (click)="leftTab.set('presets')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="leftTab() === 'presets' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          <i class="pi pi-box mr-1"></i> Blocks
+          <i class="pi pi-box mr-1"></i> {{ 'APP.STUDIO.BLOCKS' | translate }}
         </button>
         <button type="button" (click)="leftTab.set('bundles')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="leftTab() === 'bundles' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          <i class="pi pi-th-large mr-1"></i> Multi-Packs
+          <i class="pi pi-th-large mr-1"></i> {{ 'APP.STUDIO.PACKS' | translate }}
         </button>
         <button type="button" (click)="leftTab.set('layers')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="leftTab() === 'layers' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          Layers ({{ elements().length }})
+          {{ 'APP.STUDIO.LAYERS' | translate }} ({{ elements().length }})
         </button>
       </div>
 
@@ -138,7 +138,7 @@
           <button type="button" (click)="activePresetCategory.set('ALL')"
                   class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition"
                   [ngClass]="activePresetCategory() === 'ALL' ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-200/70 text-slate-600 hover:bg-slate-200'">
-            All ({{ presetViewItems.length }})
+            {{ 'APP.STUDIO.ALL' | translate }} ({{ presetViewItems.length }})
           </button>
           @for (cat of presetCategories; track cat) {
             <button type="button" (click)="activePresetCategory.set(cat)"
@@ -177,8 +177,7 @@
       @if (leftTab() === 'bundles') {
         <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-3">
           <div class="text-[11px] text-slate-500 leading-relaxed">
-            Drag a <strong>Multi-Pack</strong> onto the canvas (or click it) to drop a pre-configured group of elements
-            at once:
+            {{ 'APP.STUDIO.PACKS_HINT' | translate }}
           </div>
 
           @for (bundle of bundles; track bundle.id) {
@@ -220,7 +219,7 @@
       @if (leftTab() === 'layers') {
         <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-1.5">
           @if (elements().length === 0) {
-            <div class="text-center text-xs text-slate-400 py-8">No elements on canvas yet.</div>
+            <div class="text-center text-xs text-slate-400 py-8">{{ 'APP.STUDIO.NO_ELEMENTS' | translate }}</div>
           }
           @for (el of elements(); track el.id) {
             <div (click)="selectElement(el.id)"
@@ -302,9 +301,9 @@
         </div>
       } @else {
         <div class="mb-4 text-xs text-slate-500 font-medium flex items-center gap-2">
-          <span>Widget Footprint: <strong>{{ macroWidth() }}x{{ macroHeight() }}</strong> tiles</span>
+          <span>{{ 'APP.STUDIO.FOOTPRINT' | translate }}: <strong>{{ macroWidth() }}x{{ macroHeight() }}</strong></span>
           <span>•</span>
-          <span>Drag outer handles to resize the widget container</span>
+          <span>{{ 'APP.STUDIO.RESIZE_HINT' | translate }}</span>
         </div>
       }
 
@@ -381,40 +380,38 @@
         <button type="button" (click)="rightTab.set('data')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="rightTab() === 'data' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          Data
+          {{ 'APP.STUDIO.TAB_DATA' | translate }}
         </button>
         <button type="button" (click)="rightTab.set('style')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="rightTab() === 'style' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          Style
+          {{ 'APP.STUDIO.TAB_STYLE' | translate }}
         </button>
         <button type="button" (click)="rightTab.set('fx')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="rightTab() === 'fx' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          FX & Pos
+          {{ 'APP.STUDIO.TAB_FX' | translate }}
         </button>
         <button type="button" (click)="rightTab.set('tile')"
                 class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
                 [ngClass]="rightTab() === 'tile' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          Widget Tile
+          {{ 'APP.STUDIO.TAB_TILE' | translate }}
         </button>
       </div>
 
       @if (rightTab() === 'tile') {
         <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
-          <div class="font-bold text-xs uppercase text-slate-500 border-b pb-1.5">Widget Container Appearance</div>
+          <div class="font-bold text-xs uppercase text-slate-500 border-b pb-1.5">{{ 'APP.STUDIO.CONTAINER' | translate }}</div>
           <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2">
             <p-checkbox [binary]="true" [ngModel]="followAppTheme()" (ngModelChange)="followAppTheme.set($event)"
                         inputId="follow-app-theme"></p-checkbox>
             <span class="flex flex-col gap-0.5">
-              <span class="text-xs font-semibold text-slate-700">Follow app theme</span>
-              <span class="text-[11px] leading-snug text-slate-500">White, grey and black colours take the theme's card,
-                border and text colours, so the widget fits every theme. Coloured accents stay. Turn off to keep the
-                exact colours below.</span>
+              <span class="text-xs font-semibold text-slate-700">{{ 'APP.STUDIO.FOLLOW_THEME' | translate }}</span>
+              <span class="text-[11px] leading-snug text-slate-500">{{ 'APP.STUDIO.FOLLOW_THEME_HINT' | translate }}</span>
             </span>
           </label>
           <div>
-            <label class="text-xs font-semibold text-slate-600 block mb-2">Container Themes</label>
+            <label class="text-xs font-semibold text-slate-600 block mb-2">{{ 'APP.STUDIO.CONTAINER_THEMES' | translate }}</label>
             <div class="grid grid-cols-2 gap-2">
               @for (ct of containerThemes; track ct.name) {
                 <button type="button" (click)="applyContainerTheme(ct.style)"
@@ -428,7 +425,7 @@
           </div>
 
           <div class="flex items-center justify-between">
-            <label class="text-xs text-slate-600">Background Color</label>
+            <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BACKGROUND_COLOR' | translate }}</label>
             <div class="flex items-center gap-2">
               <p-colorpicker [(ngModel)]="containerStyle().backgroundColor"
                              (ngModelChange)="containerStyle().backgroundGradient = ''; updateContainerStyle()"
@@ -439,7 +436,7 @@
           </div>
 
           <div class="flex items-center justify-between">
-            <label class="text-xs text-slate-600">Border Color</label>
+            <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BORDER_COLOR' | translate }}</label>
             <div class="flex items-center gap-2">
               <p-colorpicker [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()"
                              appendTo="body"></p-colorpicker>
@@ -450,12 +447,12 @@
 
           <div class="grid grid-cols-2 gap-2">
             <div class="flex flex-col gap-1">
-              <label class="text-xs text-slate-600">Grid Gap (px)</label>
+              <label class="text-xs text-slate-600">{{ 'APP.STUDIO.GAP' | translate }}</label>
               <p-inputNumber [(ngModel)]="containerStyle().gridGap" (ngModelChange)="updateContainerStyle()" [min]="0"
                              [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
             </div>
             <div class="flex flex-col gap-1">
-              <label class="text-xs text-slate-600">Inner Padding (px)</label>
+              <label class="text-xs text-slate-600">{{ 'APP.STUDIO.PADDING' | translate }}</label>
               <p-inputNumber [(ngModel)]="containerStyle().padding" (ngModelChange)="updateContainerStyle()" [min]="0"
                              [max]="32" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
             </div>
@@ -467,28 +464,28 @@
           <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
             @if (el.type === 'TEXT' || el.type === 'BADGE' || el.type === 'DIVIDER' || el.type === 'ICON' || el.type === 'TERMINAL') {
               <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">Text / Fallback Output</label>
+                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.TEXT' | translate }}</label>
                 <input pInputText [(ngModel)]="el.props.text" (ngModelChange)="refreshElements()"
                        class="w-full text-sm"/>
               </div>
             }
             @if (el.type !== 'TEXT' && el.type !== 'BADGE' && el.type !== 'DIVIDER' && el.type !== 'ICON') {
               <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">Label / Title</label>
+                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.LABEL' | translate }}</label>
                 <input pInputText [(ngModel)]="el.props.label" (ngModelChange)="refreshElements()"
                        class="w-full text-sm"/>
               </div>
             }
 
             <div class="flex flex-col gap-1">
-              <label class="text-xs font-semibold text-slate-600">Icon</label>
+              <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.ICON' | translate }}</label>
               <p-select [options]="iconOptions" [(ngModel)]="el.props.icon" (ngModelChange)="refreshElements()"
                         optionLabel="label" optionValue="value" class="w-full text-sm" appendTo="body"></p-select>
             </div>
 
             @if (el.type === 'METRIC' || el.type === 'STATUS_DOT' || el.type === 'PROGRESS' || el.type === 'GAUGE' || el.type === 'KEY_VALUE' || el.type === 'SPARKBAR' || el.type === 'TOGGLE' || el.type === 'TERMINAL') {
               <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">JSONPath Data Binding</label>
+                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.BINDING' | translate }}</label>
                 <input pInputText [(ngModel)]="el.props.bindPath" (ngModelChange)="refreshElements()"
                        placeholder="$.num_dns_queries" class="w-full text-sm font-mono"/>
               </div>
@@ -496,7 +493,7 @@
 
             @if (el.type === 'METRIC' || el.type === 'PROGRESS' || el.type === 'GAUGE' || el.type === 'KEY_VALUE' || el.type === 'SPARKBAR') {
               <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">Unit Suffix</label>
+                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.UNIT' | translate }}</label>
                 <input pInputText [(ngModel)]="el.props.unit" (ngModelChange)="refreshElements()"
                        placeholder="%, ms, GB" class="w-full text-sm"/>
               </div>
@@ -508,18 +505,18 @@
                   <i class="pi pi-bolt text-blue-600"></i> HTTP Action Trigger
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="text-xs text-slate-600">Method</label>
+                  <label class="text-xs text-slate-600">{{ 'APP.STUDIO.METHOD' | translate }}</label>
                   <p-select [options]="httpMethods" [(ngModel)]="el.props.actionMethod"
                             (ngModelChange)="refreshElements()"
                             optionLabel="label" optionValue="value" class="w-full text-sm" appendTo="body"></p-select>
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="text-xs text-slate-600">Target Endpoint</label>
+                  <label class="text-xs text-slate-600">{{ 'APP.STUDIO.TARGET' | translate }}</label>
                   <input pInputText [(ngModel)]="el.props.actionEndpoint" (ngModelChange)="refreshElements()"
                          placeholder="/control/protection" class="w-full text-sm font-mono"/>
                 </div>
                 <div class="flex flex-col gap-1">
-                  <label class="text-xs text-slate-600">JSON Request Body</label>
+                  <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BODY' | translate }}</label>
                   <textarea [ngModel]="rawPayloadJson()" (ngModelChange)="onPayloadJsonChange($event)"
                             rows="4"
                             class="w-full p-2 border border-slate-300 rounded-lg font-mono text-xs bg-white"></textarea>
@@ -532,7 +529,7 @@
         @if (rightTab() === 'style') {
           <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
             <div>
-              <label class="text-xs font-semibold text-slate-600 block mb-2">Color Themes</label>
+              <label class="text-xs font-semibold text-slate-600 block mb-2">{{ 'APP.STUDIO.COLOR_THEMES' | translate }}</label>
               <div class="grid grid-cols-2 gap-1.5">
                 @for (swatch of colorSwatches; track swatch.name) {
                   <button type="button" (click)="applyColorSwatch(swatch)"
@@ -548,7 +545,7 @@
 
             <div class="flex flex-col gap-2.5 pt-2 border-t border-slate-100">
               <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">Background</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BACKGROUND' | translate }}</label>
                 <div class="flex items-center gap-2">
                   <p-colorpicker [(ngModel)]="el.style.backgroundColor" (ngModelChange)="refreshElements()"
                                  appendTo="body"></p-colorpicker>
@@ -558,7 +555,7 @@
               </div>
 
               <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">Accent / Icon</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ACCENT' | translate }}</label>
                 <div class="flex items-center gap-2">
                   <p-colorpicker [(ngModel)]="el.style.accentColor" (ngModelChange)="refreshElements()"
                                  appendTo="body"></p-colorpicker>
@@ -568,7 +565,7 @@
               </div>
 
               <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">Text Color</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.TEXT_COLOR' | translate }}</label>
                 <div class="flex items-center gap-2">
                   <p-colorpicker [(ngModel)]="el.style.textColor" (ngModelChange)="refreshElements()"
                                  appendTo="body"></p-colorpicker>
@@ -578,7 +575,7 @@
               </div>
 
               <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">Border Color</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BORDER_COLOR' | translate }}</label>
                 <div class="flex items-center gap-2">
                   <p-colorpicker [(ngModel)]="el.style.borderColor" (ngModelChange)="refreshElements()"
                                  appendTo="body"></p-colorpicker>
@@ -590,23 +587,23 @@
 
             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Font Size</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.FONT_SIZE' | translate }}</label>
                 <input pInputText [(ngModel)]="el.style.fontSize" (ngModelChange)="refreshElements()" placeholder="16px"
                        class="w-full text-sm"/>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Icon Size</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ICON_SIZE' | translate }}</label>
                 <input pInputText [(ngModel)]="el.style.iconSize" (ngModelChange)="refreshElements()" placeholder="20px"
                        class="w-full text-sm"/>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Border Style</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BORDER_STYLE' | translate }}</label>
                 <p-select [options]="borderStyles" [(ngModel)]="el.style.borderStyle"
                           (ngModelChange)="refreshElements()"
                           optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Corner Radius</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.RADIUS' | translate }}</label>
                 <input pInputText [(ngModel)]="el.style.borderRadius" (ngModelChange)="refreshElements()"
                        placeholder="10px" class="w-full text-sm"/>
               </div>
@@ -621,13 +618,13 @@
                 <i class="pi pi-sparkles"></i> Live Animations
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Block Animation</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BLOCK_ANIMATION' | translate }}</label>
                 <p-select [options]="animationOptions" [(ngModel)]="el.style.animation"
                           (ngModelChange)="refreshElements()"
                           optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">Icon Animation</label>
+                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ICON_ANIMATION' | translate }}</label>
                 <p-select [options]="animationOptions" [(ngModel)]="el.style.iconAnimation"
                           (ngModelChange)="refreshElements()"
                           optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
@@ -635,7 +632,7 @@
             </div>
 
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col items-center gap-2">
-              <span class="text-[11px] font-bold uppercase text-slate-500">Interactive Position Pad</span>
+              <span class="text-[11px] font-bold uppercase text-slate-500">{{ 'APP.STUDIO.POSITION_PAD' | translate }}</span>
               <button type="button" (click)="nudgeSelected(0, -1)"
                       class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
                 <i class="pi pi-arrow-up text-xs"></i></button>
@@ -663,9 +660,8 @@
           <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
             <i class="pi pi-sliders-h text-xl"></i>
           </div>
-          <div class="font-semibold text-sm text-slate-600">No Element Selected</div>
-          <p class="text-xs leading-relaxed">Select any element on the canvas to customize it, or explore <strong>Multi-Packs</strong>
-            on the left to drop ready-made component clusters.</p>
+          <div class="font-semibold text-sm text-slate-600">{{ 'APP.STUDIO.NONE_SELECTED' | translate }}</div>
+          <p class="text-xs leading-relaxed">{{ 'APP.STUDIO.NONE_SELECTED_HINT' | translate }}</p>
         </div>
       }
     </aside>

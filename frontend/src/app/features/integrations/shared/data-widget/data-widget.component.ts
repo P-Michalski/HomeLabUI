@@ -26,10 +26,12 @@ const TONE_COLORS: Record<MessageTone, string> = {
 };
 
 /** Shows any widget that can be described as tiles, a list or a single message. */
+import {TranslatePipe} from '@ngx-translate/core';
+
 @Component({
   selector: 'app-data-widget',
   standalone: true,
-  imports: [HistoryChartComponent, FitGridDirective],
+  imports: [TranslatePipe, HistoryChartComponent, FitGridDirective],
   styleUrl: './data-widget.component.scss',
   templateUrl: './data-widget.component.html',
   host: {class: 'block h-full'},

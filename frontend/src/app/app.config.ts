@@ -15,6 +15,7 @@ import {lastValueFrom} from 'rxjs';
 import {MessageService} from 'primeng/api';
 import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {applyInitialTheme, getInitialThemePreset, ThemeService} from './core/services/theme.service';
+import {LanguageService} from './core/services/language.service';
 import {StaticTranslateLoader} from '../assets/i18n/static-translate.loader';
 
 applyInitialTheme();
@@ -51,6 +52,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       // Applies the saved direction and ripple setting on every page, not only on the options page.
       inject(ThemeService);
+      // Picks the language before the first page renders, on every page, not only where the picker is.
+      inject(LanguageService);
     }),
     provideAppInitializer(async () => {
       const authService = inject(AuthService);

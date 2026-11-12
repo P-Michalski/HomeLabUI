@@ -4,20 +4,20 @@
   @if (!kiosk.active()) {
   <p-toolbar class="dashboard-toolbar border-none rounded-none shadow-sm bg-white">
     <div class="p-toolbar-group-start min-w-0 flex-[1_1_16rem] gap-2">
-      <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Dashboards">
+      <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" [attr.aria-label]="'APP.DASHBOARD.BOARDS' | translate">
         @for (board of dashboards(); track board.id) {
           @if (editMode() && board.id === activeDashboardId()) {
-            <input #boardName type="text" maxlength="60" aria-label="Dashboard name"
+            <input #boardName type="text" maxlength="60" [attr.aria-label]="'APP.DASHBOARD.BOARD_NAME' | translate"
                    class="w-40 shrink-0 rounded border border-gray-300 bg-white px-2 py-1 text-sm font-semibold text-gray-800"
                    [value]="board.name" (blur)="renameDashboard(board, boardName)" (keydown.enter)="boardName.blur()"/>
             @if (confirmingDelete()) {
-              <span class="whitespace-nowrap text-sm text-red-600">Delete with its widgets?</span>
+              <span class="whitespace-nowrap text-sm text-red-600">{{ 'APP.DASHBOARD.DELETE_CONFIRM' | translate }}</span>
               <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-red-50 px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-100"
-                      (click)="deleteDashboard(board)">Delete</button>
+                      (click)="deleteDashboard(board)">{{ 'APP.COMMON.DELETE' | translate }}</button>
               <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-2 py-1 text-sm text-gray-500 hover:bg-gray-100"
-                      (click)="confirmingDelete.set(false)">Cancel</button>
+                      (click)="confirmingDelete.set(false)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
             } @else if (dashboards().length > 1) {
-              <button type="button" aria-label="Delete dashboard" title="Delete dashboard"
+              <button type="button" [attr.aria-label]="'APP.DASHBOARD.DELETE_BOARD' | translate" [title]="'APP.DASHBOARD.DELETE_BOARD' | translate"
                       class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
                       (click)="confirmingDelete.set(true)"><i class="pi pi-trash"></i></button>
             }
@@ -29,29 +29,29 @@
           }
         }
         @if (editMode()) {
-          <button type="button" aria-label="New dashboard" title="New dashboard"
+          <button type="button" [attr.aria-label]="'APP.DASHBOARD.NEW_BOARD' | translate" [title]="'APP.DASHBOARD.NEW_BOARD' | translate"
                   class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
                   (click)="showNewDashboardModal.set(true)"><i class="pi pi-plus"></i></button>
         }
       </div>
       @if (boardError()) {
-        <span class="whitespace-nowrap text-xs text-red-600">{{ boardError() }}</span>
+        <span class="whitespace-nowrap text-xs text-red-600">{{ boardError()! | translate }}</span>
       }
     </div>
     <div class="p-toolbar-group-end gap-2 flex flex-wrap items-center">
       @if (editMode()) {
         <p-button label="Widget Studio" ariaLabel="Widget Studio" icon="pi pi-palette" severity="help"
                   routerLink="/widget-builder"></p-button>
-        <p-button label="Integrations" ariaLabel="Integrations" icon="pi pi-server" severity="secondary"
+        <p-button [label]="'APP.DASHBOARD.INTEGRATIONS' | translate" [ariaLabel]="'APP.DASHBOARD.INTEGRATIONS' | translate" icon="pi pi-server" severity="secondary"
                   (onClick)="showIntegrationsModal.set(true)"></p-button>
-        <p-button label="Add Widget" ariaLabel="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
+        <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
       @if (!editMode()) {
-        <p-button icon="pi pi-desktop" severity="secondary" [text]="true" ariaLabel="Kiosk mode"
-                  pTooltip="Kiosk mode: full screen, boards in turn" tooltipPosition="bottom"
+        <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
+                  [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
                   (onClick)="enterKiosk()"></p-button>
       }
-      <p-button [label]="editMode() ? 'Done' : 'Edit'" [ariaLabel]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
+      <p-button [label]="(editMode() ? 'APP.DASHBOARD.DONE' : 'APP.DASHBOARD.EDIT') | translate" [ariaLabel]="(editMode() ? 'APP.DASHBOARD.DONE' : 'APP.DASHBOARD.EDIT') | translate" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
                 [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
       <app-user-menu></app-user-menu>
     </div>
@@ -63,23 +63,23 @@
         <div class="kiosk-progress" [style.animation-duration.s]="kiosk.intervalSeconds()" aria-hidden="true"></div>
       }
     }
-    <div class="kiosk-bar" [class.kiosk-bar--hidden]="!kiosk.controlsVisible()" role="toolbar" aria-label="Kiosk controls">
+    <div class="kiosk-bar" [class.kiosk-bar--hidden]="!kiosk.controlsVisible()" role="toolbar" [attr.aria-label]="'APP.KIOSK.CONTROLS' | translate">
       <span class="max-w-48 truncate px-2 text-sm font-semibold text-color">{{ activeDashboardName() }}</span>
       <span class="flex items-center gap-1" aria-hidden="true">
         @for (board of dashboards(); track board.id) {
           <span class="h-1.5 w-1.5 rounded-full" [class]="board.id === activeDashboardId() ? 'bg-primary' : 'bg-gray-300'"></span>
         }
       </span>
-      <p-button icon="pi pi-chevron-left" [text]="true" severity="secondary" ariaLabel="Previous board" (onClick)="kiosk.step(-1)"></p-button>
+      <p-button icon="pi pi-chevron-left" [text]="true" severity="secondary" [ariaLabel]="'APP.KIOSK.PREVIOUS' | translate" (onClick)="kiosk.step(-1)"></p-button>
       <p-button [icon]="kiosk.paused() ? 'pi pi-play' : 'pi pi-pause'" [text]="true" severity="secondary"
-                [ariaLabel]="kiosk.paused() ? 'Resume rotation' : 'Pause rotation'" (onClick)="kiosk.togglePause()"></p-button>
-      <p-button icon="pi pi-chevron-right" [text]="true" severity="secondary" ariaLabel="Next board" (onClick)="kiosk.step(1)"></p-button>
-      <p-select [options]="kioskIntervals" optionLabel="label" optionValue="value" [ngModel]="kiosk.intervalSeconds()"
-                (ngModelChange)="kiosk.setInterval($event)" ariaLabel="Switch boards every" appendTo="body"
+                [ariaLabel]="(kiosk.paused() ? 'APP.KIOSK.RESUME' : 'APP.KIOSK.PAUSE') | translate" (onClick)="kiosk.togglePause()"></p-button>
+      <p-button icon="pi pi-chevron-right" [text]="true" severity="secondary" [ariaLabel]="'APP.KIOSK.NEXT' | translate" (onClick)="kiosk.step(1)"></p-button>
+      <p-select [options]="kioskIntervals()" optionLabel="label" optionValue="value" [ngModel]="kiosk.intervalSeconds()"
+                (ngModelChange)="kiosk.setInterval($event)" [ariaLabel]="'APP.KIOSK.EVERY' | translate" appendTo="body"
                 size="small" class="w-24"></p-select>
       <p-button [icon]="kiosk.fullscreen() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'" [text]="true" severity="secondary"
-                [ariaLabel]="kiosk.fullscreen() ? 'Leave full screen' : 'Full screen'" (onClick)="kiosk.toggleFullscreen()"></p-button>
-      <p-button icon="pi pi-times" label="Exit" [text]="true" severity="secondary" (onClick)="exitKiosk()"></p-button>
+                [ariaLabel]="(kiosk.fullscreen() ? 'APP.KIOSK.LEAVE_FULLSCREEN' : 'APP.KIOSK.FULLSCREEN') | translate" (onClick)="kiosk.toggleFullscreen()"></p-button>
+      <p-button icon="pi pi-times" [label]="'APP.KIOSK.EXIT' | translate" [text]="true" severity="secondary" (onClick)="exitKiosk()"></p-button>
     </div>
   }
 
@@ -101,18 +101,18 @@
               @if (editMode()) {
                 <div class="ml-2 -my-1 flex shrink-0 items-center gap-1 cursor-default"
                      (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-                  <button type="button" aria-label="Widget settings" title="Widget settings"
+                  <button type="button" [attr.aria-label]="'APP.WIDGET.SETTINGS' | translate" [title]="'APP.WIDGET.SETTINGS' | translate"
                           class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
                           (click)="openWidgetSettings(item, $event)">
                     <i class="pi pi-cog"></i>
                   </button>
-                  <button type="button" aria-label="More widget actions" title="Duplicate or move"
+                  <button type="button" [attr.aria-label]="'APP.WIDGET.MORE' | translate" [title]="'APP.WIDGET.MORE_TIP' | translate"
                           aria-haspopup="menu"
                           class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
                           (click)="openWidgetMenu(item, $event)">
                     <i class="pi pi-ellipsis-v"></i>
                   </button>
-                  <button type="button" aria-label="Remove widget" title="Remove widget"
+                  <button type="button" [attr.aria-label]="'APP.WIDGET.REMOVE' | translate" [title]="'APP.WIDGET.REMOVE' | translate"
                           class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
                           (click)="removeWidget(item.id)">
                     <i class="pi pi-times"></i>
@@ -135,15 +135,15 @@
               }
               @case ('ADGUARD_TOP_BLOCKED_DOMAINS') {
                 <app-adguard-top-list-widget [widgetId]="item.id" barColor="bg-red-400"
-                                             emptyText="No blocked domains yet"></app-adguard-top-list-widget>
+                                             [emptyText]="'APP.WIDGET.EMPTY_BLOCKED' | translate"></app-adguard-top-list-widget>
               }
               @case ('ADGUARD_TOP_QUERIED_DOMAINS') {
                 <app-adguard-top-list-widget [widgetId]="item.id"
-                                             emptyText="No queries yet"></app-adguard-top-list-widget>
+                                             [emptyText]="'APP.WIDGET.EMPTY_QUERIES' | translate"></app-adguard-top-list-widget>
               }
               @case ('ADGUARD_TOP_UPSTREAMS') {
                 <app-adguard-top-list-widget [widgetId]="item.id" barColor="bg-purple-400"
-                                             emptyText="No upstream responses yet"></app-adguard-top-list-widget>
+                                             [emptyText]="'APP.WIDGET.EMPTY_UPSTREAMS' | translate"></app-adguard-top-list-widget>
               }
               @case ('ADGUARD_AVG_RESPONSE_TIME') {
                 <app-adguard-response-time-widget [widgetId]="item.id"></app-adguard-response-time-widget>
@@ -310,7 +310,7 @@
   @if (settingsItem(); as item) {
     <div class="flex w-64 flex-col gap-3">
       <div class="flex flex-col gap-1">
-        <label class="text-sm font-semibold text-gray-700" for="widget-title">Title</label>
+        <label class="text-sm font-semibold text-gray-700" for="widget-title">{{ 'APP.WIDGET.TITLE' | translate }}</label>
         <input pInputText id="widget-title" maxlength="60" class="w-full"
                [value]="item.settings?.['title'] ?? ''"
                [placeholder]="defaultWidgetTitle(item)"
@@ -318,16 +318,16 @@
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-sm font-semibold text-gray-700">Header in view mode</span>
-        <p-selectButton [options]="headerModes" optionLabel="label" optionValue="value" size="small"
-                        [allowEmpty]="false" ariaLabelledBy="Header in view mode"
+        <span class="text-sm font-semibold text-gray-700">{{ 'APP.WIDGET.HEADER' | translate }}</span>
+        <p-selectButton [options]="headerModes()" optionLabel="label" optionValue="value" size="small"
+                        [allowEmpty]="false" 
                         [ngModel]="headerMode(item)"
                         (onChange)="setHeaderMode(item, $event.value)"></p-selectButton>
       </div>
 
       @if (widgetDefinition(item)?.multiTarget) {
         <div class="flex flex-col gap-2">
-          <div class="text-sm font-semibold text-gray-700">Nodes</div>
+          <div class="text-sm font-semibold text-gray-700">{{ 'APP.WIDGET.NODES' | translate }}</div>
           @for (option of targetOptions(); track option.value) {
             <div class="flex items-center gap-2">
               <p-checkbox [binary]="true" [inputId]="'target-' + option.value"
@@ -341,10 +341,10 @@
 
       @if (!widgetDefinition(item)?.multiTarget && widgetDefinition(item)?.target; as target) {
         <div class="flex flex-col gap-1">
-          <label class="text-sm font-semibold text-gray-700" for="widget-target">{{ targetFieldLabel(item) }}</label>
+          <label class="text-sm font-semibold text-gray-700" for="widget-target">{{ targetFieldLabel(item) | translate }}</label>
           <select id="widget-target" class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm"
                   (change)="setWidgetTarget(item, $any($event.target).value)">
-            <option value="" disabled [selected]="!item.settings?.['target']">Choose...</option>
+            <option value="" disabled [selected]="!item.settings?.['target']">{{ 'APP.WIDGET.CHOOSE' | translate }}</option>
             @for (option of targetOptions(); track option.value) {
               <option [value]="option.value" [selected]="option.value === item.settings?.['target']">{{ option.label }}</option>
             }
@@ -354,11 +354,11 @@
 
       @if (widgetDefinition(item)?.hasHistory) {
         <div class="flex flex-col gap-1">
-          <label class="text-sm font-semibold text-gray-700" for="widget-period">History</label>
+          <label class="text-sm font-semibold text-gray-700" for="widget-period">{{ 'APP.WIDGET.HISTORY' | translate }}</label>
           <select id="widget-period" class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm"
                   (change)="setWidgetPeriod(item, $any($event.target).value)">
             @for (period of historyPeriods; track period.value) {
-              <option [value]="period.value" [selected]="period.value === (item.settings?.['period'] ?? 'hour')">{{ period.label }}</option>
+              <option [value]="period.value" [selected]="period.value === (item.settings?.['period'] ?? 'hour')">{{ period.label | translate }}</option>
             }
           </select>
         </div>
@@ -366,7 +366,7 @@
 
       @if (item.type === 'ADGUARD_STATS') {
         <div class="flex flex-col gap-2 border-t border-gray-200 pt-3">
-          <div class="text-sm font-semibold text-gray-700">Show statistics</div>
+          <div class="text-sm font-semibold text-gray-700">{{ 'APP.WIDGET.SHOW_STATS' | translate }}</div>
           @for (metric of statMetrics; track metric.key) {
             <div class="flex items-center gap-2">
               <p-checkbox [binary]="true" [inputId]="'stat-' + metric.key"
@@ -380,7 +380,7 @@
       }
 
       @if (settingsSaveFailed()) {
-        <div class="text-xs text-red-600">Could not save your changes.</div>
+        <div class="text-xs text-red-600">{{ 'APP.WIDGET.SAVE_FAILED' | translate }}</div>
       }
     </div>
   }
@@ -411,6 +411,6 @@
     @if (n.actionLabel) {
       <button type="button" class="widget-notice__action" (click)="runNoticeAction()">{{ n.actionLabel }}</button>
     }
-    <button type="button" class="widget-notice__close" aria-label="Dismiss" (click)="notice.set(null)"><i class="pi pi-times text-xs"></i></button>
+    <button type="button" class="widget-notice__close" [attr.aria-label]="'APP.COMMON.DISMISS' | translate" (click)="notice.set(null)"><i class="pi pi-times text-xs"></i></button>
   </div>
 }

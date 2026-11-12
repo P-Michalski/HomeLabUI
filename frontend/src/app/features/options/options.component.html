@@ -2,18 +2,18 @@
 
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="m-0 text-2xl font-bold text-color">Wygląd</h1>
-      <p class="m-0 mt-1 text-sm text-color-secondary">Motyw zmienia całą aplikację: dashboard, okna i Widget Studio. Zapisuje się na Twoim koncie, więc działa na każdym urządzeniu.</p>
+      <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.APPEARANCE.TITLE' | translate }}</h1>
+      <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.APPEARANCE.INTRO' | translate }}</p>
     </div>
     <div class="flex items-center gap-2">
-      <p-button label="Wróć do dashboardu" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
+      <p-button [label]="'APP.APPEARANCE.BACK' | translate" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
       <app-user-menu></app-user-menu>
     </div>
   </div>
 
   @for (group of groups; track group.id) {
     <section [attr.aria-labelledby]="'theme-group-' + group.id">
-      <h2 [id]="'theme-group-' + group.id" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ group.label }}</h2>
+      <h2 [id]="'theme-group-' + group.id" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ group.label | translate }}</h2>
       <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
         @for (theme of themesIn(group.id); track theme.id) {
           <button type="button" class="theme-card" [class.theme-card--active]="isActive(theme.id)"
@@ -38,10 +38,10 @@
             <span class="flex items-center justify-between gap-2">
               <span class="font-semibold text-color">{{ theme.name }}</span>
               @if (isActive(theme.id)) {
-                <i class="pi pi-check-circle text-primary" aria-label="Aktywny"></i>
+                <i class="pi pi-check-circle text-primary" [attr.aria-label]="'APP.APPEARANCE.ACTIVE' | translate"></i>
               }
             </span>
-            <span class="text-xs text-color-secondary">{{ theme.description }}</span>
+            <span class="text-xs text-color-secondary">{{ ('APP.THEMES.' + theme.id) | translate }}</span>
           </button>
         }
       </div>
@@ -49,32 +49,32 @@
   }
 
   <section aria-labelledby="theme-group-custom">
-    <h2 id="theme-group-custom" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">Własny</h2>
+    <h2 id="theme-group-custom" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ 'APP.APPEARANCE.CUSTOM' | translate }}</h2>
     <p-card>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="m-0 text-sm text-color-secondary">Złóż własny motyw z trybu, rodziny komponentów, tła i koloru akcentu.</p>
+        <p class="m-0 text-sm text-color-secondary">{{ 'APP.APPEARANCE.CUSTOM_INTRO' | translate }}</p>
         @if (!isActive('custom')) {
-          <p-button label="Użyj własnego motywu" icon="pi pi-sliders-h" [outlined]="true" (onClick)="themeService.setTheme('custom')"/>
+          <p-button [label]="'APP.APPEARANCE.USE_CUSTOM' | translate" icon="pi pi-sliders-h" [outlined]="true" (onClick)="themeService.setTheme('custom')"/>
         } @else {
-          <span class="flex items-center gap-2 text-sm font-semibold text-primary"><i class="pi pi-check-circle"></i> Aktywny</span>
+          <span class="flex items-center gap-2 text-sm font-semibold text-primary"><i class="pi pi-check-circle"></i> {{ 'APP.APPEARANCE.ACTIVE' | translate }}</span>
         }
       </div>
 
       @if (isActive('custom')) {
         <div class="mt-6 flex flex-wrap gap-4 pb-6 border-b border-surface-200 dark:border-surface-700">
           <p-button
-            [label]="themeService.config().mode === 'dark' ? 'Włącz jasny tryb' : 'Włącz ciemny tryb'"
+            [label]="(themeService.config().mode === 'dark' ? 'APP.APPEARANCE.LIGHT_MODE' : 'APP.APPEARANCE.DARK_MODE') | translate"
             [icon]="themeService.config().mode === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"
             (onClick)="themeService.toggleMode()"/>
           <p-button label="RTL / LTR" icon="pi pi-arrows-h" severity="secondary" (onClick)="themeService.toggleRtl()"/>
           <p-button
-            label="Ripple (efekt fali)"
+            [label]="'APP.APPEARANCE.RIPPLE' | translate"
             [icon]="themeService.config().ripple ? 'pi pi-check' : 'pi pi-times'"
             [severity]="themeService.config().ripple ? 'success' : 'danger'"
             (onClick)="themeService.toggleRipple()"/>
         </div>
 
-        <h3 class="text-base font-bold mt-6 mb-3 text-color">Rodzina komponentów (Preset)</h3>
+        <h3 class="text-base font-bold mt-6 mb-3 text-color">{{ 'APP.APPEARANCE.PRESET' | translate }}</h3>
         <div class="flex flex-wrap gap-2">
           @for (preset of presets; track preset) {
             <p-button [label]="preset" [outlined]="themeService.config().preset !== preset"
@@ -82,7 +82,7 @@
           }
         </div>
 
-        <h3 class="text-base font-bold mt-6 mb-3 text-color">Kolorystyka tła (Surface)</h3>
+        <h3 class="text-base font-bold mt-6 mb-3 text-color">{{ 'APP.APPEARANCE.SURFACE' | translate }}</h3>
         <div class="flex flex-wrap gap-2">
           @for (surface of surfaces; track surface) {
             <p-button [label]="surface" severity="secondary" [outlined]="themeService.config().surface !== surface"
@@ -90,7 +90,7 @@
           }
         </div>
 
-        <h3 class="text-base font-bold mt-6 mb-3 text-color">Główny kolor (Accent)</h3>
+        <h3 class="text-base font-bold mt-6 mb-3 text-color">{{ 'APP.APPEARANCE.ACCENT' | translate }}</h3>
         <div class="flex flex-wrap gap-2">
           @for (accent of accents; track accent) {
             <p-button [label]="accent" [outlined]="themeService.config().accent !== accent"
@@ -101,11 +101,11 @@
     </p-card>
   </section>
 
-  <p-card header="Podgląd komponentów">
+  <p-card [header]="'APP.APPEARANCE.PREVIEW' | translate">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
       <div class="flex flex-col gap-6">
         <div>
-          <h4 class="text-sm font-semibold text-color-secondary uppercase tracking-wider mb-3">Przyciski</h4>
+          <h4 class="text-sm font-semibold text-color-secondary uppercase tracking-wider mb-3">{{ 'APP.APPEARANCE.BUTTONS' | translate }}</h4>
           <div class="flex flex-wrap gap-3 items-center">
             <p-button label="Primary"/>
             <p-button label="Secondary" severity="secondary"/>
@@ -115,28 +115,28 @@
         </div>
 
         <div>
-          <h4 class="text-sm font-semibold text-color-secondary uppercase tracking-wider mb-3">Formularze</h4>
+          <h4 class="text-sm font-semibold text-color-secondary uppercase tracking-wider mb-3">{{ 'APP.APPEARANCE.FORMS' | translate }}</h4>
           <div class="flex flex-col gap-4">
-            <input pInputText placeholder="Kliknij, żeby zobaczyć obwódkę fokusu" class="w-full" aria-label="Przykładowe pole"/>
+            <input pInputText [placeholder]="'APP.APPEARANCE.FOCUS' | translate" class="w-full" [attr.aria-label]="'APP.APPEARANCE.SAMPLE_FIELD' | translate"/>
             <div class="flex items-center gap-6">
               <p-checkbox [binary]="true" [(ngModel)]="testBool" inputId="preview-check"/>
-              <label for="preview-check" class="-ml-4 text-sm">Zaznacz mnie</label>
-              <p-toggleSwitch [(ngModel)]="testBool" ariaLabel="Przykładowy przełącznik"/>
+              <label for="preview-check" class="-ml-4 text-sm">{{ 'APP.APPEARANCE.CHECK_ME' | translate }}</label>
+              <p-toggleSwitch [(ngModel)]="testBool" [ariaLabel]="'APP.APPEARANCE.SAMPLE_SWITCH' | translate"/>
             </div>
-            <p-slider [(ngModel)]="testValue" class="w-full" ariaLabel="Przykładowy suwak"/>
+            <p-slider [(ngModel)]="testValue" class="w-full" [ariaLabel]="'APP.APPEARANCE.SAMPLE_SLIDER' | translate"/>
           </div>
         </div>
       </div>
 
       <div class="flex flex-col gap-4">
-        <h4 class="m-0 text-sm font-semibold text-color-secondary uppercase tracking-wider">Widżet</h4>
+        <h4 class="m-0 text-sm font-semibold text-color-secondary uppercase tracking-wider">{{ 'APP.APPEARANCE.WIDGET' | translate }}</h4>
         <div class="rounded-lg border bg-white shadow-sm overflow-hidden">
-          <div class="bg-gray-50 px-3 py-2 border-b font-semibold text-sm text-gray-700">Przykładowy widżet</div>
+          <div class="bg-gray-50 px-3 py-2 border-b font-semibold text-sm text-gray-700">{{ 'APP.APPEARANCE.SAMPLE_WIDGET' | translate }}</div>
           <ul class="m-0 list-none p-3 flex flex-col gap-2 text-sm">
             <li class="flex justify-between"><span class="text-gray-700">hl-media</span><span class="font-semibold text-green-600">running</span></li>
             <li class="flex justify-between"><span class="text-gray-700">hl-backup</span><span class="font-semibold text-amber-600">degraded</span></li>
             <li class="flex justify-between"><span class="text-gray-700">hl-old</span><span class="font-semibold text-red-600">stopped</span></li>
-            <li class="flex justify-between"><span class="text-gray-500">Link</span><span class="text-blue-600">Szczegóły</span></li>
+            <li class="flex justify-between"><span class="text-gray-500">Link</span><span class="text-blue-600">{{ 'APP.APPEARANCE.DETAILS' | translate }}</span></li>
           </ul>
         </div>
       </div>

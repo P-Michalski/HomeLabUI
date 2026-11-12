@@ -28,10 +28,12 @@ interface Selection {
   category?: string;
 }
 
+import {TranslatePipe} from '@ngx-translate/core';
+
 @Component({
   selector: 'app-add-widget-dialog',
   standalone: true,
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     DialogModule,
     TreeModule,

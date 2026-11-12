@@ -1,5 +1,5 @@
 <p-dialog
-  header="Integrations"
+  [header]="'APP.DASHBOARD.INTEGRATIONS' | translate"
   [(visible)]="visible"
   [modal]="true"
   [style]="{ width: '680px', maxWidth: '95vw' }"
@@ -7,15 +7,15 @@
 
   <div class="flex flex-col gap-3">
     <div class="flex items-center gap-2">
-      <input #searchBox pInputText type="search" class="min-w-0 flex-1" placeholder="Search by name, type or address"
-             aria-label="Search integrations" [value]="search()" (input)="search.set(searchBox.value)"/>
-      <p-button label="Add Integration" icon="pi pi-plus" size="small" (onClick)="add()"></p-button>
+      <input #searchBox pInputText type="search" class="min-w-0 flex-1" [placeholder]="'APP.INTEGRATIONS.SEARCH_PLACEHOLDER' | translate"
+             [attr.aria-label]="'APP.INTEGRATIONS.SEARCH' | translate" [value]="search()" (input)="search.set(searchBox.value)"/>
+      <p-button [label]="'APP.INTEGRATIONS.ADD' | translate" icon="pi pi-plus" size="small" (onClick)="add()"></p-button>
     </div>
 
     @if (integrations().length === 0 && !isLoading()) {
-      <div class="py-8 text-center text-sm text-gray-500">No integrations yet</div>
+      <div class="py-8 text-center text-sm text-gray-500">{{ 'APP.INTEGRATIONS.NONE' | translate }}</div>
     } @else if (visibleIntegrations().length === 0 && !isLoading()) {
-      <div class="py-8 text-center text-sm text-gray-500">No integrations match "{{ search() }}"</div>
+      <div class="py-8 text-center text-sm text-gray-500">{{ 'APP.INTEGRATIONS.NO_MATCH' | translate: {search: search()} }}</div>
     }
 
     <ul class="m-0 flex list-none flex-col gap-2 p-0">
@@ -31,19 +31,19 @@
             </div>
             <div class="flex shrink-0 items-center gap-1">
               <p-button icon="pi pi-pencil" severity="secondary" size="small" [text]="true"
-                        [ariaLabel]="'Edit ' + integration.name" (onClick)="edit(integration)"></p-button>
+                        [ariaLabel]="'APP.INTEGRATIONS.EDIT_ONE' | translate: {name: integration.name}" (onClick)="edit(integration)"></p-button>
               <p-button icon="pi pi-trash" severity="danger" size="small" [text]="true"
-                        [ariaLabel]="'Delete ' + integration.name"
+                        [ariaLabel]="'APP.INTEGRATIONS.DELETE_ONE' | translate: {name: integration.name}"
                         (onClick)="confirmingDeleteId.set(integration.id)"></p-button>
             </div>
           </div>
 
           @if (confirmingDeleteId() === integration.id) {
             <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 pt-2">
-              <span class="text-sm text-red-600">Delete this integration and every widget that uses it?</span>
+              <span class="text-sm text-red-600">{{ 'APP.INTEGRATIONS.DELETE_CONFIRM' | translate }}</span>
               <div class="flex gap-2">
-                <p-button label="Cancel" severity="secondary" size="small" (onClick)="confirmingDeleteId.set(null)"></p-button>
-                <p-button label="Delete" severity="danger" size="small" [loading]="deletingId() === integration.id"
+                <p-button [label]="'APP.COMMON.CANCEL' | translate" severity="secondary" size="small" (onClick)="confirmingDeleteId.set(null)"></p-button>
+                <p-button [label]="'APP.COMMON.DELETE' | translate" severity="danger" size="small" [loading]="deletingId() === integration.id"
                           (onClick)="delete(integration)"></p-button>
               </div>
             </div>
@@ -53,7 +53,7 @@
     </ul>
 
     @if (errorMessage(); as message) {
-      <div class="text-sm text-red-600">{{ message }}</div>
+      <div class="text-sm text-red-600">{{ message | translate }}</div>
     }
   </div>
 </p-dialog>

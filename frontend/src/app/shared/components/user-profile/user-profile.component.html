@@ -1,24 +1,28 @@
-<h2 class="text-xl font-bold mb-4">Dane Osobowe</h2>
+<h2 class="text-xl font-bold mb-4">{{ 'APP.PROFILE.HEADING' | translate }}</h2>
 <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="flex flex-col gap-4">
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div class="flex flex-col gap-2">
-      <label for="firstName" class="font-semibold text-sm">Imię</label>
+      <label for="firstName" class="font-semibold text-sm">{{ 'APP.PROFILE.FIRST_NAME' | translate }}</label>
       <input id="firstName" pInputText formControlName="firstName" class="w-full"/>
     </div>
     <div class="flex flex-col gap-2">
-      <label for="lastName" class="font-semibold text-sm">Nazwisko</label>
+      <label for="lastName" class="font-semibold text-sm">{{ 'APP.PROFILE.LAST_NAME' | translate }}</label>
       <input id="lastName" pInputText formControlName="lastName" class="w-full"/>
     </div>
   </div>
+  <!-- Changes the language at once and saves it on the account; it is not part of "Save changes". -->
   <div class="flex flex-col gap-2">
-    <label for="locale" class="font-semibold text-sm">Język (Locale)</label>
-    <input id="locale" pInputText formControlName="locale" placeholder="np. pl, en-US" class="w-full"/>
+    <span id="language-label" class="font-semibold text-sm">{{ 'APP.PROFILE.LOCALE' | translate }}</span>
+    <p-selectButton [options]="languageService.availableLanguages" optionLabel="name" optionValue="code"
+                    [allowEmpty]="false" ariaLabelledBy="language-label"
+                    [ngModel]="languageService.currentLanguage()" [ngModelOptions]="{standalone: true}"
+                    (onChange)="languageService.setLanguage($event.value)"></p-selectButton>
   </div>
   <div class="flex flex-col gap-2">
-    <label for="desc" class="font-semibold text-sm">Opis / O mnie</label>
+    <label for="desc" class="font-semibold text-sm">{{ 'APP.PROFILE.ABOUT' | translate }}</label>
     <textarea pInputText id="desc" formControlName="description" rows="3" class="w-full resize-none"></textarea>
   </div>
   <div class="flex justify-end mt-4">
-    <p-button label="Zapisz zmiany" type="submit" [disabled]="profileForm.invalid" [loading]="loading()"></p-button>
+    <p-button [label]="'APP.PROFILE.SAVE' | translate" type="submit" [disabled]="profileForm.invalid" [loading]="loading()"></p-button>
   </div>
 </form>

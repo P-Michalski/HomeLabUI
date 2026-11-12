@@ -1,6 +1,6 @@
 @if (user()) {
   <button type="button" class="user-trigger" haptic="soft" aria-haspopup="menu"
-          [attr.aria-expanded]="isMenuOpen()" [attr.aria-label]="'Konto: ' + fullName()"
+          [attr.aria-expanded]="isMenuOpen()" [attr.aria-label]="'APP.MENU.ACCOUNT' | translate: {name: fullName()}"
           (click)="toggleMenu($event, popover)">
     <p-avatar [label]="userInitials()" shape="circle"
               styleClass="bg-primary text-primary-contrast font-bold text-xs shrink-0 !w-8 !h-8"></p-avatar>
@@ -9,14 +9,14 @@
        [class.rotate-180]="isMenuOpen()"></i>
   </button>
 
-  <p-dialog [(visible)]="settingsVisible" [modal]="true" header="Ustawienia Konta" [style]="{width: '800px'}"
+  <p-dialog [(visible)]="settingsVisible" [modal]="true" [header]="'APP.MENU.ACCOUNT_SETTINGS' | translate" [style]="{width: '800px'}"
             [breakpoints]="{'960px': '95vw'}">
     <div class="flex flex-col md:flex-row gap-6 mt-4">
-      <div class="w-full md:w-64 flex flex-col gap-2 border-r border-surface-200 pr-4">
-        <p-button label="Profil" icon="pi pi-user" [text]="true"
+      <div class="w-full md:w-64 flex flex-col gap-2 md:border-r border-gray-200 md:pr-4">
+        <p-button [label]="'APP.MENU.PROFILE' | translate" icon="pi pi-user" [text]="true"
                   [severity]="activeTab() === 'PROFILE' ? 'primary' : 'secondary'" styleClass="w-full justify-start"
                   (onClick)="activeTab.set('PROFILE')"></p-button>
-        <p-button label="Bezpieczeństwo" icon="pi pi-shield" [text]="true"
+        <p-button [label]="'APP.MENU.SECURITY' | translate" icon="pi pi-shield" [text]="true"
                   [severity]="activeTab() === 'SECURITY' ? 'primary' : 'secondary'" styleClass="w-full justify-start"
                   (onClick)="activeTab.set('SECURITY')"></p-button>
       </div>
@@ -47,7 +47,7 @@
 
     <p-button
       icon="pi pi-cog"
-      label="Ustawienia"
+      [label]="'APP.MENU.SETTINGS' | translate"
       [text]="true"
       severity="secondary"
       size="small"
@@ -58,7 +58,7 @@
 
     <p-button
       icon="pi pi-palette"
-      label="Wygląd"
+      [label]="'APP.MENU.APPEARANCE' | translate"
       [text]="true"
       severity="secondary"
       size="small"
@@ -67,11 +67,22 @@
       (onClick)="openAppearance(popover)">
     </p-button>
 
+    <div class="flex items-center justify-between gap-2 px-3 py-1.5" role="group" [attr.aria-label]="'APP.MENU.LANGUAGE' | translate">
+      <span class="flex items-center gap-2 text-sm text-color-secondary"><i class="pi pi-language"></i>{{ 'APP.MENU.LANGUAGE' | translate }}</span>
+      <span class="flex gap-1">
+        @for (lang of languageService.availableLanguages; track lang.code) {
+          <button type="button" class="lang-option" [class.lang-option--active]="lang.code === languageService.currentLanguage()"
+                  [attr.aria-pressed]="lang.code === languageService.currentLanguage()" [attr.lang]="lang.code"
+                  (click)="languageService.setLanguage(lang.code)">{{ lang.code.toUpperCase() }}</button>
+        }
+      </span>
+    </div>
+
     <p-divider styleClass="!my-1"></p-divider>
 
     <p-button
       icon="pi pi-sign-out"
-      label="Wyloguj się"
+      [label]="'APP.MENU.LOGOUT' | translate"
       [text]="true"
       severity="danger"
       size="small"

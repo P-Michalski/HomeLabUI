@@ -10,11 +10,12 @@ import {MessageService} from 'primeng/api';
 import {passwordMatchValidator} from '../../validators/password-match.validator';
 import {MfaService} from '../../../core/services/mfa/mfa.service';
 import {QrCodeService} from '../../../core/services/qr-code.service';
+import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
   selector: 'app-user-security',
   standalone: true,
-  imports: [
+  imports: [TranslatePipe, 
     CommonModule,
     ReactiveFormsModule,
     ButtonModule,

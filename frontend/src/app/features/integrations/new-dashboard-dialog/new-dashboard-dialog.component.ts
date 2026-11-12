@@ -45,11 +45,12 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   HOME_ASSISTANT: 'Home Assistant',
   CUSTOM: 'Custom REST API',
 };
+import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
   selector: 'app-new-dashboard-dialog',
   standalone: true,
-  imports: [ButtonModule, DialogModule, InputTextModule],
+  imports: [TranslatePipe, ButtonModule, DialogModule, InputTextModule],
   templateUrl: './new-dashboard-dialog.component.html',
 })
 export class NewDashboardDialogComponent {
@@ -80,7 +81,7 @@ export class NewDashboardDialogComponent {
     this.chosenIntegrations.set({});
     this.dashboardService.getTemplates().subscribe({
       next: templates => this.templates.set(templates),
-      error: () => this.errorMessage.set('Could not load the ready-made dashboards.'),
+      error: () => this.errorMessage.set('APP.NEW_BOARD.LOAD_FAILED'),
     });
     this.integrationService.getAllowedIntegrations().subscribe(integrations => this.integrations.set(integrations));
   }
@@ -138,7 +139,7 @@ export class NewDashboardDialogComponent {
       },
       error: response => {
         this.busy.set(false);
-        this.errorMessage.set(response?.error?.message ?? 'Could not create the dashboard.');
+        this.errorMessage.set(response?.error?.message ?? 'APP.NEW_BOARD.CREATE_FAILED');
       },
     });
   }
