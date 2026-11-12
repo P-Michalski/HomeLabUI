@@ -290,7 +290,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Use the address of the UpSnap web interface, port 8090 by default.
 - **Shut down**, **Reboot** and **Sleep** are offered only for devices that have a shutdown command or Sleep-on-LAN set up in UpSnap. **Wake** sends the Wake-on-LAN packet from the UpSnap server, so UpSnap must be in the same network as the device.
 - UpSnap marks a device as online when it answers ping. A device that is switched off on purpose is not a problem, so offline devices do not appear in the problem log.
-- Developed and tested against UpSnap 5.7.3 in a local container, with a regular account and an administrator, a device that answers ping and one that does not. Waking and shutting down were tested with a harmless shutdown command, not on a real machine.
+- Developed and tested against UpSnap 5.7.3 in a local container, with a regular account and an administrator, a device that answers ping and one that does not. Waking and shutting down were tested with a harmless shutdown command, not on a real machine. Also checked against UpSnap 5.7.3 in the test lab, watching 13 real hosts (Proxmox nodes, containers and virtual machines) with port checks.
 
 ## Actions
 
