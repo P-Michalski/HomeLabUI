@@ -64,3 +64,47 @@ gridster {
     display: none;
   }
 }
+
+// The notice after removing, duplicating or moving a widget.
+.widget-notice {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  transform: translateX(-50%);
+  border-radius: 0.75rem;
+  background: rgb(var(--hl-gray-900));
+  color: rgb(var(--hl-gray-50));
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.4);
+}
+
+.widget-notice__action {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: rgb(var(--hl-blue-300));
+
+  &:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+.widget-notice__close {
+  display: flex;
+  padding: 0.375rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+}
