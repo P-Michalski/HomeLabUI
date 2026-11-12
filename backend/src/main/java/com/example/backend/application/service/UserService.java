@@ -94,29 +94,43 @@ public class UserService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setAvatarUrl(request.getAvatarUrl());
-        user.setDescription(request.getDescription());
-        user.setLocale(request.getLocale());
+        applyProfile(user, request.getFirstName(), request.getLastName(), request.getAvatarUrl(),
+                request.getDescription(), request.getLocale());
 
         return UserResponse.fromEntity(userRepository.save(user));
     }
 
+    /** Copies the profile fields that were sent; a null field keeps its value, an empty string clears it. */
+    private static void applyProfile(User user, String firstName, String lastName, String avatarUrl,
+                                     String description, String locale) {
+        if (firstName != null) user.setFirstName(firstName);
+        if (lastName != null) user.setLastName(lastName);
+        if (avatarUrl != null) user.setAvatarUrl(avatarUrl);
+        if (description != null) user.setDescription(description);
+        if (locale != null) user.setLocale(locale);
+    }
+
     @Transactional
-    public UserResponse updateUserAsAdmin(UUID userId, AdminUserUpdateRequest request) {
+    public UserResponse updateUserAsAdmin(UUID userId, AdminUserUpdateRequest request, String adminUsername) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setAvatarUrl(request.getAvatarUrl());
-        user.setDescription(request.getDescription());
-        user.setLocale(request.getLocale());
+        // An administrator must not lock themselves out: no demoting, disabling or locking their own account.
+        if (user.getUsername().equals(adminUsername)) {
+            if (request.getRole() != null && request.getRole() != user.getRole()) {
+                throw new IllegalStateException("You cannot change your own role");
+            }
+            if (Boolean.FALSE.equals(request.getEnabled()) || Boolean.TRUE.equals(request.getLocked())) {
+                throw new IllegalStateException("You cannot disable or lock your own account");
+            }
+        }
 
-        user.setEnabled(request.isEnabled());
-        user.setLocked(request.isLocked());
-        user.setRole(request.getRole());
+        applyProfile(user, request.getFirstName(), request.getLastName(), request.getAvatarUrl(),
+                request.getDescription(), request.getLocale());
+
+        if (request.getEnabled() != null) user.setEnabled(request.getEnabled());
+        if (request.getLocked() != null) user.setLocked(request.getLocked());
+        if (request.getRole() != null) user.setRole(request.getRole());
 
         if (!user.isEnabled() || user.isLocked()) {
             refreshTokenRepository.deleteByUser(user);
