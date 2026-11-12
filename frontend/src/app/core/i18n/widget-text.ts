@@ -143,7 +143,33 @@ export function translateWidgetText<T>(text: T): T {
   for (const [pattern, to] of RULES) {
     const match = text.match(pattern);
     const translated = match ? to(match) : null;
-    if (translated !== null) return translated as T;
+    if (translated !== null) return localizeFormats(translated) as T;
   }
-  return text;
+  return localizeFormats(text) as T;
+}
+
+const MONTHS_PL: Record<string, string> = {
+  Jan: 'sty', Feb: 'lut', Mar: 'mar', Apr: 'kwi', May: 'maj', Jun: 'cze',
+  Jul: 'lip', Aug: 'sie', Sep: 'wrz', Sept: 'wrz', Oct: 'paź', Nov: 'lis', Dec: 'gru',
+};
+
+/**
+ * Widgets format dates and numbers the British way ("11 Nov, 09:43", "12,345"). In Polish the month
+ * becomes "11 lis, 09:43" and thousands are grouped with a space ("12 345"). Version numbers, addresses
+ * and other dotted values are left alone.
+ */
+function localizeFormats(text: string): string {
+  return text
+    .replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/g, (_, day, month) => `${day} ${MONTHS_PL[month]}`)
+    .replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d.,])/g, (_, before, number) => `${before}${number.replace(/,/g, ' ')}`);
+}
+
+/** The locale widgets format their own dates and numbers with. */
+export function widgetLocale(): string {
+  return widgetTextLanguage() === 'pl' ? 'pl-PL' : 'en-GB';
+}
+
+/** "11 Nov, 09:43" or "11 lis, 09:43", for chart axes and lists that build their own labels. */
+export function widgetDateTime(epochSeconds: number): string {
+  return new Date(epochSeconds * 1000).toLocaleString(widgetLocale(), {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
 }

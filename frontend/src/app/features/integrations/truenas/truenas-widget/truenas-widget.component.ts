@@ -22,6 +22,7 @@ import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
 import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+import {widgetDateTime} from '../../../../core/i18n/widget-text';
 
 @Component({
   selector: 'app-truenas-widget',
@@ -206,6 +207,6 @@ export class TrueNasWidgetComponent {
     if (epochSeconds === null) {
       return '-';
     }
-    return new Date(epochSeconds * 1000).toLocaleString('en-GB', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+    return widgetDateTime(epochSeconds);
   }
 }
