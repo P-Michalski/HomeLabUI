@@ -438,7 +438,8 @@ export default {
     EMAIL: "E-mail",
     EMAIL_HELP: "Korzysta z ustawień poczty na serwerze (MAIL_HOST i pozostałe zmienne MAIL_).",
     EMAIL_TARGET: "Adres e-mail",
-    EMAIL_TARGET_EXAMPLE: "ja@example.com"
+    EMAIL_TARGET_EXAMPLE: "ja@example.com",
+    USER_LIMITS: "Własny serwer ntfy, Gotify i webhooki może ustawić administrator. Tematy ntfy na ntfy.sh działają dla każdego."
   },
   UPTIME: {
     TITLE: "Dostępność",

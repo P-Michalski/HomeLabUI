@@ -33,8 +33,9 @@ Backend settings in `.env` for a server:
 |---|---|
 | `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset links and the OAuth return go there. It defaults to `http://localhost:4200`. |
 | `CORS_ALLOWED_ORIGINS` | Only needed when the app is served from another host or port than the API. A comma-separated list of origins. It defaults to `http://localhost:4200`. |
-
 | `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |
+| `TRUSTED_PROXIES` | Addresses of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional. Needed for password-reset e-mails and e-mail notifications; without them the app still starts. |
 
 ## Problem checks
 

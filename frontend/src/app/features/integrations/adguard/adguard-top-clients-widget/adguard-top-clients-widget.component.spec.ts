@@ -14,6 +14,7 @@ describe('AdguardTopClientsWidgetComponent', () => {
 
     fixture = TestBed.createComponent(AdguardTopClientsWidgetComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('widgetId', 'widget-1');
     await fixture.whenStable();
   });
 
