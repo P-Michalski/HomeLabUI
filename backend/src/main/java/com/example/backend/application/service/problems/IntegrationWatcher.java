@@ -245,7 +245,24 @@ public class IntegrationWatcher {
 
     /** Why a check failed, in the same terms the dashboard uses for a failing widget. */
     record Failure(String reason, String message) {
+        private static final java.util.regex.Pattern UNREACHABLE_TEXT =
+                java.util.regex.Pattern.compile("(?i)cannot reach|could not reach|unreachable|timed? ?out|connection refused|no route");
+        private static final java.util.regex.Pattern AUTH_TEXT =
+                java.util.regex.Pattern.compile("(?i)\\b401\\b|unauthori[sz]ed|rejected the (key|token|password)|invalid (api )?(key|token)|wrong password");
+
         static Failure of(RuntimeException e) {
+            // Adapters often wrap the HTTP error in their own message, so the cause decides when there is one.
+            for (Throwable cause = e; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+                Failure known = known(cause);
+                if (known != null) return known;
+            }
+            String message = e.getMessage() == null ? "The check failed." : e.getMessage();
+            if (UNREACHABLE_TEXT.matcher(message).find()) return new Failure(IntegrationCallException.Reason.UNREACHABLE.name(), message);
+            if (AUTH_TEXT.matcher(message).find()) return new Failure(IntegrationCallException.Reason.AUTH.name(), message);
+            return new Failure("UNKNOWN", message);
+        }
+
+        private static Failure known(Throwable e) {
             if (e instanceof IntegrationCallException call) {
                 return new Failure(call.getReason().name(), call.getMessage());
             }
@@ -259,13 +276,14 @@ public class IntegrationWatcher {
                 };
                 return new Failure(reason.name(), "The service answered with HTTP " + code + ".");
             }
-            if (e instanceof ResourceAccessException) {
+            if (e instanceof ResourceAccessException || e instanceof java.net.ConnectException
+                    || e instanceof java.net.http.HttpTimeoutException || e instanceof java.net.UnknownHostException) {
                 return new Failure(IntegrationCallException.Reason.UNREACHABLE.name(), "Cannot reach the service.");
             }
             if (e instanceof RestClientException) {
                 return new Failure(IntegrationCallException.Reason.BAD_RESPONSE.name(), "The service sent an answer that could not be read.");
             }
-            return new Failure("UNKNOWN", e.getMessage());
+            return null;
         }
     }
 }

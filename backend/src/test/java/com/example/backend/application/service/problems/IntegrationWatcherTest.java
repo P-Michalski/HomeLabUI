@@ -111,6 +111,14 @@ class IntegrationWatcherTest {
         verify(problemLog, never()).sync(eq(viewer.getId()), any());
     }
 
+    @Test
+    void namesTheReasonEvenWhenAnAdapterWrapsTheError() {
+        assertEquals("UNREACHABLE", IntegrationWatcher.Failure.of(new IllegalStateException("Cannot reach Pi-hole.")).reason());
+        assertEquals("UNREACHABLE", IntegrationWatcher.Failure.of(new IllegalStateException("x", new ResourceAccessException("refused"))).reason());
+        assertEquals("AUTH", IntegrationWatcher.Failure.of(new IllegalStateException("Pi-hole rejected the password.")).reason());
+        assertEquals("UNKNOWN", IntegrationWatcher.Failure.of(new IllegalStateException("Something odd")).reason());
+    }
+
     private SyncRequest syncedFor(User user) {
         ArgumentCaptor<SyncRequest> request = ArgumentCaptor.forClass(SyncRequest.class);
         verify(problemLog).sync(eq(user.getId()), request.capture());
