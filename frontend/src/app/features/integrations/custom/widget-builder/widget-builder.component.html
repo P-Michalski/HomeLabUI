@@ -17,7 +17,7 @@
 
     <div class="flex items-center gap-2">
       <p-select [options]="integrations()"
-                [ngModel]="selectedIntegrationId()"
+                [ngModel]="selectedIntegrationId()" [disabled]="editing() !== null"
                 (ngModelChange)="selectedIntegrationId.set($event)"
                 optionLabel="name" optionValue="id" [placeholder]="'APP.STUDIO.SELECT_INTEGRATION' | translate"
                 class="w-48 text-xs" appendTo="body"></p-select>
@@ -103,7 +103,7 @@
     <div class="flex items-center gap-2">
       <p-button [label]="'APP.STUDIO.CLEAR' | translate" icon="pi pi-trash" severity="danger" [text]="true" size="small"
                 [disabled]="elements().length === 0" (onClick)="clearCanvas()"></p-button>
-      <p-button [label]="'APP.STUDIO.SAVE' | translate" icon="pi pi-check" size="small"
+      <p-button [label]="(editing() ? 'APP.STUDIO.SAVE_CHANGES' : 'APP.STUDIO.SAVE') | translate" icon="pi pi-check" size="small"
                 [loading]="isSaving()" (onClick)="saveWidget()"></p-button>
       <app-user-menu></app-user-menu>
     </div>
