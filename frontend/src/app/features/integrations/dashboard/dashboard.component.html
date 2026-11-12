@@ -2,7 +2,7 @@
      [class.cursor-none]="kiosk.active() && !kiosk.controlsVisible()">
 
   @if (!kiosk.active()) {
-  <p-toolbar class="border-none rounded-none shadow-sm bg-white">
+  <p-toolbar class="dashboard-toolbar border-none rounded-none shadow-sm bg-white">
     <div class="p-toolbar-group-start min-w-0 flex-[1_1_16rem] gap-2">
       <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Dashboards">
         @for (board of dashboards(); track board.id) {
@@ -40,18 +40,18 @@
     </div>
     <div class="p-toolbar-group-end gap-2 flex flex-wrap items-center">
       @if (editMode()) {
-        <p-button label="Widget Studio" icon="pi pi-palette" severity="help"
+        <p-button label="Widget Studio" ariaLabel="Widget Studio" icon="pi pi-palette" severity="help"
                   routerLink="/widget-builder"></p-button>
-        <p-button label="Integrations" icon="pi pi-server" severity="secondary"
+        <p-button label="Integrations" ariaLabel="Integrations" icon="pi pi-server" severity="secondary"
                   (onClick)="showIntegrationsModal.set(true)"></p-button>
-        <p-button label="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
+        <p-button label="Add Widget" ariaLabel="Add Widget" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
       @if (!editMode()) {
         <p-button icon="pi pi-desktop" severity="secondary" [text]="true" ariaLabel="Kiosk mode"
                   pTooltip="Kiosk mode: full screen, boards in turn" tooltipPosition="bottom"
                   (onClick)="enterKiosk()"></p-button>
       }
-      <p-button [label]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
+      <p-button [label]="editMode() ? 'Done' : 'Edit'" [ariaLabel]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
                 [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
       <app-user-menu></app-user-menu>
     </div>
@@ -87,7 +87,8 @@
 
     <gridster [options]="options()" class="w-full h-full bg-transparent">
       @for (item of dashboard(); track item.id) {
-        <gridster-item [item]="item" class="group bg-white rounded-lg shadow-sm border !flex flex-col overflow-hidden">
+        <gridster-item [item]="item" class="group bg-white rounded-lg shadow-sm border !flex flex-col overflow-hidden"
+                     [style.--hl-stacked-height.px]="stackedHeight(item)">
 
           @if (headerDisplay(item) === 'slideOnEdgeHover') {
             <div class="peer absolute inset-x-0 top-0 z-[1] h-3"></div>

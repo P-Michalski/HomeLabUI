@@ -66,6 +66,7 @@ const GRID_ROW_HEIGHT_PX = 47;
 const GRID_COLUMNS = 24;
 const GRID_MIN_ITEM_SPAN = 2;
 const GRID_STACKED_BELOW_PX = 900;
+const GRID_MARGIN_PX = 16;
 
 type HeaderMode = 'shown' | 'hover' | 'hidden';
 type HeaderDisplay = 'static' | 'slideOnCardHover' | 'slideOnEdgeHover' | 'none';
@@ -187,7 +188,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       maxRows: 200,
       minItemCols: GRID_MIN_ITEM_SPAN,
       minItemRows: GRID_MIN_ITEM_SPAN,
-      margin: 16,
+      margin: GRID_MARGIN_PX,
 
       displayGrid: 'onDrag&Resize',
       pushItems: true,
@@ -309,12 +310,25 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     // A slower answer for the previous dashboard must not replace the one now selected.
     this.widgetsRequest?.unsubscribe();
     this.widgetsRequest = this.dashboardService.getDashboardWidgets(dashboardId).subscribe(widgets => {
-      const items = widgets.map(w => ({
-        ...w, x: w.positionX, y: w.positionY, cols: w.width, rows: w.height
-      }));
+      // Sorted top to bottom, left to right: on a phone the grid stacks widgets in this order.
+      const items = widgets
+        .map(w => ({...w, x: w.positionX, y: w.positionY, cols: w.width, rows: w.height}))
+        .sort((a, b) => a.y - b.y || a.x - b.x);
       this.dashboard.set(items);
       this.updateLayoutSnapshot();
     });
+  }
+
+  /**
+   * Height of a widget when the grid stacks into one column (phones and narrow windows). A widget that
+   * was a third of the screen wide keeps its height; wider ones become taller, because their content now
+   * wraps into a much narrower column.
+   */
+  stackedHeight(item: DashboardGridsterItem): number {
+    const rows = item.rows ?? 4;
+    const desktop = rows * GRID_ROW_HEIGHT_PX + (rows - 1) * GRID_MARGIN_PX;
+    const growth = Math.min(1.6, Math.max(1, (item.cols ?? 8) / 8));
+    return Math.round(desktop * growth);
   }
 
   private updateLayoutSnapshot() {
