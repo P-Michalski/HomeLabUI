@@ -77,7 +77,21 @@ export class DashboardService {
     return this.http.get<DashboardExportDto>(`${this.apiUrl}/boards/${id}/export`);
   }
 
-  importDashboard(importData: DashboardExportDto): Observable<DashboardSummary> {
-    return this.http.post<DashboardSummary>(`${this.apiUrl}/boards/import`, importData);
+  /** Imports a dashboard file; integrations picks one integration per type when the user has several. */
+  importDashboard(importData: DashboardExportDto, integrations: Record<string, string> = {}): Observable<DashboardSummary> {
+    return this.http.post<DashboardSummary>(`${this.apiUrl}/boards/import`, {...importData, integrations});
+  }
+
+  saveAsTemplate(id: string, request: {name: string; description: string; shared: boolean}): Observable<DashboardTemplate> {
+    return this.http.post<DashboardTemplate>(`${this.apiUrl}/boards/${id}/template`, request);
+  }
+
+  deleteTemplate(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/templates/${encodeURIComponent(id)}`);
+  }
+
+  /** Administrators only. */
+  copyToUser(id: string, userId: string): Observable<DashboardSummary> {
+    return this.http.post<DashboardSummary>(`${this.apiUrl}/boards/${id}/copy`, {userId});
   }
 }

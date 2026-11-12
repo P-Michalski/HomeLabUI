@@ -13,6 +13,12 @@ export interface DashboardTemplate {
   widgetCount: number;
   requiredIntegrations: string[];
   missingIntegrations: string[];
+  /** Saved by a user from a dashboard, rather than shipped with the app. */
+  custom: boolean;
+  /** Saved by the current user, who may delete it. */
+  mine: boolean;
+  shared: boolean;
+  owner: string | null;
 }
 
 export interface DashboardWidgetRequest {
@@ -37,7 +43,12 @@ export interface DashboardWidgetResponse {
   settings?: Record<string, any>;
 }
 
+export const DASHBOARD_FILE_FORMAT = 'homelab-ui-dashboard';
+
+/** A dashboard as a file. Files exported before format and version existed have neither. */
 export interface DashboardExportDto {
+  format?: string;
+  version?: number;
   layoutName: string;
   widgets: WidgetExportDto[];
 }

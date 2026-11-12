@@ -37,6 +37,7 @@ public class DashboardService {
     private static final String DEFAULT_DASHBOARD_NAME = "My Dashboard";
     private static final String IMPORTED_DASHBOARD_NAME = "Imported dashboard";
     private static final int MAX_NAME_LENGTH = 60;
+    private static final int MAX_IMPORTED_WIDGETS = 300;
 
     private final DashboardRepository dashboardRepository;
     private final DashboardWidgetRepository widgetRepository;
@@ -187,15 +188,7 @@ public class DashboardService {
                 .collect(Collectors.toSet());
 
         return templateCatalog.getTemplates().stream()
-                .map(template -> new DashboardTemplateResponse(
-                        template.id(),
-                        template.name(),
-                        template.description(),
-                        template.icon(),
-                        template.widgets().size(),
-                        template.requiredIntegrations(),
-                        template.requiredIntegrations().stream().filter(type -> !available.contains(type)).toList()
-                ))
+                .map(template -> DashboardTemplateResponse.builtIn(template, available))
                 .toList();
     }
 
@@ -238,13 +231,50 @@ public class DashboardService {
                 ))
                 .collect(Collectors.toList());
 
-        return new DashboardExportDto(dashboard.getName(), widgetExports);
+        return new DashboardExportDto(DashboardExportDto.FORMAT, DashboardExportDto.VERSION, dashboard.getName(), widgetExports);
     }
 
-    /** An import becomes a new dashboard, so the user's existing ones are left untouched. */
+    /**
+     * An import becomes a new dashboard, so the user's existing ones are left untouched. Widgets of integrations
+     * the user does not have are left out, like with templates.
+     */
     @Transactional
-    public DashboardResponse importDashboard(User currentUser, DashboardExportDto importData) {
-        return createWithWidgets(currentUser, importedName(importData.layoutName()), importData.widgets(), Map.of());
+    public DashboardResponse importDashboard(User currentUser, DashboardExportDto importData, Map<IntegrationType, UUID> chosenIntegrations) {
+        if (importData.format() != null && !DashboardExportDto.FORMAT.equals(importData.format())) {
+            throw new IllegalStateException("This file is not a HomeLabUI dashboard.");
+        }
+        if (importData.widgets() == null || importData.widgets().size() > MAX_IMPORTED_WIDGETS) {
+            throw new IllegalStateException("A dashboard file must contain between 1 and " + MAX_IMPORTED_WIDGETS + " widgets.");
+        }
+        return createFromWidgets(currentUser, importedName(importData.layoutName()), importData.widgets(), chosenIntegrations);
+    }
+
+    /**
+     * Creates a dashboard for a user from exported widgets, using the user's own integrations. Widgets whose
+     * integration the user does not have are left out; at least one must remain.
+     */
+    @Transactional
+    public DashboardResponse createFromWidgets(User owner, String name, List<WidgetExportDto> widgets, Map<IntegrationType, UUID> chosenIntegrations) {
+        Set<IntegrationType> available = integrationSecurityService.getAllowedIntegrationsForUser(owner).stream()
+                .map(Integration::getType)
+                .collect(Collectors.toSet());
+        List<WidgetExportDto> usable = widgets.stream()
+                .filter(widget -> widget != null && widget.requiredIntegration() != null && widget.type() != null)
+                .filter(widget -> available.contains(widget.requiredIntegration()))
+                .map(DashboardService::withinGrid)
+                .toList();
+        if (usable.isEmpty()) {
+            throw new IllegalStateException("Add at least one of the integrations this dashboard uses first.");
+        }
+        return createWithWidgets(owner, importedName(name), usable, chosenIntegrations == null ? Map.of() : chosenIntegrations);
+    }
+
+    /** Keeps imported positions and sizes on the grid, whatever the file says. */
+    private static WidgetExportDto withinGrid(WidgetExportDto widget) {
+        return new WidgetExportDto(widget.requiredIntegration(), widget.type(),
+                Math.max(0, Math.min(widget.x(), 1000)), Math.max(0, Math.min(widget.y(), 10_000)),
+                Math.max(1, Math.min(widget.width(), 200)), Math.max(1, Math.min(widget.height(), 200)),
+                widget.settings());
     }
 
     private static String importedName(String layoutName) {

@@ -15,8 +15,29 @@
         @for (template of templates(); track template.id) {
           <article class="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4">
             <h3 class="m-0 flex items-center gap-2 text-base font-bold text-gray-800">
-              <i [class]="template.icon + ' text-gray-500'"></i>{{ template.name }}
+              <i [class]="template.icon + ' text-gray-500'"></i><span class="min-w-0 flex-1 truncate">{{ template.name }}</span>
+              @if (template.mine) {
+                @if (confirmingDeleteTemplate() === template.id) {
+                  <button type="button" class="cursor-pointer rounded border-0 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-100"
+                          (click)="deleteTemplate(template)">{{ 'APP.COMMON.DELETE' | translate }}</button>
+                  <button type="button" class="cursor-pointer rounded border-0 bg-transparent px-1 py-0.5 text-xs text-gray-500 hover:bg-gray-100"
+                          (click)="confirmingDeleteTemplate.set(null)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
+                } @else {
+                  <button type="button" class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
+                          [attr.aria-label]="'APP.SHARE.DELETE_TEMPLATE' | translate" [title]="'APP.SHARE.DELETE_TEMPLATE' | translate"
+                          (click)="confirmingDeleteTemplate.set(template.id)"><i class="pi pi-trash text-xs"></i></button>
+                }
+              }
             </h3>
+            @if (template.custom) {
+              <div class="-mt-1 text-xs text-gray-500">
+                @if (template.mine) {
+                  {{ (template.shared ? 'APP.SHARE.MINE_SHARED' : 'APP.SHARE.MINE_PRIVATE') | translate }}
+                } @else {
+                  {{ 'APP.SHARE.FROM' | translate: {owner: template.owner} }}
+                }
+              </div>
+            }
             <p class="m-0 flex-1 text-sm text-gray-600">{{ template.description }}</p>
             <div class="text-xs text-gray-500">{{ 'APP.NEW_BOARD.WIDGETS' | translate: {count: template.widgetCount} }} · {{ requirements(template) }}</div>
 
@@ -48,6 +69,48 @@
           <div class="py-4 text-center text-sm text-gray-400">{{ 'APP.NEW_BOARD.NONE' | translate }}</div>
         }
       </div>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <div class="text-sm font-semibold text-gray-700">{{ 'APP.SHARE.FROM_FILE' | translate }}</div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input #fileInput type="file" accept=".json,application/json" class="hidden" (change)="pickFile(fileInput)"/>
+        <p-button [label]="'APP.SHARE.PICK_FILE' | translate" icon="pi pi-upload" severity="secondary" (onClick)="fileInput.click()"></p-button>
+        <span class="text-xs text-gray-500">{{ 'APP.SHARE.FILE_HINT' | translate }}</span>
+      </div>
+      @if (importError(); as message) {
+        <div class="text-sm text-red-600" role="alert">{{ message | translate }}</div>
+      }
+      @if (importFile(); as file) {
+        <article class="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <label class="flex flex-col gap-1 text-xs font-medium text-gray-600">
+            {{ 'APP.DASHBOARD.BOARD_NAME' | translate }}
+            <input pInputText class="text-sm" maxlength="60" [value]="file.name" (input)="renameImport($any($event.target).value)"/>
+          </label>
+          <div class="text-xs text-gray-500">{{ 'APP.NEW_BOARD.WIDGETS' | translate: {count: file.data.widgets.length} }} · {{ missingOf(file.required) }}</div>
+          @for (type of file.required; track type) {
+            @if (integrationsOfType(type).length > 1) {
+              <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-gray-600" [for]="'import-' + type">{{ 'APP.NEW_BOARD.WHICH' | translate: {name: integrationLabel(type)} }}</label>
+                <select class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm" [id]="'import-' + type"
+                        (change)="chooseIntegration(type, $any($event.target).value)">
+                  @for (integration of integrationsOfType(type); track integration.id) {
+                    <option [value]="integration.id" [selected]="integration.id === chosenIntegrations()[type]">{{ integration.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+          }
+          @if (file.usable === 0) {
+            <div class="text-center text-xs text-orange-600">{{ 'APP.NEW_BOARD.ADD_FIRST' | translate: {names: missingOf(file.missing)} }}</div>
+          } @else {
+            @if (file.missing.length > 0) {
+              <div class="text-center text-xs text-gray-500">{{ 'APP.SHARE.WITHOUT_WIDGETS' | translate: {names: missingOf(file.missing), count: file.data.widgets.length - file.usable} }}</div>
+            }
+            <p-button [label]="'APP.SHARE.IMPORT' | translate" icon="pi pi-file-import" styleClass="w-full" [disabled]="busy()" (onClick)="importBoard()"></p-button>
+          }
+        </article>
+      }
     </section>
 
     @if (errorMessage()) {

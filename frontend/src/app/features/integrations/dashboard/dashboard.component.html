@@ -16,10 +16,23 @@
                       (click)="deleteDashboard(board)">{{ 'APP.COMMON.DELETE' | translate }}</button>
               <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-2 py-1 text-sm text-gray-500 hover:bg-gray-100"
                       (click)="confirmingDelete.set(false)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
-            } @else if (dashboards().length > 1) {
-              <button type="button" [attr.aria-label]="'APP.DASHBOARD.DELETE_BOARD' | translate" [title]="'APP.DASHBOARD.DELETE_BOARD' | translate"
-                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
-                      (click)="confirmingDelete.set(true)"><i class="pi pi-trash"></i></button>
+            } @else {
+              <button type="button" [attr.aria-label]="'APP.SHARE.EXPORT' | translate" [title]="'APP.SHARE.EXPORT' | translate"
+                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
+                      (click)="exportBoard(board)"><i class="pi pi-download"></i></button>
+              <button type="button" [attr.aria-label]="'APP.SHARE.TEMPLATE_TITLE' | translate" [title]="'APP.SHARE.TEMPLATE_TITLE' | translate"
+                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
+                      (click)="openShare('template')"><i class="pi pi-bookmark"></i></button>
+              @if (isAdmin()) {
+                <button type="button" [attr.aria-label]="'APP.SHARE.COPY_TITLE' | translate" [title]="'APP.SHARE.COPY_TITLE' | translate"
+                        class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
+                        (click)="openShare('copy')"><i class="pi pi-users"></i></button>
+              }
+              @if (dashboards().length > 1) {
+                <button type="button" [attr.aria-label]="'APP.DASHBOARD.DELETE_BOARD' | translate" [title]="'APP.DASHBOARD.DELETE_BOARD' | translate"
+                        class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
+                        (click)="confirmingDelete.set(true)"><i class="pi pi-trash"></i></button>
+              }
             }
           } @else {
             <button type="button" role="tab" [attr.aria-selected]="board.id === activeDashboardId()"
@@ -393,6 +406,7 @@
   (changed)="loadDashboard()">
 </app-integrations-manager-dialog>
 
+<app-board-share-dialog [(visible)]="shareVisible" [mode]="shareMode()" [board]="activeBoard()"></app-board-share-dialog>
 <app-new-dashboard-dialog
   [(visible)]="showNewDashboardModal"
   (created)="onDashboardCreated($event)">
