@@ -11,6 +11,7 @@ import {InputTextModule} from 'primeng/inputtext';
 import {CheckboxModule} from 'primeng/checkbox';
 import {ToggleSwitchModule} from 'primeng/toggleswitch';
 import {SliderModule} from 'primeng/slider';
+import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 
 interface ThemePreview {
   page: string;
@@ -32,7 +33,8 @@ interface ThemePreview {
     InputTextModule,
     CheckboxModule,
     ToggleSwitchModule,
-    SliderModule
+    SliderModule,
+    UserMenuComponent
   ],
   standalone: true,
   templateUrl: './options.component.html',

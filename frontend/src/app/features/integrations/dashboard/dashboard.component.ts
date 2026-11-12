@@ -73,6 +73,8 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
   settings?: Record<string, any>;
 }
 
+import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.component';
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -104,6 +106,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
     ProxmoxDetailWidgetComponent,
     TrueNasWidgetComponent,
     DataWidgetComponent,
+    UserMenuComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

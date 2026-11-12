@@ -1,24 +1,13 @@
 @if (user()) {
-  <div
-    class="fixed bottom-4 left-4 z-50 cursor-pointer w-auto md:w-72 transition-all duration-300 hover:shadow-xl rounded-xl group"
-    haptic="medium"
-    (click)="toggleMenu($event, popover)">
-    <p-card
-      styleClass="shadow-lg custom-user-card border border-transparent group-hover:border-primary transition-colors duration-300">
-      <div class="flex items-center gap-3 w-full overflow-hidden">
-        <p-avatar [label]="userInitials()" shape="circle"
-                  styleClass="bg-primary text-primary-contrast font-bold text-sm shrink-0"></p-avatar>
-        <div class="hidden md:flex flex-col flex-grow overflow-hidden text-left">
-          <span class="font-semibold text-sm truncate text-color">{{ user()?.firstName }} {{ user()?.lastName }}</span>
-          <span class="text-xs truncate text-color-secondary">{{ user()?.email }}</span>
-          <span class="text-[10px] font-bold mt-0.5 uppercase text-primary">{{ user()?.role }}</span>
-        </div>
-        <i
-          class="pi pi-chevron-right text-color-secondary ml-auto text-xs hidden md:block shrink-0 transition-all duration-150 group-hover:text-primary group-hover:scale-125"
-          [class.-rotate-90]="isMenuOpen()"></i>
-      </div>
-    </p-card>
-  </div>
+  <button type="button" class="user-trigger" haptic="soft" aria-haspopup="menu"
+          [attr.aria-expanded]="isMenuOpen()" [attr.aria-label]="'Konto: ' + fullName()"
+          (click)="toggleMenu($event, popover)">
+    <p-avatar [label]="userInitials()" shape="circle"
+              styleClass="bg-primary text-primary-contrast font-bold text-xs shrink-0 !w-8 !h-8"></p-avatar>
+    <span class="hidden lg:block max-w-40 truncate text-sm font-semibold text-color">{{ fullName() }}</span>
+    <i class="pi pi-chevron-down text-xs text-color-secondary transition-transform duration-150"
+       [class.rotate-180]="isMenuOpen()"></i>
+  </button>
 
   <p-dialog [(visible)]="settingsVisible" [modal]="true" header="Ustawienia Konta" [style]="{width: '800px'}"
             [breakpoints]="{'960px': '95vw'}">
@@ -42,8 +31,20 @@
   </p-dialog>
 }
 
-<p-popover #popover styleClass="w-56" (onShow)="isMenuOpen.set(true)" (onHide)="isMenuOpen.set(false)">
+<p-popover #popover styleClass="w-64" (onShow)="isMenuOpen.set(true)" (onHide)="isMenuOpen.set(false)">
   <div class="flex flex-col gap-1 w-full">
+    <div class="flex items-center gap-3 px-2 pb-2 pt-1">
+      <p-avatar [label]="userInitials()" shape="circle"
+                styleClass="bg-primary text-primary-contrast font-bold text-sm shrink-0"></p-avatar>
+      <div class="flex min-w-0 flex-col">
+        <span class="truncate text-sm font-semibold text-color">{{ fullName() }}</span>
+        <span class="truncate text-xs text-color-secondary">{{ user()?.email }}</span>
+        <span class="mt-0.5 text-[10px] font-bold uppercase text-primary">{{ user()?.role }}</span>
+      </div>
+    </div>
+
+    <p-divider styleClass="!my-1"></p-divider>
+
     <p-button
       icon="pi pi-cog"
       label="Ustawienia"

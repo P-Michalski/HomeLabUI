@@ -46,6 +46,7 @@
       }
       <p-button [label]="editMode() ? 'Done' : 'Edit'" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
                 [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
+      <app-user-menu></app-user-menu>
     </div>
   </p-toolbar>
 

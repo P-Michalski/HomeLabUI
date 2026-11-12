@@ -9,7 +9,6 @@ import {AuthService} from '../../../core/services/auth/auth.service';
 import {PopoverModule} from 'primeng/popover';
 import {AvatarModule} from 'primeng/avatar';
 import {DividerModule} from 'primeng/divider';
-import {CardModule} from 'primeng/card';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
 
@@ -23,7 +22,6 @@ import {HapticDirective} from '../../directives/haptic.directive';
     ButtonModule,
     AvatarModule,
     DividerModule,
-    CardModule,
     UserProfileComponent,
     UserSecurityComponent,
     HapticDirective
@@ -45,6 +43,12 @@ export class UserMenuComponent {
       return `${u.firstName[0]}${u.lastName[0]}`;
     }
     return u.username.substring(0, 2).toUpperCase();
+  });
+
+  fullName = computed(() => {
+    const u = this.user();
+    if (!u) return '';
+    return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.username;
   });
 
   settingsVisible = signal(false);
