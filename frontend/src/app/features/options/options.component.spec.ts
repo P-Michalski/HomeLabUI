@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { providePrimeNG } from 'primeng/config';
 import { getInitialThemePreset } from '../../core/services/theme.service';
 
@@ -13,7 +15,7 @@ describe('OptionsComponent', () => {
     localStorage.removeItem('app-theme-config');
     await TestBed.configureTestingModule({
       imports: [OptionsComponent],
-      providers: [provideRouter([]), providePrimeNG({theme: {preset: getInitialThemePreset()}})]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), providePrimeNG({theme: {preset: getInitialThemePreset()}})]
     })
     .compileComponents();
 

@@ -26,6 +26,8 @@ public class UserResponse {
 
     private String locale;
     private String description;
+    /** The saved appearance as JSON, or null when the user never picked one. */
+    private String themeConfig;
 
     private Role role;
     private AuthProvider provider;
@@ -46,6 +48,7 @@ public class UserResponse {
                 .avatarUrl(user.getAvatarUrl())
                 .locale(user.getLocale())
                 .description(user.getDescription())
+                .themeConfig(user.getThemeConfig())
                 .role(user.getRole())
                 .provider(user.getProvider())
                 .enabled(user.isEnabled())
