@@ -68,7 +68,7 @@
     <div class="flex items-center justify-between gap-2 border-t border-gray-200 pt-2 text-xs text-color-secondary">
       <span>{{ 'APP.PROBLEMS.ACCEPTED_COUNT' | translate: {count: service.acknowledged().length} }}</span>
       <span class="flex items-center gap-3">
-        <a routerLink="/problems" [queryParams]="{tab: 'notifications'}" class="text-color-secondary no-underline hover:underline"
+        <a routerLink="/notifications" class="text-color-secondary no-underline hover:underline"
            (click)="list.hide()" [title]="'APP.PROBLEMS.TAB_NOTIFICATIONS' | translate">
           <i class="pi pi-send text-xs" aria-hidden="true"></i> {{ 'APP.PROBLEMS.TAB_NOTIFICATIONS' | translate }}</a>
         <a routerLink="/problems" class="font-semibold text-primary no-underline hover:underline" (click)="list.hide()">

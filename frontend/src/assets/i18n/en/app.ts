@@ -134,7 +134,8 @@ export default {
     SECURITY: "Security",
     SETTINGS: "Settings",
     PROBLEM_LOG: "Problem log",
-    UPTIME: "Uptime"
+    UPTIME: "Uptime",
+    NOTIFICATIONS: "Notifications"
   },
   NEW_BOARD: {
     ADD: "Add dashboard",
@@ -443,7 +444,9 @@ export default {
     LANGUAGE: "Message language",
     LANGUAGE_ACCOUNT: "Same as my account",
     LANGUAGE_PL: "Polski",
-    LANGUAGE_EN: "English"
+    LANGUAGE_EN: "English",
+    TITLE: "Notifications",
+    INTRO: "Get new problems from your integrations on your phone or in a chat. The server sends them, also while the app is closed."
   },
   UPTIME: {
     TITLE: "Uptime",

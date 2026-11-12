@@ -134,7 +134,8 @@ export default {
     SECURITY: "Bezpieczeństwo",
     SETTINGS: "Ustawienia",
     PROBLEM_LOG: "Dziennik problemów",
-    UPTIME: "Dostępność"
+    UPTIME: "Dostępność",
+    NOTIFICATIONS: "Powiadomienia"
   },
   NEW_BOARD: {
     ADD: "Dodaj tablicę",
@@ -443,7 +444,9 @@ export default {
     LANGUAGE: "Język wiadomości",
     LANGUAGE_ACCOUNT: "Jak język konta",
     LANGUAGE_PL: "Polski",
-    LANGUAGE_EN: "English"
+    LANGUAGE_EN: "English",
+    TITLE: "Powiadomienia",
+    INTRO: "Dostawaj nowe problemy z integracji na telefon albo na czat. Wysyła je serwer, także gdy aplikacja jest zamknięta."
   },
   UPTIME: {
     TITLE: "Dostępność",
