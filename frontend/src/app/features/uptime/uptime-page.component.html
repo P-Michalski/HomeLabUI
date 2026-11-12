@@ -1,0 +1,148 @@
+<div class="hl-page min-h-screen bg-gray-100 p-4 pb-16 md:p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.UPTIME.TITLE' | translate }}</h1>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.UPTIME.INTRO' | translate }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-button [label]="'APP.APPEARANCE.BACK' | translate" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
+        <app-user-menu></app-user-menu>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-1" role="radiogroup" [attr.aria-label]="'APP.UPTIME.RANGE' | translate">
+        @for (r of ranges; track r) {
+          <button type="button" role="radio" [attr.aria-checked]="range() === r" (click)="setRange(r)"
+                  class="cursor-pointer rounded border-0 px-3 py-1.5 text-sm font-semibold"
+                  [class]="range() === r ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:bg-gray-50'">
+            {{ ('APP.UPTIME.RANGE_' + r) | translate }}
+          </button>
+        }
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="search" class="w-44 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800"
+               [placeholder]="'APP.PROBLEMS.FILTER' | translate" [attr.aria-label]="'APP.PROBLEMS.FILTER' | translate"
+               [value]="filter()" (input)="filter.set($any($event.target).value)"/>
+        <select class="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800" [attr.aria-label]="'APP.UPTIME.SORT' | translate"
+                [value]="sort()" (change)="sort.set($any($event.target).value)">
+          <option value="name">{{ 'APP.UPTIME.SORT_NAME' | translate }}</option>
+          <option value="worst">{{ 'APP.UPTIME.SORT_WORST' | translate }}</option>
+        </select>
+      </div>
+    </div>
+
+    @if (report(); as data) {
+      @let s = summary();
+      <div class="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPTIME.UP_NOW' | translate }}</div>
+          <div class="text-xl font-bold text-gray-900">{{ s.upNow }} / {{ s.known }}</div>
+          @if (s.downNames) {
+            <div class="truncate text-xs text-red-600" [title]="s.downNames">
+              <i class="pi pi-times-circle text-xs"></i> {{ s.downNames }}</div>
+          }
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPTIME.AVERAGE' | translate }}</div>
+          <div class="text-xl font-bold text-gray-900">{{ percent(s.average) }}</div>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPTIME.WORST' | translate }}</div>
+          <div class="text-xl font-bold text-gray-900">{{ percent(s.worst?.uptime ?? null) }}</div>
+          <div class="truncate text-xs text-gray-500">{{ s.worst?.name ?? '–' }}</div>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPTIME.RESPONSE' | translate }}</div>
+          <div class="text-xl font-bold text-gray-900">{{ ms(s.responseMs) }}</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500" aria-hidden="true">
+        <span class="flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm bg-green-500"></span>≥ 99,5 %</span>
+        <span class="flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm bg-amber-400"></span>≥ 95 %</span>
+        <span class="flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm bg-red-500"></span>&lt; 95 %</span>
+        <span class="flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm bg-gray-200"></span>{{ 'APP.UPTIME.NO_DATA' | translate }}</span>
+      </div>
+
+      <ul class="m-0 flex list-none flex-col gap-2 p-0">
+        @for (row of rows(); track row.id) {
+          <li class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left"
+                      (click)="toggle(row.id)" [attr.aria-expanded]="expanded() === row.id">
+                <span class="h-2.5 w-2.5 shrink-0 rounded-full"
+                      [class]="row.up === null ? 'bg-gray-300' : row.up ? 'bg-green-500' : 'bg-red-500'"
+                      [title]="(row.up === null ? 'APP.UPTIME.STATE_UNKNOWN' : row.up ? 'APP.UPTIME.STATE_UP' : 'APP.UPTIME.STATE_DOWN') | translate"></span>
+                <span class="min-w-0">
+                  <span class="block truncate text-sm font-semibold text-gray-800">{{ row.name }}</span>
+                  <span class="block truncate text-xs text-gray-500">
+                    {{ row.type }}
+                    @if (row.up === false && row.reason) { · <span class="text-red-600">{{ ('APP.UPTIME.REASON_' + row.reason) | translate }}</span> }
+                  </span>
+                </span>
+                <i class="pi text-xs text-gray-400" [class]="expanded() === row.id ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
+              </button>
+              <div class="flex shrink-0 items-baseline gap-3 text-right">
+                <span class="text-lg font-bold" [class]="textClass[tone(row.uptime)]">{{ percent(row.uptime) }}</span>
+                <span class="w-16 text-xs text-gray-500">{{ ms(row.responseMs) }}</span>
+              </div>
+            </div>
+
+            <div class="mt-2 flex h-7 items-stretch gap-[2px]" role="img"
+                 [attr.aria-label]="'APP.UPTIME.BARS_LABEL' | translate: {name: row.name, uptime: percent(row.uptime)}"
+                 (mouseleave)="hovered.set(null)">
+              @for (bar of row.bars; track $index) {
+                <span class="min-w-[2px] flex-1 rounded-sm" [class]="barClass[tone(bar.uptime)]"
+                      (mouseenter)="hovered.set({id: row.id, index: $index})"></span>
+              }
+            </div>
+            <div class="mt-1 flex min-h-4 justify-between gap-2 text-xs text-gray-500">
+              @if (hoveredBar(row); as hover) {
+                <span>
+                  {{ hover.time }} ·
+                  @if (hover.bar.uptime === null) {
+                    {{ 'APP.UPTIME.NOT_CHECKED' | translate }}
+                  } @else {
+                    <span class="font-semibold text-gray-700">{{ percent(hover.bar.uptime) }}</span>
+                    · {{ ms(hover.bar.responseMs) }}
+                    @if (hover.bar.failures) {
+                      · <span class="text-red-600">{{ 'APP.UPTIME.FAILED_CHECKS' | translate: {count: hover.bar.failures, total: hover.bar.checks} }}
+                        @if (hover.bar.reason) { ({{ ('APP.UPTIME.REASON_' + hover.bar.reason) | translate }}) }</span>
+                    }
+                  }
+                </span>
+              } @else {
+                <span>{{ barTime(0) }}</span>
+                <span>{{ 'APP.UPTIME.NOW' | translate }}</span>
+              }
+            </div>
+
+            @if (expanded() === row.id) {
+              @let chart = responseSeries(row);
+              <div class="mt-3 border-t border-gray-100 pt-3">
+                @if (chart.times.length > 1) {
+                  <app-history-chart [title]="'APP.UPTIME.RESPONSE_CHART' | translate" [times]="chart.times" [series]="chart.series"
+                                     [format]="formatMs"></app-history-chart>
+                } @else {
+                  <div class="py-3 text-center text-sm text-gray-500">{{ 'APP.UPTIME.TOO_LITTLE' | translate }}</div>
+                }
+                <div class="mt-2 text-xs text-gray-500">
+                  {{ 'APP.UPTIME.CHECKS' | translate: {checks: row.checks, failures: row.failures} }}
+                </div>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">{{ 'APP.UPTIME.EMPTY' | translate }}</li>
+        }
+      </ul>
+      <p class="m-0 text-xs text-color-secondary">{{ 'APP.UPTIME.FOOTNOTE' | translate }}</p>
+    } @else if (failed()) {
+      <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ 'APP.UPTIME.FAILED' | translate }}</div>
+    } @else {
+      <div class="p-8 text-center text-sm text-color-secondary"><i class="pi pi-spin pi-spinner mr-2"></i>{{ 'APP.NOTIFY.LOADING' | translate }}</div>
+    }
+  </div>
+</div>

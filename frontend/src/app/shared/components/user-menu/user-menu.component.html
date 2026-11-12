@@ -67,6 +67,28 @@
       (onClick)="openAppearance(popover)">
     </p-button>
 
+    <p-button
+      icon="pi pi-bell"
+      [label]="'APP.MENU.PROBLEM_LOG' | translate"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openPage(popover, '/problems')">
+    </p-button>
+
+    <p-button
+      icon="pi pi-chart-bar"
+      [label]="'APP.MENU.UPTIME' | translate"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openPage(popover, '/uptime')">
+    </p-button>
+
     <div class="flex items-center justify-between gap-2 px-3 py-1.5" role="group" [attr.aria-label]="'APP.MENU.LANGUAGE' | translate">
       <span class="flex items-center gap-2 text-sm text-color-secondary"><i class="pi pi-language"></i>{{ 'APP.MENU.LANGUAGE' | translate }}</span>
       <span class="flex gap-1">
