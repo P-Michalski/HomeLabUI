@@ -10,10 +10,12 @@ const HOUR_MS = 60 * MINUTE_MS;
 
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-adguard-protection-widget',
   standalone: true,
-  imports: [WidgetErrorComponent, FormsModule, ButtonModule, InputNumberModule, SelectModule],
+  imports: [WidgetTextPipe, WidgetErrorComponent, FormsModule, ButtonModule, InputNumberModule, SelectModule],
   templateUrl: './adguard-protection-widget.component.html',
   styleUrl: './adguard-protection-widget.component.scss',
   host: {class: 'block h-full'},

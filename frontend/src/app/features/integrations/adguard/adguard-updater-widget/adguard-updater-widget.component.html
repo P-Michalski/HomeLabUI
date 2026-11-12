@@ -1,7 +1,7 @@
 @if (loadFailed()) {
   <div class="flex flex-col h-full items-center justify-center gap-2 text-center text-gray-500">
     <i class="pi pi-exclamation-triangle text-2xl text-orange-500"></i>
-    <span class="text-sm">Cannot check AdGuard Home updates</span>
+    <span class="text-sm">{{ 'Cannot check AdGuard Home updates' | wt }}</span>
   </div>
 } @else if (updateData(); as ud) {
   <div class="flex flex-col h-full items-center justify-center p-2 text-center gap-3 overflow-auto">
@@ -16,16 +16,16 @@
         <p-button label="Update now" icon="pi pi-download" size="small" severity="warn" (onClick)="triggerUpdate()"
                   [loading]="isUpdating()"></p-button>
       } @else if (ud.updateCheckDisabled) {
-        <div class="text-xs text-gray-500">Update the app in TrueNAS or Docker.</div>
+        <div class="text-xs text-gray-500">{{ 'Update the app in TrueNAS or Docker.' | wt }}</div>
       } @else {
-        <div class="text-xs text-gray-500">AdGuard cannot update itself here. Update it manually.</div>
+        <div class="text-xs text-gray-500">{{ 'AdGuard cannot update itself here. Update it manually.' | wt }}</div>
       }
     } @else if (ud.updateCheckDisabled && !ud.newVersion) {
       <i class="pi pi-info-circle text-4xl text-gray-400"></i>
       <div>
-        <div class="font-bold">Could not check for updates</div>
+        <div class="font-bold">{{ 'Could not check for updates' | wt }}</div>
         <div class="text-sm text-gray-500">Version: {{ ud.currentVersion }}</div>
-        <div class="text-xs text-gray-500 mt-1">The latest release could not be fetched. Try again later.</div>
+        <div class="text-xs text-gray-500 mt-1">{{ 'The latest release could not be fetched. Try again later.' | wt }}</div>
       </div>
     } @else {
       <i class="pi pi-check-circle text-4xl text-green-500"></i>

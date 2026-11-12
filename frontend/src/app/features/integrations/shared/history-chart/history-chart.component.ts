@@ -12,9 +12,12 @@ const VIEW_HEIGHT = 40;
 const SERIES_STROKES = ['stroke-[#2a78d6] dark:stroke-[#3987e5]', 'stroke-[#eb6834] dark:stroke-[#d95926]'];
 const SERIES_FILLS = ['bg-[#2a78d6] dark:bg-[#3987e5]', 'bg-[#eb6834] dark:bg-[#d95926]'];
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-history-chart',
   standalone: true,
+  imports: [WidgetTextPipe],
   templateUrl: './history-chart.component.html',
 })
 export class HistoryChartComponent {

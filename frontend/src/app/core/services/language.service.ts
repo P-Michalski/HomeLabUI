@@ -2,6 +2,7 @@ import {effect, inject, Injectable, signal, untracked} from '@angular/core';
 import {DOCUMENT} from '@angular/common';
 import {TranslateService} from '@ngx-translate/core';
 import {AppLanguage} from '../models/app-language.model';
+import {widgetTextLanguage} from '../i18n/widget-text';
 import {AuthService} from './auth/auth.service';
 import {UserService} from './user/user.service';
 import {UserResponse} from '../models/user/user.model';
@@ -45,6 +46,7 @@ export class LanguageService {
   private apply(languageCode: string) {
     this.translate.use(languageCode);
     this.currentLanguage.set(languageCode);
+    widgetTextLanguage.set(languageCode);
     this.document.documentElement.lang = languageCode;
     try {
       localStorage.setItem('app_language', languageCode);

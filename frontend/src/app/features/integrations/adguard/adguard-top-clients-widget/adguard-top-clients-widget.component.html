@@ -3,7 +3,7 @@
     <p-table [value]="clients()" [scrollable]="true" scrollHeight="flex" styleClass="p-datatable-sm w-full">
       <ng-template pTemplate="header">
         <tr>
-          <th>Client</th>
+          <th>{{ 'Client' | wt }}</th>
           <th class="text-right">Queries</th>
         </tr>
       </ng-template>

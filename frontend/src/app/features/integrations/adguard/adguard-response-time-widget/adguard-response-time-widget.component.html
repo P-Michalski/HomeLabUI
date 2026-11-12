@@ -7,7 +7,7 @@
       <div class="text-[clamp(1.25rem,10cqw,1.875rem)] leading-tight font-bold text-gray-800">
         {{ times.averageMs | number: '1.1-1' }} <span class="text-base font-medium text-gray-500">ms</span>
       </div>
-      <div class="text-xs font-medium text-gray-500">Average response time</div>
+      <div class="text-xs font-medium text-gray-500">{{ 'Average response time' | wt }}</div>
     </div>
 
     @if (times.upstreams.length > 0) {

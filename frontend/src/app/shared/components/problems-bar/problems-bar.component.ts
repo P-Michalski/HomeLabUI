@@ -1,6 +1,7 @@
 import {Component, computed, inject, input, OnDestroy, OnInit, output, signal} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {PopoverModule} from 'primeng/popover';
+import {WidgetTextPipe} from '../../pipes/widget-text.pipe';
 import {firstValueFrom} from 'rxjs';
 import {Problem, ProblemsService} from '../../../core/services/problems/problems.service';
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
@@ -18,7 +19,7 @@ interface ProblemGroup {
 @Component({
   selector: 'app-problems-bar',
   standalone: true,
-  imports: [TranslatePipe, PopoverModule],
+  imports: [TranslatePipe, PopoverModule, WidgetTextPipe],
   templateUrl: './problems-bar.component.html',
   styleUrl: './problems-bar.component.scss',
 })

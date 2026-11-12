@@ -31,10 +31,12 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {WidgetErrorComponent} from '../widget-error/widget-error.component';
 import {INTEGRATION_LABELS} from '../../new-dashboard-dialog/new-dashboard-dialog.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-data-widget',
   standalone: true,
-  imports: [WidgetErrorComponent, TranslatePipe, HistoryChartComponent, FitGridDirective],
+  imports: [WidgetTextPipe, WidgetErrorComponent, TranslatePipe, HistoryChartComponent, FitGridDirective],
   styleUrl: './data-widget.component.scss',
   templateUrl: './data-widget.component.html',
   host: {class: 'block h-full'},

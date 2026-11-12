@@ -1,8 +1,8 @@
 @if (needsTarget()) {
   <div class="flex flex-col h-full items-center justify-center gap-2 p-2 text-center text-gray-500">
     <i class="pi pi-cog text-3xl text-gray-400"></i>
-    <div class="text-sm">Choose a pool in this widget's settings</div>
-    <div class="text-xs">Click Edit, then the gear icon on this widget.</div>
+    <div class="text-sm">{{ 'Choose a pool in this widget\'s settings' | wt }}</div>
+    <div class="text-xs">{{ 'Click Edit, then the gear icon on this widget.' | wt }}</div>
   </div>
 } @else if (loadFailed()) {
   <app-widget-error service="TrueNAS" [error]="loadError()" [widgetId]="widgetId()" (retry)="retry()"></app-widget-error>
@@ -61,14 +61,14 @@
           <section>
             <div class="flex items-baseline justify-between gap-3 text-xs font-medium text-gray-500">
               <span class="capitalize">{{ vdev.category }} · {{ vdev.type }}</span>
-              <span>{{ vdev.status }}</span>
+              <span>{{ vdev.status | wt }}</span>
             </div>
             <ul class="m-0 flex list-none flex-col gap-1 p-0">
               @for (device of vdev.devices; track device.name) {
                 <li class="flex items-center gap-2 text-sm">
                   <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="statusColor(device.status)"></span>
                   <span class="min-w-0 flex-1 truncate">{{ device.name }}</span>
-                  <span class="whitespace-nowrap text-xs text-gray-500">{{ device.status }}</span>
+                  <span class="whitespace-nowrap text-xs text-gray-500">{{ device.status | wt }}</span>
                   <span class="whitespace-nowrap font-mono text-xs text-gray-600" title="Read, write and checksum errors">{{ device.readErrors }} / {{ device.writeErrors }} / {{ device.checksumErrors }}</span>
                 </li>
               }
@@ -80,7 +80,7 @@
 
     @case ('datasets') {
       @if (data().length === 0) {
-        <div class="flex items-center justify-center h-full text-sm text-gray-400">No datasets</div>
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ 'No datasets' | wt }}</div>
       } @else {
         <ul class="m-0 flex h-full list-none flex-col gap-1 overflow-auto p-1 [justify-content:safe_center]">
           @for (dataset of data(); track dataset.name) {
@@ -111,7 +111,7 @@
             }
           </li>
         } @empty {
-          <li class="text-center text-sm text-gray-400">No disks found</li>
+          <li class="text-center text-sm text-gray-400">{{ 'No disks found' | wt }}</li>
         }
       </ul>
     }
@@ -129,7 +129,7 @@
             }
           </li>
         } @empty {
-          <li class="text-center text-sm text-gray-400">No disks found</li>
+          <li class="text-center text-sm text-gray-400">{{ 'No disks found' | wt }}</li>
         }
       </ul>
     }
@@ -138,7 +138,7 @@
       @if (data().length === 0) {
         <div class="flex flex-col h-full items-center justify-center gap-1 text-green-600">
           <i class="pi pi-check-circle text-2xl"></i>
-          <span class="text-sm">No alerts</span>
+          <span class="text-sm">{{ 'No alerts' | wt }}</span>
         </div>
       } @else {
         <ul class="m-0 flex h-full list-none flex-col gap-2 overflow-auto p-1 [justify-content:safe_center]">
@@ -172,7 +172,7 @@
 
     @case ('shares') {
       @if (data().length === 0) {
-        <div class="flex items-center justify-center h-full text-sm text-gray-400">No shares</div>
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ 'No shares' | wt }}</div>
       } @else {
         <ul class="m-0 flex h-full list-none flex-col gap-1 overflow-auto p-1 [justify-content:safe_center]">
           @for (share of data(); track share.protocol + share.name) {
@@ -190,7 +190,7 @@
     @case ('apps') {
       @if (data().apps.length === 0) {
         <div class="flex flex-col h-full items-center justify-center gap-1 p-2 text-center text-gray-400">
-          <span class="text-sm">No apps installed</span>
+          <span class="text-sm">{{ 'No apps installed' | wt }}</span>
           <span class="text-xs">{{ data().dockerDescription }}</span>
         </div>
       } @else {
@@ -200,7 +200,7 @@
               <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="appStateColor(app.state)"></span>
               <span class="min-w-0 flex-1 truncate">{{ app.name }} <span class="text-xs text-gray-400">{{ app.version }}</span></span>
               @if (app.upgradeAvailable || app.imageUpdatesAvailable) {
-                <span class="whitespace-nowrap text-xs font-semibold text-blue-600">Update</span>
+                <span class="whitespace-nowrap text-xs font-semibold text-blue-600">{{ 'Update' | wt }}</span>
               }
               <span class="whitespace-nowrap text-xs capitalize text-gray-500">{{ app.state.toLowerCase() }}</span>
             </li>
@@ -211,7 +211,7 @@
 
     @case ('guests') {
       @if (data().length === 0) {
-        <div class="flex items-center justify-center h-full text-sm text-gray-400">No virtual machines or containers</div>
+        <div class="flex items-center justify-center h-full text-sm text-gray-400">{{ 'No virtual machines or containers' | wt }}</div>
       } @else {
         <ul class="m-0 flex h-full list-none flex-col gap-1 overflow-auto p-1 [justify-content:safe_center]">
           @for (guest of data(); track guest.kind + guest.name) {
@@ -232,7 +232,7 @@
       @if (data().length === 0) {
         <div class="flex flex-col h-full items-center justify-center gap-1 text-orange-600">
           <i class="pi pi-exclamation-triangle text-2xl"></i>
-          <span class="text-sm">No data protection tasks configured</span>
+          <span class="text-sm">{{ 'No data protection tasks configured' | wt }}</span>
         </div>
       } @else {
         <ul class="m-0 flex h-full list-none flex-col gap-1 overflow-auto p-1 [justify-content:safe_center]">
@@ -262,7 +262,7 @@
             }
           </li>
         } @empty {
-          <li class="text-center text-sm text-gray-400">No interfaces found</li>
+          <li class="text-center text-sm text-gray-400">{{ 'No interfaces found' | wt }}</li>
         }
       </ul>
     }
@@ -276,7 +276,7 @@
           <i class="pi pi-arrow-circle-up text-2xl text-blue-500"></i>
           <span class="text-sm font-semibold text-gray-800">{{ data().newVersion }} available</span>
           @if (data().releaseNotesUrl) {
-            <a class="text-xs text-blue-600" target="_blank" rel="noopener noreferrer" [href]="data().releaseNotesUrl">Release notes</a>
+            <a class="text-xs text-blue-600" target="_blank" rel="noopener noreferrer" [href]="data().releaseNotesUrl">{{ 'Release notes' | wt }}</a>
           }
         } @else {
           <i class="pi pi-check-circle text-2xl text-green-600"></i>
@@ -298,7 +298,7 @@
             <span class="whitespace-nowrap text-xs text-gray-500">{{ dateTime(job.started) }}</span>
           </li>
         } @empty {
-          <li class="text-center text-sm text-gray-400">No recent jobs</li>
+          <li class="text-center text-sm text-gray-400">{{ 'No recent jobs' | wt }}</li>
         }
       </ul>
     }
@@ -311,7 +311,7 @@
             @if (environment.active) {
               <span class="whitespace-nowrap text-xs font-semibold text-green-600">Active</span>
             } @else if (environment.activatedForNextBoot) {
-              <span class="whitespace-nowrap text-xs font-semibold text-blue-600">Next boot</span>
+              <span class="whitespace-nowrap text-xs font-semibold text-blue-600">{{ 'Next boot' | wt }}</span>
             }
             <span class="whitespace-nowrap font-mono text-xs text-gray-600">{{ bytes(environment.used) }}</span>
             <span class="whitespace-nowrap text-xs text-gray-500">{{ dateTime(environment.created) }}</span>
@@ -326,7 +326,7 @@
   <div class="flex items-center gap-2 text-sm">
     <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="statusColor(pool.status)"></span>
     <span class="min-w-0 flex-1 truncate font-medium text-gray-800">{{ pool.name }}@if (pool.system) {<span class="ml-1 text-xs font-normal text-gray-400">system</span>}</span>
-    <span class="whitespace-nowrap text-xs text-gray-500">{{ pool.status }}</span>
+    <span class="whitespace-nowrap text-xs text-gray-500">{{ pool.status | wt }}</span>
     <span class="whitespace-nowrap font-mono text-xs text-gray-600">{{ bytes(pool.allocated) }} / {{ bytes(pool.size) }}</span>
   </div>
   <div class="mt-1 h-1 rounded bg-gray-100">
@@ -343,7 +343,7 @@
 
 <ng-template #statTile let-tile>
   <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
-    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
+    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label | wt }}</div>
     <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
     <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
   </div>

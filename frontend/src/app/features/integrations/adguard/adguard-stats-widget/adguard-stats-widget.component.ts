@@ -54,10 +54,12 @@ export function resolveVisibleStats(settings: Record<string, any> | undefined): 
 
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-adguard-stats-widget',
   standalone: true,
-  imports: [WidgetErrorComponent],
+  imports: [WidgetTextPipe, WidgetErrorComponent],
   templateUrl: './adguard-stats-widget.component.html',
   styleUrl: './adguard-stats-widget.component.scss',
   host: {class: 'block h-full'},

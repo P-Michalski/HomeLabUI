@@ -1,11 +1,11 @@
 <figure class="m-0 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" [class]="fill() ? 'flex h-full flex-col' : ''">
   <figcaption class="flex flex-wrap items-center justify-between gap-x-3 text-xs font-medium text-gray-500">
-    <span>{{ title() }}</span>
+    <span>{{ title() | wt }}</span>
     @if (series().length > 1) {
       <span class="flex items-center gap-3">
         @for (line of series(); track line.label; let i = $index) {
           <span class="flex items-center gap-1">
-            <span class="h-0.5 w-3 rounded" [class]="seriesFills[i]"></span>{{ line.label }}
+            <span class="h-0.5 w-3 rounded" [class]="seriesFills[i]"></span>{{ line.label | wt }}
           </span>
         }
       </span>
@@ -39,7 +39,7 @@
           <div class="flex items-center gap-1">
             <span class="h-0.5 w-3 rounded" [class]="seriesFills[i]"></span>
             <span class="font-semibold text-gray-800">{{ row.value }}</span>
-            <span class="text-gray-500">{{ row.label }}</span>
+            <span class="text-gray-500">{{ row.label | wt }}</span>
           </div>
         }
       </div>

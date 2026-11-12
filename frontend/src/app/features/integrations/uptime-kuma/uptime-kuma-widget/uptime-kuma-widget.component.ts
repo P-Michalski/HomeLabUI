@@ -28,10 +28,12 @@ const STATUS_DOT: Record<UptimeKumaStatus, string> = {
 
 import {WidgetErrorComponent} from '../../shared/widget-error/widget-error.component';
 
+import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-uptime-kuma-widget',
   standalone: true,
-  imports: [WidgetErrorComponent, NgTemplateOutlet],
+  imports: [WidgetTextPipe, WidgetErrorComponent, NgTemplateOutlet],
   templateUrl: './uptime-kuma-widget.component.html',
   host: {class: 'block h-full'},
 })

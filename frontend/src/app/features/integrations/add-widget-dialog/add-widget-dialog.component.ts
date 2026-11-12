@@ -30,10 +30,14 @@ interface Selection {
 
 import {TranslatePipe} from '@ngx-translate/core';
 
+import {translateWidgetText} from '../../../core/i18n/widget-text';
+import {WIDGET_TEXT_PL} from '../../../../assets/i18n/pl/widget-text';
+import {WidgetTextPipe} from '../../../shared/pipes/widget-text.pipe';
+
 @Component({
   selector: 'app-add-widget-dialog',
   standalone: true,
-  imports: [TranslatePipe, 
+  imports: [WidgetTextPipe, TranslatePipe, 
     CommonModule,
     DialogModule,
     TreeModule,
@@ -69,7 +73,9 @@ export class AddWidgetDialogComponent implements OnInit {
           key: `${integration.id}:${widget.type}`,
           integration,
           widget,
-          searchText: [widget.name, widget.description, widget.category, integration.name, INTEGRATION_LABELS[integration.type]]
+          // Both languages, so a search finds a widget by its English or its Polish name.
+          searchText: [widget.name, widget.description, widget.category, integration.name, INTEGRATION_LABELS[integration.type],
+            WIDGET_TEXT_PL[widget.name], widget.description && WIDGET_TEXT_PL[widget.description], WIDGET_TEXT_PL[widget.category]]
             .join(' ')
             .toLowerCase(),
         }))));
@@ -93,7 +99,7 @@ export class AddWidgetDialogComponent implements OnInit {
       label: integration.name,
       data: {integrationId: integration.id} satisfies Selection,
       children: [...new Set(matching.filter(choice => choice.integration.id === integration.id).map(choice => choice.widget.category))]
-        .map(category => ({label: category, data: {integrationId: integration.id, category} satisfies Selection})),
+        .map(category => ({label: translateWidgetText(category), data: {integrationId: integration.id, category} satisfies Selection})),
     }));
   });
 

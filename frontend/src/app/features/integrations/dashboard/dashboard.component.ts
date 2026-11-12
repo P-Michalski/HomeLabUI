@@ -89,6 +89,7 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../core/services/language.service';
 
+import {translateWidgetText} from '../../../core/i18n/widget-text';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -438,13 +439,18 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   defaultWidgetTitle(item: DashboardGridsterItem): string {
-    const name = item.settings?.['name'] || this.widgetDefinition(item)?.name || item.type;
+    const name = translateWidgetText(item.settings?.['name'] || this.widgetDefinition(item)?.name || item.type);
     const targetLabel = item.settings?.['targetLabel'];
     return targetLabel ? `${name}: ${targetLabel}` : name;
   }
 
   widgetTitle(item: DashboardGridsterItem): string {
-    return item.settings?.['title'] || this.defaultWidgetTitle(item);
+    const title: string | undefined = item.settings?.['title'];
+    if (!title) return this.defaultWidgetTitle(item);
+    // A title that is just the catalogue name ("Proxmox: Cluster Overview") follows the language; any other
+    // title is the user's own words and stays as typed.
+    const name = this.widgetDefinition(item)?.name;
+    return name && (title === name || title.endsWith(': ' + name)) ? translateWidgetText(title) : title;
   }
 
   openWidgetSettings(item: DashboardGridsterItem, event: Event) {

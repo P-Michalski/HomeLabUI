@@ -7,7 +7,7 @@
       <div class="flex min-w-0 flex-col justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-1 [@container(max-width:300px)]:flex-row [@container(max-width:300px)]:items-center [@container(max-width:300px)]:justify-between [@container(max-width:300px)]:gap-2">
         <div class="flex min-w-0 items-center gap-2 text-xs font-medium text-gray-500">
           <i class="pi {{ tile.icon }} {{ tile.iconColor }}"></i>
-          <span class="truncate">{{ tile.label }}</span>
+          <span class="truncate">{{ tile.label | wt }}</span>
         </div>
         <div class="mt-1 truncate text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800 [@container(max-width:300px)]:mt-0 [@container(max-width:300px)]:shrink-0" [title]="tile.displayValue">
           {{ tile.displayValue }}
