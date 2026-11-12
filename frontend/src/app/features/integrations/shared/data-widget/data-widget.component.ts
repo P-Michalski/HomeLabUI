@@ -5,6 +5,7 @@ import {WidgetDataService} from '../../../../core/services/integrations/widget-d
 import {AuthService} from '../../../../core/services/auth/auth.service';
 import {DATA_WIDGET_PRESENTERS} from './presenters';
 import {HistoryChartComponent} from '../history-chart/history-chart.component';
+import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive';
 import {MessageTone, RowStatus, WidgetAction, WidgetContent} from './widget-content';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -28,7 +29,8 @@ const TONE_COLORS: Record<MessageTone, string> = {
 @Component({
   selector: 'app-data-widget',
   standalone: true,
-  imports: [HistoryChartComponent],
+  imports: [HistoryChartComponent, FitGridDirective],
+  styleUrl: './data-widget.component.scss',
   templateUrl: './data-widget.component.html',
   host: {class: 'block h-full'},
 })

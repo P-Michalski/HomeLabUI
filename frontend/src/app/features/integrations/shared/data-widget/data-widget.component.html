@@ -12,12 +12,12 @@
           @if (widget.heading) {
             <div class="truncate text-center text-sm font-semibold text-gray-800">{{ widget.heading }}</div>
           }
-          <div class="grid gap-2" [style.grid-template-columns]="'repeat(auto-fit,minmax(' + (widget.minTileWidth ?? 120) + 'px,1fr))'">
+          <div [hlFitGrid]="widget.tiles.length" [sizes]="{preferredWidth: widget.minTileWidth ?? 120}">
             @for (tile of widget.tiles; track tile.label) {
-              <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
+              <div class="fit-tile flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
                 <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
-                <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
-                <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail ?? ''">{{ tile.detail }}</div>
+                <div class="fit-tile__value w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
+                <div class="fit-tile__detail h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail ?? ''">{{ tile.detail }}</div>
               </div>
             }
           </div>

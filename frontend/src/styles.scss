@@ -22,6 +22,12 @@ body {
   color: var(--p-text-color);
 }
 
+// Lists that scroll inside a widget get a thin scrollbar in the theme's colours, so it is clear there is more.
+.gridster-item-content * {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--hl-gray-300)) transparent;
+}
+
 // angular-gridster2 paints its items white with an unlayered rule, which beats Tailwind's `bg-white`.
 .hl-page gridster-item {
   background-color: rgb(var(--hl-card));

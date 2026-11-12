@@ -35,13 +35,15 @@
     }
 
     @case ('history') {
-      <div class="grid h-full content-center gap-2 overflow-auto grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
-        <app-history-chart title="CPU" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
-        <app-history-chart title="Memory" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
-        <app-history-chart title="Network" [times]="times()" [series]="networkSeries()" [format]="rate"></app-history-chart>
-        @if (data().temperature.length > 0) {
-          <app-history-chart title="CPU temperature" [times]="times()" [series]="temperatureSeries()" [format]="celsius" [maxValue]="100"></app-history-chart>
-        }
+      <div class="h-full overflow-auto">
+        <div [hlFitGrid]="data().temperature.length > 0 ? 4 : 3" [sizes]="{preferredWidth: 220, preferredHeight: 120, minWidth: 150, minHeight: 72, maxHeight: 400}">
+          <app-history-chart title="CPU" [fill]="true" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
+          <app-history-chart title="Memory" [fill]="true" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
+          <app-history-chart title="Network" [fill]="true" [times]="times()" [series]="networkSeries()" [format]="rate"></app-history-chart>
+          @if (data().temperature.length > 0) {
+            <app-history-chart title="CPU temperature" [fill]="true" [times]="times()" [series]="temperatureSeries()" [format]="celsius" [maxValue]="100"></app-history-chart>
+          }
+        </div>
       </div>
     }
 
@@ -344,7 +346,7 @@
 
 <ng-template #statTile let-tile>
   <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
-    <div class="truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
+    <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label }}</div>
     <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
     <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
   </div>

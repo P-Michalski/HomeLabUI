@@ -17,10 +17,12 @@ const SERVICE_NAMES: Record<string, string> = {
   cifs: 'SMB', nfs: 'NFS', ftp: 'FTP', iscsitarget: 'iSCSI', ssh: 'SSH', snmp: 'SNMP', ups: 'UPS', nvmet: 'NVMe-oF',
 };
 
+import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive';
+
 @Component({
   selector: 'app-truenas-widget',
   standalone: true,
-  imports: [NgTemplateOutlet, HistoryChartComponent],
+  imports: [FitGridDirective, NgTemplateOutlet, HistoryChartComponent],
   templateUrl: './truenas-widget.component.html',
   host: {class: 'block h-full'},
 })
