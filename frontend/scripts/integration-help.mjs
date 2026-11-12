@@ -40,6 +40,7 @@ const SECTIONS = {
   'Audiobookshelf': ['AUDIOBOOKSHELF'],
   'Navidrome': ['NAVIDROME'],
   'n8n': ['N8N'],
+  'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],
   'Custom REST API': ['CUSTOM'],
