@@ -83,6 +83,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
 }
 
 import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.component';
+import {ProblemsBarComponent} from '../../../shared/components/problems-bar/problems-bar.component';
 import {IntegrationEditorService} from '../../../core/services/integrations/integration-editor.service';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
@@ -120,6 +121,7 @@ import {LanguageService} from '../../../core/services/language.service';
     TrueNasWidgetComponent,
     DataWidgetComponent,
     UserMenuComponent,
+    ProblemsBarComponent,
     TranslatePipe,
     SelectModule,
     TooltipModule,

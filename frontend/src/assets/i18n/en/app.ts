@@ -340,5 +340,16 @@ export default {
       TITLE: "Could not load the data",
       HINT: "Try again. If it keeps failing, the backend logs say more."
     }
+  },
+  PROBLEMS: {
+    TITLE: "Problems in your homelab",
+    COUNT: "Problems: {{count}}",
+    ALL_GOOD: "No problems reported",
+    NONE: "Nothing needs attention. Alerts, failed checks and errors from your integrations will show here.",
+    CHECKING: "Checking your integrations…",
+    REFRESH: "Check now",
+    SHOW: "Show",
+    NOT_ON_BOARD: "No board has a widget of this integration yet.",
+    NOT_CHECKED: "Its alerts could not be checked, so they may go unseen."
   }
 };
