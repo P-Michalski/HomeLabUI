@@ -13,6 +13,7 @@ import com.example.backend.domain.integrations.widget.DashboardWidget;
 import com.example.backend.domain.user.User;
 import com.example.backend.domain.user.UserRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -62,6 +63,7 @@ public class IntegrationWatcher {
     @Value("${homelab.problems.enabled:true}")
     private boolean enabled = true;
 
+    @Autowired
     public IntegrationWatcher(IntegrationRepository integrationRepository, UserRepository userRepository,
                               IntegrationSecurityService securityService, ProblemLogService problemLog,
                               List<IntegrationAdapter> adapters, JsonMapper jsonMapper, PlatformTransactionManager transactions) {
