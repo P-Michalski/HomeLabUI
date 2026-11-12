@@ -44,6 +44,7 @@ export enum IntegrationType {
   AUDIOBOOKSHELF = 'AUDIOBOOKSHELF',
   NAVIDROME = 'NAVIDROME',
   N8N = 'N8N',
+  UPSNAP = 'UPSNAP',
   CUSTOM = 'CUSTOM'
 }
 

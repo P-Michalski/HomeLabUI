@@ -36,5 +36,6 @@ public enum IntegrationType {
     AUDIOBOOKSHELF,
     NAVIDROME,
     N8N,
+    UPSNAP,
     CUSTOM
 }

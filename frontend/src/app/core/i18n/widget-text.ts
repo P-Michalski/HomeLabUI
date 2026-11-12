@@ -59,6 +59,8 @@ const NOUNS: Record<string, Forms> = {
   'error': ['błąd', 'błędy', 'błędów'],
   'day': ['dzień', 'dni', 'dni'],
   'CPU': ['CPU', 'CPU', 'CPU'],
+  'device': ['urządzenie', 'urządzenia', 'urządzeń'],
+  'port': ['port', 'porty', 'portów'],
 };
 const PLURAL_NOUNS: Record<string, string> = {
   'PRs': 'PR', 'containers': 'container', 'feeds': 'feed', 'folders': 'folder', 'grabs': 'grab', 'indexers': 'indexer',
@@ -67,6 +69,7 @@ const PLURAL_NOUNS: Record<string, string> = {
   'services': 'service', 'songs': 'song', 'targets': 'target', 'torrents': 'torrent', 'updates': 'update', 'watches': 'watch',
   'workflows': 'workflow', 'movies': 'movie', 'artists': 'artist', 'hosts': 'host', 'users': 'user', 'address rules': 'address rule',
   'cores': 'core', 'comments': 'comment', 'photos': 'photo', 'videos': 'video', 'errors': 'error', 'days': 'day', 'CPUs': 'CPU',
+  'devices': 'device', 'ports': 'port',
 };
 
 /** "5 running" reads badly with Polish grammar, so these become "działa: 5". */
@@ -89,6 +92,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
     return null;
   }],
   [/^(\d+) of (\d+) queues working$/, m => `pracujące kolejki: ${m[1]} z ${m[2]}`],
+  [/^(\d+) of (\d+) online$/, m => `włączone: ${m[1]} z ${m[2]}`],
+  [/^(\d+)\/(\d+) ports$/, m => `porty: ${m[1]}/${m[2]}`],
   [/^(.+) left$/, m => `zostało ${m[1]}`],
   [/^(.+) to sync$/, m => `do synchronizacji: ${m[1]}`],
   [/^(.+) of the disk used$/, m => `zajęte ${m[1]} dysku`],
@@ -129,6 +134,11 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Turn on "(.+)"\?$/, m => `Włączyć „${m[1]}”?`],
   [/^Turn off "(.+)"\?$/, m => `Wyłączyć „${m[1]}”?`],
   [/^Run "(.+)" now\?$/, m => `Uruchomić „${m[1]}” teraz?`],
+  [/^Wake (.+)\?$/, m => `Wybudzić ${m[1]}?`],
+  [/^Shut down (.+)\?$/, m => `Wyłączyć ${m[1]}?`],
+  [/^Reboot (.+)\?$/, m => `Uruchomić ponownie ${m[1]}?`],
+  [/^Put (.+) to sleep\?$/, m => `Uśpić ${m[1]}?`],
+  [/^(.+) (open|closed)$/, m => `${m[1]} ${m[2] === 'open' ? 'otwarty' : 'zamknięty'}`],
 ];
 
 export function translateWidgetText<T>(text: T): T {

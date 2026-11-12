@@ -283,9 +283,18 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Recent run counts cover the latest 50 runs.
 - Developed and tested against n8n 2.46 in a local container, with real active workflows, a successful run and failed runs.
 
+## UpSnap
+
+- Sign in with an UpSnap username or email and password. UpSnap is built on PocketBase, which has no API keys. Both regular UpSnap accounts and administrator accounts work.
+- A regular account sees only the devices it has the **read** permission for in UpSnap, and can wake or shut down only the devices it has the **power** permission for. A separate account with just those devices is safer than the administrator login.
+- Use the address of the UpSnap web interface, port 8090 by default.
+- **Shut down**, **Reboot** and **Sleep** are offered only for devices that have a shutdown command or Sleep-on-LAN set up in UpSnap. **Wake** sends the Wake-on-LAN packet from the UpSnap server, so UpSnap must be in the same network as the device.
+- UpSnap marks a device as online when it answers ping. A device that is switched off on purpose is not a problem, so offline devices do not appear in the problem log.
+- Developed against the UpSnap 5 API (PocketBase collections and the `/api/upsnap/` routes in its source).
+
 ## Actions
 
-- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, and Alertmanager silences an alert for an hour or ends a silence.
+- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, and UpSnap wakes, shuts down, restarts or puts devices to sleep.
 - Action buttons are shown to administrators only, and every action asks for confirmation first. The server also checks the execute permission of the integration.
 - The account or key behind the integration needs the right to make the change. For Portainer that means control over the containers, not just read access.
 

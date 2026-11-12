@@ -256,6 +256,10 @@ public enum WidgetType {
     N8N_FAILED_EXECUTIONS,
     N8N_EXECUTIONS,
     N8N_WORKFLOWS,
+    // UPSNAP
+    UPSNAP_OVERVIEW,
+    UPSNAP_DEVICES,
+    UPSNAP_DEVICE,
     // Custom
     CUSTOM
 }

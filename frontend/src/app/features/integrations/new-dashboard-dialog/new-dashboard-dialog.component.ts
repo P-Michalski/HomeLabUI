@@ -42,6 +42,7 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   AUDIOBOOKSHELF: 'Audiobookshelf',
   NAVIDROME: 'Navidrome',
   N8N: 'n8n',
+  UPSNAP: 'UpSnap',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';
