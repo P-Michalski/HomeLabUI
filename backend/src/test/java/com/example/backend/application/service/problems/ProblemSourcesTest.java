@@ -1,0 +1,80 @@
+package com.example.backend.application.service.problems;
+
+import com.example.backend.domain.integrations.integration.IntegrationType;
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ProblemSourcesTest {
+
+    private static List<ProblemSources.Found> read(IntegrationType type, int source, Object data) {
+        return ProblemSources.of(type).get(source).read().apply(data);
+    }
+
+    @Test
+    void readsOnlyActiveAlertmanagerAlerts() {
+        List<ProblemSources.Found> found = read(IntegrationType.ALERTMANAGER, 0, List.of(
+                Map.of("name", "InstanceDown", "state", "active", "severity", "critical", "instance", "10.0.0.1:9100"),
+                Map.of("name", "DiskFull", "state", "active", "severity", "warning"),
+                Map.of("name", "Quiet", "state", "suppressed", "severity", "critical")));
+        assertEquals(2, found.size());
+        assertEquals(new ProblemSources.Found("bad", "InstanceDown", "10.0.0.1:9100 · -"), found.get(0));
+        assertEquals("warning", found.get(1).severity());
+        assertTrue(found.get(1).detail().startsWith("warning"));
+    }
+
+    @Test
+    void readsPrometheusDownTargetsButNotUnknownOnes() {
+        List<ProblemSources.Found> found = read(IntegrationType.PROMETHEUS, 1, List.of(
+                Map.of("instance", "a:9100", "job", "node", "health", "up"),
+                Map.of("instance", "b:9100", "job", "node", "health", "down"),
+                Map.of("instance", "c:9100", "job", "node", "health", "unknown")));
+        assertEquals(List.of(new ProblemSources.Found("bad", "b:9100", "node · down")), found);
+    }
+
+    @Test
+    void readsTorrentProblemsFromTheItemList() {
+        Map<String, Object> data = Map.of("total", 2, "items", List.of(
+                Map.of("name", "Broken.iso", "group", "problem", "state", "missingFiles"),
+                Map.of("name", "Fine.iso", "group", "seeding", "state", "uploading")));
+        assertEquals(List.of(new ProblemSources.Found("bad", "Broken.iso", "missingFiles")), read(IntegrationType.QBITTORRENT, 0, data));
+    }
+
+    @Test
+    void skipsDismissedAndInformationalTrueNasAlerts() {
+        List<ProblemSources.Found> found = read(IntegrationType.TRUENAS, 0, List.of(
+                Map.of("message", "Pool tank is DEGRADED", "level", "CRITICAL", "dismissed", false),
+                Map.of("message", "Scrub finished", "level", "INFO", "dismissed", false),
+                Map.of("message", "Old warning", "level", "WARNING", "dismissed", true)));
+        assertEquals(List.of(new ProblemSources.Found("bad", "Pool tank is DEGRADED", "CRITICAL")), found);
+    }
+
+    @Test
+    void namesN8nRunsOfDeletedWorkflows() {
+        Map<String, Object> run = new HashMap<>(Map.of("status", "error", "mode", "trigger", "started", 0));
+        run.put("workflow", null);
+        assertEquals("Deleted workflow", read(IntegrationType.N8N, 0, List.of(run)).get(0).title());
+    }
+
+    @Test
+    void toleratesUnexpectedData() {
+        assertEquals(List.of(), read(IntegrationType.SYNCTHING, 0, null));
+        assertEquals(List.of(), read(IntegrationType.SYNCTHING, 0, Map.of("message", "not a list")));
+        assertEquals(List.of(), read(IntegrationType.TRANSMISSION, 0, List.of()));
+        assertTrue(ProblemSources.of(IntegrationType.PIHOLE).isEmpty());
+    }
+
+    @Test
+    void stableTitleIgnoresChangingNumbersLikeTheFrontend() {
+        assertEquals(ProblemSources.stableTitle("Node memory at 86.4%"), ProblemSources.stableTitle("Node memory at 89.1%"));
+        assertEquals("ZFS pool 'rpool' has errors: # read, # write", ProblemSources.stableTitle("ZFS pool 'rpool' has errors: 3 read, 2 write"));
+    }
+
+    @Test
+    void formatsDatesLikeTheWidgets() {
+        assertEquals("-", ProblemSources.date(null));
+        assertTrue(ProblemSources.date(1_700_000_000L).matches("\\d{2} \\w{3,4}, \\d{2}:\\d{2}"));
+    }
+}

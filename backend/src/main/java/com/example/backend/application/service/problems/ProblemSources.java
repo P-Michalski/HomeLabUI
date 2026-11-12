@@ -1,0 +1,148 @@
+package com.example.backend.application.service.problems;
+
+import com.example.backend.domain.integrations.integration.IntegrationType;
+import com.example.backend.domain.integrations.widget.WidgetType;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
+/**
+ * Where to look for problems: widget data that lists alerts or failures, and how to read it.
+ *
+ * The readers work on the same JSON the dashboard receives (plain maps and lists) and pick the same rows
+ * the widgets mark red or yellow, with the same titles, so a problem looks the same in a widget, in the
+ * problem log and in a notification, and problems recorded before keep their identity.
+ */
+public final class ProblemSources {
+    private ProblemSources() {
+    }
+
+    /** One thing that needs attention. Severity is "bad" or "warning". */
+    public record Found(String severity, String title, String detail) {
+    }
+
+    public record Source(WidgetType widgetType, Function<Object, List<Found>> read) {
+    }
+
+    private static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.UK);
+    private static final Set<String> FAILED_EXECUTIONS = Set.of("error", "crashed");
+    private static final Set<String> TRUENAS_LEVELS = Set.of("CRITICAL", "ALERT", "EMERGENCY", "ERROR", "WARNING");
+    private static final Map<String, String> TORRENT_GROUPS = Map.of("downloading", "warning", "problem", "bad");
+
+    private static final Map<IntegrationType, List<Source>> SOURCES = new EnumMap<>(IntegrationType.class);
+
+    static {
+        SOURCES.put(IntegrationType.ALERTMANAGER, List.of(new Source(WidgetType.ALERTMANAGER_ALERTS, data -> items(data)
+                .filter(alert -> "active".equals(text(alert, "state")))
+                .map(alert -> new Found("critical".equals(text(alert, "severity")) ? "bad" : "warning", text(alert, "name"),
+                        detail(firstOf(text(alert, "instance"), text(alert, "severity")), date(alert.get("since")))))
+                .toList())));
+        SOURCES.put(IntegrationType.PROMETHEUS, List.of(
+                new Source(WidgetType.PROMETHEUS_ALERTS, data -> items(data)
+                        .map(alert -> new Found("firing".equals(text(alert, "state")) ? "bad" : "warning", text(alert, "name"),
+                                detail(text(alert, "severity"), text(alert, "state"), date(alert.get("activeSince")))))
+                        .toList()),
+                new Source(WidgetType.PROMETHEUS_DOWN_TARGETS, data -> items(data)
+                        .filter(target -> "down".equals(text(target, "health")))
+                        .map(target -> new Found("bad", text(target, "instance"), detail(text(target, "job"), text(target, "health"))))
+                        .toList())));
+        SOURCES.put(IntegrationType.PULSE, List.of(new Source(WidgetType.PULSE_ALERTS, data -> items(data)
+                .map(alert -> new Found("critical".equals(text(alert, "level")) ? "bad" : "warning",
+                        firstOf(text(alert, "message"), text(alert, "resource"), text(alert, "id")),
+                        detail(Boolean.TRUE.equals(alert.get("acknowledged")) ? "acknowledged" : null, date(alert.get("since")))))
+                .toList())));
+        SOURCES.put(IntegrationType.CHANGEDETECTION, List.of(new Source(WidgetType.CHANGEDETECTION_ERRORS, data -> items(data)
+                .filter(watch -> !isBlank(text(watch, "error")))
+                .map(watch -> new Found("bad", text(watch, "name"), watch.get("lastChanged") != null
+                        ? "Changed " + date(watch.get("lastChanged"))
+                        : Boolean.TRUE.equals(watch.get("paused")) ? "Paused" : "Checked " + date(watch.get("lastChecked"))))
+                .toList())));
+        SOURCES.put(IntegrationType.N8N, List.of(new Source(WidgetType.N8N_FAILED_EXECUTIONS, data -> items(data)
+                .filter(execution -> FAILED_EXECUTIONS.contains(text(execution, "status")))
+                .map(execution -> new Found("bad", firstOf(text(execution, "workflow"), "Deleted workflow"),
+                        detail(text(execution, "mode"), text(execution, "status"), date(execution.get("started")))))
+                .toList())));
+        SOURCES.put(IntegrationType.QBITTORRENT, List.of(new Source(WidgetType.QBITTORRENT_PROBLEMS, ProblemSources::torrents)));
+        SOURCES.put(IntegrationType.TRANSMISSION, List.of(new Source(WidgetType.TRANSMISSION_PROBLEMS, ProblemSources::torrents)));
+        SOURCES.put(IntegrationType.SYNCTHING, List.of(new Source(WidgetType.SYNCTHING_ERRORS, data -> items(data)
+                .map(entry -> new Found("bad", text(entry, "message"), date(entry.get("time"))))
+                .toList())));
+        SOURCES.put(IntegrationType.TRAEFIK, List.of(new Source(WidgetType.TRAEFIK_PROBLEMS, data -> items(data)
+                .map(problem -> new Found("bad", text(problem, "name"), detail(text(problem, "kind"), text(problem, "detail"))))
+                .toList())));
+        SOURCES.put(IntegrationType.UPTIME_KUMA, List.of(new Source(WidgetType.UPTIME_KUMA_PROBLEMS, data -> items(data)
+                .filter(monitor -> "DOWN".equals(text(monitor, "status")) || "PENDING".equals(text(monitor, "status")))
+                .map(monitor -> new Found("DOWN".equals(text(monitor, "status")) ? "bad" : "warning", text(monitor, "name"), text(monitor, "status")))
+                .toList())));
+        SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
+                .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
+                .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
+                .toList())));
+    }
+
+    /** The sources of one integration type; empty when it reports no alerts. */
+    public static List<Source> of(IntegrationType type) {
+        return SOURCES.getOrDefault(type, List.of());
+    }
+
+    /**
+     * The part of a title that identifies a problem. Numbers are left out, so "Node memory at 89.0%" and
+     * "Node memory at 89.1%" stay one ongoing problem. Must match stableTitle in the frontend.
+     */
+    public static String stableTitle(String title) {
+        return title.replaceAll("\\d+(?:[.,]\\d+)*", "#");
+    }
+
+    private static List<Found> torrents(Object data) {
+        Object list = data instanceof Map<?, ?> map ? map.get("items") : null;
+        return items(list)
+                .filter(torrent -> TORRENT_GROUPS.containsKey(text(torrent, "group")))
+                .map(torrent -> new Found(TORRENT_GROUPS.get(text(torrent, "group")), text(torrent, "name"),
+                        firstOf(text(torrent, "error"), text(torrent, "state"), text(torrent, "group"))))
+                .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Stream<Map<String, Object>> items(Object data) {
+        if (!(data instanceof List<?> list)) return Stream.empty();
+        return list.stream().filter(Map.class::isInstance).map(item -> (Map<String, Object>) item)
+                .filter(item -> !isBlank(titleCandidate(item)));
+    }
+
+    /** Rows without anything to call them by are skipped rather than logged as an empty problem. */
+    private static String titleCandidate(Map<String, Object> item) {
+        return firstOf(text(item, "name"), text(item, "message"), text(item, "instance"), text(item, "resource"),
+                text(item, "id"), text(item, "workflow"), item.containsKey("workflow") ? "Deleted workflow" : null);
+    }
+
+    private static String text(Map<String, Object> map, String key) {
+        Object value = map.get(key);
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private static String firstOf(String... values) {
+        for (String value : values) {
+            if (!isBlank(value)) return value;
+        }
+        return null;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String detail(String... parts) {
+        String joined = String.join(" · ", Arrays.stream(parts).filter(part -> !isBlank(part)).toList());
+        return joined.isEmpty() ? null : joined;
+    }
+
+    /** "11 Nov, 09:43", like the widgets. Dates arrive as seconds since 1970. */
+    static String date(Object epochSeconds) {
+        if (!(epochSeconds instanceof Number number) || number.longValue() <= 0) return "-";
+        return SHORT_DATE_TIME.format(Instant.ofEpochSecond(number.longValue()).atZone(ZoneId.systemDefault()));
+    }
+}
