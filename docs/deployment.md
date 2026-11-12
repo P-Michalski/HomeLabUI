@@ -49,3 +49,7 @@ The backend checks every active integration once a minute, also while nobody has
 ## Notifications
 
 Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the same `MAIL_*` settings as password reset. Links in notifications point to `FRONTEND_URL`.
+
+## Uptime history
+
+Every background check is also counted per integration and hour, for the **Uptime** page (account menu). Hours older than `homelab.uptime.retention` (default `P90D`) are removed every night.

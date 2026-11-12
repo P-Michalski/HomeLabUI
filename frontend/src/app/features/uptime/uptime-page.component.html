@@ -77,10 +77,15 @@
                       [title]="(row.up === null ? 'APP.UPTIME.STATE_UNKNOWN' : row.up ? 'APP.UPTIME.STATE_UP' : 'APP.UPTIME.STATE_DOWN') | translate"></span>
                 <span class="min-w-0">
                   <span class="block truncate text-sm font-semibold text-gray-800">{{ row.name }}</span>
-                  <span class="block truncate text-xs text-gray-500">
-                    {{ row.type }}
-                    @if (row.up === false && row.reason) { · <span class="text-red-600">{{ ('APP.UPTIME.REASON_' + row.reason) | translate }}</span> }
-                  </span>
+                  @let type = typeLabel(row);
+                  @if (type || (row.up === false && row.reason)) {
+                    <span class="block truncate text-xs text-gray-500">
+                      {{ type }}
+                      @if (row.up === false && row.reason) {
+                        @if (type) { · }<span class="text-red-600">{{ ('APP.UPTIME.REASON_' + row.reason) | translate }}</span>
+                      }
+                    </span>
+                  }
                 </span>
                 <i class="pi text-xs text-gray-400" [class]="expanded() === row.id ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
               </button>

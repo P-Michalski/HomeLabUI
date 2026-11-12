@@ -176,6 +176,13 @@ export class UptimePageComponent implements OnInit, OnDestroy {
     return {times: points.map(point => point.time), series: [{label: 'ms', values: points.map(point => point.value!)}]};
   }
 
+  /** "Uptime Kuma" needs no "UPTIME_KUMA" under it; a renamed integration shows its type, e.g. "Proxmox". */
+  typeLabel(row: IntegrationUptime): string | null {
+    const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (plain(row.name).includes(plain(row.type))) return null;
+    return row.type.toLowerCase().split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  }
+
   readonly formatMs = (value: number) => `${Math.round(value)} ms`;
 
   rangeStart(): string {
