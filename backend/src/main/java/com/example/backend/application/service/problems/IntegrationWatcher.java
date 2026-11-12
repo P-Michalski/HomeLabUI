@@ -55,6 +55,7 @@ public class IntegrationWatcher {
     private final List<IntegrationAdapter> adapters;
     private final JsonMapper jsonMapper;
     private final List<Consumer<IntegrationCheck>> listeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> afterRound = new CopyOnWriteArrayList<>();
     private final TransactionTemplate readOnly;
     private final Clock clock;
     private final Object roundLock = new Object();
@@ -99,6 +100,11 @@ public class IntegrationWatcher {
         listeners.add(listener);
     }
 
+    /** Runs after every round, once all problem logs are up to date (notifications). */
+    public void addAfterRound(Runnable task) {
+        afterRound.add(task);
+    }
+
     @Scheduled(initialDelayString = "${homelab.problems.initial-delay:PT20S}", fixedDelayString = "${homelab.problems.interval:PT1M}")
     public void scheduledRound() {
         if (enabled) checkAll();
@@ -135,6 +141,13 @@ public class IntegrationWatcher {
                     problemLog.sync(user.getId(), requestFor(user, results));
                 } catch (RuntimeException e) {
                     log.warn("Could not update the problem log of user {}: {}", user.getId(), e.getMessage());
+                }
+            }
+            for (Runnable task : afterRound) {
+                try {
+                    task.run();
+                } catch (RuntimeException e) {
+                    log.warn("After-round task failed: {}", e.getMessage());
                 }
             }
             lastRound = clock.instant();
