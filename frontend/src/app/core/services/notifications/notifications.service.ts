@@ -30,6 +30,8 @@ export interface NotificationSettings {
   minSeverity: 'bad' | 'warning';
   delayMinutes: number;
   notifyResolved: boolean;
+  /** The language of the messages; null follows the account's language. */
+  language: 'pl' | 'en' | null;
 }
 
 /** Which fields each type of channel asks for; the labels and hints are APP.NOTIFY.<TYPE>_* keys. */

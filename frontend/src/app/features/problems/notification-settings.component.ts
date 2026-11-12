@@ -55,6 +55,12 @@ export class NotificationSettingsComponent implements OnInit {
   confirmingDelete = signal<string | null>(null);
   settingsSaved = signal(false);
 
+  languageOptions: {value: 'pl' | 'en' | null; key: string}[] = [
+    {value: null, key: 'APP.NOTIFY.LANGUAGE_ACCOUNT'},
+    {value: 'pl', key: 'APP.NOTIFY.LANGUAGE_PL'},
+    {value: 'en', key: 'APP.NOTIFY.LANGUAGE_EN'},
+  ];
+
   severityOptions = [
     {value: 'bad', key: 'APP.NOTIFY.ONLY_ERRORS'},
     {value: 'warning', key: 'APP.NOTIFY.ERRORS_AND_WARNINGS'},

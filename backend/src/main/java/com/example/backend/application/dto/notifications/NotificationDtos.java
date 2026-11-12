@@ -40,9 +40,11 @@ public final class NotificationDtos {
     public record SettingsDto(
             @NotNull @Pattern(regexp = "bad|warning") String minSeverity,
             @Min(0) @Max(1440) int delayMinutes,
-            boolean notifyResolved) {
+            boolean notifyResolved,
+            /* "pl", "en", or null for the account's language. */
+            @Pattern(regexp = "pl|en") String language) {
         public static SettingsDto from(NotificationSettings settings) {
-            return new SettingsDto(settings.getMinSeverity(), settings.getDelayMinutes(), settings.isNotifyResolved());
+            return new SettingsDto(settings.getMinSeverity(), settings.getDelayMinutes(), settings.isNotifyResolved(), settings.getLanguage());
         }
     }
 }

@@ -87,6 +87,15 @@ class ProblemNotifierTest {
     }
 
     @Test
+    void writesInTheChosenLanguageInsteadOfTheAccounts() {
+        rules.setDelayMinutes(0);
+        rules.setLanguage("en");
+        problem("bad", "Website");
+        notifier.notifyDue();
+        assertEquals("New problem: Uptime Kuma", sent.get(0).title());
+    }
+
+    @Test
     void groupsProblemsThatStartTogether() {
         problem("bad", "Website");
         problem("bad", "Database");

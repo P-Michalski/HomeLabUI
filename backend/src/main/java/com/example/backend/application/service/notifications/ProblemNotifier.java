@@ -118,7 +118,7 @@ public class ProblemNotifier {
         List<NotificationChannel> targets = channels.findByUserIdAndEnabledTrue(userId);
         if (targets.isEmpty()) return;
 
-        boolean polish = users.findById(userId).map(User::getLocale).map(locale -> locale.startsWith("pl")).orElse(false);
+        boolean polish = writesPolish(userId, rules);
         List<Message> messages = new ArrayList<>();
         if (!toAnnounce.isEmpty()) messages.add(started(toAnnounce, polish));
         if (!endings.isEmpty()) messages.add(ended(endings, polish));
@@ -137,6 +137,12 @@ public class ProblemNotifier {
             log.info("Notification channel {} failed: {}", channel.getId(), e.getMessage());
         }
         channels.save(channel);
+    }
+
+    /** The language chosen for notifications, or else the language of the user's account. */
+    boolean writesPolish(UUID userId, NotificationSettings rules) {
+        if (rules != null && rules.getLanguage() != null) return "pl".equals(rules.getLanguage());
+        return users.findById(userId).map(User::getLocale).map(locale -> locale.startsWith("pl")).orElse(false);
     }
 
     /** Sends a sample message, so the user can see that a channel works. */

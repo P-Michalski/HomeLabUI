@@ -66,7 +66,7 @@ public class NotificationService {
     public ChannelResponse test(User user, UUID id) {
         NotificationChannel channel = owned(user.getId(), id);
         validate(channel, user.getRole() == Role.ADMIN);
-        notifier.sendTest(channel, user.getLocale() != null && user.getLocale().startsWith("pl"));
+        notifier.sendTest(channel, notifier.writesPolish(user.getId(), settings.findById(user.getId()).orElse(null)));
         return ChannelResponse.from(channel);
     }
 
@@ -81,6 +81,7 @@ public class NotificationService {
         rules.setMinSeverity(request.minSeverity());
         rules.setDelayMinutes(request.delayMinutes());
         rules.setNotifyResolved(request.notifyResolved());
+        rules.setLanguage(request.language());
         return SettingsDto.from(settings.save(rules));
     }
 
