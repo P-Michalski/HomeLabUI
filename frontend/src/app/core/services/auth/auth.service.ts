@@ -10,7 +10,7 @@ import {
   ResetPasswordRequest
 } from '../../models/auth/auth.model';
 import {UserResponse} from '../../models/user/user.model';
-import {environment} from '../../../../environments/environment.development';
+import {environment} from '../../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',

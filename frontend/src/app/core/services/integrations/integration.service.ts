@@ -6,7 +6,7 @@ import {
   IntegrationRequest,
   IntegrationResponse
 } from '../../models/integrations/integration.model';
-import {environment} from '../../../../environments/environment.development';
+import {environment} from '../../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',

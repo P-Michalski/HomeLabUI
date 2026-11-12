@@ -4,6 +4,7 @@ import com.example.backend.infrastructure.security.filter.JwtAuthenticationFilte
 import com.example.backend.infrastructure.security.oauth2.handler.OAuth2AuthenticationSuccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -61,10 +62,17 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Origins allowed to call the API from a browser. Behind a reverse proxy that serves the app and /api on one
+     * address, no cross-origin calls happen at all; this matters only when the app runs on another host or port.
+     */
+    @Value("#{'${app.cors.allowed-origins:http://localhost:4200}'.split(',')}")
+    private List<String> allowedOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:4200"));
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);

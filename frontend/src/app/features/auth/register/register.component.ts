@@ -1,3 +1,4 @@
+import {environment} from '../../../../environments/environment';
 import {Component, inject, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {CommonModule} from '@angular/common';
@@ -90,10 +91,10 @@ export class RegisterComponent {
   }
 
   public loginWithGithub() {
-    window.location.href = 'http://localhost:8080/oauth2/authorization/github';
+    window.location.href = `${environment.backendUrl}/oauth2/authorization/github`;
   }
 
   public loginWithGoogle() {
-    window.location.href = 'http://localhost:8080/oauth2/authorization/google';
+    window.location.href = `${environment.backendUrl}/oauth2/authorization/google`;
   }
 }
