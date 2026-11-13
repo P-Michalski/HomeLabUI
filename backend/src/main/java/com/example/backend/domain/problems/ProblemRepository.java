@@ -12,6 +12,12 @@ import java.util.UUID;
 public interface ProblemRepository extends JpaRepository<Problem, Long> {
     List<Problem> findByUserIdAndResolvedAtIsNull(UUID userId);
 
+    /** Open problems no notification decision was made for yet. */
+    List<Problem> findByResolvedAtIsNullAndNotifiedAtIsNull();
+
+    /** Problems that were announced and have ended since, without the end being announced. */
+    List<Problem> findByResolvedAtIsNotNullAndNotifiedAtIsNotNullAndResolvedNotifiedAtIsNull();
+
     List<Problem> findByUserIdAndResolvedAtIsNotNullOrderByResolvedAtDesc(UUID userId, Pageable page);
 
     Optional<Problem> findByIdAndUserId(Long id, UUID userId);

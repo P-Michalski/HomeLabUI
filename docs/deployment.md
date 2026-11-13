@@ -45,3 +45,7 @@ The backend checks every active integration once a minute, also while nobody has
 | `homelab.problems.enabled` | `true` | Set to `false` to stop the background checks. |
 | `homelab.problems.interval` | `PT1M` | Time between two checks (ISO-8601 duration). |
 | `homelab.problems.initial-delay` | `PT20S` | Wait after start-up before the first check. |
+
+## Notifications
+
+Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the same `MAIL_*` settings as password reset. Links in notifications point to `FRONTEND_URL`.

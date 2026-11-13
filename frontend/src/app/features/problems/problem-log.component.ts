@@ -8,17 +8,21 @@ import {Problem, ProblemsService} from '../../core/services/problems/problems.se
 import {ProblemItemComponent} from '../../shared/components/problems-bar/problem-item.component';
 import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {widgetLocale} from '../../core/i18n/widget-text';
+import {NotificationSettingsComponent} from './notification-settings.component';
+import {ActivatedRoute} from '@angular/router';
 
-type Tab = 'active' | 'accepted' | 'history';
+type Tab = 'active' | 'accepted' | 'history' | 'notifications';
+const TABS: Tab[] = ['active', 'accepted', 'history', 'notifications'];
 
 /**
  * The problem log: new problems, accepted problems that still happen, and the history of problems that
- * stopped, newest first. It keeps checking while it is open, like the dashboard.
+ * stopped, newest first, plus where and when problems are sent as notifications.
  */
 @Component({
   selector: 'app-problem-log',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, SelectButtonModule, FormsModule, ProblemItemComponent, UserMenuComponent],
+  imports: [RouterLink, TranslatePipe, ButtonModule, SelectButtonModule, FormsModule, ProblemItemComponent, UserMenuComponent,
+    NotificationSettingsComponent],
   templateUrl: './problem-log.component.html',
 })
 export class ProblemLogComponent implements OnInit, OnDestroy {
@@ -32,6 +36,7 @@ export class ProblemLogComponent implements OnInit, OnDestroy {
     {value: 'active' as Tab, key: 'APP.PROBLEMS.TAB_ACTIVE', count: this.service.active().length},
     {value: 'accepted' as Tab, key: 'APP.PROBLEMS.TAB_ACCEPTED', count: this.service.acknowledged().length},
     {value: 'history' as Tab, key: 'APP.PROBLEMS.TAB_HISTORY', count: this.history()?.length ?? null},
+    {value: 'notifications' as Tab, key: 'APP.PROBLEMS.TAB_NOTIFICATIONS', count: null},
   ]);
 
   visible = computed(() => {
@@ -45,9 +50,14 @@ export class ProblemLogComponent implements OnInit, OnDestroy {
     });
   });
 
+  private route = inject(ActivatedRoute);
+
   ngOnInit() {
     this.service.start();
     this.loadHistory();
+    // /problems?tab=notifications opens a tab directly.
+    const tab = this.route.snapshot.queryParamMap.get('tab') as Tab | null;
+    if (tab && TABS.includes(tab)) this.show(tab);
   }
 
   ngOnDestroy() {

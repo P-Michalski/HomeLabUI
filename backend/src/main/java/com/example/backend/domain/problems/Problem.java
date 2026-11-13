@@ -60,4 +60,12 @@ public class Problem {
 
     @Column(name = "resolved_at")
     private Instant resolvedAt;
+
+    /** When the problem was considered for a notification (sent, or below the user's threshold). */
+    @Column(name = "notified_at")
+    private Instant notifiedAt;
+
+    /** When the end of a notified problem was announced. */
+    @Column(name = "resolved_notified_at")
+    private Instant resolvedNotifiedAt;
 }
