@@ -79,6 +79,17 @@
     </p-button>
 
     <p-button
+      icon="pi pi-send"
+      [label]="'APP.MENU.NOTIFICATIONS' | translate"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openPage(popover, '/notifications')">
+    </p-button>
+
+    <p-button
       icon="pi pi-chart-bar"
       [label]="'APP.MENU.UPTIME' | translate"
       [text]="true"
