@@ -13,6 +13,7 @@ const SERIES_STROKES = ['stroke-[#2a78d6] dark:stroke-[#3987e5]', 'stroke-[#eb68
 const SERIES_FILLS = ['bg-[#2a78d6] dark:bg-[#3987e5]', 'bg-[#eb6834] dark:bg-[#d95926]'];
 
 import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
+import {widgetDateTime} from '../../../../core/i18n/widget-text';
 
 @Component({
   selector: 'app-history-chart',
@@ -64,7 +65,7 @@ export class HistoryChartComponent {
     return {
       leftPercent: percent,
       alignRight: percent > 55,
-      time: new Date(times[index] * 1000).toLocaleString('en-GB', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}),
+      time: widgetDateTime(times[index]),
       rows: this.series().map(line => ({
         label: line.label,
         value: this.format()(line.values[index] ?? 0),
@@ -89,7 +90,7 @@ export class HistoryChartComponent {
     if (epochSeconds === undefined) {
       return '';
     }
-    return new Date(epochSeconds * 1000).toLocaleString('en-GB', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+    return widgetDateTime(epochSeconds);
   }
 
   onPointerMove(event: PointerEvent) {

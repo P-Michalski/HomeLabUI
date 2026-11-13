@@ -7,6 +7,7 @@ import {FormsModule} from '@angular/forms';
 import {Problem, ProblemsService} from '../../core/services/problems/problems.service';
 import {ProblemItemComponent} from '../../shared/components/problems-bar/problem-item.component';
 import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
+import {widgetLocale} from '../../core/i18n/widget-text';
 
 type Tab = 'active' | 'accepted' | 'history';
 
@@ -68,5 +69,9 @@ export class ProblemLogComponent implements OnInit, OnDestroy {
       this.confirmingClear.set(false);
       this.history.set([]);
     });
+  }
+
+  lastCheckTime(time: Date): string {
+    return time.toLocaleTimeString(widgetLocale());
   }
 }

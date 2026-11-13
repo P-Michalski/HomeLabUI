@@ -48,7 +48,7 @@
     <p class="m-0 text-xs text-color-secondary">
       {{ ('APP.PROBLEMS.HINT_' + tab().toUpperCase()) | translate }}
       @if (service.lastCheck(); as last) {
-        · {{ 'APP.PROBLEMS.LAST_CHECK' | translate: {time: last.toLocaleTimeString()} }}
+        · {{ 'APP.PROBLEMS.LAST_CHECK' | translate: {time: lastCheckTime(last)} }}
       }
     </p>
 
