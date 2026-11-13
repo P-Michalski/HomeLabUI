@@ -1,6 +1,17 @@
 // Polish for the English texts shown inside widgets and in the widget catalogue, keyed by the English
 // text itself. See core/i18n/widget-text.ts. Texts built from numbers are handled by rules there.
 export const WIDGET_TEXT_PL: Record<string, string> = {
+  "How many devices are online and offline.": "Ile urządzeń jest włączonych, a ile wyłączonych.",
+  "All devices with their state, and buttons to wake or shut them down.": "Wszystkie urządzenia ze stanem i przyciskami do wybudzania i wyłączania.",
+  "One chosen device, with a button to wake or shut it down.": "Jedno wybrane urządzenie z przyciskiem do wybudzania i wyłączania.",
+  "Device": "Urządzenie",
+  "Switching": "W trakcie",
+  "Switching on or off": "Włącza się lub wyłącza",
+  "No devices in UpSnap": "Brak urządzeń w UpSnap",
+  "Wake": "Wybudź",
+  "Shut down": "Wyłącz",
+  "Sleep": "Uśpij",
+  "Reboot": "Uruchom ponownie",
   "1 day left": "Został 1 dzień",
   "1 hour": "1 godzina",
   "24 hours": "24 godziny",

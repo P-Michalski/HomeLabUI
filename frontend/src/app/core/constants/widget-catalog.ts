@@ -9,7 +9,7 @@ export interface WidgetDefinition {
   defaultWidth: number;
   defaultHeight: number;
   /** Set for widgets that show one item chosen in their settings. */
-  target?: 'node' | 'guest' | 'pool';
+  target?: 'node' | 'guest' | 'pool' | 'device';
   /** Set for widgets that can show several of the chosen items at once. */
   multiTarget?: boolean;
   /** Set for widgets whose charts can show different time ranges. */
@@ -2143,6 +2143,37 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultHeight: 5,
     dataView: 'workflows',
     description: 'All workflows, active ones first.'
+  },
+  {
+    type: WidgetType.UPSNAP_OVERVIEW,
+    integrationType: IntegrationType.UPSNAP,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'How many devices are online and offline.'
+  },
+  {
+    type: WidgetType.UPSNAP_DEVICES,
+    integrationType: IntegrationType.UPSNAP,
+    name: 'Devices',
+    category: 'Devices',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'devices',
+    description: 'All devices with their state, and buttons to wake or shut them down.'
+  },
+  {
+    type: WidgetType.UPSNAP_DEVICE,
+    integrationType: IntegrationType.UPSNAP,
+    name: 'Device',
+    category: 'Devices',
+    defaultWidth: 4,
+    defaultHeight: 4,
+    target: 'device',
+    dataView: 'device',
+    description: 'One chosen device, with a button to wake or shut it down.'
   },
   {
     type: WidgetType.GLANCES_HISTORY,

@@ -309,7 +309,8 @@ export default {
     TARGET_POOL: "Pula",
     TITLE: "Tytuł",
     UNREACHABLE: "Brak połączenia z usługą",
-    EDIT_IN_STUDIO: "Edytuj w Widget Studio"
+    EDIT_IN_STUDIO: "Edytuj w Widget Studio",
+    TARGET_DEVICE: "Urządzenie"
   },
   WIDGET_ERROR: {
     THE_SERVICE: "usługa",

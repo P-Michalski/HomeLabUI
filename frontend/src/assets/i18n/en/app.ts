@@ -309,7 +309,8 @@ export default {
     TARGET_POOL: "Pool",
     TITLE: "Title",
     UNREACHABLE: "Cannot reach this service",
-    EDIT_IN_STUDIO: "Edit in Widget Studio"
+    EDIT_IN_STUDIO: "Edit in Widget Studio",
+    TARGET_DEVICE: "Device"
   },
   WIDGET_ERROR: {
     THE_SERVICE: "the service",

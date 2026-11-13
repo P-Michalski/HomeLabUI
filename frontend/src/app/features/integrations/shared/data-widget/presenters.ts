@@ -2,6 +2,7 @@ import {IntegrationType} from '../../../../core/models/integrations/integration.
 import {Presenter} from './widget-content';
 import {presentHomeAssistant} from '../../homeassistant/homeassistant.presenter';
 import {presentN8n} from '../../n8n/n8n.presenter';
+import {presentUpSnap} from '../../upsnap/upsnap.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
@@ -34,6 +35,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
   [IntegrationType.HOME_ASSISTANT]: presentHomeAssistant,
   [IntegrationType.N8N]: presentN8n,
+  [IntegrationType.UPSNAP]: presentUpSnap,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,

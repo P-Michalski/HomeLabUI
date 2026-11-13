@@ -164,6 +164,9 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.N8N]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // UpSnap is built on PocketBase, which has no API keys: the integration signs in like the web interface.
+  [IntegrationType.UPSNAP]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   [IntegrationType.HOME_ASSISTANT]: [
     {label: 'Long-Lived Access Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
@@ -269,6 +272,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Audiobookshelf', value: IntegrationType.AUDIOBOOKSHELF},
     {label: 'Navidrome', value: IntegrationType.NAVIDROME},
     {label: 'n8n', value: IntegrationType.N8N},
+    {label: 'UpSnap', value: IntegrationType.UPSNAP},
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
