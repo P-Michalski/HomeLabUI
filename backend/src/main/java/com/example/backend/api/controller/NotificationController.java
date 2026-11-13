@@ -35,12 +35,12 @@ public class NotificationController {
 
     @PostMapping("/channels")
     public ResponseEntity<ChannelResponse> create(@Valid @RequestBody ChannelRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(currentUser().getId(), request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(currentUser(), request));
     }
 
     @PutMapping("/channels/{id}")
     public ChannelResponse update(@PathVariable UUID id, @Valid @RequestBody ChannelRequest request) {
-        return service.update(currentUser().getId(), id, request);
+        return service.update(currentUser(), id, request);
     }
 
     @DeleteMapping("/channels/{id}")

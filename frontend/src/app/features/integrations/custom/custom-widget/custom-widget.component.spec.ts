@@ -14,6 +14,7 @@ describe('CustomWidgetComponent', () => {
 
     fixture = TestBed.createComponent(CustomWidgetComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('widgetId', 'widget-1');
     await fixture.whenStable();
   });
 

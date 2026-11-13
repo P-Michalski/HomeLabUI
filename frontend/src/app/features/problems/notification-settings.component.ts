@@ -12,6 +12,7 @@ import {
   NotificationsService,
 } from '../../core/services/notifications/notifications.service';
 import {widgetLocale} from '../../core/i18n/widget-text';
+import {AuthService} from '../../core/services/auth/auth.service';
 
 interface Draft {
   id: string | null;
@@ -24,6 +25,8 @@ interface Draft {
 }
 
 const TYPES: ChannelType[] = ['NTFY', 'DISCORD', 'TELEGRAM', 'GOTIFY', 'WEBHOOK', 'EMAIL'];
+/** The server sends notifications from inside the network, so only administrators may use any address. */
+const USER_TYPES: ChannelType[] = ['NTFY', 'DISCORD', 'TELEGRAM', 'EMAIL'];
 
 /**
  * Where and when problems are sent: the rules (how severe, how long it must last, whether the end is sent)
@@ -37,8 +40,10 @@ const TYPES: ChannelType[] = ['NTFY', 'DISCORD', 'TELEGRAM', 'GOTIFY', 'WEBHOOK'
 })
 export class NotificationSettingsComponent implements OnInit {
   private service = inject(NotificationsService);
+  private auth = inject(AuthService);
 
-  readonly types = TYPES;
+  readonly isAdmin = computed(() => this.auth.currentUser()?.role === 'ADMIN');
+  readonly types = computed(() => this.isAdmin() ? TYPES : USER_TYPES);
   readonly fields = CHANNEL_FIELDS;
   settings = signal<NotificationSettings | null>(null);
   channels = signal<NotificationChannel[] | null>(null);

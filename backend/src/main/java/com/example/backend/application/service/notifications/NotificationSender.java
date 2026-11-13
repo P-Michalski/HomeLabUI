@@ -50,6 +50,9 @@ public class NotificationSender {
     @Value("${app.mail.from:noreply@homelabui.local}")
     private String mailFrom;
 
+    @Value("${spring.mail.host:}")
+    private String mailHost = "";
+
     @Autowired
     public NotificationSender(JsonMapper jsonMapper, ObjectProvider<JavaMailSender> mailSender) {
         this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NORMAL).build(), jsonMapper, mailSender);
@@ -157,7 +160,7 @@ public class NotificationSender {
 
     private void email(NotificationChannel channel, Message message) {
         JavaMailSender sender = mailSender.getIfAvailable();
-        if (sender == null) throw new SendException("E-mail is not set up on the server (MAIL_HOST and the other MAIL_ settings).");
+        if (sender == null || mailHost == null || mailHost.isBlank()) throw new SendException("E-mail is not set up on the server (MAIL_HOST and the other MAIL_ settings).");
         try {
             MimeMessage mail = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mail, false, "UTF-8");
