@@ -35,3 +35,13 @@ Backend settings in `.env` for a server:
 | `CORS_ALLOWED_ORIGINS` | Only needed when the app is served from another host or port than the API. A comma-separated list of origins. It defaults to `http://localhost:4200`. |
 
 | `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |
+
+## Problem checks
+
+The backend checks every active integration once a minute, also while nobody has the app open, and keeps each user's problem log up to date. These optional settings can go in `application.properties` or the environment (for example `HOMELAB_PROBLEMS_INTERVAL=PT2M`):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `homelab.problems.enabled` | `true` | Set to `false` to stop the background checks. |
+| `homelab.problems.interval` | `PT1M` | Time between two checks (ISO-8601 duration). |
+| `homelab.problems.initial-delay` | `PT20S` | Wait after start-up before the first check. |

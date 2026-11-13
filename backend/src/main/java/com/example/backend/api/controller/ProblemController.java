@@ -1,10 +1,9 @@
 package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.problems.ProblemDtos.ProblemResponse;
-import com.example.backend.application.dto.problems.ProblemDtos.SyncRequest;
 import com.example.backend.application.service.ProblemLogService;
+import com.example.backend.application.service.problems.IntegrationWatcher;
 import com.example.backend.domain.user.User;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,15 +19,17 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProblemController {
     private final ProblemLogService problemLogService;
+    private final IntegrationWatcher watcher;
 
     private UUID currentUserId() {
         return ((User) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getId();
     }
 
-    /** Records the latest check and returns the open problems. */
-    @PostMapping("/sync")
-    public ResponseEntity<List<ProblemResponse>> sync(@Valid @RequestBody SyncRequest request) {
-        return ResponseEntity.ok(problemLogService.sync(currentUserId(), request));
+    /** Checks every integration now (the backend also does this every minute) and returns the open problems. */
+    @PostMapping("/check")
+    public ResponseEntity<List<ProblemResponse>> checkNow() {
+        watcher.checkSoon();
+        return ResponseEntity.ok(problemLogService.open(currentUserId()));
     }
 
     @GetMapping("/open")

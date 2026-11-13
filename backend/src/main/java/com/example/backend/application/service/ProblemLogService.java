@@ -19,9 +19,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Keeps each user's problem log. The browser checks the integrations (it already knows how to read every
- * widget) and sends what it found; this service turns those snapshots into a history: new problems open,
- * known ones get a fresh "last seen", and ones a working source no longer reports are closed.
+ * Keeps each user's problem log. The integration watcher checks the integrations and sends what it found;
+ * this service turns those snapshots into a history: new problems open, known ones get a fresh "last seen",
+ * and ones a working source no longer reports are closed.
  */
 @Service
 public class ProblemLogService {
