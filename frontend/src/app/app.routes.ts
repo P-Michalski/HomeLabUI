@@ -38,6 +38,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'uptime',
+    loadComponent: () => import('./features/uptime/uptime-page.component').then(m => m.UptimePageComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'dashboard',
     loadComponent: () => import('./features/integrations/dashboard/dashboard.component').then(m => m.DashboardComponent),
     canActivate: [authGuard],

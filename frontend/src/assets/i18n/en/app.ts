@@ -132,7 +132,9 @@ export default {
     LOGOUT: "Log out",
     PROFILE: "Profile",
     SECURITY: "Security",
-    SETTINGS: "Settings"
+    SETTINGS: "Settings",
+    PROBLEM_LOG: "Problem log",
+    UPTIME: "Uptime"
   },
   NEW_BOARD: {
     ADD: "Add dashboard",
@@ -437,5 +439,42 @@ export default {
     EMAIL_HELP: "Uses the server's mail settings (MAIL_HOST and the other MAIL_ variables).",
     EMAIL_TARGET: "E-mail address",
     EMAIL_TARGET_EXAMPLE: "me@example.com"
+  },
+  UPTIME: {
+    TITLE: "Uptime",
+    INTRO: "How often each integration answered the server's checks (once a minute), and how fast.",
+    RANGE: "Time range",
+    RANGE_24h: "24 hours",
+    RANGE_7d: "7 days",
+    RANGE_30d: "30 days",
+    RANGE_90d: "90 days",
+    SORT: "Sort",
+    SORT_NAME: "By name",
+    SORT_WORST: "Worst first",
+    UP_NOW: "Answering now",
+    AVERAGE: "Average uptime",
+    WORST: "Lowest uptime",
+    RESPONSE: "Average response",
+    NO_DATA: "not checked",
+    STATE_UP: "Answering",
+    STATE_DOWN: "Not answering",
+    STATE_UNKNOWN: "Not checked yet",
+    BARS_LABEL: "Uptime of {{name}}: {{uptime}}",
+    NOT_CHECKED: "not checked",
+    FAILED_CHECKS: "{{count}} of {{total}} checks failed",
+    NOW: "now",
+    RESPONSE_CHART: "Response time",
+    TOO_LITTLE: "Not enough checks for a chart yet.",
+    CHECKS: "{{checks}} checks in this range, {{failures}} failed.",
+    EMPTY: "No integrations match.",
+    FAILED: "Could not load the uptime history.",
+    FOOTNOTE: "Integrations with alert lists count as up when every list could be read; the others when the connection test passes. History is kept for 90 days.",
+    REASON_AUTH: "key or password rejected",
+    REASON_FORBIDDEN: "no permission",
+    REASON_UNREACHABLE: "not answering",
+    REASON_NOT_FOUND: "API address not found",
+    REASON_SERVER_ERROR: "service error",
+    REASON_BAD_RESPONSE: "unreadable answer",
+    REASON_UNKNOWN: "check failed"
   }
 };

@@ -75,6 +75,12 @@ export class UserMenuComponent {
     this.router.navigate(['/options']);
   }
 
+  openPage(popover: any, path: string) {
+    this.isMenuOpen.set(false);
+    popover.hide();
+    this.router.navigate([path]);
+  }
+
   logout(event: Event, popover: any) {
     event.preventDefault();
     event.stopPropagation();

@@ -132,7 +132,9 @@ export default {
     LOGOUT: "Wyloguj się",
     PROFILE: "Profil",
     SECURITY: "Bezpieczeństwo",
-    SETTINGS: "Ustawienia"
+    SETTINGS: "Ustawienia",
+    PROBLEM_LOG: "Dziennik problemów",
+    UPTIME: "Dostępność"
   },
   NEW_BOARD: {
     ADD: "Dodaj tablicę",
@@ -437,5 +439,42 @@ export default {
     EMAIL_HELP: "Korzysta z ustawień poczty na serwerze (MAIL_HOST i pozostałe zmienne MAIL_).",
     EMAIL_TARGET: "Adres e-mail",
     EMAIL_TARGET_EXAMPLE: "ja@example.com"
+  },
+  UPTIME: {
+    TITLE: "Dostępność",
+    INTRO: "Jak często każda integracja odpowiadała na sprawdzenia serwera (co minutę) i jak szybko.",
+    RANGE: "Zakres czasu",
+    RANGE_24h: "24 godziny",
+    RANGE_7d: "7 dni",
+    RANGE_30d: "30 dni",
+    RANGE_90d: "90 dni",
+    SORT: "Sortuj",
+    SORT_NAME: "Po nazwie",
+    SORT_WORST: "Najgorsze najpierw",
+    UP_NOW: "Odpowiada teraz",
+    AVERAGE: "Średnia dostępność",
+    WORST: "Najniższa dostępność",
+    RESPONSE: "Średni czas odpowiedzi",
+    NO_DATA: "brak sprawdzeń",
+    STATE_UP: "Odpowiada",
+    STATE_DOWN: "Nie odpowiada",
+    STATE_UNKNOWN: "Jeszcze nie sprawdzono",
+    BARS_LABEL: "Dostępność {{name}}: {{uptime}}",
+    NOT_CHECKED: "nie sprawdzano",
+    FAILED_CHECKS: "nieudane sprawdzenia: {{count}} z {{total}}",
+    NOW: "teraz",
+    RESPONSE_CHART: "Czas odpowiedzi",
+    TOO_LITTLE: "Za mało sprawdzeń, żeby narysować wykres.",
+    CHECKS: "Sprawdzeń w tym zakresie: {{checks}}, nieudanych: {{failures}}.",
+    EMPTY: "Brak pasujących integracji.",
+    FAILED: "Nie udało się wczytać historii dostępności.",
+    FOOTNOTE: "Integracje z listami alertów liczą się jako dostępne, gdy da się odczytać wszystkie listy, pozostałe, gdy przejdzie test połączenia. Historia jest trzymana 90 dni.",
+    REASON_AUTH: "odrzucony klucz lub hasło",
+    REASON_FORBIDDEN: "brak uprawnień",
+    REASON_UNREACHABLE: "brak odpowiedzi",
+    REASON_NOT_FOUND: "nie znaleziono adresu API",
+    REASON_SERVER_ERROR: "błąd usługi",
+    REASON_BAD_RESPONSE: "nieczytelna odpowiedź",
+    REASON_UNKNOWN: "sprawdzenie nieudane"
   }
 };
