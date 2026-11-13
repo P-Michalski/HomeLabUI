@@ -57,6 +57,8 @@ import {TrueNasWidgetComponent} from '../truenas/truenas-widget/truenas-widget.c
 import {DataWidgetComponent} from '../shared/data-widget/data-widget.component';
 import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
 import {NewDashboardDialogComponent} from '../new-dashboard-dialog/new-dashboard-dialog.component';
+import {BoardShareDialogComponent} from '../board-share-dialog/board-share-dialog.component';
+import {AuthService} from '../../../core/services/auth/auth.service';
 import {DashboardSummary, DashboardWidgetRequest} from '../../../core/models/integrations/dashboard.model';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
 import {Subscription} from 'rxjs';
@@ -127,6 +129,7 @@ import {translateWidgetText} from '../../../core/i18n/widget-text';
     SelectModule,
     TooltipModule,
     TieredMenuModule,
+    BoardShareDialogComponent,
   ],
   providers: [KioskMode],
   templateUrl: './dashboard.component.html',
@@ -179,6 +182,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   dashboards = signal<DashboardSummary[]>([]);
   readonly activeDashboardId = this.dashboardService.activeDashboardId;
   showNewDashboardModal = signal(false);
+  shareVisible = signal(false);
+  shareMode = signal<'template' | 'copy'>('template');
   confirmingDelete = signal(false);
   boardError = signal<string | null>(null);
   private widgetsRequest?: Subscription;
@@ -315,6 +320,33 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         input.value = board.name;
         this.boardError.set('APP.DASHBOARD.RENAME_FAILED');
       },
+    });
+  }
+
+  activeBoard = computed(() => this.dashboards().find(board => board.id === this.activeDashboardId()) ?? null);
+  isAdmin = computed(() => this.authForSharing.currentUser()?.role === 'ADMIN');
+  private authForSharing = inject(AuthService);
+
+  openShare(mode: 'template' | 'copy') {
+    this.shareMode.set(mode);
+    this.shareVisible.set(true);
+  }
+
+  /** Saves the board as a JSON file that can be imported here or on another HomeLabUI. */
+  exportBoard(board: DashboardSummary) {
+    this.boardError.set(null);
+    this.dashboardService.exportDashboard(board.id).subscribe({
+      next: data => {
+        const file = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const link = document.createElement('a');
+        const slug = board.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l')
+          .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dashboard';
+        link.href = URL.createObjectURL(file);
+        link.download = `${slug}.homelab.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      },
+      error: () => this.boardError.set('APP.SHARE.EXPORT_FAILED'),
     });
   }
 

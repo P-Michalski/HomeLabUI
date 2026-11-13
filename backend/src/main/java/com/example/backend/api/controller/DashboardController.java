@@ -1,5 +1,9 @@
 package com.example.backend.api.controller;
 
+import com.example.backend.application.dto.integrations.widget.export.DashboardImportRequest;
+import com.example.backend.application.service.integrations.BoardSharingService;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import com.example.backend.application.dto.integrations.widget.DashboardRequest;
 import com.example.backend.application.dto.integrations.widget.DashboardResponse;
 import com.example.backend.application.dto.integrations.widget.DashboardWidgetRequest;
@@ -26,6 +30,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DashboardController {
     private final DashboardService dashboardService;
+    private final BoardSharingService sharingService;
 
     private User getCurrentUser() {
         return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -59,12 +64,12 @@ public class DashboardController {
 
     @GetMapping("/templates")
     public ResponseEntity<List<DashboardTemplateResponse>> getTemplates() {
-        return ResponseEntity.ok(dashboardService.getTemplates(getCurrentUser()));
+        return ResponseEntity.ok(sharingService.templates(getCurrentUser()));
     }
 
     @PostMapping("/boards/from-template")
     public ResponseEntity<DashboardResponse> createFromTemplate(@Valid @RequestBody CreateFromTemplateRequest request) {
-        return ResponseEntity.ok(dashboardService.createFromTemplate(getCurrentUser(), request));
+        return ResponseEntity.ok(sharingService.createFromTemplate(getCurrentUser(), request));
     }
 
     @PostMapping("/widgets")
@@ -97,8 +102,32 @@ public class DashboardController {
         return ResponseEntity.ok(dashboardService.exportDashboard(id, getCurrentUser().getId()));
     }
 
+    /** Takes an exported file as it is, optionally with "integrations" choosing one integration per type. */
     @PostMapping("/boards/import")
-    public ResponseEntity<DashboardResponse> importDashboard(@RequestBody DashboardExportDto importData) {
-        return ResponseEntity.ok(dashboardService.importDashboard(getCurrentUser(), importData));
+    public ResponseEntity<DashboardResponse> importDashboard(@RequestBody DashboardImportRequest request) {
+        return ResponseEntity.ok(dashboardService.importDashboard(getCurrentUser(), request.board(), request.integrations()));
+    }
+
+    public record SaveTemplateRequest(@Size(max = 60) String name, @Size(max = 300) String description, boolean shared) {
+    }
+
+    @PostMapping("/boards/{id}/template")
+    public ResponseEntity<DashboardTemplateResponse> saveAsTemplate(@PathVariable UUID id, @Valid @RequestBody SaveTemplateRequest request) {
+        return ResponseEntity.ok(sharingService.saveAsTemplate(getCurrentUser(), id, request.name(), request.description(), request.shared()));
+    }
+
+    @DeleteMapping("/templates/{id}")
+    public ResponseEntity<Void> deleteTemplate(@PathVariable String id) {
+        sharingService.deleteTemplate(getCurrentUser(), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    public record CopyToUserRequest(@NotNull UUID userId) {
+    }
+
+    /** Administrators only: gives another user a copy of this dashboard. */
+    @PostMapping("/boards/{id}/copy")
+    public ResponseEntity<DashboardResponse> copyToUser(@PathVariable UUID id, @Valid @RequestBody CopyToUserRequest request) {
+        return ResponseEntity.ok(sharingService.copyToUser(getCurrentUser(), id, request.userId()));
     }
 }

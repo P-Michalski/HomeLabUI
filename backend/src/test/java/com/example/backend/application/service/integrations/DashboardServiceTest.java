@@ -160,11 +160,46 @@ class DashboardServiceTest {
         Integration allowed = integration(IntegrationType.PROXMOX);
         when(security.getAllowedIntegrationsForUser(user)).thenReturn(List.of(allowed));
 
-        service.importDashboard(user, new DashboardExportDto("Imported", List.of(proxmoxWidget())));
+        service.importDashboard(user, new DashboardExportDto(null, null, "Imported", List.of(proxmoxWidget())), Map.of());
 
         verify(widgets, never()).deleteAll(any());
         verify(widgets, never()).delete(any());
         verify(dashboards).save(any());
+    }
+
+    @Test
+    void importLeavesOutWidgetsOfMissingIntegrationsAndKeepsSizesOnTheGrid() {
+        Integration proxmox = integration(IntegrationType.PROXMOX);
+        when(security.getAllowedIntegrationsForUser(user)).thenReturn(List.of(proxmox));
+        WidgetExportDto kuma = new WidgetExportDto(IntegrationType.UPTIME_KUMA, WidgetType.UPTIME_KUMA_MONITORS, 0, 0, 4, 4, null);
+        WidgetExportDto huge = new WidgetExportDto(IntegrationType.PROXMOX, WidgetType.PROXMOX_NODES, -5, 0, 5000, 0, null);
+
+        service.importDashboard(user, new DashboardExportDto(DashboardExportDto.FORMAT, 1, "Lab", List.of(huge, kuma)), Map.of());
+
+        ArgumentCaptor<DashboardWidget> saved = ArgumentCaptor.forClass(DashboardWidget.class);
+        verify(widgets, times(1)).save(saved.capture());
+        assertEquals(0, saved.getValue().getPositionX());
+        assertEquals(200, saved.getValue().getWidth());
+        assertEquals(1, saved.getValue().getHeight());
+    }
+
+    @Test
+    void importRefusesOtherFilesAndBoardsWithNothingUsable() {
+        when(security.getAllowedIntegrationsForUser(user)).thenReturn(List.of());
+        assertThrows(IllegalStateException.class, () ->
+                service.importDashboard(user, new DashboardExportDto("something-else", 1, "X", List.of(proxmoxWidget())), Map.of()));
+        assertThrows(IllegalStateException.class, () ->
+                service.importDashboard(user, new DashboardExportDto(null, null, "X", List.of(proxmoxWidget())), Map.of()));
+        verify(dashboards, never()).save(any());
+    }
+
+    @Test
+    void exportNamesItsFormat() {
+        Dashboard board = ownedDashboard(userId);
+        when(widgets.findAllByDashboardId(board.getId())).thenReturn(List.of());
+        DashboardExportDto exported = service.exportDashboard(board.getId(), userId);
+        assertEquals(DashboardExportDto.FORMAT, exported.format());
+        assertEquals(DashboardExportDto.VERSION, exported.version());
     }
 
     @Test
