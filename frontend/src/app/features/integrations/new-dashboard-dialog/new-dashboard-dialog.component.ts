@@ -43,6 +43,7 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   NAVIDROME: 'Navidrome',
   N8N: 'n8n',
   UPSNAP: 'UpSnap',
+  HOME_ASSISTANT: 'Home Assistant',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';

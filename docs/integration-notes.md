@@ -305,6 +305,15 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Recording starts when the integration is added, so a new History widget first shows "Collecting data".
 - The interval and how long samples are kept can be changed with the `homelab.metrics.interval` and `homelab.metrics.retention` settings, for example `PT1M` and `P7D`.
 
+## Home Assistant
+
+- Create a long-lived access token on your **Profile** page, under **Security → Long-lived access tokens**, and choose **Long-Lived Access Token** as the login method.
+- Use the address that the Home Assistant interface finally opens on. On Home Assistant OS 18.4 with Core 2026.11 the interface answered on port 80, and port 8123 only redirected there. The app does not follow redirects, so with port 8123 the connection test said **Cannot reach Home Assistant**.
+- **Unavailable Entities** lists only entities in the `unavailable` state. `unknown` is left out, because buttons, scenes and many sensors stay `unknown` until they first report.
+- **Recent Activity** shows the logbook of the last 24 hours.
+- Administrators can run an automation or turn it on and off from the **Automations** widget, after a confirmation. Only entities whose ID starts with `automation.` can be acted on.
+- Developed and tested against Home Assistant OS 18.4 with Core 2026.11.1 in a virtual machine, with three automations and one unavailable entity.
+
 ## Uptime Kuma
 
 - Create an API key in the Uptime Kuma settings and enter it in the single **API Key** field.

@@ -2230,6 +2230,56 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     dataView: 'history',
     description: 'Active streams over time, recorded every 5 minutes.'
   },
+  {
+    type: WidgetType.HOME_ASSISTANT_OVERVIEW,
+    integrationType: IntegrationType.HOME_ASSISTANT,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Entities, automations, unavailable entities, updates and version.'
+  },
+  {
+    type: WidgetType.HOME_ASSISTANT_UNAVAILABLE,
+    integrationType: IntegrationType.HOME_ASSISTANT,
+    name: 'Unavailable Entities',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'unavailable',
+    description: 'Entities whose device or service cannot be reached.'
+  },
+  {
+    type: WidgetType.HOME_ASSISTANT_UPDATES,
+    integrationType: IntegrationType.HOME_ASSISTANT,
+    name: 'Updates',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'updates',
+    description: 'Available updates for Home Assistant, its add-ons and devices.'
+  },
+  {
+    type: WidgetType.HOME_ASSISTANT_AUTOMATIONS,
+    integrationType: IntegrationType.HOME_ASSISTANT,
+    name: 'Automations',
+    category: 'Automation',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'automations',
+    description: 'Automations with their state and last run. Admins can run them or turn them on and off.'
+  },
+  {
+    type: WidgetType.HOME_ASSISTANT_ACTIVITY,
+    integrationType: IntegrationType.HOME_ASSISTANT,
+    name: 'Recent Activity',
+    category: 'Activity',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'activity',
+    description: 'The logbook of the last 24 hours, newest first.'
+  },
   // Custom Widget
   {
     type: WidgetType.CUSTOM,

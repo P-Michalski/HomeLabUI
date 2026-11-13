@@ -1,5 +1,6 @@
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {Presenter} from './widget-content';
+import {presentHomeAssistant} from '../../homeassistant/homeassistant.presenter';
 import {presentN8n} from '../../n8n/n8n.presenter';
 import {presentUpSnap} from '../../upsnap/upsnap.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
@@ -32,6 +33,7 @@ import {presentNextcloud} from '../../nextcloud/nextcloud.presenter';
 
 /** Integrations whose widgets are described by data rather than by their own components. */
 export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>> = {
+  [IntegrationType.HOME_ASSISTANT]: presentHomeAssistant,
   [IntegrationType.N8N]: presentN8n,
   [IntegrationType.UPSNAP]: presentUpSnap,
   [IntegrationType.NAVIDROME]: presentNavidrome,

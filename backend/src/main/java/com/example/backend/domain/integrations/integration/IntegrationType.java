@@ -37,5 +37,6 @@ public enum IntegrationType {
     NAVIDROME,
     N8N,
     UPSNAP,
+    HOME_ASSISTANT,
     CUSTOM
 }

@@ -45,6 +45,7 @@ export enum IntegrationType {
   NAVIDROME = 'NAVIDROME',
   N8N = 'N8N',
   UPSNAP = 'UPSNAP',
+  HOME_ASSISTANT = 'HOME_ASSISTANT',
   CUSTOM = 'CUSTOM'
 }
 
