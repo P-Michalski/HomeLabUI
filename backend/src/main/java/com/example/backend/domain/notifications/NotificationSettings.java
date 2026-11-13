@@ -30,6 +30,10 @@ public class NotificationSettings {
     @Column(name = "notify_resolved", nullable = false)
     private boolean notifyResolved = true;
 
+    /** "pl" or "en"; null writes notifications in the language of the user's account. */
+    @Column(length = 8)
+    private String language;
+
     public static NotificationSettings defaults(UUID userId) {
         return NotificationSettings.builder().userId(userId).build();
     }

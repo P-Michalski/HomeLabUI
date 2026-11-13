@@ -439,7 +439,11 @@ export default {
     EMAIL_HELP: "Uses the server's mail settings (MAIL_HOST and the other MAIL_ variables).",
     EMAIL_TARGET: "E-mail address",
     EMAIL_TARGET_EXAMPLE: "me@example.com",
-    USER_LIMITS: "Your own ntfy server, Gotify and webhooks can be set up by an administrator. ntfy topics on ntfy.sh work for everyone."
+    USER_LIMITS: "Your own ntfy server, Gotify and webhooks can be set up by an administrator. ntfy topics on ntfy.sh work for everyone.",
+    LANGUAGE: "Message language",
+    LANGUAGE_ACCOUNT: "Same as my account",
+    LANGUAGE_PL: "Polski",
+    LANGUAGE_EN: "English"
   },
   UPTIME: {
     TITLE: "Uptime",
