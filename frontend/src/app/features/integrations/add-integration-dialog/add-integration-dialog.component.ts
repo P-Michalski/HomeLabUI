@@ -167,6 +167,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   // UpSnap is built on PocketBase, which has no API keys: the integration signs in like the web interface.
   [IntegrationType.UPSNAP]: [
     {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.HOME_ASSISTANT]: [
     {label: 'Long-Lived Access Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
@@ -213,7 +214,7 @@ import {TranslatePipe} from '@ngx-translate/core';
 @Component({
   selector: 'app-add-integration-dialog',
   standalone: true,
-  imports: [TranslatePipe, 
+  imports: [TranslatePipe,
     CommonModule,
     ReactiveFormsModule,
     DialogModule,
@@ -307,7 +308,9 @@ export class AddIntegrationDialogComponent implements OnInit {
   highlightBestTypeMatch(typed: string) {
     const select = this.typeSelect();
     if (select) {
-      const startsWithTyped = select.visibleOptions().findIndex((option: {label: string}) => option.label.toLowerCase().startsWith(typed.toLowerCase()));
+      const startsWithTyped = select.visibleOptions().findIndex((option: {
+        label: string
+      }) => option.label.toLowerCase().startsWith(typed.toLowerCase()));
       select.focusedOptionIndex.set(startsWithTyped >= 0 ? startsWithTyped : select.findFirstOptionIndex());
     }
   }
@@ -507,10 +510,16 @@ export class AddIntegrationDialogComponent implements OnInit {
         cleanedCredentials = {token: creds?.token || ''};
         break;
       case IntegrationAuthType.CUSTOM_HEADER:
-        cleanedCredentials = {headerName: this.fixedHeaderName ?? creds?.headerName ?? '', headerValue: creds?.headerValue || ''};
+        cleanedCredentials = {
+          headerName: this.fixedHeaderName ?? creds?.headerName ?? '',
+          headerValue: creds?.headerValue || ''
+        };
         break;
       case IntegrationAuthType.QUERY_PARAM:
-        cleanedCredentials = {paramName: this.fixedParamName ?? creds?.paramName ?? '', paramValue: creds?.paramValue || ''};
+        cleanedCredentials = {
+          paramName: this.fixedParamName ?? creds?.paramName ?? '',
+          paramValue: creds?.paramValue || ''
+        };
         break;
       case IntegrationAuthType.NONE:
       default:
