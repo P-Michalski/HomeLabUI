@@ -298,6 +298,9 @@
               @case ('TRUENAS_GUESTS') {
                 <app-truenas-widget [widgetId]="item.id" view="guests" [settings]="item.settings"></app-truenas-widget>
               }
+              @case ('CHECK_IN') {
+                <app-check-in-widget [widgetId]="item.id"></app-check-in-widget>
+              }
               @case ('CUSTOM') {
                 <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }

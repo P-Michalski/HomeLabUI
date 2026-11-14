@@ -26,10 +26,10 @@ public class CheckInDay {
     /** The day in the user's own calendar. */
     @Id
     @Column(name = "day")
-    private LocalDate day;
+    private LocalDate date;
 
     @CreationTimestamp
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "created_at", updatable = false, nullable = false)
     private ZonedDateTime createdAt;
 
     @Getter
@@ -39,6 +39,6 @@ public class CheckInDay {
     @EqualsAndHashCode
     public static class Key implements Serializable {
         private UUID userId;
-        private LocalDate day;
+        private LocalDate date;
     }
 }

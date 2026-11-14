@@ -58,8 +58,8 @@ public class CheckInService {
     @Transactional
     public CheckInStatusResponse checkIn(UUID userId, LocalDate today) {
         LocalDate day = verifiedToday(today);
-        if (!dayRepository.existsByUserIdAndDay(userId, day)) {
-            dayRepository.save(CheckInDay.builder().userId(userId).day(day).build());
+        if (!dayRepository.existsByUserIdAndDate(userId, day)) {
+            dayRepository.save(CheckInDay.builder().userId(userId).date(day).build());
         }
         return status(userId, day);
     }

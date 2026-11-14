@@ -2291,3 +2291,26 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'A dynamic widget rendered entirely from JSON configuration.'
   }
 ];
+
+/** A widget of the app itself: it needs no integration, so it can be added to any dashboard. */
+export interface StandaloneWidgetDefinition {
+  type: WidgetType;
+  name: string;
+  description: string;
+  category: string;
+  icon: string;
+  defaultWidth: number;
+  defaultHeight: number;
+}
+
+export const STANDALONE_WIDGETS: StandaloneWidgetDefinition[] = [
+  {
+    type: WidgetType.CHECK_IN,
+    name: 'APP.CHECK_IN.NAME',
+    description: 'APP.CHECK_IN.DESCRIPTION',
+    category: 'APP.ADD_WIDGET.BUILT_IN',
+    icon: 'pi pi-heart',
+    defaultWidth: 7,
+    defaultHeight: 8,
+  },
+];

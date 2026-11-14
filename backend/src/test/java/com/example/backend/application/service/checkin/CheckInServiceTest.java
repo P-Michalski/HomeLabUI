@@ -36,9 +36,9 @@ class CheckInServiceTest {
         CheckInCompanionRepository companionRepository = mock(CheckInCompanionRepository.class);
         when(companionRepository.findById(USER)).thenReturn(Optional.empty());
         when(dayRepository.findDaysNewestFirst(USER)).thenAnswer(call -> days.stream().sorted(Comparator.reverseOrder()).toList());
-        when(dayRepository.existsByUserIdAndDay(eq(USER), any())).thenAnswer(call -> days.contains(call.<LocalDate>getArgument(1)));
+        when(dayRepository.existsByUserIdAndDate(eq(USER), any())).thenAnswer(call -> days.contains(call.<LocalDate>getArgument(1)));
         when(dayRepository.save(any())).thenAnswer(call -> {
-            days.add(call.<CheckInDay>getArgument(0).getDay());
+            days.add(call.<CheckInDay>getArgument(0).getDate());
             return call.getArgument(0);
         });
         Clock clock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneOffset.UTC);

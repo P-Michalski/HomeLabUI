@@ -22,7 +22,8 @@ export interface DashboardTemplate {
 }
 
 export interface DashboardWidgetRequest {
-  integrationId: string;
+  /** Null for a widget that needs no integration (see STANDALONE_WIDGETS). */
+  integrationId: string | null;
   dashboardId?: string | null;
   type: WidgetType;
   positionX: number;
@@ -34,7 +35,7 @@ export interface DashboardWidgetRequest {
 
 export interface DashboardWidgetResponse {
   id: string;
-  integrationId: string;
+  integrationId: string | null;
   type: WidgetType;
   positionX: number;
   positionY: number;

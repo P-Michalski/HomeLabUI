@@ -12,8 +12,8 @@ public interface CheckInDayRepository extends JpaRepository<CheckInDay, CheckInD
 
     long countByUserId(UUID userId);
 
-    boolean existsByUserIdAndDay(UUID userId, LocalDate day);
+    boolean existsByUserIdAndDate(UUID userId, LocalDate date);
 
-    @Query("select c.day from CheckInDay c where c.userId = :userId order by c.day desc")
+    @Query("select c.date from CheckInDay c where c.userId = :userId order by c.date desc")
     List<LocalDate> findDaysNewestFirst(@Param("userId") UUID userId);
 }

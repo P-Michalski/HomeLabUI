@@ -1,0 +1,146 @@
+<p-dialog [header]="'APP.CHECK_IN.EDITOR.TITLE' | translate" [(visible)]="visible" [modal]="true" [draggable]="false"
+          [style]="{ width: '980px', maxWidth: '96vw' }" [contentStyle]="{ padding: '0' }" appendTo="body">
+  <div class="ce-layout">
+    <aside class="ce-preview">
+      <div class="ce-stage">
+        <app-dog-stage [config]="draft()" [animated]="visible()" [bark]="'APP.CHECK_IN.BARK' | translate"></app-dog-stage>
+      </div>
+      <label class="ce-label" for="dog-name">{{ 'APP.CHECK_IN.EDITOR.NAME' | translate }}</label>
+      <input pInputText id="dog-name" class="w-full" maxlength="24" [ngModel]="draft().name" (ngModelChange)="setName($event)"/>
+      <div class="mt-1 flex flex-wrap gap-2">
+        <p-button [label]="'APP.CHECK_IN.EDITOR.RANDOM' | translate" icon="pi pi-sparkles" size="small" severity="secondary"
+                  [outlined]="true" (onClick)="randomize()"></p-button>
+        <p-button [label]="'APP.CHECK_IN.EDITOR.RESET' | translate" icon="pi pi-refresh" size="small" severity="secondary"
+                  [text]="true" (onClick)="resetLook()"></p-button>
+      </div>
+      <p class="m-0 text-xs text-gray-500">{{ 'APP.CHECK_IN.EDITOR.PREVIEW_TIP' | translate }}</p>
+    </aside>
+
+    <section class="ce-panel">
+      <div class="ce-tabs" role="tablist">
+        @for (item of tabs; track item) {
+          <button type="button" role="tab" class="ce-tab" [class.ce-tab-active]="tab() === item" [attr.aria-selected]="tab() === item"
+                  (click)="tab.set(item)">{{ 'APP.CHECK_IN.EDITOR.TAB_' + item.toUpperCase() | translate }}</button>
+        }
+      </div>
+
+      <div class="ce-body">
+        @switch (tab()) {
+          @case ('breed') {
+            <h4 class="ce-heading">{{ 'APP.CHECK_IN.EDITOR.BREED' | translate }}</h4>
+            <div class="ce-grid">
+              @for (item of breedThumbs(); track item.breed.id) {
+                <button type="button" class="ce-tile" [class.ce-selected]="item.breed.id === draft().breed" (click)="chooseBreed(item.breed)">
+                  <app-dog-stage class="ce-thumb" [config]="item.config"></app-dog-stage>
+                  <span>{{ label(item.breed) }}</span>
+                </button>
+              }
+            </div>
+            <h4 class="ce-heading">{{ 'APP.CHECK_IN.EDITOR.COAT' | translate }}</h4>
+            <div class="ce-grid">
+              @for (item of coatThumbs(); track item.coat.id) {
+                <button type="button" class="ce-tile" [class.ce-selected]="item.coat.id === draft().coat" (click)="chooseCoat(item.coat.id)">
+                  <app-dog-stage class="ce-thumb" [config]="item.config"></app-dog-stage>
+                  <span>{{ label(item.coat) }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          @case ('look') {
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="flex flex-col gap-1">
+                <span class="ce-label">{{ 'APP.CHECK_IN.EDITOR.EARS_LABEL' | translate }}</span>
+                <p-select [options]="earOptions()" optionLabel="label" optionValue="value" [ngModel]="draft().look.ears ?? null"
+                          (ngModelChange)="setLook('ears', $event)" appendTo="body" styleClass="w-full"></p-select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="ce-label">{{ 'APP.CHECK_IN.EDITOR.TAIL_LABEL' | translate }}</span>
+                <p-select [options]="tailOptions()" optionLabel="label" optionValue="value" [ngModel]="draft().look.tail ?? null"
+                          (ngModelChange)="setLook('tail', $event)" appendTo="body" styleClass="w-full"></p-select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="ce-label">{{ 'APP.CHECK_IN.EDITOR.COAT_LABEL' | translate }}</span>
+                <p-select [options]="coatOptions()" optionLabel="label" optionValue="value" [ngModel]="draft().look.coat ?? null"
+                          (ngModelChange)="setLook('coat', $event)" appendTo="body" styleClass="w-full"></p-select>
+              </div>
+            </div>
+            <div class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+              @for (slider of sliders; track slider.key) {
+                <label class="flex flex-col gap-1">
+                  <span class="flex justify-between text-sm">
+                    <span class="ce-label">{{ 'APP.CHECK_IN.EDITOR.SLIDER_' + slider.key.toUpperCase() | translate }}</span>
+                    <span class="text-xs text-gray-500">{{ (lookValue(slider.key) * 100).toFixed(0) }}%</span>
+                  </span>
+                  <input type="range" class="ce-range" [min]="slider.min" [max]="slider.max" step="0.01"
+                         [value]="lookValue(slider.key)" (input)="setLook(slider.key, +$any($event.target).value)"
+                         [style.--fill]="sliderPercent(slider.key, slider.min, slider.max) + '%'"/>
+                </label>
+              }
+            </div>
+          }
+
+          @case ('colors') {
+            <div class="grid grid-cols-3 gap-3">
+              <label class="ce-color">
+                <input type="color" [value]="resolved().colors.base" (input)="setColor('base', $any($event.target).value)"/>
+                <span>{{ 'APP.CHECK_IN.EDITOR.BASE' | translate }}</span>
+              </label>
+              <label class="ce-color">
+                <input type="color" [value]="resolved().colors.nose" (input)="setColor('nose', $any($event.target).value)"/>
+                <span>{{ 'APP.CHECK_IN.EDITOR.NOSE' | translate }}</span>
+              </label>
+              <label class="ce-color">
+                <input type="color" [value]="resolved().colors.eye" (input)="setColor('eye', $any($event.target).value)"/>
+                <span>{{ 'APP.CHECK_IN.EDITOR.EYES' | translate }}</span>
+              </label>
+            </div>
+            <h4 class="ce-heading">{{ 'APP.CHECK_IN.EDITOR.MARKINGS' | translate }}</h4>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              @for (marking of markings; track marking) {
+                <div class="ce-marking" [class.ce-marking-on]="markingColor(marking)">
+                  <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                    <input type="checkbox" [checked]="!!markingColor(marking)" (change)="toggleMarking(marking, $any($event.target).checked)"/>
+                    <span class="truncate text-sm">{{ 'APP.CHECK_IN.EDITOR.MARK_' + marking.toUpperCase() | translate }}</span>
+                  </label>
+                  @if (markingColor(marking); as color) {
+                    <input type="color" class="ce-swatch-input" [value]="color" (input)="setMarking(marking, $any($event.target).value)"
+                           [attr.aria-label]="'APP.CHECK_IN.EDITOR.MARK_' + marking.toUpperCase() | translate"/>
+                  }
+                </div>
+              }
+            </div>
+            <h4 class="ce-heading">{{ 'APP.CHECK_IN.EDITOR.COLLAR' | translate }}</h4>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="ce-dot ce-dot-none" [class.ce-selected]="draft().collar === null" (click)="setCollar(null)"
+                      [pTooltip]="'APP.CHECK_IN.EDITOR.NO_COLLAR' | translate"><i class="pi pi-ban"></i></button>
+              @for (color of collarColors; track color) {
+                <button type="button" class="ce-dot" [style.background]="color" [class.ce-selected]="draft().collar === color"
+                        (click)="setCollar(color)" [attr.aria-label]="color"></button>
+              }
+              <input type="color" class="ce-swatch-input" [value]="draft().collar ?? '#e5484d'" (input)="setCollar($any($event.target).value)"
+                     [attr.aria-label]="'APP.CHECK_IN.EDITOR.COLLAR' | translate"/>
+            </div>
+          }
+
+          @case ('toy') {
+            <p class="m-0 mb-3 text-sm text-gray-600">{{ 'APP.CHECK_IN.THROW_TIP' | translate }}</p>
+            <div class="ce-grid">
+              @for (toy of toys; track toy.id) {
+                <button type="button" class="ce-tile" [class.ce-selected]="toy.id === draft().toy" (click)="chooseToy(toy)">
+                  <svg viewBox="-22 -22 44 44" class="ce-toy-art" [innerHTML]="toy.svg | toySvg"></svg>
+                  <span>{{ label(toy) }}</span>
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+
+  <ng-template #footer>
+    <p-button [label]="'APP.COMMON.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="visible.set(false)"></p-button>
+    <p-button [label]="'APP.COMMON.SAVE' | translate" icon="pi pi-check" (onClick)="confirm()"></p-button>
+  </ng-template>
+</p-dialog>

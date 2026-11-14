@@ -266,7 +266,9 @@ export enum WidgetType {
   HOME_ASSISTANT_AUTOMATIONS = 'HOME_ASSISTANT_AUTOMATIONS',
   HOME_ASSISTANT_ACTIVITY = 'HOME_ASSISTANT_ACTIVITY',
 
-  CUSTOM = 'CUSTOM'
+  CUSTOM = 'CUSTOM',
+  // Widgets of the app itself, which need no integration
+  CHECK_IN = 'CHECK_IN'
 }
 
 export interface WidgetLayoutDto {

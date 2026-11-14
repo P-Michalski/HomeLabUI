@@ -1,0 +1,197 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ci-flame {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: #ff7a1a;
+  background: color-mix(in srgb, #ff7a1a 14%, transparent);
+  transition: filter 0.3s, opacity 0.3s;
+}
+
+.ci-flame-off {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+
+.ci-count {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.ci-bump {
+  animation: ci-bump 0.9s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes ci-bump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.6) rotate(-6deg); color: #ff7a1a; }
+  100% { transform: scale(1); }
+}
+
+.ci-icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: rgb(var(--hl-gray-600, 75 85 99));
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: rgb(var(--hl-gray-100, 243 244 246));
+    border-color: rgb(var(--hl-gray-200, 229 231 235));
+  }
+}
+
+.ci-scene {
+  touch-action: none;
+  cursor: default;
+  // A soft sky over a floor in the theme's colours, so the white-outlined dog reads on light and dark themes.
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--p-primary-color, #8b5cf6) 10%, transparent), transparent 70%),
+    linear-gradient(rgb(var(--hl-gray-50, 249 250 251)), rgb(var(--hl-gray-100, 243 244 246)));
+}
+
+.ci-floor {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 12%;
+  min-height: 12px;
+  background: color-mix(in srgb, var(--p-primary-color, #8b5cf6) 8%, rgb(var(--hl-gray-200, 229 231 235)));
+  border-top: 2px solid color-mix(in srgb, var(--p-primary-color, #8b5cf6) 18%, transparent);
+}
+
+.ci-stage {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+
+  ::ng-deep .dog {
+    cursor: pointer;
+  }
+
+  ::ng-deep .ci-toy {
+    cursor: grab;
+  }
+}
+
+.ci-name,
+.ci-hint,
+.ci-away,
+.ci-caught {
+  position: absolute;
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.ci-name {
+  left: 8px;
+  top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: rgb(var(--hl-gray-600, 75 85 99));
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 75%, transparent);
+}
+
+.ci-hint {
+  right: 8px;
+  top: 8px;
+  max-width: 55%;
+  text-align: right;
+  color: rgb(var(--hl-gray-500, 107 114 128));
+}
+
+.ci-away {
+  inset: 40% 12px auto 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--hl-gray-500, 107 114 128));
+  animation: ci-pulse 1.4s ease-in-out infinite;
+}
+
+.ci-caught {
+  right: 8px;
+  top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(90deg, #ff5d8f, #8b5cf6);
+  animation: ci-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes ci-pulse {
+  50% { opacity: 0.45; }
+}
+
+@keyframes ci-pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+.ci-check-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--p-primary-contrast-color, #fff);
+  background: var(--p-primary-color, #8b5cf6);
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s, background 0.2s;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:disabled:not(.ci-done) {
+    opacity: 0.6;
+  }
+
+  &.ci-done {
+    color: rgb(var(--hl-gray-600, 75 85 99));
+    background: rgb(var(--hl-gray-100, 243 244 246));
+  }
+}
+
+.ci-toy-choice {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: rgb(var(--hl-gray-50, 249 250 251));
+  cursor: pointer;
+
+  &:hover {
+    border-color: rgb(var(--hl-gray-300, 209 213 219));
+  }
+
+  &.ci-selected {
+    border-color: var(--p-primary-color, #8b5cf6);
+  }
+}
