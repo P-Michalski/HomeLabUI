@@ -1,6 +1,6 @@
 import {Component, computed, DestroyRef, inject, model, OnInit, output, signal, viewChild} from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
@@ -187,6 +187,14 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.UNIFI]: [
     {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // Reading a NUT server is anonymous: upsd only limits who may connect (LISTEN, firewall).
+  [IntegrationType.NUT]: [
+    {label: 'None', value: IntegrationAuthType.NONE}
+  ],
+  // A project API key; the read-only key is enough unless checks should be paused from the dashboard.
+  [IntegrationType.HEALTHCHECKS]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -195,6 +203,21 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'Query Parameter', value: IntegrationAuthType.QUERY_PARAM}
   ]
 };
+
+/** Integrations that are not reached over HTTP, with the address scheme they use. */
+export const NON_HTTP_SCHEMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.NUT]: 'nut',
+};
+
+/** http(s):// for web services; nut:// for a NUT server. Reads the type from the same form. */
+export function urlForType(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  if (!value) return null;
+  const type = control.parent?.get('type')?.value as IntegrationType | undefined;
+  const scheme = type ? NON_HTTP_SCHEMES[type] : undefined;
+  const pattern = scheme ? new RegExp(`^${scheme}://[^\\s/]+`) : /^https?:\/\/.+/;
+  return pattern.test(value) ? null : {pattern: true};
+}
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
@@ -211,6 +234,7 @@ const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.IMMICH]: 'x-api-key',
   [IntegrationType.SYNCTHING]: 'X-API-Key',
   [IntegrationType.PULSE]: 'X-API-Token',
+  [IntegrationType.HEALTHCHECKS]: 'X-Api-Key',
 };
 
 // Services that read their API key from one specific query parameter, so there is nothing to ask the user.
@@ -295,6 +319,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Proxmox Backup Server', value: IntegrationType.PROXMOX_BACKUP_SERVER},
     {label: 'UniFi Network', value: IntegrationType.UNIFI},
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
+    {label: 'NUT (Network UPS Tools)', value: IntegrationType.NUT},
+    {label: 'Healthchecks', value: IntegrationType.HEALTHCHECKS},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
@@ -338,7 +364,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   form = this.fb.group({
     name: ['', Validators.required],
     type: [IntegrationType.ADGUARD_HOME, Validators.required],
-    url: ['', [Validators.required, Validators.pattern('https?://.+')]],
+    url: ['', [Validators.required, urlForType]],
     authType: [IntegrationAuthType.BASIC, Validators.required],
 
     authCredentials: this.fb.group({
@@ -485,6 +511,9 @@ export class AddIntegrationDialogComponent implements OnInit {
             this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS || type === IntegrationType.PROXMOX_BACKUP_SERVER || type === IntegrationType.UNIFI);
           }
 
+          // The address rule depends on the type (nut:// for NUT).
+          this.form.get('url')?.updateValueAndValidity({emitEvent: false});
+
           // A new integration starts with the first method of its type. When editing, the saved method
           // stays, unless the integration type no longer supports it.
           const currentAuth = this.form.get('authType')?.value;
@@ -575,6 +604,11 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get nameError(): string | null {
     return this.validationVisible() && this.form.get('name')?.invalid ? 'APP.INTEGRATION_FORM.NAME_REQUIRED' : null;
+  }
+
+  /** An example address in the scheme of the chosen type. */
+  get urlPlaceholder(): string {
+    return this.form.get('type')?.value === IntegrationType.NUT ? 'nut://192.168.1.100:3493' : 'http://192.168.1.100:8080';
   }
 
   get urlError(): string | null {

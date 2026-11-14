@@ -48,6 +48,8 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   PROXMOX_BACKUP_SERVER: 'Proxmox Backup Server',
   UNIFI: 'UniFi Network',
   HOME_ASSISTANT: 'Home Assistant',
+  NUT: 'NUT',
+  HEALTHCHECKS: 'Healthchecks',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';

@@ -45,6 +45,8 @@ const SECTIONS = {
   'Scrutiny': ['SCRUTINY'],
   'Proxmox Backup Server': ['PROXMOX_BACKUP_SERVER'],
   'UniFi Network': ['UNIFI'],
+  'NUT (Network UPS Tools)': ['NUT'],
+  'Healthchecks': ['HEALTHCHECKS'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],

@@ -326,6 +326,24 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Network 10 no longer has the alarm and event lists of older versions, so they are not shown.
 - Developed and tested against UniFi Network Application 10.6.109 (LinuxServer image, MongoDB 4.4) in the test lab, with a local administrator. The lab has no UniFi devices or clients, so device and client data were checked with unit tests built on the controller's documented fields. The UniFi OS sign-in was not tested.
 
+## NUT (Network UPS Tools)
+
+- The address is the NUT server (`upsd`) in the form `nut://<host>:3493`, such as `nut://192.168.1.10:3493`. NUT has its own text protocol over TCP, not HTTP, so `http://` addresses are refused for this type.
+- Reading a NUT server needs no login, so there is nothing to enter. `upsd` decides who may connect: add a `LISTEN` line for the address the dashboard reaches (by default it listens only on localhost) and allow port 3493 in the firewall.
+- The integration only reads. It never sends commands to a UPS, so it cannot switch anything off.
+- **UPS List** shows every UPS of the server. **UPS** shows one, chosen under **Edit → gear icon**. **Battery and Load History** charts the charge and load of each UPS, recorded every 5 minutes.
+- The problem log shows a UPS running on battery (an error when the battery is also low), a low battery, a battery that needs replacing, overload, a forced shutdown and output switched off.
+- Developed and tested against NUT 2.8.1 (Debian package) in the test lab, with two simulated UPS units (`dummy-ups` driver): one that keeps going through a power cut and back, one that reports a worn battery.
+
+## Healthchecks
+
+- Create an API key under **Project Settings → API Access** and choose **API Key** as the login method. The key is sent in the `X-Api-Key` header.
+- The **read-only** key is enough for the widgets. The **Pause** and **Resume** buttons need the full key.
+- Use the address of the instance, such as `https://healthchecks.lan` or `https://healthchecks.io` for the hosted service.
+- A check's UUID is its ping address: anyone who knows it can ping the check and hide a failing job. The integration therefore never sends the UUIDs or ping URLs to the browser; checks are identified by a one-way hash of the UUID.
+- The problem log shows late checks as warnings and checks that are down as errors.
+- Developed and tested against Healthchecks 3 (official Docker image `healthchecks/healthchecks`) in the test lab, with both kinds of key and checks that are up, late, down, new and paused.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

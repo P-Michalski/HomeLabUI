@@ -2319,6 +2319,58 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Connected clients with their network, signal and traffic.'
   },
   {
+    type: WidgetType.NUT_UPS_LIST,
+    integrationType: IntegrationType.NUT,
+    name: 'UPS List',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'list',
+    description: 'Every UPS on the NUT server with its state, battery, runtime and load.'
+  },
+  {
+    type: WidgetType.NUT_UPS,
+    integrationType: IntegrationType.NUT,
+    name: 'UPS',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    target: 'device',
+    dataView: 'ups',
+    description: 'One chosen UPS: state, battery, load in watts, voltages and the last self-test.'
+  },
+  {
+    type: WidgetType.NUT_HISTORY,
+    integrationType: IntegrationType.NUT,
+    name: 'Battery and Load History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Battery charge and load of each UPS over time, recorded every 5 minutes.'
+  },
+  {
+    type: WidgetType.HEALTHCHECKS_OVERVIEW,
+    integrationType: IntegrationType.HEALTHCHECKS,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many checks are up, late, down and paused.'
+  },
+  {
+    type: WidgetType.HEALTHCHECKS_CHECKS,
+    integrationType: IntegrationType.HEALTHCHECKS,
+    name: 'Checks',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'checks',
+    description: 'Cron jobs and scheduled tasks, late and failing ones first, with their last ping and a pause button.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

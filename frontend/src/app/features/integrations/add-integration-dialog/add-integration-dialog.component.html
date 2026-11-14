@@ -45,7 +45,7 @@
     <!-- URL -->
     <div class="flex flex-col gap-1">
       <label class="font-semibold">{{ 'APP.INTEGRATION_FORM.URL' | translate }}</label>
-      <input pInputText formControlName="url" placeholder="http://192.168.1.100:8080" class="w-full"/>
+      <input pInputText formControlName="url" [placeholder]="urlPlaceholder" class="w-full"/>
       @if (urlError; as message) {
         <small class="text-red-600">{{ message | translate }}</small>
       }

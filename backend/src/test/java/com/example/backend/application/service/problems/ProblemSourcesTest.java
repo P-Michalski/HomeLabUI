@@ -133,6 +133,32 @@ class ProblemSourcesTest {
     }
 
     @Test
+    void upsOnBatteryOrWithAWornBatteryAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.NUT, 0, List.of(
+                Map.of("name", "labups", "status", List.of("OB", "DISCHRG"), "charge", 86.0, "runtime", 1560),
+                Map.of("name", "rackups", "status", List.of("OL", "RB"), "model", "5E 850i"),
+                Map.of("name", "lowups", "status", List.of("OB", "LB"), "charge", 9.0),
+                Map.of("name", "fine", "status", List.of("OL", "CHRG"))));
+
+        assertEquals(List.of(
+                new ProblemSources.Found("warning", "labups is running on battery", "86% battery · 26 min left"),
+                new ProblemSources.Found("warning", "rackups needs a new battery", "5E 850i"),
+                new ProblemSources.Found("bad", "lowups is running on battery", "9% battery")), found);
+    }
+
+    @Test
+    void lateAndDownHealthchecksAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.HEALTHCHECKS, 0, List.of(
+                Map.of("name", "Backup", "status", "down"),
+                Map.of("name", "Scrub", "status", "grace"),
+                Map.of("name", "Sync", "status", "up"),
+                Map.of("name", "Old", "status", "paused")));
+
+        assertEquals(List.of("bad", "warning"), found.stream().map(ProblemSources.Found::severity).toList());
+        assertEquals(List.of("Backup is down", "Scrub is late"), found.stream().map(ProblemSources.Found::title).toList());
+    }
+
+    @Test
     void offlineUnifiDevicesAreProblems() {
         List<ProblemSources.Found> found = read(IntegrationType.UNIFI, 0, List.of(
                 Map.of("name", "Office AP", "model", "U6-Lite", "state", 0),
