@@ -1,7 +1,9 @@
 package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.integrations.widget.export.DashboardImportRequest;
+import com.example.backend.application.service.audit.AuditService;
 import com.example.backend.application.service.integrations.BoardSharingService;
+import com.example.backend.domain.audit.AuditAction;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import com.example.backend.application.dto.integrations.widget.DashboardRequest;
@@ -31,6 +33,7 @@ import java.util.UUID;
 public class DashboardController {
     private final DashboardService dashboardService;
     private final BoardSharingService sharingService;
+    private final AuditService audit;
 
     private User getCurrentUser() {
         return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -105,7 +108,9 @@ public class DashboardController {
     /** Takes an exported file as it is, optionally with "integrations" choosing one integration per type. */
     @PostMapping("/boards/import")
     public ResponseEntity<DashboardResponse> importDashboard(@RequestBody DashboardImportRequest request) {
-        return ResponseEntity.ok(dashboardService.importDashboard(getCurrentUser(), request.board(), request.integrations()));
+        DashboardResponse created = dashboardService.importDashboard(getCurrentUser(), request.board(), request.integrations());
+        audit.record(AuditAction.BOARD_IMPORTED, true, created.name(), null);
+        return ResponseEntity.ok(created);
     }
 
     public record SaveTemplateRequest(@Size(max = 60) String name, @Size(max = 300) String description, boolean shared) {
@@ -128,6 +133,8 @@ public class DashboardController {
     /** Administrators only: gives another user a copy of this dashboard. */
     @PostMapping("/boards/{id}/copy")
     public ResponseEntity<DashboardResponse> copyToUser(@PathVariable UUID id, @Valid @RequestBody CopyToUserRequest request) {
-        return ResponseEntity.ok(sharingService.copyToUser(getCurrentUser(), id, request.userId()));
+        DashboardResponse copy = sharingService.copyToUser(getCurrentUser(), id, request.userId());
+        audit.record(AuditAction.BOARD_COPIED_TO_USER, true, copy.name(), "to user " + request.userId());
+        return ResponseEntity.ok(copy);
     }
 }

@@ -4,7 +4,10 @@ import com.example.backend.application.dto.user.AdminUserUpdateRequest;
 import com.example.backend.application.dto.user.password.ChangePasswordRequest;
 import com.example.backend.application.dto.user.UserProfileUpdateRequest;
 import com.example.backend.application.dto.user.UserResponse;
+import com.example.backend.application.service.audit.AuditService;
+import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.domain.auth.RefreshTokenRepository;
+import com.example.backend.infrastructure.security.service.CurrentSession;
 import com.example.backend.domain.tokens.PasswordResetToken;
 import com.example.backend.domain.tokens.PasswordResetTokenRepository;
 import com.example.backend.domain.user.AuthProvider;
@@ -36,6 +39,7 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
+    private final AuditService audit;
 
     @Transactional
     public User createUser(String email, String username, String password, AuthProvider provider) {
@@ -128,6 +132,11 @@ public class UserService {
         applyProfile(user, request.getFirstName(), request.getLastName(), request.getAvatarUrl(),
                 request.getDescription(), request.getLocale());
 
+        List<String> changes = new java.util.ArrayList<>();
+        if (request.getRole() != null && request.getRole() != user.getRole()) changes.add("role " + user.getRole() + " -> " + request.getRole());
+        if (request.getEnabled() != null && request.getEnabled() != user.isEnabled()) changes.add(request.getEnabled() ? "enabled" : "disabled");
+        if (request.getLocked() != null && request.getLocked() != user.isLocked()) changes.add(request.getLocked() ? "locked" : "unlocked");
+
         if (request.getEnabled() != null) user.setEnabled(request.getEnabled());
         if (request.getLocked() != null) user.setLocked(request.getLocked());
         if (request.getRole() != null) user.setRole(request.getRole());
@@ -136,7 +145,9 @@ public class UserService {
             refreshTokenRepository.deleteByUser(user);
         }
 
-        return UserResponse.fromEntity(userRepository.save(user));
+        UserResponse saved = UserResponse.fromEntity(userRepository.save(user));
+        audit.record(AuditAction.USER_UPDATED, true, user.getUsername(), changes.isEmpty() ? "profile" : String.join(", ", changes));
+        return saved;
     }
 
     @Transactional
@@ -149,6 +160,7 @@ public class UserService {
         }
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            audit.recordFor(user, AuditAction.PASSWORD_CHANGED, false, null, "wrong current password");
             throw new IllegalStateException("Current password is incorrect.");
         }
 
@@ -159,7 +171,14 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        refreshTokenRepository.deleteByUser(user);
+        // Other devices are signed out; the one that changed the password stays signed in.
+        int ended = refreshTokenRepository.deleteOtherSessions(user.getId(), currentSessionOrNone());
+        audit.recordFor(user, AuditAction.PASSWORD_CHANGED, true, null, ended > 0 ? "signed out " + ended + " other sessions" : null);
+    }
+
+    private static UUID currentSessionOrNone() {
+        UUID current = CurrentSession.id();
+        return current == null ? new UUID(0, 0) : current;
     }
 
     @Transactional
@@ -171,7 +190,9 @@ public class UserService {
             throw new IllegalStateException("Cannot generate password reset token for " + user.getProvider() + " connected user.");
         }
 
-        return createAndSendPasswordResetLink(user);
+        String link = createAndSendPasswordResetLink(user);
+        audit.record(AuditAction.PASSWORD_RESET_LINK_CREATED, true, user.getUsername(), null);
+        return link;
     }
 
     @Transactional
@@ -190,6 +211,7 @@ public class UserService {
 
         passwordResetTokenRepository.delete(resetToken);
         refreshTokenRepository.deleteByUser(user);
+        audit.recordFor(user, AuditAction.PASSWORD_RESET, true, null, null);
     }
 
     @Transactional

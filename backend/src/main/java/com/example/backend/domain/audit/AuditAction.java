@@ -1,0 +1,41 @@
+package com.example.backend.domain.audit;
+
+/** Everything the audit log records. Each action belongs to one category. */
+public enum AuditAction {
+    LOGIN(AuditCategory.AUTH),
+    LOGIN_FAILED(AuditCategory.AUTH),
+    LOGIN_MFA_FAILED(AuditCategory.AUTH),
+    LOGIN_BACKUP_CODE(AuditCategory.AUTH),
+    OAUTH_LOGIN(AuditCategory.AUTH),
+    LOGOUT(AuditCategory.AUTH),
+
+    PASSWORD_CHANGED(AuditCategory.ACCOUNT),
+    PASSWORD_RESET(AuditCategory.ACCOUNT),
+    MFA_ENABLED(AuditCategory.ACCOUNT),
+    MFA_DISABLED(AuditCategory.ACCOUNT),
+    BACKUP_CODES_CREATED(AuditCategory.ACCOUNT),
+    SESSION_ENDED(AuditCategory.ACCOUNT),
+    OTHER_SESSIONS_ENDED(AuditCategory.ACCOUNT),
+
+    USER_UPDATED(AuditCategory.ADMIN),
+    PASSWORD_RESET_LINK_CREATED(AuditCategory.ADMIN),
+
+    INTEGRATION_CREATED(AuditCategory.INTEGRATION),
+    INTEGRATION_UPDATED(AuditCategory.INTEGRATION),
+    INTEGRATION_DELETED(AuditCategory.INTEGRATION),
+
+    WIDGET_ACTION(AuditCategory.ACTION),
+
+    BOARD_COPIED_TO_USER(AuditCategory.DASHBOARD),
+    BOARD_IMPORTED(AuditCategory.DASHBOARD);
+
+    private final AuditCategory category;
+
+    AuditAction(AuditCategory category) {
+        this.category = category;
+    }
+
+    public AuditCategory category() {
+        return category;
+    }
+}

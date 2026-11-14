@@ -18,14 +18,10 @@
                   (onClick)="activeTab.set('PROFILE')"></p-button>
         <p-button [label]="'APP.MENU.SECURITY' | translate" icon="pi pi-shield" [text]="true"
                   [severity]="activeTab() === 'SECURITY' ? 'primary' : 'secondary'" styleClass="w-full justify-start"
-                  (onClick)="activeTab.set('SECURITY')"></p-button>
+                  (onClick)="openSecurityPage()"></p-button>
       </div>
       <div class="flex-grow">
-        @if (activeTab() === 'PROFILE') {
-          <app-user-profile></app-user-profile>
-        } @else {
-          <app-user-security></app-user-security>
-        }
+        <app-user-profile></app-user-profile>
       </div>
     </div>
   </p-dialog>
@@ -88,6 +84,30 @@
       haptic
       (onClick)="openPage(popover, '/notifications')">
     </p-button>
+
+    <p-button
+      icon="pi pi-shield"
+      [label]="'APP.MENU.SECURITY_PAGE' | translate"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openPage(popover, '/security')">
+    </p-button>
+
+    @if (user()?.role === 'ADMIN') {
+      <p-button
+        icon="pi pi-list"
+        [label]="'APP.MENU.AUDIT' | translate"
+        [text]="true"
+        severity="secondary"
+        size="small"
+        styleClass="w-full justify-start py-1.5 px-3"
+        haptic
+        (onClick)="openPage(popover, '/audit')">
+      </p-button>
+    }
 
     <p-button
       icon="pi pi-chart-bar"

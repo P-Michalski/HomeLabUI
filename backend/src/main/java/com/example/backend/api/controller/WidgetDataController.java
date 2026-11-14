@@ -1,7 +1,9 @@
 package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
+import com.example.backend.application.service.audit.AuditService;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
+import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
 import com.example.backend.application.service.integrations.core.CustomProxyService;
 import com.example.backend.domain.integrations.integration.Integration;
@@ -32,6 +34,7 @@ public class WidgetDataController {
     private final CustomProxyService universalProxyService;
     private final IntegrationSecurityService integrationSecurityService;
     private final IntegrationRepository integrationRepository;
+    private final AuditService auditService;
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -122,6 +125,25 @@ public class WidgetDataController {
         // Sprawdzenie uprawnień do wykonywania akcji w tej integracji
         integrationSecurityService.verifyCanExecute(currentUser, widget.getIntegration().getId());
 
+        String target = widget.getIntegration().getName();
+        String details;
+        if (widget.getType() == WidgetType.CUSTOM) {
+            details = "custom " + (params == null ? null : params.getOrDefault("actionMethod", "POST") + " " + params.get("actionEndpoint"));
+        } else {
+            // Custom payloads may hold anything, so only built-in actions have their parameters written down.
+            details = widget.getType() + " " + action + (params == null || params.isEmpty() ? "" : " " + params);
+        }
+        try {
+            runAction(widget, action, params);
+        } catch (RuntimeException e) {
+            auditService.record(AuditAction.WIDGET_ACTION, false, target, details + " | " + e.getMessage());
+            throw e;
+        }
+        auditService.record(AuditAction.WIDGET_ACTION, true, target, details);
+        return ResponseEntity.ok().build();
+    }
+
+    private void runAction(DashboardWidget widget, String action, Map<String, Object> params) {
         if (widget.getType() == WidgetType.CUSTOM) {
             if (params == null || !params.containsKey("actionEndpoint")) {
                 throw new IllegalArgumentException("Universal action requires 'actionEndpoint' in params.");
@@ -134,10 +156,9 @@ public class WidgetDataController {
             Map<String, Object> payload = (Map<String, Object>) params.get("actionPayload");
 
             universalProxyService.executeWidgetAction(widget.getIntegration(), endpoint, method, payload);
-            return ResponseEntity.ok().build();
+            return;
         }
 
         getAdapter(widget).executeAction(widget, widget.getIntegration(), action, params);
-        return ResponseEntity.ok().build();
     }
 }

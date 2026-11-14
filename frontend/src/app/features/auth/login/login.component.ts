@@ -71,15 +71,24 @@ export class LoginComponent implements OnInit {
   });
 
   public mfaForm = this.fb.group({
-    mfaCode: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]]
+    mfaCode: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]],
+    backupCode: ['']
   });
+
+  /** Someone without the phone can sign in with one of the backup codes instead. */
+  public useBackupCode = signal(false);
+
+  toggleBackupCode() {
+    this.useBackupCode.update(value => !value);
+    this.errorMessage.set(null);
+  }
 
   public forgotPasswordForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]]
   })
 
   onSubmit() {
-    if (this.currentStep() === 'MFA' && this.mfaForm.invalid) return;
+    if (this.currentStep() === 'MFA' && (this.useBackupCode() ? !this.mfaForm.value.backupCode?.trim() : this.mfaForm.controls.mfaCode.invalid)) return;
     if (this.currentStep() === 'LOGIN' && this.loginForm.invalid) return;
 
     this.isLoading.set(true);
@@ -88,7 +97,8 @@ export class LoginComponent implements OnInit {
     const payload = {
       login: this.loginForm.value.login!,
       password: this.loginForm.value.password!,
-      mfaCode: this.currentStep() === 'MFA' ? this.mfaForm.value.mfaCode! : undefined
+      mfaCode: this.currentStep() !== 'MFA' ? undefined
+        : this.useBackupCode() ? this.mfaForm.value.backupCode!.trim() : this.mfaForm.value.mfaCode!
     };
 
     this.authService.login(payload).subscribe({

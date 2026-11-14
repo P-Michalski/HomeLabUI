@@ -1,5 +1,9 @@
 package com.example.backend.infrastructure.security.filter;
 
+import com.example.backend.application.service.RefreshTokenService;
+import com.example.backend.infrastructure.security.service.CurrentSession;
+import java.util.UUID;
+
 import com.example.backend.infrastructure.security.service.JwtTokenService;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -24,6 +28,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenService jwtTokenService;
     private final UserDetailsService userDetailsService;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     protected void doFilterInternal(
@@ -59,6 +64,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
             if (jwtTokenService.isTokenValid(jwt, userDetails)) {
+                // A token belongs to a session; once the session is ended, its remaining access tokens stop working too.
+                UUID sessionId = jwtTokenService.extractSessionId(jwt);
+                if (sessionId != null && !refreshTokenService.isActive(sessionId)) {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\": \"Session has ended\"}");
+                    return;
+                }
+                if (sessionId != null) {
+                    request.setAttribute(CurrentSession.ATTRIBUTE, sessionId);
+                }
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                         userDetails,
                         null,

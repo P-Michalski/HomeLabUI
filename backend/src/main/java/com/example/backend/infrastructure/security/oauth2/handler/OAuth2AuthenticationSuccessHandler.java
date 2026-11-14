@@ -2,7 +2,9 @@ package com.example.backend.infrastructure.security.oauth2.handler;
 
 import com.example.backend.api.utils.CookieService;
 import com.example.backend.application.service.RefreshTokenService;
-import com.example.backend.domain.auth.RefreshToken;
+import com.example.backend.application.service.audit.AuditService;
+import com.example.backend.domain.audit.AuditAction;
+import com.example.backend.infrastructure.security.service.ClientInfoProvider;
 import com.example.backend.domain.user.AuthProvider;
 import com.example.backend.domain.user.Role;
 import com.example.backend.domain.user.User;
@@ -34,6 +36,8 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
     private final CookieService cookieService;
+    private final ClientInfoProvider clientInfo;
+    private final AuditService audit;
 
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
@@ -108,10 +112,11 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
         userRepository.save(user);
 
-        String jwtToken = jwtTokenService.generateToken(user);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId());
+        RefreshTokenService.IssuedSession session = refreshTokenService.createSession(user.getId(), clientInfo.of(request));
+        String jwtToken = jwtTokenService.generateToken(user, session.session().getId());
+        audit.recordFor(user, AuditAction.OAUTH_LOGIN, true, null, String.valueOf(provider));
 
-        response.addHeader(HttpHeaders.SET_COOKIE, cookieService.createRefreshTokenCookie(refreshToken.getToken()).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieService.createRefreshTokenCookie(session.token()).toString());
 
         String targetUrl = frontendUrl + "/oauth2-redirect?token=" + jwtToken;
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
