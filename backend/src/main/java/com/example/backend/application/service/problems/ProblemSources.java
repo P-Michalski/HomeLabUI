@@ -132,6 +132,16 @@ public final class ProblemSources {
                         ? new Found("bad", text(check, "name") + " is down", "Last ping " + date(check.get("lastPing")))
                         : new Found("warning", text(check, "name") + " is late", "Last ping " + date(check.get("lastPing"))))
                 .toList())));
+        // Files Paperless could not add, until someone dismisses them in Paperless or on the dashboard.
+        SOURCES.put(IntegrationType.PAPERLESS, List.of(new Source(WidgetType.PAPERLESS_TASKS, data -> rows(data)
+                .filter(task -> "FAILURE".equals(text(task, "status")))
+                .map(task -> new Found("bad", "Could not add " + firstOf(text(task, "fileName"), "a document"), text(task, "result")))
+                .toList())));
+        // A request that was approved but could not be sent to Radarr or Sonarr.
+        SOURCES.put(IntegrationType.JELLYSEERR, List.of(new Source(WidgetType.JELLYSEERR_REQUESTS, data -> rows(data)
+                .filter(request -> request.get("status") instanceof Number status && status.intValue() == 4)
+                .map(request -> new Found("bad", "Request for " + text(request, "title") + " failed", "Requested by " + text(request, "requestedBy")))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))

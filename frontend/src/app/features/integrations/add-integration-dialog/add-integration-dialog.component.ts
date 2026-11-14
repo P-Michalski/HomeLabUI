@@ -195,6 +195,13 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.HEALTHCHECKS]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // Paperless-ngx reads its API token from "Authorization: Token ...", which the backend builds from the key.
+  [IntegrationType.PAPERLESS]: [
+    {label: 'API Token', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  [IntegrationType.JELLYSEERR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -235,6 +242,8 @@ const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.SYNCTHING]: 'X-API-Key',
   [IntegrationType.PULSE]: 'X-API-Token',
   [IntegrationType.HEALTHCHECKS]: 'X-Api-Key',
+  [IntegrationType.PAPERLESS]: 'Authorization',
+  [IntegrationType.JELLYSEERR]: 'X-Api-Key',
 };
 
 // Services that read their API key from one specific query parameter, so there is nothing to ask the user.
@@ -321,6 +330,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
     {label: 'NUT (Network UPS Tools)', value: IntegrationType.NUT},
     {label: 'Healthchecks', value: IntegrationType.HEALTHCHECKS},
+    {label: 'Paperless-ngx', value: IntegrationType.PAPERLESS},
+    {label: 'Jellyseerr / Seerr', value: IntegrationType.JELLYSEERR},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

@@ -2371,6 +2371,76 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Cron jobs and scheduled tasks, late and failing ones first, with their last ping and a pause button.'
   },
   {
+    type: WidgetType.PAPERLESS_OVERVIEW,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Documents, inbox, correspondents, tags and document types.'
+  },
+  {
+    type: WidgetType.PAPERLESS_INBOX,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Inbox',
+    category: 'Documents',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'inbox',
+    description: 'Documents that still need sorting, with a button to take them out of the inbox.'
+  },
+  {
+    type: WidgetType.PAPERLESS_RECENT,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Recently Added',
+    category: 'Documents',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'recent',
+    description: 'The newest documents with their correspondent and tags.'
+  },
+  {
+    type: WidgetType.PAPERLESS_TASKS,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Consumption',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'tasks',
+    description: 'Files being added, and files that could not be added and why.'
+  },
+  {
+    type: WidgetType.JELLYSEERR_OVERVIEW,
+    integrationType: IntegrationType.JELLYSEERR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Requests waiting, processing, available and declined, and open issues.'
+  },
+  {
+    type: WidgetType.JELLYSEERR_REQUESTS,
+    integrationType: IntegrationType.JELLYSEERR,
+    name: 'Requests',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'requests',
+    description: 'The newest movie and series requests, who asked and what happened to them.'
+  },
+  {
+    type: WidgetType.JELLYSEERR_PENDING,
+    integrationType: IntegrationType.JELLYSEERR,
+    name: 'Waiting for Approval',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'pending',
+    description: 'Requests that wait for approval, with approve and decline buttons.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

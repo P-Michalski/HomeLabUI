@@ -50,6 +50,8 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   HOME_ASSISTANT: 'Home Assistant',
   NUT: 'NUT',
   HEALTHCHECKS: 'Healthchecks',
+  PAPERLESS: 'Paperless-ngx',
+  JELLYSEERR: 'Jellyseerr',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';

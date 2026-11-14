@@ -159,6 +159,24 @@ class ProblemSourcesTest {
     }
 
     @Test
+    void filesPaperlessCouldNotAddAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.PAPERLESS, 0, List.of(
+                Map.of("id", 6, "fileName", "scanner-error.pdf", "status", "FAILURE", "result", "InputFileError"),
+                Map.of("id", 5, "fileName", "router.txt", "status", "SUCCESS", "result", "Success")));
+
+        assertEquals(List.of(new ProblemSources.Found("bad", "Could not add scanner-error.pdf", "InputFileError")), found);
+    }
+
+    @Test
+    void failedMediaRequestsAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.JELLYSEERR, 0, List.of(
+                Map.of("title", "Inception", "status", 4, "requestedBy", "family"),
+                Map.of("title", "The Matrix", "status", 2, "requestedBy", "admin")));
+
+        assertEquals(List.of(new ProblemSources.Found("bad", "Request for Inception failed", "Requested by family")), found);
+    }
+
+    @Test
     void offlineUnifiDevicesAreProblems() {
         List<ProblemSources.Found> found = read(IntegrationType.UNIFI, 0, List.of(
                 Map.of("name", "Office AP", "model", "U6-Lite", "state", 0),
