@@ -1,11 +1,18 @@
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {catchError, Observable, tap, throwError} from 'rxjs';
+import {catchError, forkJoin, Observable, tap, throwError} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {CompanionConfig, defaultCompanion, sanitizeCompanion} from './dog/companion';
-import {Achievement, ACHIEVEMENTS, isUnlocked, Progress, Reward, unlockedRewards} from './dog/achievements';
+import {Achievement, Progress, Reward} from './dog/achievements';
+import {BOWL_RATES, defaultPlacement, defaultRoom, FLOORS, RoomConfig, WALLS} from './dog/room';
+import {sanitizeRoom} from './dog/room-config';
 import {findToy, isRewardToy} from './dog/toys';
 import {findAccessory, GearSlot} from './dog/accessories';
+
+export interface AchievementState extends Achievement {
+  unlocked: boolean;
+  seen: boolean;
+}
 
 export interface CheckInStatus {
   checkedInToday: boolean;
@@ -15,6 +22,15 @@ export interface CheckInStatus {
   lastCheckIn: string | null;
   /** The saved dog, or null before the user changed anything. */
   companion: Record<string, unknown> | null;
+  /** The saved room, or null for the default one. */
+  room: Record<string, unknown> | null;
+  /** How full the bowls are (0..1) at the moment the status was read. */
+  bowls: {food: number; water: number};
+  /** Every achievement, with what the server decided: reached or not, unlock shown or not. */
+  achievements: AchievementState[];
+  unlockedRewards: string[];
+  /** Everything unlocked whatever the progress (the default administrator). */
+  unlockAll: boolean;
 }
 
 /** Today in the user's own calendar, as the backend expects it (yyyy-mm-dd). */
@@ -39,33 +55,46 @@ export class CheckInService {
   saveCompanion(config: CompanionConfig): Observable<Record<string, unknown>> {
     return this.http.put<Record<string, unknown>>(`${this.apiUrl}/companion`, config);
   }
+
+  saveRoom(room: RoomConfig): Observable<Record<string, unknown>> {
+    return this.http.put<Record<string, unknown>>(`${this.apiUrl}/room`, room);
+  }
+
+  markSeen(ids: string[]): Observable<string[]> {
+    return this.http.post<string[]>(`${this.apiUrl}/achievements/seen`, {ids});
+  }
+
+  refill(bowl: 'food' | 'water'): Observable<{food: number; water: number}> {
+    return this.http.post<{food: number; water: number}>(`${this.apiUrl}/bowls/${bowl}/refill`, {});
+  }
 }
 
 /**
- * The check-in and the dog, shared by every check-in widget on the screen and the dog editor, so a check-in or a
- * new look shows everywhere at once.
+ * The check-in, the dog and its room, shared by every check-in widget on the screen and the editor, so a
+ * check-in or a change shows everywhere at once. What is unlocked is decided by the server; the server also
+ * checks everything saved.
  */
 @Injectable({providedIn: 'root'})
 export class CheckInStore {
   private api = inject(CheckInService);
   readonly status = signal<CheckInStatus | null>(null);
   readonly companion = signal<CompanionConfig>(defaultCompanion());
+  readonly room = signal<RoomConfig>(defaultRoom());
+  /** Bowl levels as last read from the server, and when; they go down with time from there. */
+  readonly bowls = signal<{food: number; water: number; at: number}>({food: 1, water: 1, at: Date.now()});
   readonly loadFailed = signal(false);
   private loading = false;
 
   readonly progress = computed<Progress>(() => ({
     totalDays: this.status()?.totalDays ?? 0,
-    longestStreak: Math.max(this.status()?.longestStreak ?? 0, this.status()?.currentStreak ?? 0),
+    longestStreak: this.status()?.longestStreak ?? 0,
   }));
-  /** Ids of the toys and accessories earned so far. */
-  readonly unlocked = computed(() => unlockedRewards(this.progress()));
-  /** Achievements reached whose unlock has not been shown yet, oldest first. */
-  readonly pendingUnlocks = computed<Achievement[]>(() => {
-    if (!this.status()) return [];
-    const seen = new Set(this.companion().seen ?? []);
-    return ACHIEVEMENTS.filter(a => isUnlocked(a, this.progress()) && !seen.has(a.id))
-      .sort((a, b) => a.threshold - b.threshold);
-  });
+  /** Ids of the rewards earned so far, as the server says. */
+  readonly unlocked = computed(() => new Set(this.status()?.unlockedRewards ?? []));
+  readonly achievements = computed<AchievementState[]>(() => this.status()?.achievements ?? []);
+  /** Achievements reached whose unlock has not been shown yet, smallest first. */
+  readonly pendingUnlocks = computed<AchievementState[]>(() =>
+    this.achievements().filter(a => a.unlocked && !a.seen).sort((a, b) => a.threshold - b.threshold));
   /** The dog as it may be shown: rewards it has not earned are left off. */
   readonly companionView = computed<CompanionConfig>(() => {
     const config = this.companion();
@@ -84,8 +113,7 @@ export class CheckInStore {
       next: status => {
         this.loading = false;
         this.loadFailed.set(false);
-        this.status.set(status);
-        if (status.companion) this.companion.set(sanitizeCompanion(status.companion));
+        this.apply(status);
       },
       error: () => {
         this.loading = false;
@@ -94,26 +122,45 @@ export class CheckInStore {
     });
   }
 
+  private apply(status: CheckInStatus) {
+    this.status.set(status);
+    if (status.companion) this.companion.set(sanitizeCompanion(status.companion));
+    this.room.set(sanitizeRoom(status.room));
+    if (status.bowls) this.bowls.set({...status.bowls, at: Date.now()});
+  }
+
   checkIn(): Observable<CheckInStatus> {
-    return this.api.checkIn().pipe(tap(status => this.status.set(status)));
+    return this.api.checkIn().pipe(tap(status => this.apply(status)));
   }
 
   /**
-   * Marks unlocks as shown, optionally putting the reward on (accessory) or picking it as the toy, and saves.
+   * Marks unlocks as seen. With `equip`, also puts the rewards to use: an accessory on, a toy picked, a floor,
+   * wall or bowls set, a decoration placed in the room.
    */
-  acknowledge(ids: string[], equip?: Reward): Observable<unknown> {
-    const config = this.companion();
-    const seen = [...new Set([...(config.seen ?? []), ...ids])];
-    let next: CompanionConfig = {...config, seen};
-    if (equip?.type === 'toy') next = {...next, toy: equip.id};
-    if (equip?.type === 'accessory') {
-      const item = findAccessory(equip.id);
-      if (item) next = {...next, gear: {...(config.gear ?? {}), [item.slot as GearSlot]: item.id}};
+  acknowledge(ids: string[], equip: Reward[] = []): Observable<unknown> {
+    this.status.update(status => status && {
+      ...status, achievements: status.achievements.map(a => ids.includes(a.id) ? {...a, seen: true} : a),
+    });
+    const saves: Observable<unknown>[] = [this.api.markSeen(ids)];
+    let dog = this.companion();
+    let room = this.room();
+    for (const reward of equip) {
+      if (reward.type === 'toy') dog = {...dog, toy: reward.id};
+      if (reward.type === 'accessory') {
+        const item = findAccessory(reward.id);
+        if (item) dog = {...dog, gear: {...(dog.gear ?? {}), [item.slot as GearSlot]: item.id}};
+      }
+      if (reward.type === 'floor') room = {...room, floor: {style: reward.id, color: FLOORS.find(f => f.id === reward.id)?.color ?? room.floor.color}};
+      if (reward.type === 'wall') room = {...room, wall: {style: reward.id, color: WALLS.find(w => w.id === reward.id)?.color ?? room.wall.color}};
+      if (reward.type === 'decoration') room = {...room, decorations: [...room.decorations, defaultPlacement(reward.id)]};
+      if (reward.type === 'bowls') room = {...room, bowls: {...room.bowls, style: reward.id}};
     }
-    return this.saveCompanion(next);
+    if (dog !== this.companion()) saves.push(this.saveCompanion(dog));
+    if (room !== this.room()) saves.push(this.saveRoom(room));
+    return forkJoin(saves);
   }
 
-  /** Shows the new dog straight away; puts the old one back if saving fails. */
+  /** Shows the new dog straight away; puts the old one back if the server refuses it. */
   saveCompanion(config: CompanionConfig): Observable<unknown> {
     const previous = this.companion();
     this.companion.set(config);
@@ -121,5 +168,26 @@ export class CheckInStore {
       this.companion.set(previous);
       return throwError(() => error);
     }));
+  }
+
+  saveRoom(room: RoomConfig): Observable<unknown> {
+    const previous = this.room();
+    this.room.set(room);
+    return this.api.saveRoom(room).pipe(catchError(error => {
+      this.room.set(previous);
+      return throwError(() => error);
+    }));
+  }
+
+  refill(bowl: 'food' | 'water'): Observable<unknown> {
+    this.bowls.update(b => ({...this.levelsNow(), [bowl]: 1, at: Date.now()}) as typeof b);
+    return this.api.refill(bowl).pipe(tap(levels => this.bowls.set({...levels, at: Date.now()})));
+  }
+
+  /** Bowl levels right now, going down from the last reading at the same rates as on the server. */
+  levelsNow(): {food: number; water: number} {
+    const b = this.bowls();
+    const hours = (Date.now() - b.at) / 3_600_000;
+    return {food: Math.max(0, b.food - hours * BOWL_RATES.food), water: Math.max(0, b.water - hours * BOWL_RATES.water)};
   }
 }

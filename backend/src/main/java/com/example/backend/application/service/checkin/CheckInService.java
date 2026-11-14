@@ -1,39 +1,54 @@
 package com.example.backend.application.service.checkin;
 
 import com.example.backend.application.dto.checkin.CheckInStatusResponse;
+import com.example.backend.application.dto.checkin.CheckInStatusResponse.AchievementView;
+import com.example.backend.application.dto.checkin.CheckInStatusResponse.BowlsView;
+import com.example.backend.application.dto.checkin.CheckInStatusResponse.RewardView;
 import com.example.backend.domain.checkin.CheckInCompanion;
 import com.example.backend.domain.checkin.CheckInCompanionRepository;
 import com.example.backend.domain.checkin.CheckInDay;
 import com.example.backend.domain.checkin.CheckInDayRepository;
+import com.example.backend.domain.checkin.CheckInState;
+import com.example.backend.domain.checkin.CheckInStateRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class CheckInService {
-    /** A dog's look is a few dozen small values; anything much bigger is not one. */
-    private static final int MAX_COMPANION_ENTRIES = 64;
-
     private final CheckInDayRepository dayRepository;
     private final CheckInCompanionRepository companionRepository;
+    private final CheckInStateRepository stateRepository;
+    private final CheckInCatalog catalog;
+    private final CheckInValidator validator;
     private final Clock clock;
 
     @Autowired
-    public CheckInService(CheckInDayRepository dayRepository, CheckInCompanionRepository companionRepository) {
-        this(dayRepository, companionRepository, Clock.systemUTC());
+    public CheckInService(CheckInDayRepository dayRepository, CheckInCompanionRepository companionRepository,
+                          CheckInStateRepository stateRepository, CheckInCatalog catalog, CheckInValidator validator) {
+        this(dayRepository, companionRepository, stateRepository, catalog, validator, Clock.systemUTC());
     }
 
     /** For tests, which need a fixed date. */
-    CheckInService(CheckInDayRepository dayRepository, CheckInCompanionRepository companionRepository, Clock clock) {
+    CheckInService(CheckInDayRepository dayRepository, CheckInCompanionRepository companionRepository,
+                   CheckInStateRepository stateRepository, CheckInCatalog catalog, CheckInValidator validator, Clock clock) {
         this.dayRepository = dayRepository;
         this.companionRepository = companionRepository;
+        this.stateRepository = stateRepository;
+        this.catalog = catalog;
+        this.validator = validator;
         this.clock = clock;
     }
 
@@ -41,16 +56,31 @@ public class CheckInService {
     public CheckInStatusResponse status(UUID userId, LocalDate today) {
         LocalDate day = verifiedToday(today);
         List<LocalDate> days = dayRepository.findDaysNewestFirst(userId);
-        Map<String, Object> companion = companionRepository.findById(userId)
-                .map(CheckInCompanion::getConfig)
-                .orElse(null);
+        Map<String, Object> companion = companionRepository.findById(userId).map(CheckInCompanion::getConfig).orElse(null);
+        CheckInState state = stateRepository.findById(userId).orElseGet(() -> CheckInState.builder().userId(userId).build());
+
+        int current = currentStreak(days, day);
+        int longest = Math.max(longestStreak(days), current);
+        long total = days.size();
+        Set<String> seen = new LinkedHashSet<>(state.getSeen());
+        List<AchievementView> achievements = new ArrayList<>();
+        for (CheckInCatalog.AchievementDef def : catalog.achievements()) {
+            boolean unlocked = state.isUnlockAll() || reached(def, total, longest);
+            achievements.add(new AchievementView(def.id(), def.kind(), def.threshold(),
+                    def.rewards().stream().map(r -> new RewardView(r.type(), r.id())).toList(), unlocked, seen.contains(def.id())));
+        }
         return new CheckInStatusResponse(
                 !days.isEmpty() && days.get(0).equals(day),
-                currentStreak(days, day),
-                longestStreak(days),
-                days.size(),
+                current,
+                longest,
+                total,
                 days.isEmpty() ? null : days.get(0),
-                companion
+                companion,
+                state.getRoom(),
+                bowls(state),
+                achievements,
+                List.copyOf(unlocked(userId, total, longest, state.isUnlockAll())),
+                state.isUnlockAll()
         );
     }
 
@@ -64,15 +94,105 @@ public class CheckInService {
         return status(userId, day);
     }
 
+    /** Saves the dog after checking every value, and that the toy and accessories it uses are unlocked. */
     @Transactional
     public Map<String, Object> saveCompanion(UUID userId, Map<String, Object> config) {
-        if (config == null || config.isEmpty() || config.size() > MAX_COMPANION_ENTRIES) {
-            throw new IllegalStateException("The dog's settings are missing or too large.");
-        }
+        Map<String, Object> clean = validator.companion(config, unlockedNow(userId));
         CheckInCompanion companion = companionRepository.findById(userId)
                 .orElseGet(() -> CheckInCompanion.builder().userId(userId).build());
-        companion.setConfig(new HashMap<>(config));
+        companion.setConfig(new HashMap<>(clean));
         return companionRepository.save(companion).getConfig();
+    }
+
+    /** Saves the room after checking every value, and that its floor, walls, decorations and bowls are unlocked. */
+    @Transactional
+    public Map<String, Object> saveRoom(UUID userId, Map<String, Object> room) {
+        Map<String, Object> clean = validator.room(room, unlockedNow(userId));
+        CheckInState state = state(userId);
+        state.setRoom(new HashMap<>(clean));
+        return stateRepository.save(state).getRoom();
+    }
+
+    /** Remembers unlocks the user has seen; only achievements that exist and are reached count. */
+    @Transactional
+    public List<String> markSeen(UUID userId, List<String> ids) {
+        Set<String> reached = new LinkedHashSet<>();
+        long total = dayRepository.countByUserId(userId);
+        int longest = longestStreak(dayRepository.findDaysNewestFirst(userId));
+        CheckInState state = state(userId);
+        for (CheckInCatalog.AchievementDef def : catalog.achievements()) {
+            if (state.isUnlockAll() || reached(def, total, longest)) reached.add(def.id());
+        }
+        for (String id : ids) {
+            if (!reached.contains(id)) throw new IllegalStateException("Achievement not reached: " + id);
+        }
+        Set<String> seen = new LinkedHashSet<>(state.getSeen());
+        seen.addAll(ids);
+        state.setSeen(new ArrayList<>(seen));
+        return stateRepository.save(state).getSeen();
+    }
+
+    /** Fills a bowl ("food" or "water") to the top. */
+    @Transactional
+    public BowlsView refill(UUID userId, String bowl) {
+        CheckInState state = state(userId);
+        Instant now = clock.instant();
+        switch (bowl) {
+            case "food" -> {
+                state.setFoodLevel(1);
+                state.setFoodAt(now);
+            }
+            case "water" -> {
+                state.setWaterLevel(1);
+                state.setWaterAt(now);
+            }
+            default -> throw new IllegalStateException("Unknown bowl: " + bowl);
+        }
+        return bowls(stateRepository.save(state));
+    }
+
+    /** Unlocks every reward for a user whatever their progress (the default administrator, for testing). */
+    @Transactional
+    public void unlockEverything(UUID userId) {
+        CheckInState state = state(userId);
+        state.setUnlockAll(true);
+        stateRepository.save(state);
+    }
+
+    private CheckInState state(UUID userId) {
+        return stateRepository.findById(userId).orElseGet(() -> CheckInState.builder().userId(userId).build());
+    }
+
+    private Set<String> unlockedNow(UUID userId) {
+        long total = dayRepository.countByUserId(userId);
+        List<LocalDate> days = dayRepository.findDaysNewestFirst(userId);
+        boolean all = stateRepository.findById(userId).map(CheckInState::isUnlockAll).orElse(false);
+        return unlocked(userId, total, longestStreak(days), all);
+    }
+
+    private Set<String> unlocked(UUID userId, long total, int longest, boolean all) {
+        Set<String> unlocked = new LinkedHashSet<>();
+        for (CheckInCatalog.AchievementDef def : catalog.achievements()) {
+            if (all || reached(def, total, longest)) def.rewards().forEach(r -> unlocked.add(r.id()));
+        }
+        return unlocked;
+    }
+
+    /** Rewards for days in a row use the best streak ever, so a broken streak keeps what it earned. */
+    private static boolean reached(CheckInCatalog.AchievementDef def, long total, int longest) {
+        return ("total".equals(def.kind()) ? total : longest) >= def.threshold();
+    }
+
+    private BowlsView bowls(CheckInState state) {
+        Map<String, Double> rates = catalog.data().bowlRates();
+        Instant now = clock.instant();
+        return new BowlsView(level(state.getFoodLevel(), state.getFoodAt(), rates.get("food"), now),
+                level(state.getWaterLevel(), state.getWaterAt(), rates.get("water"), now));
+    }
+
+    private static double level(double level, Instant at, double perHour, Instant now) {
+        double hours = Math.max(0, Duration.between(at, now).toSeconds() / 3600.0);
+        return Math.max(0, Math.min(1, level - hours * perHour));
     }
 
     /**

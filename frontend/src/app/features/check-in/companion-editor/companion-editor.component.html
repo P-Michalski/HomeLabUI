@@ -218,21 +218,21 @@
               {{ 'APP.CHECK_IN.ACHIEVEMENT.SUMMARY' | translate: {total: progress().totalDays, streak: progress().longestStreak} }}
             </p>
             <div class="flex flex-col gap-2">
-              @for (achievement of achievements; track achievement.id) {
-                <div class="ce-achievement" [class.ce-achievement-done]="isUnlocked(achievement.reward.id)">
-                  <div class="ce-achievement-art" [class.ce-locked-art]="!isUnlocked(achievement.reward.id)">
-                    <app-reward-art class="h-full w-full" [reward]="achievement.reward" [dog]="draft()"></app-reward-art>
+              @for (achievement of achievements(); track achievement.id) {
+                <div class="ce-achievement" [class.ce-achievement-done]="achievement.unlocked">
+                  <div class="ce-achievement-art" [class.ce-locked-art]="!achievement.unlocked">
+                    <app-reward-art class="h-full w-full" [reward]="achievement.rewards[0]" [dog]="draft()"></app-reward-art>
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center justify-between gap-2">
                       <span class="truncate text-sm font-bold">{{ goal(achievement) }}</span>
-                      @if (isUnlocked(achievement.reward.id)) {
+                      @if (achievement.unlocked) {
                         <i class="pi pi-check-circle text-green-600"></i>
                       } @else {
                         <span class="text-xs text-gray-500">{{ (achievementProgress(achievement) * 100).toFixed(0) }}%</span>
                       }
                     </div>
-                    <div class="truncate text-xs text-gray-500">{{ rewardName(achievement.reward) }}</div>
+                    <div class="truncate text-xs text-gray-500">{{ rewardNames(achievement) }}</div>
                     <div class="ce-bar"><span [style.width.%]="achievementProgress(achievement) * 100"></span></div>
                   </div>
                 </div>

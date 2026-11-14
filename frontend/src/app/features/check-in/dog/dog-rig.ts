@@ -207,6 +207,9 @@ export class DogRig {
   private frontHappy: SVGPathElement[] = [];
   private frontTongue!: SVGGElement;
   private frontMouth!: SVGEllipseElement;
+  private frontFace!: SVGGElement;
+  private frontRear!: SVGGElement;
+  private farEye!: SVGGElement;
 
   private buildFront() {
     const s = this.spec.shape;
@@ -236,7 +239,7 @@ export class DogRig {
     // The body behind the chest, seen end-on: haunches a little wider than the chest, in shade.
     const rear = `M${f(-CD * 0.5)} ${f(cy - CD * 0.05)}C${f(-CD * 0.52)} ${f(cy - CD * 0.55)} ${f(CD * 0.52)} ${f(cy - CD * 0.55)} ${f(CD * 0.5)} ${f(cy - CD * 0.05)}`
       + `C${f(CD * 0.5)} ${f(cy + CD * 0.45)} ${f(-CD * 0.5)} ${f(cy + CD * 0.45)} ${f(-CD * 0.5)} ${f(cy - CD * 0.05)}Z`;
-    this.part(g, 'f-rear', rear, base, () => this.spots(23, [-CD * 0.6, cy - CD * 0.6, CD * 0.6, cy + CD * 0.5], 7), true);
+    this.frontRear = this.part(g, 'f-rear', rear, base, () => this.spots(23, [-CD * 0.6, cy - CD * 0.6, CD * 0.6, cy + CD * 0.5], 7), true);
     leg(-CD * 0.33, cy + CD * 0.25, hindHw, true);
     leg(CD * 0.33, cy + CD * 0.25, hindHw, true);
 
@@ -332,23 +335,27 @@ export class DogRig {
       ear(-1);
       ear(1);
     }
+    // Everything on the face turns with the head in a three-quarter view.
+    const faceGroup = el('g');
+    h.appendChild(faceGroup);
+    this.frontFace = faceGroup;
     // Muzzle seen head-on, nose on top of it, mouth below.
     this.frontMouth = el('ellipse', {cx: 0, cy: f(muzzleY + 6), rx: 4, ry: 0, fill: MOUTH_INSIDE});
-    h.appendChild(this.frontMouth);
+    faceGroup.appendChild(this.frontMouth);
     this.frontTongue = el('g', {transform: `translate(0 ${f(muzzleY + 5)})`});
     this.frontTongue.innerHTML = `<path d="M-3 0L3 0C3.5 4 2.5 8 0 8.5C-2.5 8 -3.5 4 -3 0Z" fill="${TONGUE}"/><path d="M0 1L0 6" stroke="${TONGUE_DARK}" stroke-width=".8"/>`;
-    h.appendChild(this.frontTongue);
+    faceGroup.appendChild(this.frontTongue);
     const muzzleColor = mask ?? muzzle ?? face ?? headColor;
-    this.part(h, 'f-muzzle', `M${-muzzleW} ${muzzleY}C${-muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY}C${muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY}Z`,
+    this.part(faceGroup, 'f-muzzle', `M${-muzzleW} ${muzzleY}C${-muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY}C${muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY}Z`,
       muzzleColor, () => `<path d="M-12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 9)}L-12 ${f(muzzleY + 9)}Z" fill="${SHADOW}"/>`);
     if (s.beard > 0.05) {
       const L = 8 * s.beard;
       const beardColor = face ?? muzzle ?? headColor;
       const beard = new PathBuilder().M(-muzzleW + 1, muzzleY + 2).C(-muzzleW, muzzleY + 4 + L, muzzleW, muzzleY + 4 + L, muzzleW - 1, muzzleY + 2).Z();
-      h.insertAdjacentHTML('beforeend', this.furFixed(beard, [0], 6, 2.4 * s.beard, beardColor) + `<path d="${beard}" fill="${beardColor}"/>`);
+      faceGroup.insertAdjacentHTML('beforeend', this.furFixed(beard, [0], 6, 2.4 * s.beard, beardColor) + `<path d="${beard}" fill="${beardColor}"/>`);
     }
     const ns = s.noseSize;
-    h.insertAdjacentHTML('beforeend', `<g transform="translate(0 ${f(muzzleY - 2.5)}) scale(${f(ns)})">
+    faceGroup.insertAdjacentHTML('beforeend', `<g transform="translate(0 ${f(muzzleY - 2.5)}) scale(${f(ns)})">
       <path d="M-4.2 -1.6C-4.2 -3.4 4.2 -3.4 4.2 -1.6C4.2 1 1.6 2.6 0 2.6C-1.6 2.6 -4.2 1 -4.2 -1.6Z" fill="${c.nose}"/>
       <ellipse cx="-1.6" cy="0" rx=".9" ry=".6" fill="#000" fill-opacity=".5"/><ellipse cx="1.6" cy="0" rx=".9" ry=".6" fill="#000" fill-opacity=".5"/>
       <path d="M-2 -2.2Q0 -3 2 -2.2" stroke="#fff" stroke-opacity=".8" stroke-width=".9" fill="none" stroke-linecap="round"/></g>
@@ -363,7 +370,7 @@ export class DogRig {
         <ellipse rx="3" ry="3.4" fill="none" stroke="#1a120c" stroke-width=".9"/><circle cx="1" cy="-1.2" r="1.05" fill="#fff"/>`;
       const happy = el('path', {d: 'M-3.2 0.8Q0 -3.2 3.2 0.8', fill: 'none', stroke: '#1a120c', 'stroke-width': '1.5', 'stroke-linecap': 'round', opacity: '0'});
       g.append(open, happy);
-      h.appendChild(g);
+      faceGroup.appendChild(g);
       this.frontEyes.push(open);
       this.frontHappy.push(happy);
     }
@@ -371,14 +378,14 @@ export class DogRig {
       const browColor = this.marking('brows') ?? mix(headColor, '#ffffff', luminance(headColor) < 0.3 ? 0.3 : 0.15);
       for (const side of [-1, 1]) {
         const brow = new PathBuilder().M(side * 3, -8).C(side * 5, -11 - 2 * s.brows, side * 10, -11 - 2 * s.brows, side * 12, -8).C(side * 8, -9, side * 5, -8.6, side * 3, -8).Z();
-        h.insertAdjacentHTML('beforeend', `<path d="${brow}" fill="${browColor}"/>`);
+        faceGroup.insertAdjacentHTML('beforeend', `<path d="${brow}" fill="${browColor}"/>`);
       }
     }
     const anchors = this.frontAnchors(collarY, collarHalf);
-    for (const id of [this.spec.gear.eyes, this.spec.gear.head]) {
-      const item = findAccessory(id);
-      if (item) h.insertAdjacentHTML('beforeend', item.front(anchors));
-    }
+    const eyeGear = findAccessory(this.spec.gear.eyes);
+    if (eyeGear) faceGroup.insertAdjacentHTML('beforeend', eyeGear.front(anchors));
+    const headGear = findAccessory(this.spec.gear.head);
+    if (headGear) h.insertAdjacentHTML('beforeend', headGear.front(anchors));
   }
 
   /* ------------------------------------------------------------------ building ---------------------------------- */
@@ -669,6 +676,8 @@ export class DogRig {
   }
 
   private neckAnchors = {neckHalf: 10, collarY: -6};
+  /** How far the dog has turned towards the viewer, as the sideways spread of its legs (0 in profile). */
+  private depth = 0;
   private headAnchors: {eye: Vec; crown: Vec; ear: Vec} = {eye: [14, -15], crown: [3, -30], ear: [-4, -24]};
 
   private sideAnchors(): SideAnchors {
@@ -815,6 +824,10 @@ export class DogRig {
       opacity: '0',
     });
     eyeGroup.append(this.eyeOpen, this.eyeHappy);
+    // The other eye, peeking over the bridge of the nose as the head turns towards the viewer.
+    this.farEye = el('g', {opacity: '0', transform: `translate(${f(eye[0] + 5)} ${f(eye[1] - 0.8)}) scale(${f(s.eyeSize * 0.62)} ${f(s.eyeSize)})`});
+    this.farEye.innerHTML = `<ellipse rx="3" ry="3.4" fill="${colors.eye}"/><circle cx=".9" cy="-1.2" r="1" fill="#fff"/>`;
+    head.el.insertBefore(this.farEye, head.el.firstChild);
     head.el.appendChild(eyeGroup);
 
     if (s.brows > 0.05) {
@@ -1078,26 +1091,36 @@ export class DogRig {
     root.px = state.x;
     root.py = state.y;
     root.ty = -state.lift * state.scale;
-    // Turning round: the side view narrows while the front view takes over, so the dog turns on the spot
-    // instead of flipping like a sheet of paper.
+    // Turning round is a continuous yaw: from the profile through three-quarter views to facing the viewer and on
+    // to the other profile. `facing` is the cosine of the angle away from the profile. The side drawing shortens
+    // with it, its near and far legs spread apart with their depth and the other eye appears; past about 60° the
+    // front drawing takes over, its face turned towards where the dog is heading.
     const turn = Math.abs(state.facing);
     const sign = Math.sign(state.facing) || 1;
-    // The front view fades in over the narrowing side view (which stays solid behind it, so the body shows
-    // behind the head as it would mid-turn), then the side view drops out.
-    const sideAmount = turn > 0.3 ? 1 : 0;
-    const frontAmount = clamp((0.64 - turn) / 0.22, 0, 1);
-    root.sx = state.scale * sign * Math.max(turn, 0.3) * state.squashX;
+    const side = Math.sqrt(Math.max(0, 1 - turn * turn));
+    const width = Math.max(turn, 0.34);
+    const sideAmount = turn > 0.34 ? 1 : 0;
+    const frontAmount = clamp((0.5 - turn) / 0.09, 0, 1);
+    root.sx = state.scale * sign * width * state.squashX;
     root.sy = state.scale * state.squashY;
-    root.el.setAttribute('opacity', sideAmount.toFixed(3));
-    root.el.style.display = sideAmount <= 0.001 ? 'none' : '';
+    root.el.setAttribute('opacity', String(sideAmount));
+    root.el.style.display = sideAmount ? '' : 'none';
+    this.depth = side / width;
+    this.farEye.setAttribute('opacity', clamp((side - 0.25) * 2.2, 0, 1).toFixed(3));
+    const head = this.bones.get('head')!;
+    head.sx = this.metrics.headScale * (1 + (1 / width - 1) * 0.5);
     if (frontAmount > 0.001) {
-      const width = state.scale * state.squashX * (0.6 + 0.4 * (1 - turn));
+      const frontWidth = state.scale * state.squashX * (0.62 + 0.38 * side);
       this.front.setAttribute('display', 'inline');
       this.front.setAttribute('opacity', frontAmount.toFixed(3));
-      this.front.setAttribute('transform', `translate(${f(state.x)} ${f(state.y - state.lift * state.scale + state.bodyY * state.scale * 0.5)}) scale(${(width * sign).toFixed(4)} ${(state.scale * state.squashY).toFixed(4)})`);
+      this.front.setAttribute('transform', `translate(${f(state.x)} ${f(state.y - state.lift * state.scale + state.bodyY * state.scale * 0.5)}) scale(${(frontWidth * sign).toFixed(4)} ${(state.scale * state.squashY).toFixed(4)})`);
       const headScale = this.metrics.headScale;
       const headY = -(this.metrics.hipHeight + this.spec.shape.chestDepth * 0.42 + this.spec.shape.neckLength * 0.7 + 8 * headScale);
-      this.frontHead.setAttribute('transform', `translate(0 ${f(headY + state.head * 0.08)}) rotate(${f(state.head * 0.25 * sign)}) scale(${f(headScale)})`);
+      // Three-quarter front: head and face turned towards the way it is heading, the body behind showing on the
+      // other side.
+      this.frontHead.setAttribute('transform', `translate(${f(turn * 6)} ${f(headY + state.head * 0.08)}) rotate(${f(state.head * 0.25)}) scale(${f(headScale)})`);
+      this.frontFace.setAttribute('transform', `translate(${f(turn * 6)} ${f(turn * 0.5)}) scale(${f(1 - turn * 0.25)} 1)`);
+      this.frontRear.setAttribute('transform', `translate(${f(-turn * this.spec.shape.chestDepth * 0.9)} 0) scale(${f(1 + turn * 0.6)} 1)`);
       const eyes = clamp(state.eyes, 0.06, 1).toFixed(3);
       this.frontEyes.forEach(e => {
         e.setAttribute('transform', `scale(1 ${eyes})`);
@@ -1121,7 +1144,10 @@ export class DogRig {
     set('earNear', state.earNear);
     for (const leg of Object.keys(state.legs) as LegId[]) {
       const angles = state.legs[leg];
-      set(`${leg}Upper`, angles.upper);
+      // Near legs come towards the viewer as the dog turns (they slide back on screen), far legs go the other way.
+      const near = leg.endsWith('Near') ? 1 : -1;
+      const spread = this.spec.shape.chestDepth * 0.24 * this.depth;
+      set(`${leg}Upper`, angles.upper, -near * spread, near * spread * 0.12);
       set(`${leg}Lower`, angles.lower);
       set(`${leg}Paw`, angles.paw);
     }

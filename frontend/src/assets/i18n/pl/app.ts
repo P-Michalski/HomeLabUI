@@ -43,12 +43,36 @@ export default {
     WIDGET: "Widżet"
   },
   CHECK_IN: {
+    ROOM: {
+      ADD: "Dodaj",
+      BIGGER: "Większe",
+      BOWLS: "Miski",
+      BOWLS_TIP: "Kliknij miskę, żeby ją uzupełnić. Miski powoli pustoszeją przez dzień lub dwa.",
+      COLOR: "Kolor",
+      DECORATIONS: "Dekoracje",
+      DONE: "Gotowe",
+      EDIT: "Urządź pokój",
+      FLIP: "Odbij",
+      FLOOR: "Podłoga",
+      HINT: "Przeciągaj przedmioty; kliknij, żeby zmienić rozmiar, odbić albo usunąć.",
+      REFILL_ERROR: "Nie udało się uzupełnić miski.",
+      REMOVE: "Usuń",
+      SAVE_ERROR: "Nie udało się zapisać pokoju.",
+      SMALLER: "Mniejsze",
+      WALL: "Ściany"
+    },
     ACHIEVEMENT: {
       STREAK: "Dni z rzędu: {{count}}",
       SUMMARY: "Łącznie {{total}} dni, najlepsza seria: {{streak}}. Nagrody za dni z rzędu liczą Twoją najlepszą serię w historii.",
       TOTAL: "Dni łącznie: {{count}}"
     },
     UNLOCK: {
+      KIND_ACCESSORY: "Nowe akcesorium dla psa",
+      KIND_BOWLS: "Nowe miski",
+      KIND_DECORATION: "Nowa dekoracja do pokoju",
+      KIND_FLOOR: "Nowa podłoga",
+      KIND_TOY: "Nowa zabawka",
+      KIND_WALL: "Nowe ściany",
       CLOSE: "Zamknij",
       EQUIP: "Wyposaż",
       MORE: "Czeka jeszcze: {{count}}",

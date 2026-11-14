@@ -62,14 +62,6 @@
     linear-gradient(rgb(var(--hl-gray-50, 249 250 251)), rgb(var(--hl-gray-100, 243 244 246)));
 }
 
-.ci-floor {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 12%;
-  min-height: 12px;
-  background: color-mix(in srgb, var(--p-primary-color, #8b5cf6) 8%, rgb(var(--hl-gray-200, 229 231 235)));
-  border-top: 2px solid color-mix(in srgb, var(--p-primary-color, #8b5cf6) 18%, transparent);
-}
 
 .ci-stage {
   position: absolute;
@@ -212,4 +204,179 @@
     font-size: 11px;
     color: rgb(var(--hl-gray-600, 75 85 99));
   }
+}
+
+.ci-active {
+  color: var(--p-primary-color, #8b5cf6);
+  border-color: var(--p-primary-color, #8b5cf6);
+}
+
+.ci-room-bar,
+.ci-item-bar {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 88%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgb(var(--hl-gray-700, 55 65 81));
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(var(--hl-gray-100, 243 244 246));
+    }
+  }
+}
+
+.ci-room-bar {
+  inset: 6px 6px auto 6px;
+  flex-wrap: wrap;
+}
+
+.ci-done-button {
+  color: var(--p-primary-contrast-color, #fff) !important;
+  background: var(--p-primary-color, #8b5cf6) !important;
+}
+
+.ci-item-bar {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ci-edit-hint {
+  inset: auto 8px 8px auto;
+  top: auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 80%, transparent);
+}
+
+.ci-room-choice {
+  position: relative;
+  padding: 3px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background: rgb(var(--hl-gray-50, 249 250 251));
+  cursor: pointer;
+
+  &.ci-selected {
+    border-color: var(--p-primary-color, #8b5cf6);
+  }
+
+  &.ci-locked {
+    cursor: default;
+
+    app-reward-art {
+      filter: grayscale(1) brightness(0.6);
+      opacity: 0.5;
+    }
+  }
+
+  i {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    font-size: 10px;
+    color: rgb(var(--hl-gray-600, 75 85 99));
+  }
+}
+
+.ci-color {
+  width: 34px;
+  height: 26px;
+  border: 1px solid rgb(var(--hl-gray-200, 229 231 235));
+  border-radius: 6px;
+  padding: 1px;
+  background: transparent;
+}
+
+.ci-stage {
+  ::ng-deep .ci-editable {
+    cursor: move;
+  }
+
+  ::ng-deep .ci-deco.ci-selected {
+    filter: drop-shadow(0 0 1.5px var(--p-primary-color, #8b5cf6)) drop-shadow(0 0 1.5px var(--p-primary-color, #8b5cf6));
+  }
+
+  ::ng-deep .ci-bowl:not(.ci-editable) {
+    cursor: pointer;
+  }
+
+  ::ng-deep .room-blink {
+    animation: room-blink 1.6s steps(2) infinite;
+  }
+
+  ::ng-deep .room-neon {
+    filter: drop-shadow(0 0 2px #ff4fd8) drop-shadow(0 0 4px #ff4fd8);
+    animation: room-neon 3s ease-in-out infinite;
+  }
+
+  ::ng-deep .room-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: room-flame 0.6s ease-in-out infinite alternate;
+  }
+
+  ::ng-deep .room-flame-2 {
+    animation-duration: 0.45s;
+  }
+
+  ::ng-deep .room-fish {
+    animation: room-fish 6s ease-in-out infinite;
+  }
+
+  ::ng-deep .room-fish-2 {
+    animation-duration: 8s;
+    animation-direction: reverse;
+  }
+
+  ::ng-deep .room-disco {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: room-disco 4s linear infinite;
+  }
+
+  ::ng-deep .room-clock {
+    transform-box: view-box;
+  }
+}
+
+@keyframes room-blink {
+  50% { opacity: 0.25; }
+}
+
+@keyframes room-neon {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 1; }
+  50% { opacity: 0.55; }
+  53% { opacity: 1; }
+}
+
+@keyframes room-flame {
+  from { transform: scaleY(0.88) skewX(-3deg); }
+  to { transform: scaleY(1.08) skewX(3deg); }
+}
+
+@keyframes room-fish {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-16px); }
+}
+
+@keyframes room-disco {
+  to { transform: rotate(360deg); }
 }

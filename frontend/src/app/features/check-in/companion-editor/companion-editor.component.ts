@@ -16,7 +16,8 @@ import {
 } from '../dog/breeds';
 import {Toy, TOYS, ToyId} from '../dog/toys';
 import {Accessory, ACCESSORIES, GearSlot} from '../dog/accessories';
-import {Achievement, ACHIEVEMENTS, achievementFor, progressOf, Reward} from '../dog/achievements';
+import {Achievement, achievementFor, progressOf, Reward} from '../dog/achievements';
+import {rewardLabel} from '../rewards';
 import {CheckInStore} from '../check-in.service';
 import {RewardArtComponent} from '../reward-art.component';
 import {DogStageComponent} from '../dog-stage.component';
@@ -47,7 +48,7 @@ export class CompanionEditorComponent {
   private store = inject(CheckInStore);
   readonly unlocked = this.store.unlocked;
   readonly progress = this.store.progress;
-  readonly achievements = ACHIEVEMENTS;
+  readonly achievements = this.store.achievements;
   readonly patternTypes = PATTERN_TYPES;
   readonly neckwearStyles = NECKWEAR_STYLES;
   readonly sizedMarkings = new Set<MarkingId>(SIZED_MARKINGS);
@@ -202,9 +203,8 @@ export class CompanionEditorComponent {
     return {type: 'accessory', id: item.id};
   }
 
-  rewardName(reward: Reward): string {
-    const item = reward.type === 'toy' ? TOYS.find(t => t.id === reward.id) : ACCESSORIES.find(a => a.id === reward.id);
-    return item ? this.label(item) : reward.id;
+  rewardNames(achievement: Achievement): string {
+    return achievement.rewards.map(reward => rewardLabel(reward, this.language.currentLanguage())).join(' + ');
   }
 
   toyAvailable(toy: Toy): boolean {

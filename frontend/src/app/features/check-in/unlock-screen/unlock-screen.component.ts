@@ -4,7 +4,7 @@ import {Achievement} from '../dog/achievements';
 import {CompanionConfig} from '../dog/companion';
 import {RewardArtComponent} from '../reward-art.component';
 import {LanguageService} from '../../../core/services/language.service';
-import {rewardLabel} from '../rewards';
+import {rewardKind, rewardLabel} from '../rewards';
 
 /**
  * The game-style unlock screen: the page dims, light rays turn behind the new reward, it pops in with sparks,
@@ -34,7 +34,9 @@ export class UnlockScreenComponent implements OnInit, OnDestroy {
     delay: 0.35 + (i % 6) * 0.04,
     color: ['#ffd23a', '#ff5d8f', '#4cc9f0', '#a3e635', '#f97316', '#8b5cf6'][i % 6],
   }));
-  readonly name = computed(() => rewardLabel(this.achievement().reward, this.language.currentLanguage()));
+  readonly rewards = computed(() => this.achievement().rewards.map(reward => ({
+    reward, name: rewardLabel(reward, this.language.currentLanguage()), kind: rewardKind(reward),
+  })));
 
   ngOnInit() {
     // Over everything on the page, whatever transforms the dashboard grid puts on the widget.

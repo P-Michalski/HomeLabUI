@@ -61,8 +61,6 @@ export interface CompanionConfig {
   toy: ToyId;
   /** Rewards worn, one per slot. */
   gear?: Partial<Record<GearSlot, AccessoryId>>;
-  /** Achievements whose unlock has been shown. */
-  seen?: string[];
 }
 
 export const LOOK_SLIDERS: {key: keyof CompanionLook & string; min: number; max: number}[] = [
@@ -142,7 +140,6 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
     const item = findAccessory(id as string);
     if (item && item.slot === slot) gear[item.slot] = item.id;
   }
-  const seen = Array.isArray(value['seen']) ? value['seen'].filter((id: unknown) => typeof id === 'string').slice(0, 100) : [];
   const neckwear = ['collar', 'bandana', 'bowtie', 'none'].includes(value['neckwear']) ? value['neckwear'] as NeckwearStyle : undefined;
 
   const name = typeof value['name'] === 'string' ? value['name'].trim().slice(0, 24) : '';
@@ -158,7 +155,6 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
     tag: value['tag'] !== false,
     toy: findToy(value['toy']).id,
     gear,
-    seen,
   };
 }
 

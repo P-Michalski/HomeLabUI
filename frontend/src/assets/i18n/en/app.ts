@@ -43,12 +43,36 @@ export default {
     WIDGET: "Widget"
   },
   CHECK_IN: {
+    ROOM: {
+      ADD: "Add",
+      BIGGER: "Bigger",
+      BOWLS: "Bowls",
+      BOWLS_TIP: "Click a bowl to fill it up. Bowls slowly empty over a day or two.",
+      COLOR: "Colour",
+      DECORATIONS: "Decorations",
+      DONE: "Done",
+      EDIT: "Arrange the room",
+      FLIP: "Mirror",
+      FLOOR: "Floor",
+      HINT: "Drag things to place them; click one to resize, mirror or remove it.",
+      REFILL_ERROR: "Could not fill the bowl.",
+      REMOVE: "Remove",
+      SAVE_ERROR: "Could not save the room.",
+      SMALLER: "Smaller",
+      WALL: "Walls"
+    },
     ACHIEVEMENT: {
       STREAK: "Days in a row: {{count}}",
       SUMMARY: "{{total}} days in total, best streak {{streak}}. Rewards for days in a row count your best streak ever.",
       TOTAL: "Days in total: {{count}}"
     },
     UNLOCK: {
+      KIND_ACCESSORY: "New accessory for your dog",
+      KIND_BOWLS: "New bowls",
+      KIND_DECORATION: "New decoration for the room",
+      KIND_FLOOR: "New floor",
+      KIND_TOY: "New toy",
+      KIND_WALL: "New walls",
       CLOSE: "Close",
       EQUIP: "Equip",
       MORE: "{{count}} more waiting",

@@ -4,7 +4,11 @@ import {BREEDS} from './breeds';
 import {solvePose, restFoot, standingPose} from './pose';
 import {neutralState, RigMetrics} from './dog-rig';
 import {pluralForm} from '../check-in-widget/check-in-widget.component';
-import {ACHIEVEMENTS, isUnlocked, unlockedRewards} from './achievements';
+import {ACHIEVEMENTS} from './achievements';
+import {BOWL_STYLES, DECORATIONS, FLOORS, WALLS} from './room';
+import {sanitizeRoom} from './room-config';
+import {buildCatalog} from './catalog';
+import backendCatalog from '../../../../../../backend/src/main/resources/check-in/catalog.json';
 import {findToy, TOYS} from './toys';
 import {findAccessory} from './accessories';
 
@@ -73,31 +77,31 @@ describe('streak wording', () => {
 });
 
 describe('achievements', () => {
-  it('give a reward that exists for every achievement, each reward once', () => {
-    const ids = ACHIEVEMENTS.map(a => a.reward.id);
+  it('give rewards that exist, each reward once, and every reward item can be earned', () => {
+    const rewards = ACHIEVEMENTS.flatMap(a => a.rewards);
+    const ids = rewards.map(r => r.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const a of ACHIEVEMENTS) {
-      expect(a.reward.type === 'toy' ? findToy(a.reward.id).id : findAccessory(a.reward.id)?.id).toBe(a.reward.id);
-    }
-    // Every reward toy (the 3D ones) can be earned.
-    expect(TOYS.filter(t => t.mesh).every(t => ids.includes(t.id))).toBe(true);
+    const exists: Record<string, (id: string) => boolean> = {
+      toy: id => findToy(id).id === id,
+      accessory: id => !!findAccessory(id),
+      floor: id => FLOORS.some(i => i.id === id),
+      wall: id => WALLS.some(i => i.id === id),
+      decoration: id => DECORATIONS.some(i => i.id === id),
+      bowls: id => BOWL_STYLES.some(i => i.id === id),
+    };
+    for (const reward of rewards) expect(exists[reward.type](reward.id)).toBe(true);
+    const rewardItems = [...TOYS.filter(t => t.mesh), ...FLOORS, ...WALLS, ...DECORATIONS, ...BOWL_STYLES]
+      .filter(item => 'mesh' in item ? true : (item as {reward?: boolean}).reward);
+    expect(rewardItems.every(item => ids.includes(item.id))).toBe(true);
   });
 
-  it('unlock by total days and by the best streak', () => {
-    const progress = {totalDays: 7, longestStreak: 5};
-    const unlocked = unlockedRewards(progress);
-    expect(unlocked.has('partyHat')).toBe(true);
-    expect(unlocked.has('polyBall')).toBe(true);
-    expect(unlocked.has('starBandana')).toBe(false);
-    expect(unlocked.has('roundGlasses')).toBe(true);
-    expect(unlocked.has('goldFrisbee')).toBe(false);
-    expect(ACHIEVEMENTS.filter(a => isUnlocked(a, {totalDays: 0, longestStreak: 0}))).toEqual([]);
+  it('match the catalog the backend checks against (run npm run check-in-catalog after changing them)', () => {
+    expect(JSON.parse(JSON.stringify(buildCatalog()))).toEqual(backendCatalog);
   });
 
   it('keeps unknown or mismatched gear out of a saved dog', () => {
-    const config = sanitizeCompanion({gear: {head: 'crown', eyes: 'crown', neck: 'jetpack'}, seen: ['total-1', 5], neckwear: 'cape'});
+    const config = sanitizeCompanion({gear: {head: 'crown', eyes: 'crown', neck: 'jetpack'}, neckwear: 'cape'});
     expect(config.gear).toEqual({head: 'crown'});
-    expect(config.seen).toEqual(['total-1']);
     expect(config.neckwear).toBeUndefined();
   });
 
@@ -105,5 +109,14 @@ describe('achievements', () => {
     const spec = resolveDog({...defaultCompanion(), colors: {markings: {spots: '#000000'}}});
     expect(spec.pattern?.type).toBe('dots');
     expect(spec.colors.markings.spots).toBeUndefined();
+  });
+
+  it('reads a saved room, dropping what it cannot draw', () => {
+    const room = sanitizeRoom({floor: {style: 'lava', color: '#000000'}, wall: {style: 'bricks', color: 'red'},
+      decorations: [{id: 'plant', x: 2, y: 0.5, s: 1}, {id: 'ufo', x: 0.5, y: 0.5, s: 1}], bowls: {style: 'gold', food: 0.2, water: 0.9}});
+    expect(room.floor.style).toBe('wood');
+    expect(room.wall).toEqual({style: 'bricks', color: '#c9705a'});
+    expect(room.decorations).toEqual([{id: 'plant', x: 1, y: 0.5, s: 1}]);
+    expect(room.bowls.style).toBe('gold');
   });
 });

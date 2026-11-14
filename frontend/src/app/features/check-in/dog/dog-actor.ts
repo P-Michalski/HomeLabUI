@@ -187,7 +187,7 @@ export class DogActor {
     // Turning round takes a moment (about a third of a second) and goes through the front view; an action can
     // also hold the dog facing the viewer.
     const wanted = this.faceViewer ? 0.05 * (Math.sign(this.facing) || 1) : this.facing;
-    this.facingValue = approach(this.facingValue, wanted, this.moving > 120 ? 13 : 8.5, dt);
+    this.facingValue = approach(this.facingValue, wanted, this.moving > 120 ? 10 : 6, dt);
     let facing = this.facingValue;
     if (Math.abs(facing) < 0.04) facing = 0.04 * (Math.sign(this.facing) || 1);
     this.state.x = this.x;
@@ -237,12 +237,16 @@ export class DogActor {
     if (this.x > hi) this.x = Math.max(hi, this.x - this.px(160) * 0.016);
   }
 
+  /** Idle habits the stage adds (eating and drinking from the bowls); a maker may return null to skip. */
+  extraIdles: () => [number, () => Action | null][] = () => [];
+
   private pickIdle(): Action {
-    const total = this.idleActions.reduce((sum, [weight]) => sum + weight, 0);
+    const all = [...this.idleActions, ...this.extraIdles()];
+    const total = all.reduce((sum, [weight]) => sum + weight, 0);
     let roll = this.random() * total;
-    for (const [weight, make] of this.idleActions) {
+    for (const [weight, make] of all) {
       roll -= weight;
-      if (roll <= 0) return make();
+      if (roll <= 0) return make() ?? sit(4);
     }
     return sit(5);
   }
@@ -546,6 +550,82 @@ export function sleep(duration: number): Action {
       }
     },
   });
+}
+
+/**
+ * Walks to a bowl, lowers its head into it and eats (chomping) or drinks (lapping), then licks its lips.
+ * With an empty bowl it sniffs it, sits down beside it and looks at the viewer, hoping for a refill.
+ */
+export function eatFrom(kind: 'food' | 'water', bowlX: () => number, hasSome: boolean): Action {
+  let phase: 'walk' | 'eat' | 'after' = 'walk';
+  let t = 0;
+  const eatFor = kind === 'food' ? 3.2 : 2.6;
+  return {
+    name: kind === 'food' ? 'eat' : 'drink',
+    interruptible: true,
+    rate: 10,
+    update(dog, dt) {
+      t += dt;
+      if (phase === 'walk') {
+        const [reach] = dog.mouthReach();
+        const x = bowlX();
+        const side = x >= dog.x ? 1 : -1;
+        const [lo, hi] = dog.footRange(side);
+        const stand = clamp(x - side * reach * 0.92, lo, hi);
+        if (dog.moveTo(stand, dog.bounds.ground, 60, dt, false)) {
+          dog.facing = side;
+          phase = 'eat';
+          t = 0;
+        } else {
+          dog.facing = stand >= dog.x ? 1 : -1;
+        }
+        return t > 8;
+      }
+      if (phase === 'eat' && t > (hasSome ? eatFor : 1.4)) {
+        phase = 'after';
+        t = 0;
+      }
+      return phase === 'after' && t > (hasSome ? 1.1 : 3.4);
+    },
+    pose(dog, p) {
+      if (phase === 'walk') {
+        p.ears -= 0.3;
+        p.tail += 15;
+        return;
+      }
+      if (phase === 'eat') {
+        const m = dog.metrics;
+        p.neck += 58;
+        p.head += 22;
+        p.bodyRot += 5;
+        p.legs.frontNear = {foot: {dx: -m.chestDepth * 0.05, dy: 0}};
+        if (hasSome) {
+          // Food: chomping jaw; water: quick laps of the tongue.
+          if (kind === 'food') p.jaw = Math.max(0, Math.sin(dog.time * 14)) * 0.5;
+          else {
+            p.jaw = 0.25;
+            p.tongue = 0.4 + Math.max(0, Math.sin(dog.time * 18)) * 0.6;
+          }
+          p.head += Math.sin(dog.time * (kind === 'food' ? 14 : 18)) * 2;
+          p.tail += 20;
+        } else {
+          p.head += Math.sin(dog.time * 24) * 2;
+        }
+        return;
+      }
+      if (hasSome) {
+        p.tongue = 0.3 + Math.max(0, Math.sin(dog.time * 9)) * 0.7;
+        p.jaw = 0.3;
+        p.happy = 0.8;
+      } else {
+        // Sits by the empty bowl, ears down, and looks up hopefully.
+        sitPose(dog, p, 1);
+        p.ears += 0.8;
+        p.head -= 10;
+        p.tail -= 10;
+      }
+    },
+  };
 }
 
 /** Turns to look at the viewer, tilts its head and wags. */

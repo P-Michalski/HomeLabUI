@@ -2,6 +2,7 @@ import {
   AfterViewInit, Component, computed, effect, ElementRef, inject, input, OnDestroy, signal, untracked, viewChild
 } from '@angular/core';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {NgTemplateOutlet} from '@angular/common';
 import {PopoverModule} from 'primeng/popover';
 import {TooltipModule} from 'primeng/tooltip';
 import {CheckInStore} from '../check-in.service';
@@ -21,6 +22,13 @@ import {labelIn} from '../dog/breeds';
 import {ToySvgPipe} from '../toy-svg.pipe';
 import {UnlockScreenComponent} from '../unlock-screen/unlock-screen.component';
 import {Achievement, achievementFor} from '../dog/achievements';
+import {RoomHit, RoomSize, RoomView} from '../dog/room-view';
+import {
+  BOWL_STYLES, BowlStyle, DECORATIONS, DecorationId, defaultPlacement, FloorId, FLOORS, RoomConfig, RoomItem, WallId, WALLS
+} from '../dog/room';
+import {eatFrom} from '../dog/dog-actor';
+import {RewardArtComponent} from '../reward-art.component';
+import {Reward} from '../dog/achievements';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -50,7 +58,8 @@ const HEAD_HIT = 26;
 @Component({
   selector: 'app-check-in-widget',
   standalone: true,
-  imports: [TranslatePipe, PopoverModule, TooltipModule, CompanionEditorComponent, ToySvgPipe, UnlockScreenComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, PopoverModule, TooltipModule, CompanionEditorComponent, ToySvgPipe, UnlockScreenComponent,
+    RewardArtComponent],
   templateUrl: './check-in-widget.component.html',
   styleUrl: './check-in-widget.component.scss',
 })
@@ -113,9 +122,32 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   private builtFor = '';
   private placed = false;
 
+  /* Room: the dog's room in the scene, and its editing. */
+  private roomView?: RoomView;
+  private roomSize: RoomSize = {w: 0, h: 0, ground: 0, floorTop: 0};
+  readonly editing = signal(false);
+  /** The room being edited (saved on Done). */
+  readonly draftRoom = signal<RoomConfig | null>(null);
+  readonly selected = signal<number | null>(null);
+  readonly roomError = signal<string | null>(null);
+  readonly floors = FLOORS;
+  readonly walls = WALLS;
+  readonly decorations = DECORATIONS;
+  readonly bowlStyles = BOWL_STYLES;
+  readonly shownRoom = computed(() => this.draftRoom() ?? this.store.room());
+  private roomDrag: {id: number; hit: RoomHit; dx: number; dy: number} | null = null;
+  private lastLevels = 0;
+
   constructor() {
     this.store.load();
     // A new look rebuilds the dog (once it is back home, if it is out fetching).
+    // The room follows saved changes, edits and the selection.
+    effect(() => {
+      this.shownRoom();
+      this.selected();
+      this.editing();
+      untracked(() => this.renderRoom());
+    });
     effect(() => {
       const config = this.companion();
       untracked(() => {
@@ -127,6 +159,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     const stage = this.stage().nativeElement;
     this.layers = makeLayers(stage);
+    this.roomView = new RoomView(stage, this.layers.shadow, this.layers.held);
     this.viewReady = true;
     this.measure();
     this.buildDog(this.companion());
@@ -168,7 +201,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     const achievement = this.unlock();
     if (!achievement) return;
     this.unlock.set(null);
-    this.store.acknowledge([achievement.id], achievement.reward).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+    this.store.acknowledge([achievement.id], achievement.rewards).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
   }
 
   closeUnlock() {
@@ -212,8 +245,9 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     const scene = this.scene().nativeElement;
     const w = scene.clientWidth, h = scene.clientHeight;
     if (w === 0 || h === 0) return;
-    const ground = h - Math.max(10, Math.min(26, h * 0.1));
+    const ground = h - Math.max(12, Math.min(30, h * 0.11));
     this.size = {w, h, ground};
+    this.roomSize = {w, h, ground, floorTop: RoomView.floorTop(h, ground)};
     const stage = this.stage().nativeElement;
     stage.setAttribute('width', String(w));
     stage.setAttribute('height', String(h));
@@ -232,6 +266,180 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
       this.toy.scale = this.toyScale();
       this.toy.placeAt([first ? w * 0.84 : clamp(this.toy.floor[0], w * 0.08, w - 12), ground]);
     }
+    this.renderRoom();
+  }
+
+  /* ------------------------------------------------------------------ room ----------------------------------------- */
+
+  renderRoom() {
+    if (!this.roomView || !this.roomSize.w) return;
+    this.lastLevels = performance.now();
+    this.roomView.render(this.shownRoom(), this.roomSize, this.store.levelsNow(), this.selected(), this.editing());
+  }
+
+  /** Bowls in stage pixels, and whether the dog would find anything in them. */
+  private bowlX(bowl: 'food' | 'water'): number {
+    return this.shownRoom().bowls[bowl] * this.size.w;
+  }
+
+  startEditing() {
+    if (this.onOverlay || this.confetti) return;
+    this.draftRoom.set(structuredClone(this.store.room()));
+    this.selected.set(null);
+    this.roomError.set(null);
+    this.editing.set(true);
+    // The dog sits out of the way while its room changes.
+    this.actor?.play(sit(3600));
+    this.renderRoom();
+  }
+
+  finishEditing(save: boolean) {
+    const draft = this.draftRoom();
+    this.editing.set(false);
+    this.selected.set(null);
+    if (save && draft) {
+      this.store.saveRoom(draft).subscribe({
+        next: () => this.roomError.set(null),
+        error: response => this.roomError.set(response?.error?.message ?? 'APP.CHECK_IN.ROOM.SAVE_ERROR'),
+      });
+    }
+    this.draftRoom.set(null);
+    this.actor?.play(happyHop(2));
+    this.renderRoom();
+  }
+
+  private updateDraft(change: (room: RoomConfig) => RoomConfig) {
+    const draft = this.draftRoom();
+    if (!draft) return;
+    this.draftRoom.set(change(structuredClone(draft)));
+    this.renderRoom();
+  }
+
+  surface(type: 'floor' | 'wall'): {style: string; color: string} {
+    return this.shownRoom()[type];
+  }
+
+  itemAvailable(item: RoomItem<string>): boolean {
+    return !item.reward || this.unlockedRewards().has(item.id);
+  }
+
+  setFloor(id: FloorId) {
+    const item = FLOORS.find(f => f.id === id)!;
+    if (!this.itemAvailable(item)) return;
+    this.updateDraft(room => ({...room, floor: {style: id, color: item.color!}}));
+  }
+
+  setWall(id: WallId) {
+    const item = WALLS.find(w => w.id === id)!;
+    if (!this.itemAvailable(item)) return;
+    this.updateDraft(room => ({...room, wall: {style: id, color: item.color!}}));
+  }
+
+  setSurfaceColor(surface: 'floor' | 'wall', color: string) {
+    this.updateDraft(room => ({...room, [surface]: {...room[surface], color}}));
+  }
+
+  setBowls(style: BowlStyle) {
+    if (!this.itemAvailable(BOWL_STYLES.find(b => b.id === style)!)) return;
+    this.updateDraft(room => ({...room, bowls: {...room.bowls, style}}));
+  }
+
+  addDecoration(id: DecorationId) {
+    if (!this.itemAvailable(DECORATIONS.find(d => d.id === id)!)) return;
+    this.updateDraft(room => ({...room, decorations: [...room.decorations, defaultPlacement(id)].slice(-40)}));
+    this.selected.set(this.draftRoom()!.decorations.length - 1);
+    this.renderRoom();
+  }
+
+  scaleSelected(factor: number) {
+    const index = this.selected();
+    if (index === null) return;
+    this.updateDraft(room => {
+      room.decorations[index].s = clamp(room.decorations[index].s * factor, 0.4, 2.5);
+      return room;
+    });
+  }
+
+  flipSelected() {
+    const index = this.selected();
+    if (index === null) return;
+    this.updateDraft(room => {
+      room.decorations[index].flip = !room.decorations[index].flip;
+      return room;
+    });
+  }
+
+  removeSelected() {
+    const index = this.selected();
+    if (index === null) return;
+    this.selected.set(null);
+    this.updateDraft(room => ({...room, decorations: room.decorations.filter((_, i) => i !== index)}));
+  }
+
+  rewardOfRoomItem(type: 'floor' | 'wall' | 'decoration' | 'bowls', id: string): Reward {
+    return {type, id} as Reward;
+  }
+
+  roomItemRequirement(id: string): string {
+    return this.toyRequirement({id} as Toy);
+  }
+
+  private onRoomPointerDown(event: PointerEvent, hit: RoomHit | null): boolean {
+    if (!this.editing()) {
+      if (hit?.kind === 'bowl') {
+        this.refillBowl(hit.bowl);
+        return true;
+      }
+      return false;
+    }
+    event.preventDefault();
+    if (!hit) {
+      this.selected.set(null);
+      this.renderRoom();
+      return true;
+    }
+    const [x, y] = this.scenePoint(event);
+    const room = this.draftRoom()!;
+    const [ox, oy] = hit.kind === 'decoration'
+      ? [room.decorations[hit.index].x * this.size.w, room.decorations[hit.index].y * this.size.h]
+      : [room.bowls[hit.bowl] * this.size.w, this.size.ground];
+    this.roomDrag = {id: event.pointerId, hit, dx: ox - x, dy: oy - y};
+    this.selected.set(hit.kind === 'decoration' ? hit.index : null);
+    this.scene().nativeElement.setPointerCapture(event.pointerId);
+    this.renderRoom();
+    return true;
+  }
+
+  private onRoomPointerMove(event: PointerEvent) {
+    const drag = this.roomDrag;
+    if (!drag || drag.id !== event.pointerId) return;
+    const [x, y] = this.scenePoint(event);
+    const nx = clamp((x + drag.dx) / this.size.w, 0, 1), ny = clamp((y + drag.dy) / this.size.h, 0, 1);
+    this.updateDraft(room => {
+      if (drag.hit.kind === 'decoration') {
+        room.decorations[drag.hit.index].x = nx;
+        room.decorations[drag.hit.index].y = ny;
+      } else {
+        room.bowls[drag.hit.bowl] = nx;
+      }
+      return room;
+    });
+  }
+
+  refillBowl(bowl: 'food' | 'water') {
+    if (this.store.levelsNow()[bowl] > 0.95) {
+      this.actor?.play(eatFrom(bowl, () => this.bowlX(bowl), true));
+      return;
+    }
+    this.store.refill(bowl).subscribe({
+      next: () => this.renderRoom(),
+      error: () => this.error.set('APP.CHECK_IN.ROOM.REFILL_ERROR'),
+    });
+    this.renderRoom();
+    const [x] = [this.bowlX(bowl)];
+    this.effects.emit('sparkle', [x, this.size.ground - 14], 1);
+    // A full bowl is hard to resist.
+    if (this.actor?.interruptible) this.actor.play(eatFrom(bowl, () => this.bowlX(bowl), true));
   }
 
   private dogScale(): number {
@@ -256,6 +464,13 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.rig = new DogRig(resolveDog(config));
     this.layers.dog.appendChild(this.rig.root);
     this.actor = new DogActor(this.rig, this.effects);
+    // Now and then (rarely) the dog eats or drinks, or sits hopefully by an empty bowl.
+    this.actor.extraIdles = () => {
+      if (this.editing()) return [];
+      const levels = this.store.levelsNow();
+      return (['food', 'water'] as const).map(bowl => [levels[bowl] > 0.08 ? 0.3 : 0.15,
+        () => eatFrom(bowl, () => this.bowlX(bowl), this.store.levelsNow()[bowl] > 0.08)] as [number, () => Action]);
+    };
     const {w, ground} = this.size;
     this.actor.scale = this.dogScale();
     this.actor.bounds = {left: 4, right: w - 4, ground, confine: true};
@@ -315,6 +530,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
       }
     }
     this.effects.update(dt);
+    if (performance.now() - this.lastLevels > 30_000) this.renderRoom();
     if (this.confetti && !this.confetti.update(dt)) this.confetti = undefined;
     this.updateShadow(actor, rig, this.onOverlay ? this.overlay! : this.layers);
     this.layers.shadow.style.display = this.onOverlay ? 'none' : '';
@@ -339,6 +555,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     const target = event.target as Element;
     const point = this.scenePoint(event);
     this.hint.set(false);
+    if (this.roomView && this.onRoomPointerDown(event, this.roomView.hit(target))) return;
 
     if (toy && target.closest('.ci-toy') && toy.still && actor.interruptible) {
       event.preventDefault();
@@ -372,6 +589,10 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 
   onPointerMove(event: PointerEvent) {
+    if (this.roomDrag) {
+      this.onRoomPointerMove(event);
+      return;
+    }
     if (!this.drag || event.pointerId !== this.drag.id || !this.toy) return;
     const now = performance.now();
     this.drag.samples.push({t: now, x: event.clientX, y: event.clientY});
@@ -380,6 +601,10 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 
   onPointerUp(event: PointerEvent) {
+    if (this.roomDrag?.id === event.pointerId) {
+      this.roomDrag = null;
+      return;
+    }
     if (!this.drag || event.pointerId !== this.drag.id || !this.toy || !this.actor) return;
     const samples = this.drag.samples;
     this.drag = null;
@@ -551,7 +776,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 
   saveCompanion(config: CompanionConfig) {
-    this.store.saveCompanion({...config, seen: this.savedCompanion().seen}).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+    this.store.saveCompanion(config).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
   }
 }
 
