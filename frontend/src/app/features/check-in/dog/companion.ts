@@ -5,7 +5,7 @@ import {
 import {findToy, ToyId} from './toys';
 import {clamp, isHexColor} from './geometry';
 import {AccessoryId, findAccessory, GearSlot} from './accessories';
-import {DOG_STYLE_IDS, DogStyleId} from './styles';
+import {DogStyleId, findStyle} from './styles';
 
 export type NeckwearStyle = 'collar' | 'bandana' | 'bowtie' | 'none';
 export const NECKWEAR_STYLES: NeckwearStyle[] = ['collar', 'bandana', 'bowtie', 'none'];
@@ -155,7 +155,7 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
     colors,
     collar: value['collar'] === null ? null : isHexColor(value['collar']) ? value['collar'] : fallback.collar,
     neckwear,
-    ...(DOG_STYLE_IDS.includes(value['style']) ? {style: value['style'] as DogStyleId} : {}),
+    ...(value['style'] ? {style: findStyle(value['style']).id} : {}),
     tag: value['tag'] !== false,
     toy: findToy(value['toy']).id,
     gear,

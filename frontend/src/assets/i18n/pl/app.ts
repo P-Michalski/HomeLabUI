@@ -118,7 +118,7 @@ export default {
       SLIDER_EYESIZE: "Wielkość oczu",
       SLIDER_NOSESIZE: "Wielkość nosa",
       SLOTS: {EYES: "Oczy", HEAD: "Głowa", NECK: "Szyja"},
-      STYLE_TIP: "Wybierz, jak Twój pies jest rysowany. Każdy styl pokazuje tego samego psa z jego wyglądem, akcesoriami i zabawkami; style 3D obracają się naprawdę.",
+      STYLE_TIP: "Wybierz, jak Twój pies jest rysowany. Każdy styl pokazuje tego samego psa z jego wyglądem, akcesoriami i zabawkami; niektóre style dodają głębi, żeby pies wyglądał jak figurka 3D.",
       TAB_STYLE: "Styl",
       TAB_ACHIEVEMENTS: "Osiągnięcia",
       TAB_GEAR: "Akcesoria",

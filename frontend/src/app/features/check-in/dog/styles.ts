@@ -1,42 +1,47 @@
 import {Label} from './breeds';
 
 /**
- * How the dog is drawn. Every style uses the same skeleton, animations and look (breed, coat, markings, gear),
- * so a dog can switch style without losing anything. 2D styles draw the layered illustration in different ways;
- * 3D styles build a model from the same silhouettes and render it with three.js.
+ * How the dog is drawn. Every style is the same layered 2D illustration on the same skeleton, drawn differently,
+ * so a dog can switch style without losing anything; some styles use tricks (lighting, rounded shading, facets)
+ * to look three-dimensional. All the heavy work is done once when the dog is drawn, not every frame.
  */
-export type DogStyleId = 'sticker' | 'detailed' | 'sketch' | 'watercolor' | 'lowpoly' | 'vinyl' | 'toon' | 'pixel';
+export type DogStyleId = 'sticker' | 'detailed' | 'sketch' | 'watercolor' | 'clay' | 'lowpoly' | 'toon' | 'pixel';
 
 export interface DogStyle {
   id: DogStyleId;
   label: Label;
   description: Label;
-  kind: '2d' | '3d';
+  /** Looks three-dimensional (drawn in 2D). */
+  depth?: boolean;
 }
 
 export const DOG_STYLES: DogStyle[] = [
-  {id: 'sticker', kind: '2d', label: {en: 'Sticker', pl: 'Naklejka'},
+  {id: 'sticker', label: {en: 'Sticker', pl: 'Naklejka'},
     description: {en: 'Flat colours and a white outline, the classic look.', pl: 'Płaskie kolory i biały obrys, klasyczny wygląd.'}},
-  {id: 'detailed', kind: '2d', label: {en: 'Detailed illustration', pl: 'Szczegółowa ilustracja'},
+  {id: 'detailed', label: {en: 'Detailed illustration', pl: 'Szczegółowa ilustracja'},
     description: {en: 'Soft shading, fur strokes and glossy eyes.', pl: 'Miękkie cieniowanie, kreski sierści i błyszczące oczy.'}},
-  {id: 'sketch', kind: '2d', label: {en: 'Pencil sketch', pl: 'Szkic ołówkiem'},
+  {id: 'sketch', label: {en: 'Pencil sketch', pl: 'Szkic ołówkiem'},
     description: {en: 'Hand-drawn lines on paper with pencil hatching.', pl: 'Odręczne linie na papierze i kreskowanie ołówkiem.'}},
-  {id: 'watercolor', kind: '2d', label: {en: 'Watercolour', pl: 'Akwarela'},
+  {id: 'watercolor', label: {en: 'Watercolour', pl: 'Akwarela'},
     description: {en: 'Soft washes of paint with darker edges.', pl: 'Miękkie plamy farby z ciemniejszymi brzegami.'}},
-  {id: 'lowpoly', kind: '3d', label: {en: 'Low-poly 3D', pl: 'Low-poly 3D'},
-    description: {en: 'A faceted 3D model, like the HomeLab UI logo.', pl: 'Fasetowany model 3D, jak logo HomeLab UI.'}},
-  {id: 'vinyl', kind: '3d', label: {en: 'Vinyl toy 3D', pl: 'Winylowa figurka 3D'},
-    description: {en: 'A smooth, glossy collectible figure.', pl: 'Gładka, błyszcząca figurka kolekcjonerska.'}},
-  {id: 'toon', kind: '3d', label: {en: 'Cartoon 3D', pl: 'Kreskówka 3D'},
-    description: {en: 'Cel-shaded 3D with ink outlines.', pl: 'Cieniowanie jak w kreskówce, z czarnym konturem.'}},
-  {id: 'pixel', kind: '3d', label: {en: 'Pixel art', pl: 'Pixel art'},
-    description: {en: 'A retro game sprite, rendered from the 3D model.', pl: 'Sprite z retro gry, renderowany z modelu 3D.'}},
+  {id: 'clay', depth: true, label: {en: 'Clay figure', pl: 'Plastelinowa figurka'},
+    description: {en: 'Rounded, lit like a little figure of clay or vinyl.', pl: 'Zaokrąglona i oświetlona jak figurka z plasteliny lub winylu.'}},
+  {id: 'lowpoly', depth: true, label: {en: 'Low-poly', pl: 'Low-poly'},
+    description: {en: 'Faceted like the HomeLab UI logo.', pl: 'Fasetowany jak logo HomeLab UI.'}},
+  {id: 'toon', depth: true, label: {en: 'Cartoon', pl: 'Kreskówka'},
+    description: {en: 'Hard cel shading and ink outlines.', pl: 'Twarde cienie jak w kreskówce i czarny kontur.'}},
+  {id: 'pixel', label: {en: 'Pixel art', pl: 'Pixel art'},
+    description: {en: 'A retro game sprite.', pl: 'Sprite z retro gry.'}},
 ];
 
 export const DOG_STYLE_IDS = DOG_STYLES.map(s => s.id);
 
+/** Styles that existed before, mapped to the closest one now. */
+const RENAMED: Record<string, DogStyleId> = {vinyl: 'clay'};
+
 export function findStyle(id: string | undefined): DogStyle {
-  return DOG_STYLES.find(s => s.id === id) ?? DOG_STYLES[0];
+  const known = id && RENAMED[id] ? RENAMED[id] : id;
+  return DOG_STYLES.find(s => s.id === known) ?? DOG_STYLES[0];
 }
 
 /**
@@ -99,7 +104,7 @@ export function toyFilter(style: DogStyleId): string | null {
     case 'detailed': return 'url(#ci-style-detailed)';
     case 'sketch': return 'url(#ci-style-sketch)';
     case 'watercolor': return 'url(#ci-style-watercolor)';
-    case 'vinyl':
+    case 'clay':
     case 'lowpoly': return 'url(#ci-style-plastic)';
     case 'toon': return 'url(#ci-style-toon)';
     case 'pixel': return 'url(#ci-style-pixel)';

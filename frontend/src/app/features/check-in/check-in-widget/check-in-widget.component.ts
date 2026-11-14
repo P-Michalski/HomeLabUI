@@ -8,7 +8,6 @@ import {TooltipModule} from 'primeng/tooltip';
 import {CheckInStore} from '../check-in.service';
 import {CompanionConfig, resolveDog} from '../dog/companion';
 import {DogRig, DogView} from '../dog/dog-rig';
-import {createDogView} from '../dog/view-factory';
 import {findStyle, STYLE_FILTERS, toyFilter} from '../dog/styles';
 import {
   Action, catchConfetti, celebrate, CLICK_REACTIONS, DogActor, fetch, FetchPhase, happyHop, pet, sit
@@ -104,7 +103,6 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   readonly playing = signal(false);
 
   private rig?: DogView;
-  private buildToken = 0;
   private actor?: DogActor;
   private toy?: ThrownToy;
   private readonly effects = new EffectLayer(() => this.i18n.instant('APP.CHECK_IN.BARK'));
@@ -460,39 +458,17 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     return Math.max(0.5, Math.min((h * 0.62) / 125, (w * 0.5) / 150)) * 0.95;
   }
 
-  /**
-   * Draws the dog in its style. A 3D style waits for the 3D renderer to load (the first time only); meanwhile
-   * the dog already there stays, or a 2D sticker stands in.
-   */
+  /** Draws the dog in its style. */
   private buildDog(config: CompanionConfig) {
     if (!this.layers) return;
     this.builtFor = JSON.stringify(config);
-    const token = ++this.buildToken;
-    const spec = resolveDog(config);
-    const style = findStyle(config.style);
-    if (style.kind === '2d') {
-      this.installDog(new DogRig(spec, style.id), config);
-      return;
-    }
-    if (!this.rig) this.installDog(new DogRig(spec, 'sticker'), config);
-    void createDogView(spec, style.id).then(view => {
-      if (token === this.buildToken && !this.onOverlay) {
-        this.installDog(view, config);
-        return;
-      }
-      view.dispose?.();
-      // Still out fetching: build again once home.
-      if (token === this.buildToken) this.builtFor = '';
-    });
+    this.installDog(new DogRig(resolveDog(config), findStyle(config.style).id), config);
   }
 
   private installDog(view: DogView, config: CompanionConfig) {
     if (!this.layers) return;
     const previous = this.actor;
-    if (this.rig) {
-      if (this.rig.dispose) this.rig.dispose();
-      else this.rig.root.remove();
-    }
+    this.rig?.root.remove();
     this.rig = view;
     this.layers.dog.appendChild(this.rig.root);
     this.actor = new DogActor(this.rig, this.effects);

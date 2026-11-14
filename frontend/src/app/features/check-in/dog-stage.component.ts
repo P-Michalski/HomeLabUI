@@ -1,7 +1,7 @@
 import {Component, effect, ElementRef, input, OnDestroy, untracked, viewChild} from '@angular/core';
 import {CompanionConfig, resolveDog} from './dog/companion';
 import {DogView, neutralState} from './dog/dog-rig';
-import {createDogView} from './dog/view-factory';
+import {DogRig} from './dog/dog-rig';
 import {findStyle} from './dog/styles';
 import {CLICK_REACTIONS, DogActor, pet} from './dog/dog-actor';
 import {solvePose, standingPose} from './dog/pose';
@@ -45,25 +45,11 @@ export class DogStageComponent implements OnDestroy {
 
   ngOnDestroy() {
     cancelAnimationFrame(this.frame);
-    this.buildToken++;
-    this.view?.dispose?.();
   }
 
-  private buildToken = 0;
-  private view?: DogView;
-
   private build(config: CompanionConfig, animated: boolean) {
-    const token = ++this.buildToken;
     const spec = resolveDog(config);
-    void createDogView(spec, findStyle(config.style).id).then(view => {
-      if (token !== this.buildToken) {
-        view.dispose?.();
-        return;
-      }
-      this.view?.dispose?.();
-      this.view = view;
-      this.show(view, spec, animated);
-    });
+    this.show(new DogRig(spec, findStyle(config.style).id), spec, animated);
   }
 
   private show(rig: DogView, spec: ReturnType<typeof resolveDog>, animated: boolean) {

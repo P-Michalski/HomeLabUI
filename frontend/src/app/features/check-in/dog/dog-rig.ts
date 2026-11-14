@@ -15,41 +15,10 @@ export interface DogView {
   headAngle(): number;
   /** A point in the body frame, in stage pixels. */
   bodyPoint(p: Vec): Vec;
-  dispose?(): void;
 }
 
-/** One side-view part, as the 3D model needs it: its outline and its painted coat, in its bone's frame. */
-export interface ModelPart {
-  name: string;
-  bone: string;
-  points: Vec[];
-  /** SVG of the part's coat (base colour, markings, pattern; no shading), in the bone's frame. */
-  paint: string;
-  defs: string;
-}
 
-/** Where the face and neck features are, for the 3D model (head and neck frames). */
-export interface HeadGeometry {
-  noseX: number;
-  mouthBottom: number;
-  eye: Vec;
-  earPivot: Vec;
-  farEarPivot: Vec;
-  neckHalf: number;
-  collarY: number;
-  neckLength: number;
-}
 
-/** Local transform of every bone after a render: pivot position, rotation in degrees, scale. */
-export interface BonePose {
-  name: string;
-  parent: string | null;
-  x: number;
-  y: number;
-  rot: number;
-  sx: number;
-  sy: number;
-}
 import {
   apply, boneMatrix, clamp, DEG, f, IDENTITY, luminance, Mat, matAngle, mix, multiply, PathBuilder, seededRandom, shade,
   Vec
@@ -193,16 +162,17 @@ export class DogRig implements DogView {
   private readonly lineColor: string;
   private readonly spec: DogSpec;
 
-  /** How the drawing looks (one of the 2D styles; 3D styles draw from this rig's shapes). */
+  /** How the drawing looks. */
   readonly style: DogStyleId;
   private shadowFill = SHADOW;
-  private readonly partRecords: {name: string; el: SVGGElement; outline?: PathBuilder}[] = [];
   private outlines: Map<string, PathBuilder> = new Map();
 
   constructor(spec: DogSpec, style: DogStyleId = 'sticker') {
     this.spec = spec;
     this.style = style;
     if (style === 'sketch') this.shadowFill = 'url(#__uid__-hatch)';
+    // Cartoon: one hard shadow tone instead of a soft one.
+    if (style === 'toon') this.shadowFill = 'rgba(40,16,48,0.34)';
     const s = spec.shape;
     const CD = s.chestDepth;
     const BL = s.bodyLength;
@@ -264,6 +234,33 @@ export class DogRig implements DogView {
         <stop offset="0" stop-color="#fffbe8" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
         <stop offset="1" stop-color="#2a1408" stop-opacity=".28"/>
       </linearGradient>
+      <radialGradient id="${this.uid}-round" cx=".42" cy=".36" r=".72">
+        <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0a04" stop-opacity=".38"/>
+      </radialGradient>
+      <radialGradient id="${this.uid}-shine" cx=".38" cy=".22" r=".35">
+        <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="${this.uid}-clay" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="bump"/>
+        <feSpecularLighting in="bump" surfaceScale="3.5" specularConstant=".75" specularExponent="16" lighting-color="#ffffff" result="spec">
+          <feDistantLight azimuth="235" elevation="48"/>
+        </feSpecularLighting>
+        <feComposite in="spec" in2="SourceAlpha" operator="in" result="shine"/>
+        <feComposite in="SourceGraphic" in2="shine" operator="arithmetic" k2="1" k3=".5" result="lit"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="soft"/><feOffset in="soft" dx="1.5" dy="3" result="drop"/>
+        <feFlood flood-color="#000" flood-opacity=".22"/><feComposite in2="drop" operator="in" result="shadow"/>
+        <feMerge><feMergeNode in="shadow"/><feMergeNode in="lit"/></feMerge>
+      </filter>
+      <filter id="${this.uid}-ink" x="-15%" y="-15%" width="130%" height="130%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="grown"/>
+        <feFlood flood-color="#141018"/><feComposite in2="grown" operator="in" result="ink"/>
+        <feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="${this.uid}-facets" x="-15%" y="-15%" width="130%" height="130%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="grown"/>
+        <feFlood flood-color="#2a0b05" flood-opacity=".85"/><feComposite in2="grown" operator="in" result="edge"/>
+        <feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
       <radialGradient id="${this.uid}-gloss" cx=".35" cy=".25" r=".6">
         <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
       </radialGradient>
@@ -280,8 +277,11 @@ export class DogRig implements DogView {
     this.root.appendChild(this.front);
     this.buildFront();
     PathBuilder.capture = null;
-    const filter = style === 'detailed' ? `${this.uid}-detailed` : style === 'sketch' ? `${this.uid}-style-sketch`
-      : style === 'watercolor' ? `${this.uid}-style-watercolor` : `${this.uid}-outline`;
+    const filters: Partial<Record<DogStyleId, string>> = {
+      detailed: 'detailed', sketch: 'style-sketch', watercolor: 'style-watercolor', clay: 'clay', toon: 'ink',
+      lowpoly: 'facets', pixel: 'style-pixel',
+    };
+    const filter = `${this.uid}-${filters[style] ?? 'outline'}`;
     this.bones.get('root')!.el.setAttribute('filter', `url(#${filter})`);
     this.front.setAttribute('filter', `url(#${filter})`);
   }
@@ -501,7 +501,6 @@ export class DogRig implements DogView {
     g.innerHTML = `<path d="${d}" fill="${fill}"/>`
       + `<g clip-path="url(#${id}-clip)">${extras(`url(#${id}-clip)`)}${this.styleExtras(d)}${far ? `<path d="${d}" fill="${FAR_SHADE}"/>` : ''}</g>`;
     parent.appendChild(g);
-    this.partRecords.push({name, el: g, outline: this.outlines.get(d)});
     return g;
   }
 
@@ -517,9 +516,61 @@ export class DogRig implements DogView {
         return `<path d="${d}" fill="none" stroke="#2b2b2b" stroke-opacity=".25" stroke-width="1.4" stroke-dasharray="3 2 6 1.5"/>`;
       case 'watercolor':
         return `<path d="${d}" fill="none" stroke="${this.lineColor}" stroke-opacity=".18" stroke-width="4"/>`;
+      case 'clay':
+        // Every part darkens towards its edges and catches a soft highlight: it reads as a rounded solid.
+        return `<path d="${d}" fill="url(#${this.uid}-round)"/><path d="${d}" fill="url(#${this.uid}-shine)"/>`;
+      case 'lowpoly':
+        return this.facets(d);
+      case 'toon':
+        return `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="8 40" stroke-linecap="round"/>`;
       default:
         return '';
     }
+  }
+
+  /**
+   * Low-poly: the part is split into triangles, each lit as a flat facet turned a little its own way, with a
+   * thin dark edge, like the faceted HomeLab UI logo. Built once per part.
+   */
+  private facets(d: string): string {
+    const outline = this.outlines.get(d);
+    if (!outline) return '';
+    const pts = outline.points(3);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const cell = Math.max(5, Math.min(w, h) / 2.2);
+    const cols = Math.max(1, Math.round(w / cell)), rows = Math.max(1, Math.round(h / cell));
+    const random = seededRandom(this.spec.seed + Math.round(x0 * 13 + y0 * 7 + w));
+    const grid: Vec[][] = [];
+    for (let j = 0; j <= rows; j++) {
+      grid.push([]);
+      for (let i = 0; i <= cols; i++) {
+        const edge = i === 0 || j === 0 || i === cols || j === rows;
+        const jitter = edge ? 0 : 0.32;
+        grid[j].push([x0 + (i + (random() - 0.5) * jitter) * (w / cols), y0 + (j + (random() - 0.5) * jitter) * (h / rows)]);
+      }
+    }
+    let out = '';
+    const tri = (a: Vec, b: Vec, c: Vec) => {
+      // A facet facing up-left is lit, one facing down-right is in shade.
+      const cy = (a[1] + b[1] + c[1]) / 3, cx = (a[0] + b[0] + c[0]) / 3;
+      const slope = ((y0 + h / 2 - cy) / h) * 0.9 + ((x0 + w / 2 - cx) / w) * 0.4 + (random() - 0.5) * 0.7;
+      const fill = slope > 0 ? `rgba(255,246,214,${(slope * 0.3).toFixed(3)})` : `rgba(40,10,4,${(-slope * 0.32).toFixed(3)})`;
+      out += `<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}L${f(c[0])} ${f(c[1])}Z" fill="${fill}" stroke="#2a0b05" stroke-opacity=".22" stroke-width=".55" stroke-linejoin="round"/>`;
+    };
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i + 1], e = grid[j + 1][i];
+        if ((i + j) % 2) {
+          tri(a, b, c);
+          tri(a, c, e);
+        } else {
+          tri(a, b, e);
+          tri(b, c, e);
+        }
+      }
+    }
+    return out;
   }
 
   private marking(id: MarkingId): string | undefined {
@@ -1286,60 +1337,6 @@ export class DogRig implements DogView {
     this.eyeOpen.setAttribute('transform', `scale(1 ${clamp(state.eyes, 0.06, 1).toFixed(3)})`);
     this.eyeOpen.setAttribute('opacity', (1 - state.happy).toFixed(3));
     this.eyeHappy.setAttribute('opacity', state.happy.toFixed(3));
-  }
-
-  /* ------------------------------------------------------------------ for the 3D model --------------------------- */
-
-  /** The side-view parts with their outlines and coat paint, in their bones' frames. */
-  modelParts(): ModelPart[] {
-    const shading = [SHADOW, HIGHLIGHT, FAR_SHADE, this.shadowFill];
-    const parts: ModelPart[] = [];
-    for (const record of this.partRecords) {
-      if (!record.outline || record.name.startsWith('f-')) continue;
-      // From the part up to its bone: the static transforms in between (ear scale, jaw offset).
-      let m: DOMMatrix = new DOMMatrix();
-      let node: Element | null = record.el.parentElement;
-      let bone: string | null = null;
-      while (node) {
-        bone = node.getAttribute('data-bone');
-        if (bone) break;
-        const t = (node as SVGGraphicsElement).transform?.baseVal?.consolidate();
-        if (t) m = new DOMMatrix([t.matrix.a, t.matrix.b, t.matrix.c, t.matrix.d, t.matrix.e, t.matrix.f]).multiply(m);
-        node = node.parentElement;
-      }
-      if (!bone) continue;
-      const points = record.outline.points(10).map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f] as Vec);
-      const clone = record.el.cloneNode(true) as SVGGElement;
-      clone.querySelectorAll('*').forEach(child => {
-        const fill = child.getAttribute('fill'), stroke = child.getAttribute('stroke');
-        if ((fill && shading.includes(fill)) || (stroke && stroke !== 'none' && child.getAttribute('fill') === 'none')) child.remove();
-      });
-      const paint = `<g transform="matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})">${clone.outerHTML}</g>`;
-      parts.push({name: record.name, bone, points, paint, defs: this.defs.innerHTML});
-    }
-    return parts;
-  }
-
-  headGeometry(): HeadGeometry {
-    const ear = this.headAnchors.ear;
-    return {
-      noseX: this.noseX, mouthBottom: this.mouthBottom, eye: this.headAnchors.eye, earPivot: ear,
-      farEarPivot: [ear[0] + 6, ear[1] - 1], neckHalf: this.neckAnchors.neckHalf, collarY: this.neckAnchors.collarY,
-      neckLength: this.spec.shape.neckLength,
-    };
-  }
-
-  bonePoses(): BonePose[] {
-    return this.order.map(bone => ({
-      name: [...this.bones.entries()].find(([, b]) => b === bone)![0],
-      parent: bone.parent ? [...this.bones.entries()].find(([, b]) => b === bone.parent)![0] : null,
-      x: bone.px + bone.tx, y: bone.py + bone.ty, rot: bone.restRot + bone.rot, sx: bone.sx, sy: bone.sy,
-    }));
-  }
-
-  /** The dog's spec, so a model can be built from the same look. */
-  get dogSpec(): DogSpec {
-    return this.spec;
   }
 
   /** Where the mouth is, in stage pixels (after the last render). */

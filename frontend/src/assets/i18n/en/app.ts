@@ -118,7 +118,7 @@ export default {
       SLIDER_EYESIZE: "Eye size",
       SLIDER_NOSESIZE: "Nose size",
       SLOTS: {EYES: "Eyes", HEAD: "Head", NECK: "Neck"},
-      STYLE_TIP: "Pick how your dog is drawn. Every style shows the same dog with its look, accessories and toys; 3D styles turn round for real.",
+      STYLE_TIP: "Pick how your dog is drawn. Every style shows the same dog with its look, accessories and toys; some styles add depth, so the dog looks like a little 3D figure.",
       TAB_STYLE: "Style",
       TAB_ACHIEVEMENTS: "Achievements",
       TAB_GEAR: "Accessories",

@@ -33,7 +33,7 @@
                 <button type="button" class="ce-tile ce-style-tile" [class.ce-selected]="item.style.id === currentStyle()" (click)="chooseStyle(item.style.id)">
                   <app-dog-stage class="ce-thumb" [config]="item.config"></app-dog-stage>
                   <span>{{ label(item.style) }}
-                    @if (item.style.kind === '3d') { <em class="ce-badge">3D</em> }
+                    @if (item.style.depth) { <em class="ce-badge">3D look</em> }
                   </span>
                   <small>{{ label({label: item.style.description}) }}</small>
                 </button>
