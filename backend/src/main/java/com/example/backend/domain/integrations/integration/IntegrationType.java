@@ -39,6 +39,7 @@ public enum IntegrationType {
     UPSNAP,
     SPEEDTEST_TRACKER,
     SCRUTINY,
+    PROXMOX_BACKUP_SERVER,
     HOME_ASSISTANT,
     CUSTOM
 }

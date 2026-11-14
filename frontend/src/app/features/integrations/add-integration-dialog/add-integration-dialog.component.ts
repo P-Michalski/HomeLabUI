@@ -179,6 +179,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
   ],
+  // A PBS API token is a token ID and a secret, like Proxmox VE's; the backend sends them in PBS's header format.
+  [IntegrationType.PROXMOX_BACKUP_SERVER]: [
+    {label: 'API Token', value: IntegrationAuthType.PROXMOX_API_TOKEN}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -284,6 +288,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'UpSnap', value: IntegrationType.UPSNAP},
     {label: 'Speedtest Tracker', value: IntegrationType.SPEEDTEST_TRACKER},
     {label: 'Scrutiny', value: IntegrationType.SCRUTINY},
+    {label: 'Proxmox Backup Server', value: IntegrationType.PROXMOX_BACKUP_SERVER},
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
@@ -472,7 +477,7 @@ export class AddIntegrationDialogComponent implements OnInit {
 
           // Proxmox and TrueNAS ship with a self-signed certificate.
           if (!this.isEditing()) {
-            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS);
+            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS || type === IntegrationType.PROXMOX_BACKUP_SERVER);
           }
 
           // A new integration starts with the first method of its type. When editing, the saved method

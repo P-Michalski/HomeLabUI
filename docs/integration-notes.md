@@ -308,9 +308,17 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - **Disk Details** shows the failing SMART attributes of one disk and the ones Scrutiny marks as critical.
 - Developed and tested against Scrutiny 0.10 (web image with InfluxDB 2.7) in the test lab. The lab containers have no real disks, so the SMART data of the Proxmox nodes' disks was read with `smartctl --json` and sent the way the collector does, plus one copy marked as failing.
 
+## Proxmox Backup Server
+
+- Create an API token under **Configuration → Access Control → API Token** and give it the **Audit** role on `/` under **Permissions**. Choose **API Token** as the login method and enter the full token ID, such as `admin@pbs!homelabui`, and its secret.
+- The **Garbage collection** and **Verify** buttons need more than Audit: the **DatastoreAdmin** role on the datastore (or `/`). Without it PBS refuses them and the widget says so.
+- Use the address with port 8007, such as `https://pbs.lan:8007`. PBS uses a self-signed certificate by default, so **Ignore TLS errors** is turned on for this type.
+- The problem log shows tasks that failed in the last 24 hours, datastores that report an error or are over 90% full, and backup groups without a backup for a week.
+- Developed and tested against Proxmox Backup Server 4.2 (community Docker image `ayufan/proxmox-backup-server`) in the test lab, with real backups made by `proxmox-backup-client` 4.2, a verify and a garbage collection.
+
 ## Actions
 
-- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, and UpSnap wakes, shuts down, restarts or puts devices to sleep.
+- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, and Proxmox Backup Server starts garbage collection or a verify of a datastore.
 - Action buttons are shown to administrators only, and every action asks for confirmation first. The server also checks the execute permission of the integration.
 - The account or key behind the integration needs the right to make the change. For Portainer that means control over the containers, not just read access.
 

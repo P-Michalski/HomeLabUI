@@ -5,6 +5,7 @@ import {presentN8n} from '../../n8n/n8n.presenter';
 import {presentUpSnap} from '../../upsnap/upsnap.presenter';
 import {presentSpeedtest} from '../../speedtest/speedtest.presenter';
 import {presentScrutiny} from '../../scrutiny/scrutiny.presenter';
+import {presentPbs} from '../../pbs/pbs.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
@@ -40,6 +41,7 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.UPSNAP]: presentUpSnap,
   [IntegrationType.SPEEDTEST_TRACKER]: presentSpeedtest,
   [IntegrationType.SCRUTINY]: presentScrutiny,
+  [IntegrationType.PROXMOX_BACKUP_SERVER]: presentPbs,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,

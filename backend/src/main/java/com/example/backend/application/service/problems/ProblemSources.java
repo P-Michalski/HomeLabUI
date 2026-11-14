@@ -33,6 +33,8 @@ public final class ProblemSources {
     private static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.UK);
     private static final Set<String> FAILED_EXECUTIONS = Set.of("error", "crashed");
     private static final Set<String> TRUENAS_LEVELS = Set.of("CRITICAL", "ALERT", "EMERGENCY", "ERROR", "WARNING");
+    private static final long DAY = 86_400;
+    private static final long WEEK = 7 * DAY;
     private static final Pattern EXIT_CODE = Pattern.compile("Exited \\((\\d+)\\)");
     private static final Map<String, String> TORRENT_GROUPS = Map.of("downloading", "warning", "problem", "bad");
 
@@ -99,6 +101,22 @@ public final class ProblemSources {
                 .map(disk -> new Found("bad", text(disk, "host") + " " + text(disk, "device") + " (" + text(disk, "model") + ")",
                         ((Number) disk.get("status")).intValue() == 2 ? "Failed Scrutiny's thresholds" : "Failed its SMART check"))
                 .toList())));
+        SOURCES.put(IntegrationType.PROXMOX_BACKUP_SERVER, List.of(
+                // Failed tasks of the last day; older ones are history.
+                new Source(WidgetType.PBS_TASKS, data -> rows(data)
+                        .filter(task -> isFailedTask(text(task, "status")) && secondsAgo(task.get("started")) < DAY)
+                        .map(task -> new Found("bad", text(task, "type") + " " + firstOf(text(task, "target"), ""), text(task, "status")))
+                        .toList()),
+                new Source(WidgetType.PBS_DATASTORES, data -> items(data)
+                        .filter(store -> !isBlank(text(store, "error")) || usedShare(store) >= 0.9)
+                        .map(store -> !isBlank(text(store, "error"))
+                                ? new Found("bad", "Datastore " + text(store, "name"), text(store, "error"))
+                                : new Found("warning", "Datastore " + text(store, "name") + " is almost full", Math.round(usedShare(store) * 100) + "% used"))
+                        .toList()),
+                new Source(WidgetType.PBS_BACKUP_GROUPS, data -> items(data)
+                        .filter(group -> secondsAgo(group.get("lastBackup")) > WEEK)
+                        .map(group -> new Found("warning", "No backup of " + text(group, "type") + "/" + text(group, "id") + " for a week", text(group, "datastore")))
+                        .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -125,6 +143,20 @@ public final class ProblemSources {
         return exit.find() && !"0".equals(exit.group(1));
     }
 
+    /** "OK" and "WARNINGS: n" are fine; anything else is the error text. A running task has none. */
+    static boolean isFailedTask(String status) {
+        return status != null && !status.equals("OK") && !status.startsWith("WARNINGS");
+    }
+
+    private static long secondsAgo(Object epochSeconds) {
+        return epochSeconds instanceof Number number ? System.currentTimeMillis() / 1000 - number.longValue() : Long.MAX_VALUE;
+    }
+
+    private static double usedShare(Map<String, Object> store) {
+        return store.get("total") instanceof Number total && total.doubleValue() > 0 && store.get("used") instanceof Number used
+                ? used.doubleValue() / total.doubleValue() : 0;
+    }
+
     private static String megabits(Object bits) {
         return bits instanceof Number number ? Math.round(number.doubleValue() / 1_000_000) + " Mb/s" : "?";
     }
@@ -136,6 +168,13 @@ public final class ProblemSources {
                 .map(torrent -> new Found(TORRENT_GROUPS.get(text(torrent, "group")), text(torrent, "name"),
                         firstOf(text(torrent, "error"), text(torrent, "state"), text(torrent, "group"))))
                 .toList();
+    }
+
+    /** Like items(), for rows that are named by other fields, such as tasks (type and target). */
+    @SuppressWarnings("unchecked")
+    private static Stream<Map<String, Object>> rows(Object data) {
+        if (!(data instanceof List<?> list)) return Stream.empty();
+        return list.stream().filter(Map.class::isInstance).map(item -> (Map<String, Object>) item);
     }
 
     @SuppressWarnings("unchecked")

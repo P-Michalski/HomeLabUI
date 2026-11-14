@@ -2249,6 +2249,46 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Failing and critical SMART attributes of a chosen disk.'
   },
   {
+    type: WidgetType.PBS_OVERVIEW,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Datastores, backup groups, snapshots, the newest backup and failed tasks.'
+  },
+  {
+    type: WidgetType.PBS_DATASTORES,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Datastores',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'datastores',
+    description: 'Space used per datastore, with garbage collection and verify buttons.'
+  },
+  {
+    type: WidgetType.PBS_BACKUP_GROUPS,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Backup Groups',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'groups',
+    description: 'Every backed up machine or folder, the longest without a backup first.'
+  },
+  {
+    type: WidgetType.PBS_TASKS,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Recent Tasks',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'tasks',
+    description: 'The latest backups, verifies, prunes and garbage collections.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',
