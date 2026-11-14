@@ -2289,6 +2289,36 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'The latest backups, verifies, prunes and garbage collections.'
   },
   {
+    type: WidgetType.UNIFI_OVERVIEW,
+    integrationType: IntegrationType.UNIFI,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Internet, wired and WiFi health, devices online and connected clients.'
+  },
+  {
+    type: WidgetType.UNIFI_DEVICES,
+    integrationType: IntegrationType.UNIFI,
+    name: 'Devices',
+    category: 'Devices',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'devices',
+    description: 'Gateways, switches and access points, offline ones first, with a restart button.'
+  },
+  {
+    type: WidgetType.UNIFI_CLIENTS,
+    integrationType: IntegrationType.UNIFI,
+    name: 'Clients',
+    category: 'Clients',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'clients',
+    description: 'Connected clients with their network, signal and traffic.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

@@ -316,9 +316,19 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The problem log shows tasks that failed in the last 24 hours, datastores that report an error or are over 90% full, and backup groups without a backup for a week.
 - Developed and tested against Proxmox Backup Server 4.2 (community Docker image `ayufan/proxmox-backup-server`) in the test lab, with real backups made by `proxmox-backup-client` 4.2, a verify and a garbage collection.
 
+## UniFi Network
+
+- Sign in with a local UniFi account (not a ui.com account). A self-hosted Network Application is reached at port 8443, such as `https://unifi.lan:8443`; a UniFi OS console (UDM, Cloud Key Gen2+, UniFi OS Server) at its own address. The integration tries the self-hosted sign-in (`/api/login`) first and then the UniFi OS one (`/api/auth/login` and `/proxy/network`).
+- Both use self-signed certificates by default, so **Ignore TLS errors** is turned on for this type.
+- A **View Only** local account is enough for the widgets. The **Restart** button on devices needs an administrator.
+- The integration reads the `default` site. Another site can be chosen with a `site` entry in the integration's settings.
+- Devices that are adopted but offline, or that missed their heartbeat, are errors in the problem log. Devices waiting for adoption are not.
+- Network 10 no longer has the alarm and event lists of older versions, so they are not shown.
+- Developed and tested against UniFi Network Application 10.6.109 (LinuxServer image, MongoDB 4.4) in the test lab, with a local administrator. The lab has no UniFi devices or clients, so device and client data were checked with unit tests built on the controller's documented fields. The UniFi OS sign-in was not tested.
+
 ## Actions
 
-- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, and Proxmox Backup Server starts garbage collection or a verify of a datastore.
+- Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.
 - Action buttons are shown to administrators only, and every action asks for confirmation first. The server also checks the execute permission of the integration.
 - The account or key behind the integration needs the right to make the change. For Portainer that means control over the containers, not just read access.
 

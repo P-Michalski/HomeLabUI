@@ -65,6 +65,7 @@ const NOUNS: Record<string, Forms> = {
   'disk': ['dysk', 'dyski', 'dysków'],
   'snapshot': ['snapshot', 'snapshoty', 'snapshotów'],
   'group': ['grupa', 'grupy', 'grup'],
+  'client': ['klient', 'klienci', 'klientów'],
 };
 const PLURAL_NOUNS: Record<string, string> = {
   'PRs': 'PR', 'containers': 'container', 'feeds': 'feed', 'folders': 'folder', 'grabs': 'grab', 'indexers': 'indexer',
@@ -73,7 +74,7 @@ const PLURAL_NOUNS: Record<string, string> = {
   'services': 'service', 'songs': 'song', 'targets': 'target', 'torrents': 'torrent', 'updates': 'update', 'watches': 'watch',
   'workflows': 'workflow', 'movies': 'movie', 'artists': 'artist', 'hosts': 'host', 'users': 'user', 'address rules': 'address rule',
   'cores': 'core', 'comments': 'comment', 'photos': 'photo', 'videos': 'video', 'errors': 'error', 'days': 'day', 'CPUs': 'CPU',
-  'devices': 'device', 'ports': 'port', 'tests': 'test', 'disks': 'disk', 'snapshots': 'snapshot', 'groups': 'group',
+  'devices': 'device', 'ports': 'port', 'tests': 'test', 'disks': 'disk', 'snapshots': 'snapshot', 'groups': 'group', 'clients': 'client',
 };
 
 /** "5 running" reads badly with Polish grammar, so these become "działa: 5". */
@@ -101,6 +102,9 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Raw (.+)$/, m => `Surowa ${m[1]}`],
   [/^Garbage collection (.+)$/, m => `Czyszczenie ${m[1]}`],
   [/^Full around (.+)$/, m => `Zapełni się około ${m[1]}`],
+  [/^(\d+) on WiFi$/, m => `przez WiFi: ${m[1]}`],
+  [/^(\d+) disconnected$/, m => `rozłączone: ${m[1]}`],
+  [/^Firmware (.+)$/, m => `Firmware ${m[1]}`],
   [/^(.+) used at most$/, m => `najwyżej ${m[1]} zajęte`],
   [/^Start garbage collection on (.+)\?$/, m => `Uruchomić czyszczenie na ${m[1]}?`],
   [/^Verify all backups on (.+)\?$/, m => `Zweryfikować wszystkie kopie na ${m[1]}?`],
