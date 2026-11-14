@@ -61,6 +61,8 @@ const NOUNS: Record<string, Forms> = {
   'CPU': ['CPU', 'CPU', 'CPU'],
   'device': ['urządzenie', 'urządzenia', 'urządzeń'],
   'port': ['port', 'porty', 'portów'],
+  'test': ['test', 'testy', 'testów'],
+  'disk': ['dysk', 'dyski', 'dysków'],
 };
 const PLURAL_NOUNS: Record<string, string> = {
   'PRs': 'PR', 'containers': 'container', 'feeds': 'feed', 'folders': 'folder', 'grabs': 'grab', 'indexers': 'indexer',
@@ -69,7 +71,7 @@ const PLURAL_NOUNS: Record<string, string> = {
   'services': 'service', 'songs': 'song', 'targets': 'target', 'torrents': 'torrent', 'updates': 'update', 'watches': 'watch',
   'workflows': 'workflow', 'movies': 'movie', 'artists': 'artist', 'hosts': 'host', 'users': 'user', 'address rules': 'address rule',
   'cores': 'core', 'comments': 'comment', 'photos': 'photo', 'videos': 'video', 'errors': 'error', 'days': 'day', 'CPUs': 'CPU',
-  'devices': 'device', 'ports': 'port',
+  'devices': 'device', 'ports': 'port', 'tests': 'test', 'disks': 'disk',
 };
 
 /** "5 running" reads badly with Polish grammar, so these become "działa: 5". */
@@ -93,6 +95,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   }],
   [/^(\d+) of (\d+) queues working$/, m => `pracujące kolejki: ${m[1]} z ${m[2]}`],
   [/^(\d+) of (\d+) online$/, m => `włączone: ${m[1]} z ${m[2]}`],
+  [/^(\d+) of (\d+) healthy$/, m => `sprawne: ${m[1]} z ${m[2]}`],
+  [/^Raw (.+)$/, m => `Surowa ${m[1]}`],
   [/^(\d+)\/(\d+) ports$/, m => `porty: ${m[1]}/${m[2]}`],
   [/^(.+) left$/, m => `zostało ${m[1]}`],
   [/^(.+) to sync$/, m => `do synchronizacji: ${m[1]}`],

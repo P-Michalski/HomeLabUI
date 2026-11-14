@@ -171,6 +171,14 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.HOME_ASSISTANT]: [
     {label: 'Long-Lived Access Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
+  [IntegrationType.SPEEDTEST_TRACKER]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // Scrutiny has no login of its own; Basic Auth is for a reverse proxy in front of it.
+  [IntegrationType.SCRUTINY]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -274,6 +282,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Navidrome', value: IntegrationType.NAVIDROME},
     {label: 'n8n', value: IntegrationType.N8N},
     {label: 'UpSnap', value: IntegrationType.UPSNAP},
+    {label: 'Speedtest Tracker', value: IntegrationType.SPEEDTEST_TRACKER},
+    {label: 'Scrutiny', value: IntegrationType.SCRUTINY},
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));

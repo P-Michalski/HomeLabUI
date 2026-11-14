@@ -352,7 +352,8 @@ export default {
     TITLE: "Title",
     UNREACHABLE: "Cannot reach this service",
     EDIT_IN_STUDIO: "Edit in Widget Studio",
-    TARGET_DEVICE: "Device"
+    TARGET_DEVICE: "Device",
+    TARGET_DISK: "Disk"
   },
   WIDGET_ERROR: {
     THE_SERVICE: "the service",

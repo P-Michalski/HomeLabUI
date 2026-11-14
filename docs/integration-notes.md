@@ -292,6 +292,22 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - UpSnap marks a device as online when it answers ping. A device that is switched off on purpose is not a problem, so offline devices do not appear in the problem log.
 - Developed and tested against UpSnap 5.7.3 in a local container, with a regular account and an administrator, a device that answers ping and one that does not. Waking and shutting down were tested with a harmless shutdown command, not on a real machine. Also checked against UpSnap 5.7.3 in the test lab, watching 13 real hosts (Proxmox nodes, containers and virtual machines) with port checks.
 
+## Speedtest Tracker
+
+- Create an API token on Speedtest Tracker's **API Tokens** page (`/admin/api-tokens`) and choose **API Token** as the login method. The token needs **Read results**; the **Run test** button also needs **Run speedtest**.
+- Use the address of the Speedtest Tracker web interface. The LinuxServer image listens on port 80 inside the container.
+- Speeds are shown in megabits per second, as Speedtest Tracker reports them in its `*_bits` fields.
+- Only the newest test counts for the problem log: a failed test is an error, and a test below the thresholds set in Speedtest Tracker is a warning. Older failures stay in the **Recent Tests** list.
+- A test uses the whole connection for about half a minute, so **Run test** asks first and is only shown to administrators.
+- Developed and tested against Speedtest Tracker 1.15 (LinuxServer image) in the test lab, with real Ookla tests.
+
+## Scrutiny
+
+- Use the address of the Scrutiny web interface (the hub, port 8080 by default). Scrutiny has no login of its own: choose **None**, or **Basic Auth** when a reverse proxy in front of it asks for one.
+- Disks appear once a Scrutiny collector has sent their SMART data. The disk list and the problem log show disks that failed either the drive's own SMART check or Scrutiny's stricter thresholds; archived disks are left out.
+- **Disk Details** shows the failing SMART attributes of one disk and the ones Scrutiny marks as critical.
+- Developed and tested against Scrutiny 0.10 (web image with InfluxDB 2.7) in the test lab. The lab containers have no real disks, so the SMART data of the Proxmox nodes' disks was read with `smartctl --json` and sent the way the collector does, plus one copy marked as failing.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, and UpSnap wakes, shuts down, restarts or puts devices to sleep.

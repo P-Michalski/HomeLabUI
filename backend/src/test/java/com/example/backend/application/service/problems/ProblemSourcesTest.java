@@ -91,4 +91,24 @@ class ProblemSourcesTest {
         assertEquals("warning", found.get(1).severity());
         assertEquals("bad", found.get(2).severity());
     }
+
+    @Test
+    void onlyTheNewestSpeedTestCounts() {
+        assertEquals(List.of(new ProblemSources.Found("bad", "Speed test failed", "Orange")), read(IntegrationType.SPEEDTEST_TRACKER, 0, List.of(
+                Map.of("id", 2, "status", "failed", "server", "Orange"),
+                Map.of("id", 1, "status", "failed", "server", "Old"))));
+        assertEquals("warning", read(IntegrationType.SPEEDTEST_TRACKER, 0, List.of(
+                Map.of("id", 3, "status", "completed", "healthy", false, "downloadBits", 90_000_000, "uploadBits", 10_000_000))).get(0).severity());
+        assertEquals(List.of(), read(IntegrationType.SPEEDTEST_TRACKER, 0, List.of(
+                Map.of("id", 4, "status", "completed", "healthy", true), Map.of("id", 3, "status", "failed"))));
+    }
+
+    @Test
+    void failingScrutinyDisksAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.SCRUTINY, 0, List.of(
+                Map.of("id", "a", "host", "eredin", "device", "sda", "model", "SanDisk", "status", 0),
+                Map.of("id", "b", "host", "nas", "device", "sdb", "model", "WD Red", "status", 1)));
+
+        assertEquals(List.of(new ProblemSources.Found("bad", "nas sdb (WD Red)", "Failed its SMART check")), found);
+    }
 }
