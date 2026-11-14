@@ -177,6 +177,35 @@ class ProblemSourcesTest {
     }
 
     @Test
+    void dockerContainersThatFailedOrAreUnhealthyAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.DOCKER, 0, List.of(
+                Map.of("name", "worker", "state", "exited", "status", "Exited (137) 2 minutes ago", "project", "stack"),
+                Map.of("name", "migrate", "state", "exited", "status", "Exited (0) 3 days ago"),
+                Map.of("name", "db", "state", "running", "status", "Up 3 hours (unhealthy)", "health", "unhealthy"),
+                Map.of("name", "web", "state", "running", "status", "Up 3 hours (healthy)", "health", "healthy")));
+
+        assertEquals(List.of("worker", "db"), found.stream().map(ProblemSources.Found::title).toList());
+        assertEquals(List.of("bad", "bad"), found.stream().map(ProblemSources.Found::severity).toList());
+    }
+
+    @Test
+    void repeatedFailedSignInsAndSilentOutpostsAreProblems() {
+        long now = java.time.Instant.now().getEpochSecond();
+        List<Map<String, Object>> signIns = List.of(
+                Map.of("user", "bob", "action", "login_failed", "time", now - 60),
+                Map.of("user", "bob", "action", "login_failed", "time", now - 120),
+                Map.of("user", "bob", "action", "login_failed", "time", now - 180),
+                Map.of("user", "alice", "action", "login_failed", "time", now - 60),
+                Map.of("user", "carol", "action", "login_failed", "time", now - 7200),
+                Map.of("user", "alice", "action", "login", "time", now - 30));
+
+        assertEquals(List.of(new ProblemSources.Found("warning", "3 failed sign-ins for bob", "In the last hour")), read(IntegrationType.AUTHENTIK, 0, signIns));
+        assertEquals(List.of("Outpost LDAP is not connected"), read(IntegrationType.AUTHENTIK, 1, List.of(
+                Map.of("name", "LDAP", "connected", false, "lastSeen", now - 3600),
+                Map.of("name", "Embedded", "connected", true, "lastSeen", now))).stream().map(ProblemSources.Found::title).toList());
+    }
+
+    @Test
     void offlineUnifiDevicesAreProblems() {
         List<ProblemSources.Found> found = read(IntegrationType.UNIFI, 0, List.of(
                 Map.of("name", "Office AP", "model", "U6-Lite", "state", 0),

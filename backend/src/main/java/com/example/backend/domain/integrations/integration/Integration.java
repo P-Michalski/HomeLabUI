@@ -43,7 +43,8 @@ public class Integration {
     // albo: {"token": "abcde"}
     // albo: {"headerName": "X-API-Key", "token": "abcde"}
     @Convert(converter = AttributeEncryptor.class)
-    @Column(name = "auth_credentials", length = 2048)
+    // TEXT: client certificates and keys (PEM) do not fit in a short column once encrypted.
+    @Column(name = "auth_credentials", columnDefinition = "TEXT")
     private String authCredentials;
 
     @JdbcTypeCode(SqlTypes.JSON)

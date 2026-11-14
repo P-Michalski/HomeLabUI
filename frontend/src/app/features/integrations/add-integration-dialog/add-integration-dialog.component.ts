@@ -202,6 +202,14 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.JELLYSEERR]: [
     {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
   ],
+  // The Docker Engine API on TCP needs TLS with a client certificate (port 2376); plain http (2375) has no login at all.
+  [IntegrationType.DOCKER]: [
+    {label: 'Client Certificate (TLS)', value: IntegrationAuthType.CLIENT_CERTIFICATE},
+    {label: 'None (insecure, port 2375)', value: IntegrationAuthType.NONE}
+  ],
+  [IntegrationType.AUTHENTIK]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -332,6 +340,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Healthchecks', value: IntegrationType.HEALTHCHECKS},
     {label: 'Paperless-ngx', value: IntegrationType.PAPERLESS},
     {label: 'Jellyseerr / Seerr', value: IntegrationType.JELLYSEERR},
+    {label: 'Docker Engine', value: IntegrationType.DOCKER},
+    {label: 'authentik', value: IntegrationType.AUTHENTIK},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
@@ -385,7 +395,10 @@ export class AddIntegrationDialogComponent implements OnInit {
       headerName: ['X-API-Key'],
       headerValue: [''],
       paramName: ['apikey'],
-      paramValue: ['']
+      paramValue: [''],
+      caCertificate: [''],
+      clientCertificate: [''],
+      clientKey: ['']
     }),
 
     ignoreTls: [false],
@@ -579,6 +592,13 @@ export class AddIntegrationDialogComponent implements OnInit {
         cleanedCredentials = {
           paramName: this.fixedParamName ?? creds?.paramName ?? '',
           paramValue: creds?.paramValue || ''
+        };
+        break;
+      case IntegrationAuthType.CLIENT_CERTIFICATE:
+        cleanedCredentials = {
+          caCertificate: (creds?.caCertificate || '').trim(),
+          clientCertificate: (creds?.clientCertificate || '').trim(),
+          clientKey: (creds?.clientKey || '').trim()
         };
         break;
       case IntegrationAuthType.NONE:

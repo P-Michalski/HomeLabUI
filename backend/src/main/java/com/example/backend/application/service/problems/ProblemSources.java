@@ -30,6 +30,7 @@ public final class ProblemSources {
     public record Source(WidgetType widgetType, Function<Object, List<Found>> read) {
     }
 
+    private static final long HOUR = 3600;
     private static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.UK);
     private static final Set<String> FAILED_EXECUTIONS = Set.of("error", "crashed");
     private static final Set<String> TRUENAS_LEVELS = Set.of("CRITICAL", "ALERT", "EMERGENCY", "ERROR", "WARNING");
@@ -142,6 +143,27 @@ public final class ProblemSources {
                 .filter(request -> request.get("status") instanceof Number status && status.intValue() == 4)
                 .map(request -> new Found("bad", "Request for " + text(request, "title") + " failed", "Requested by " + text(request, "requestedBy")))
                 .toList())));
+        // Stopped with an error code, unhealthy, restarting or dead. Stopped cleanly (exit code 0) is not a problem.
+        SOURCES.put(IntegrationType.DOCKER, List.of(new Source(WidgetType.DOCKER_CONTAINERS, data -> items(data)
+                .filter(container -> containerFailed(container) || "restarting".equals(text(container, "state")) || "dead".equals(text(container, "state")))
+                .map(container -> new Found(containerFailed(container) || "dead".equals(text(container, "state")) ? "bad" : "warning", text(container, "name"),
+                        detail(text(container, "project"), firstOf(text(container, "status"), text(container, "state")))))
+                .toList())));
+        SOURCES.put(IntegrationType.AUTHENTIK, List.of(
+                // Someone guessing a password: three or more failed sign-ins for one user within an hour.
+                new Source(WidgetType.AUTHENTIK_SIGN_INS, data -> {
+                    Map<String, Long> failures = new TreeMap<>();
+                    rows(data).filter(signIn -> "login_failed".equals(text(signIn, "action")) && secondsAgo(signIn.get("time")) < HOUR)
+                            .forEach(signIn -> failures.merge(firstOf(text(signIn, "user"), "?"), 1L, Long::sum));
+                    return failures.entrySet().stream().filter(user -> user.getValue() >= 3)
+                            .map(user -> new Found("warning", user.getValue() + " failed sign-ins for " + user.getKey(), "In the last hour"))
+                            .toList();
+                }),
+                new Source(WidgetType.AUTHENTIK_OUTPOSTS, data -> rows(data)
+                        .filter(outpost -> Boolean.FALSE.equals(outpost.get("connected")))
+                        .map(outpost -> new Found("bad", "Outpost " + text(outpost, "name") + " is not connected",
+                                outpost.get("lastSeen") == null ? "Never connected" : "Last seen " + date(outpost.get("lastSeen"))))
+                        .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))

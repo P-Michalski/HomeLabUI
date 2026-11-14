@@ -363,6 +363,27 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The problem log shows requests that were approved but could not be sent to Radarr or Sonarr.
 - Developed and tested against Seerr 3.5.2 (`ghcr.io/seerr-team/seerr`) connected to Jellyfin in the test lab, with requests from the administrator and from a user whose requests need approval. The old `fallenbagel/jellyseerr` image reports itself as deprecated (2.7.3).
 
+## Docker Engine
+
+- Reads one Docker host directly, without Portainer. Docker only offers its API on TCP safely with TLS and a client certificate, on port 2376: use `https://<host>:2376` and choose **Client Certificate (TLS)**.
+- Paste the three PEM files from Docker's TLS setup: the CA (`ca.pem`), the client certificate (`cert.pem`) and the client key (`key.pem`). The key may be PKCS#8 (`BEGIN PRIVATE KEY`, RSA or EC) or PKCS#1 RSA (`BEGIN RSA PRIVATE KEY`). An EC key in the older format can be converted with `openssl pkcs8 -topk8 -nocrypt -in key.pem`. Keys protected with a password are not supported.
+- The key is stored encrypted, like every other secret, and is never sent back to the browser.
+- The server certificate must name the address used, for example `subjectAltName=IP:192.168.1.10`. **Ignore TLS errors** stops checking the server certificate but still sends the client certificate.
+- Plain `http://<host>:2375` (login method **None**) also works, but then anyone on the network controls the host. Use it only on a trusted network.
+- The **Start**, **Stop** and **Restart** buttons call the Engine API with the checked container ID.
+- The problem log shows containers that stopped with an error code, are unhealthy, restarting or dead. A container that stopped cleanly (exit code 0) is not a problem.
+- The host and its containers appear on the homelab map, under the machine the address points to.
+- Developed and tested against Docker Engine 26.1.5 (API 1.45, Debian package) in the test lab, with TLS on port 2376, a CA, a server certificate with the IP address and an EC client key.
+
+## authentik
+
+- Create a token under **Directory → Tokens and App passwords** with the intent **API Token**, for a user who may view users, events, applications and outposts (an administrator, or a role with those view permissions). Choose **API Token** as the login method.
+- Use the address of authentik, such as `https://auth.lan` (or `http://<host>:9000`).
+- Only the user, action, address and place of a sign-in are shown. Event details are not passed on.
+- The problem log shows three or more failed sign-ins for one user within an hour (a warning) and outposts that have not checked in for ten minutes (an error).
+- Failed background tasks are counted on authentik 2025.8 and later; older versions have no task API and leave the tile out.
+- Developed and tested against authentik 2026.8.5 (official image with PostgreSQL) in the test lab, with users, applications, the embedded outpost and real successful and failed sign-ins through the default authentication flow.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

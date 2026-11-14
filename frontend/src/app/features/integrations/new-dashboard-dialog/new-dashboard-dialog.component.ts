@@ -52,6 +52,8 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   HEALTHCHECKS: 'Healthchecks',
   PAPERLESS: 'Paperless-ngx',
   JELLYSEERR: 'Jellyseerr',
+  DOCKER: 'Docker',
+  AUTHENTIK: 'authentik',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';

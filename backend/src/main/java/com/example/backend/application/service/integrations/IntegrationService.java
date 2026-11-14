@@ -32,7 +32,7 @@ public class IntegrationService {
     private final AuditService audit;
     private final com.example.backend.application.service.live.WidgetDataFetcher fetcher;
 
-    private static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue");
+    private static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue", "clientKey");
 
     private IntegrationResponse mapToResponse(Integration integration) {
         return new IntegrationResponse(

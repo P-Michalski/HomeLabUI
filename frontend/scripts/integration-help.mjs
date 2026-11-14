@@ -49,6 +49,8 @@ const SECTIONS = {
   'Healthchecks': ['HEALTHCHECKS'],
   'Paperless-ngx': ['PAPERLESS'],
   'Jellyseerr / Seerr': ['JELLYSEERR'],
+  'Docker Engine': ['DOCKER'],
+  'authentik': ['AUTHENTIK'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],
