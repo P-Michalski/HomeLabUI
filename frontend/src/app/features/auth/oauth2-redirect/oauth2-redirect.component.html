@@ -1,6 +1,21 @@
-<div class="min-h-screen flex items-center justify-center bg-surface-50 dark:bg-surface-950">
-  <div class="text-center">
-    <i class="pi pi-spin pi-spinner text-4xl text-primary mb-4"></i>
-    <h2 class="text-xl font-semibold">Trwa logowanie...</h2>
-  </div>
+<div class="min-h-screen flex items-center justify-center bg-surface-50 dark:bg-surface-950 p-4">
+  @if (needsMfa()) {
+    <form class="flex w-full max-w-sm flex-col gap-4 rounded-lg border border-surface-200 bg-surface-0 p-6 text-center dark:bg-surface-900"
+          (ngSubmit)="exchange()">
+      <i class="pi pi-shield text-3xl text-primary"></i>
+      <h2 class="m-0 text-xl font-semibold">{{ 'AUTH.MFA.HEADER' | translate }}</h2>
+      <p class="m-0 text-sm text-surface-600 dark:text-surface-400">{{ 'AUTH.MFA.DESC' | translate }}</p>
+      <input pInputText name="mfaCode" [(ngModel)]="mfaCode" autocomplete="one-time-code" autofocus class="w-full text-center font-mono"
+             [attr.aria-label]="'AUTH.MFA.HEADER' | translate" [placeholder]="'123456 / xxxx-xxxx'"/>
+      @if (error()) {
+        <small class="text-red-600" role="alert">{{ error()! | translate }}</small>
+      }
+      <p-button type="submit" [label]="'AUTH.MFA.BTN_VERIFY' | translate" [loading]="busy()" [disabled]="!mfaCode.trim()" styleClass="w-full"/>
+    </form>
+  } @else {
+    <div class="text-center">
+      <i class="pi pi-spin pi-spinner text-4xl text-primary mb-4"></i>
+      <h2 class="text-xl font-semibold">{{ 'AUTH.LOGIN.OAUTH_SIGNING_IN' | translate }}</h2>
+    </div>
+  }
 </div>

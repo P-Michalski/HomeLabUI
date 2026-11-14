@@ -44,6 +44,19 @@ public class AuthController {
         return buildResponseWithCookie(response);
     }
 
+    /** Finishes a GitHub or Google sign-in with the one-time code from the redirect. */
+    @PostMapping("/oauth2/exchange")
+    public ResponseEntity<AuthResponse> exchangeOAuthCode(@Valid @RequestBody OAuthExchangeRequest request, HttpServletRequest http) {
+        AuthResponse response = authService.exchangeOAuthCode(request.code(), request.mfaCode(), clientInfo.of(http));
+        return response.isMfaRequired() ? ResponseEntity.ok(response) : buildResponseWithCookie(response);
+    }
+
+    /** What the login page needs to know before anyone signs in. */
+    @GetMapping("/config")
+    public java.util.Map<String, Object> config() {
+        return java.util.Map.of("registrationEnabled", authService.registrationEnabled());
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@CookieValue(name = "refresh_token", required = false) String refreshToken) {
         if (refreshToken != null && !refreshToken.isEmpty()) {

@@ -1,4 +1,8 @@
 export default {
+  OAUTH_SIGNING_IN: 'Trwa logowanie...',
+  ERR_OAUTH_FAILED: 'Logowanie się nie powiodło. Spróbuj ponownie.',
+  ERR_OAUTH_ACCOUNT_EXISTS: 'Konto z tym adresem e-mail już istnieje. Zaloguj się jego hasłem.',
+  ERR_REGISTRATION_CLOSED: 'Rejestracja jest wyłączona. Poproś administratora o konto.',
   HEADER: 'Zaloguj się',
   LOGIN_LABEL: 'Login',
   PASSWORD_LABEL: 'Hasło',
