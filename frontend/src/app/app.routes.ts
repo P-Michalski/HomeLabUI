@@ -43,6 +43,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'automations',
+    loadComponent: () => import('./features/automations/automations-page.component').then(m => m.AutomationsPageComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'security',
     loadComponent: () => import('./features/security/security-page.component').then(m => m.SecurityPageComponent),
     canActivate: [authGuard],

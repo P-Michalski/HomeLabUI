@@ -8,6 +8,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -31,6 +33,7 @@ public final class ProblemSources {
     private static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.UK);
     private static final Set<String> FAILED_EXECUTIONS = Set.of("error", "crashed");
     private static final Set<String> TRUENAS_LEVELS = Set.of("CRITICAL", "ALERT", "EMERGENCY", "ERROR", "WARNING");
+    private static final Pattern EXIT_CODE = Pattern.compile("Exited \\((\\d+)\\)");
     private static final Map<String, String> TORRENT_GROUPS = Map.of("downloading", "warning", "problem", "bad");
 
     private static final Map<IntegrationType, List<Source>> SOURCES = new EnumMap<>(IntegrationType.class);
@@ -78,6 +81,11 @@ public final class ProblemSources {
                 .filter(monitor -> "DOWN".equals(text(monitor, "status")) || "PENDING".equals(text(monitor, "status")))
                 .map(monitor -> new Found("DOWN".equals(text(monitor, "status")) ? "bad" : "warning", text(monitor, "name"), text(monitor, "status")))
                 .toList())));
+        SOURCES.put(IntegrationType.PORTAINER, List.of(new Source(WidgetType.PORTAINER_STOPPED_CONTAINERS, data -> items(data)
+                .filter(container -> !"running".equals(text(container, "state")) || "unhealthy".equals(text(container, "health")))
+                .map(container -> new Found(containerFailed(container) ? "bad" : "warning", text(container, "name"),
+                        detail(text(container, "environment"), firstOf(text(container, "status"), text(container, "state")))))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -95,6 +103,13 @@ public final class ProblemSources {
      */
     public static String stableTitle(String title) {
         return title.replaceAll("\\d+(?:[.,]\\d+)*", "#");
+    }
+
+    /** Unhealthy, or stopped with an error code: Docker writes "Exited (137) 2 minutes ago". A clean stop is only a warning. */
+    static boolean containerFailed(Map<String, Object> container) {
+        if ("unhealthy".equals(text(container, "health"))) return true;
+        Matcher exit = EXIT_CODE.matcher(String.valueOf(text(container, "status")));
+        return exit.find() && !"0".equals(exit.group(1));
     }
 
     private static List<Found> torrents(Object data) {

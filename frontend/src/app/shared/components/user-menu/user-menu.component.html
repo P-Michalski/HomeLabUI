@@ -86,6 +86,17 @@
     </p-button>
 
     <p-button
+      icon="pi pi-bolt"
+      [label]="'APP.MENU.AUTOMATIONS' | translate"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openPage(popover, '/automations')">
+    </p-button>
+
+    <p-button
       icon="pi pi-shield"
       [label]="'APP.MENU.SECURITY_PAGE' | translate"
       [text]="true"

@@ -25,6 +25,9 @@ public enum AuditAction {
     INTEGRATION_DELETED(AuditCategory.INTEGRATION),
 
     WIDGET_ACTION(AuditCategory.ACTION),
+    AUTOMATION_SAVED(AuditCategory.ACTION),
+    AUTOMATION_DELETED(AuditCategory.ACTION),
+    AUTOMATION_RUN(AuditCategory.ACTION),
 
     BOARD_COPIED_TO_USER(AuditCategory.DASHBOARD),
     BOARD_IMPORTED(AuditCategory.DASHBOARD);
