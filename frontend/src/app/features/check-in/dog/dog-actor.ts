@@ -1,5 +1,5 @@
 import {angleDiff, approach, clamp, DEG, Vec} from './geometry';
-import {DogRig, LegId, LEGS, neutralState, RigState} from './dog-rig';
+import {DogView, LegId, LEGS, neutralState, RigState} from './dog-rig';
 import {Pose, solvePose, standingPose} from './pose';
 
 /** Little drawings the dog makes: a bark bubble, hearts, sleep Zs, a sneeze puff, a sparkle on a catch. */
@@ -73,7 +73,7 @@ export class DogActor {
   private snapNext = true;
   private readonly idleActions: [number, () => Action][];
 
-  constructor(readonly rig: DogRig, readonly effects: EffectSink, readonly random: () => number = Math.random) {
+  constructor(readonly rig: DogView, readonly effects: EffectSink, readonly random: () => number = Math.random) {
     this.idleActions = [
       [3, () => sit(4 + this.random() * 5)],
       [2.2, () => wander(this)],
@@ -106,6 +106,7 @@ export class DogActor {
     this.y = y;
     this.facing = facing;
     this.facingValue = facing;
+    this.yaw = facing > 0 ? 0 : Math.PI;
   }
 
   private queue: Action[] = [];
@@ -175,7 +176,7 @@ export class DogActor {
     const wagSpeed = 7 + this.excitement * 14;
     pose.tail += Math.sin(this.time * wagSpeed) * (6 + this.excitement * 22) + this.excitement * 12;
     if (this.moving > 0) this.applyGait(pose);
-    else if (Math.abs(this.facingValue - this.facing) > 0.15 && !this.faceViewer) this.stepInPlace(pose);
+    else if (Math.abs(this.yaw - (this.facing > 0 ? 0 : Math.PI)) > 0.12 && !this.faceViewer) this.stepInPlace(pose);
     this.action?.pose(this, pose);
     if (this.airborne || this.lift > 0) this.applyAirborne(pose);
 
@@ -186,8 +187,13 @@ export class DogActor {
     this.smooth(dt, rate);
     // Turning round takes a moment (about a third of a second) and goes through the front view; an action can
     // also hold the dog facing the viewer.
-    const wanted = this.faceViewer ? 0.05 * (Math.sign(this.facing) || 1) : this.facing;
-    this.facingValue = approach(this.facingValue, wanted, this.moving > 120 ? 10 : 6, dt);
+    // The turn is an angle (0 = facing right, 90° = facing the viewer, 180° = facing left) moved at a steady
+    // speed with soft ends, so every in-between pose gets its share of frames.
+    const wantedYaw = this.faceViewer ? Math.PI / 2 : this.facing > 0 ? 0 : Math.PI;
+    const gap = wantedYaw - this.yaw;
+    const speed = (this.moving > 120 ? 6.5 : 3.6) * Math.min(1, 0.35 + Math.abs(gap) * 1.4);
+    this.yaw += Math.sign(gap) * Math.min(Math.abs(gap), speed * dt);
+    this.facingValue = Math.cos(this.yaw);
     let facing = this.facingValue;
     if (Math.abs(facing) < 0.04) facing = 0.04 * (Math.sign(this.facing) || 1);
     this.state.x = this.x;
@@ -200,6 +206,8 @@ export class DogActor {
 
   /** Set by an action to turn the dog towards the viewer (front view). */
   faceViewer = false;
+  /** How far the dog has turned from facing right, in radians. */
+  private yaw = 0;
 
   /** Little steps while turning on the spot. */
   private stepInPlace(pose: Pose) {

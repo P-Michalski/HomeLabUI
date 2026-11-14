@@ -38,6 +38,7 @@ public class CheckInCatalog {
             List<String> markings,
             List<String> patterns,
             List<String> neckwear,
+            List<String> styles,
             Map<String, List<Double>> sliders,
             Split toys,
             Map<String, String> accessories,

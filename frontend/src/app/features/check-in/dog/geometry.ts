@@ -44,7 +44,17 @@ export class PathBuilder {
   }
 
   toString(): string {
-    return this.parts.join('');
+    const d = this.parts.join('');
+    PathBuilder.capture?.set(d, this);
+    return d;
+  }
+
+  /** While set, every path turned into a string is remembered by its string (the 3D model reads the outlines). */
+  static capture: Map<string, PathBuilder> | null = null;
+
+  /** The whole outline as points, `perSegment` per segment. */
+  points(perSegment: number): Vec[] {
+    return this.sample(this.segments.map((_, i) => i), perSegment).map(s => s.p);
   }
 
   /** Points along the outline with the outward direction there, `count` per segment of the given ones. */

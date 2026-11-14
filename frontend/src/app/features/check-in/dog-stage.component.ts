@@ -1,6 +1,8 @@
 import {Component, effect, ElementRef, input, OnDestroy, untracked, viewChild} from '@angular/core';
 import {CompanionConfig, resolveDog} from './dog/companion';
-import {DogRig, neutralState} from './dog/dog-rig';
+import {DogView, neutralState} from './dog/dog-rig';
+import {createDogView} from './dog/view-factory';
+import {findStyle} from './dog/styles';
 import {CLICK_REACTIONS, DogActor, pet} from './dog/dog-actor';
 import {solvePose, standingPose} from './dog/pose';
 import {EffectLayer} from './dog/effects';
@@ -43,12 +45,29 @@ export class DogStageComponent implements OnDestroy {
 
   ngOnDestroy() {
     cancelAnimationFrame(this.frame);
+    this.buildToken++;
+    this.view?.dispose?.();
   }
 
+  private buildToken = 0;
+  private view?: DogView;
+
   private build(config: CompanionConfig, animated: boolean) {
-    const svg = this.svg().nativeElement;
+    const token = ++this.buildToken;
     const spec = resolveDog(config);
-    const rig = new DogRig(spec);
+    void createDogView(spec, findStyle(config.style).id).then(view => {
+      if (token !== this.buildToken) {
+        view.dispose?.();
+        return;
+      }
+      this.view?.dispose?.();
+      this.view = view;
+      this.show(view, spec, animated);
+    });
+  }
+
+  private show(rig: DogView, spec: ReturnType<typeof resolveDog>, animated: boolean) {
+    const svg = this.svg().nativeElement;
     const m = rig.metrics;
     const fit = Math.min((GROUND - 26) / m.height, (W - 44) / m.length);
     // The live preview shows the size as chosen (next to a Labrador); portraits always fill their tile.
@@ -65,7 +84,9 @@ export class DogStageComponent implements OnDestroy {
       const state = neutralState();
       solvePose(standingPose(), m, state);
       state.scale = scale;
-      state.x = (W - m.length * scale) / 2 + (m.chestDepth * 0.5) * scale;
+      const front = m.bodyLength - m.centerX + m.chestDepth * 0.4 + 32 * m.headScale;
+      const back = m.centerX + m.chestDepth * 0.5 + 8;
+      state.x = W / 2 - (front - back) / 2 * scale;
       state.y = GROUND;
       rig.render(state);
       this.placeShadow(rig, state.x, scale);
@@ -93,7 +114,7 @@ export class DogStageComponent implements OnDestroy {
     this.frame = requestAnimationFrame(loop);
   }
 
-  private placeShadow(rig: DogRig, x: number, scale: number, lift = 0) {
+  private placeShadow(rig: DogView, x: number, scale: number, lift = 0) {
     const m = rig.metrics;
     const [cx] = rig.bodyPoint([m.bodyLength * 0.45, 0]);
     const rx = m.length * 0.42 * scale * Math.max(0.45, 1 - lift / 120);

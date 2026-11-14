@@ -179,6 +179,16 @@
     "bowtie",
     "none"
   ],
+  "styles": [
+    "sticker",
+    "detailed",
+    "sketch",
+    "watercolor",
+    "lowpoly",
+    "vinyl",
+    "toon",
+    "pixel"
+  ],
   "sliders": {
     "size": [
       0.7,

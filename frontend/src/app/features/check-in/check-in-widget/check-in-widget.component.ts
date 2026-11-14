@@ -7,7 +7,9 @@ import {PopoverModule} from 'primeng/popover';
 import {TooltipModule} from 'primeng/tooltip';
 import {CheckInStore} from '../check-in.service';
 import {CompanionConfig, resolveDog} from '../dog/companion';
-import {DogRig} from '../dog/dog-rig';
+import {DogRig, DogView} from '../dog/dog-rig';
+import {createDogView} from '../dog/view-factory';
+import {findStyle, STYLE_FILTERS, toyFilter} from '../dog/styles';
 import {
   Action, catchConfetti, celebrate, CLICK_REACTIONS, DogActor, fetch, FetchPhase, happyHop, pet, sit
 } from '../dog/dog-actor';
@@ -101,7 +103,8 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   readonly hint = signal(true);
   readonly playing = signal(false);
 
-  private rig?: DogRig;
+  private rig?: DogView;
+  private buildToken = 0;
   private actor?: DogActor;
   private toy?: ThrownToy;
   private readonly effects = new EffectLayer(() => this.i18n.instant('APP.CHECK_IN.BARK'));
@@ -158,6 +161,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     const stage = this.stage().nativeElement;
+    stage.insertAdjacentHTML('afterbegin', `<defs>${STYLE_FILTERS}</defs>`);
     this.layers = makeLayers(stage);
     this.roomView = new RoomView(stage, this.layers.shadow, this.layers.held);
     this.viewReady = true;
@@ -456,12 +460,40 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     return Math.max(0.5, Math.min((h * 0.62) / 125, (w * 0.5) / 150)) * 0.95;
   }
 
+  /**
+   * Draws the dog in its style. A 3D style waits for the 3D renderer to load (the first time only); meanwhile
+   * the dog already there stays, or a 2D sticker stands in.
+   */
   private buildDog(config: CompanionConfig) {
     if (!this.layers) return;
     this.builtFor = JSON.stringify(config);
+    const token = ++this.buildToken;
+    const spec = resolveDog(config);
+    const style = findStyle(config.style);
+    if (style.kind === '2d') {
+      this.installDog(new DogRig(spec, style.id), config);
+      return;
+    }
+    if (!this.rig) this.installDog(new DogRig(spec, 'sticker'), config);
+    void createDogView(spec, style.id).then(view => {
+      if (token === this.buildToken && !this.onOverlay) {
+        this.installDog(view, config);
+        return;
+      }
+      view.dispose?.();
+      // Still out fetching: build again once home.
+      if (token === this.buildToken) this.builtFor = '';
+    });
+  }
+
+  private installDog(view: DogView, config: CompanionConfig) {
+    if (!this.layers) return;
     const previous = this.actor;
-    this.rig?.root.remove();
-    this.rig = new DogRig(resolveDog(config));
+    if (this.rig) {
+      if (this.rig.dispose) this.rig.dispose();
+      else this.rig.root.remove();
+    }
+    this.rig = view;
     this.layers.dog.appendChild(this.rig.root);
     this.actor = new DogActor(this.rig, this.effects);
     // Now and then (rarely) the dog eats or drinks, or sits hopefully by an empty bowl.
@@ -481,11 +513,13 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.actor.update(0.016);
 
     const toy = findToy(config.toy);
+    this.toy?.setStyleFilter(toyFilter(findStyle(config.style).id));
     if (!this.toy || this.toy.toy.id !== toy.id) {
       const at = this.toy?.floor[0] ?? w * 0.8;
       this.toy?.node.remove();
       this.toy = new ThrownToy(toy);
       this.toy.scale = this.toyScale();
+      this.toy.setStyleFilter(toyFilter(findStyle(config.style).id));
       this.layers.toy.appendChild(this.toy.node);
       this.toy.placeAt([clamp(at, w * 0.1, w - 12), ground]);
     }
@@ -537,7 +571,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     if (this.onOverlay) this.updateChip(actor);
   }
 
-  private updateShadow(actor: DogActor, rig: DogRig, layers: StageLayers) {
+  private updateShadow(actor: DogActor, rig: DogView, layers: StageLayers) {
     const m = rig.metrics;
     const [cx] = rig.bodyPoint([m.bodyLength * 0.45, 0]);
     const rx = m.length * 0.42 * actor.scale * Math.max(0.45, 1 - actor.lift / 120);
@@ -640,6 +674,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     chip.style.display = 'none';
     root.appendChild(chip);
     document.body.appendChild(root);
+    svg.insertAdjacentHTML('afterbegin', `<defs>${STYLE_FILTERS}</defs>`);
     this.overlay = {root, svg, chip, ...makeLayers(svg)};
   }
 

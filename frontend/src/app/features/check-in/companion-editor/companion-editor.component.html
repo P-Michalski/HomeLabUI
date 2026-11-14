@@ -26,6 +26,20 @@
 
       <div class="ce-body">
         @switch (tab()) {
+          @case ('style') {
+            <p class="m-0 mb-3 text-sm text-gray-600">{{ 'APP.CHECK_IN.EDITOR.STYLE_TIP' | translate }}</p>
+            <div class="ce-style-grid">
+              @for (item of styleThumbs(); track item.style.id) {
+                <button type="button" class="ce-tile ce-style-tile" [class.ce-selected]="item.style.id === currentStyle()" (click)="chooseStyle(item.style.id)">
+                  <app-dog-stage class="ce-thumb" [config]="item.config"></app-dog-stage>
+                  <span>{{ label(item.style) }}
+                    @if (item.style.kind === '3d') { <em class="ce-badge">3D</em> }
+                  </span>
+                  <small>{{ label({label: item.style.description}) }}</small>
+                </button>
+              }
+            </div>
+          }
           @case ('breed') {
             <h4 class="ce-heading">{{ 'APP.CHECK_IN.EDITOR.BREED' | translate }}</h4>
             <div class="ce-grid">

@@ -128,6 +128,10 @@ class CheckInServiceTest {
         dog.put("look", Map.of("legLength", 1.2, "ears", "pointy"));
         dog.put("colors", Map.of("base", "red"));
         assertThrows(IllegalStateException.class, () -> service.saveCompanion(USER, dog));
+        dog.put("style", "oil-painting");
+        dog.put("colors", Map.of());
+        assertThrows(IllegalStateException.class, () -> service.saveCompanion(USER, dog));
+        dog.put("style", "toon");
         dog.put("colors", Map.of("base", "#AABBCC", "pattern", Map.of("type", "brindle", "color", "#000000", "density", 1, "size", 1)));
         Map<String, Object> saved = service.saveCompanion(USER, dog);
         assertEquals("#aabbcc", ((Map<?, ?>) saved.get("colors")).get("base"));

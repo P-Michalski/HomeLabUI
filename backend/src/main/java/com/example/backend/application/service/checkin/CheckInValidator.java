@@ -19,8 +19,8 @@ public class CheckInValidator {
     private static final Pattern HEX = Pattern.compile("^#[0-9a-fA-F]{6}$");
     private static final int MAX_NAME = 24;
     private static final int MAX_DECORATIONS = 40;
-    private static final Set<String> COMPANION_KEYS = Set.of("v", "name", "breed", "coat", "look", "colors", "collar",
-            "neckwear", "tag", "toy", "gear");
+    private static final Set<String> COMPANION_KEYS = Set.of("v", "style", "name", "breed", "coat", "look", "colors",
+            "collar", "neckwear", "tag", "toy", "gear");
     private static final Set<String> LOOK_STYLES = Set.of("ears", "tail", "coat");
 
     private final CheckInCatalog catalog;
@@ -39,6 +39,7 @@ public class CheckInValidator {
             if (!COMPANION_KEYS.contains(key) && !key.equals("seen")) throw invalid("Unknown setting: " + key);
         }
         out.put("v", 1);
+        if (raw.get("style") != null) out.put("style", oneOf(raw.get("style"), data.styles(), "style"));
 
         Object name = raw.get("name");
         if (!(name instanceof String text) || text.isBlank() || text.trim().length() > MAX_NAME) {

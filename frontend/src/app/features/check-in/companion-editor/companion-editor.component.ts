@@ -20,11 +20,12 @@ import {Achievement, achievementFor, progressOf, Reward} from '../dog/achievemen
 import {rewardLabel} from '../rewards';
 import {CheckInStore} from '../check-in.service';
 import {RewardArtComponent} from '../reward-art.component';
+import {DOG_STYLES, DogStyleId} from '../dog/styles';
 import {DogStageComponent} from '../dog-stage.component';
 import {ToySvgPipe} from '../toy-svg.pipe';
 import {LanguageService} from '../../../core/services/language.service';
 
-type Tab = 'breed' | 'look' | 'colors' | 'pattern' | 'gear' | 'toy' | 'achievements';
+type Tab = 'style' | 'breed' | 'look' | 'colors' | 'pattern' | 'gear' | 'toy' | 'achievements';
 
 /**
  * Picks and dresses up the check-in dog: a breed and one of its coats as a start, then ears, tail, fur,
@@ -62,9 +63,12 @@ export class CompanionEditorComponent {
   readonly sliders = LOOK_SLIDERS;
   readonly markings = MARKINGS;
   readonly collarColors = COLLAR_COLORS;
-  readonly tabs: Tab[] = ['breed', 'look', 'colors', 'pattern', 'gear', 'toy', 'achievements'];
+  readonly tabs: Tab[] = ['style', 'breed', 'look', 'colors', 'pattern', 'gear', 'toy', 'achievements'];
 
   readonly breed = computed(() => findBreed(this.draft().breed));
+  readonly styles = DOG_STYLES;
+  readonly styleThumbs = computed(() => DOG_STYLES.map(style => ({style, config: {...this.draft(), style: style.id} as CompanionConfig})));
+  readonly currentStyle = computed(() => this.draft().style ?? 'sticker');
   /** The dog as drawn, so pickers can show the colours in use. */
   readonly resolved = computed(() => resolveDog(this.draft()));
   readonly breedThumbs = computed(() => BREEDS.map(breed => ({
@@ -87,7 +91,7 @@ export class CompanionEditorComponent {
         const saved = untracked(() => this.config());
         untracked(() => {
           this.draft.set(structuredClone(saved));
-          this.tab.set('breed');
+          this.tab.set('style');
         });
       }
     });
@@ -113,6 +117,10 @@ export class CompanionEditorComponent {
   chooseBreed(breed: Breed) {
     // A new breed starts from its own build and first coat; the name, collar and toy stay.
     this.update({breed: breed.id, coat: breed.coats[0].id, look: {}, colors: {}});
+  }
+
+  chooseStyle(style: DogStyleId) {
+    this.update({style});
   }
 
   chooseCoat(coat: string) {

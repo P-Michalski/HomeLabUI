@@ -1,6 +1,55 @@
 import {DogSpec} from './companion';
 import {MarkingId} from './breeds';
 import {FrontAnchors, findAccessory, SideAnchors} from './accessories';
+import {DogStyleId, STYLE_FILTERS} from './styles';
+
+/** What a dog drawing offers the animation, whichever style draws it (2D illustration or 3D model). */
+export interface DogView {
+  /** The dog; put it in any <svg>. */
+  readonly root: SVGGElement;
+  readonly metrics: RigMetrics;
+  render(state: RigState): void;
+  /** Where the mouth is, in stage pixels (after the last render). */
+  mouthPoint(): Vec;
+  /** Tilt of the head on the stage as the dog sees it, in degrees. */
+  headAngle(): number;
+  /** A point in the body frame, in stage pixels. */
+  bodyPoint(p: Vec): Vec;
+  dispose?(): void;
+}
+
+/** One side-view part, as the 3D model needs it: its outline and its painted coat, in its bone's frame. */
+export interface ModelPart {
+  name: string;
+  bone: string;
+  points: Vec[];
+  /** SVG of the part's coat (base colour, markings, pattern; no shading), in the bone's frame. */
+  paint: string;
+  defs: string;
+}
+
+/** Where the face and neck features are, for the 3D model (head and neck frames). */
+export interface HeadGeometry {
+  noseX: number;
+  mouthBottom: number;
+  eye: Vec;
+  earPivot: Vec;
+  farEarPivot: Vec;
+  neckHalf: number;
+  collarY: number;
+  neckLength: number;
+}
+
+/** Local transform of every bone after a render: pivot position, rotation in degrees, scale. */
+export interface BonePose {
+  name: string;
+  parent: string | null;
+  x: number;
+  y: number;
+  rot: number;
+  sx: number;
+  sy: number;
+}
 import {
   apply, boneMatrix, clamp, DEG, f, IDENTITY, luminance, Mat, matAngle, mix, multiply, PathBuilder, seededRandom, shade,
   Vec
@@ -126,7 +175,7 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return node;
 }
 
-export class DogRig {
+export class DogRig implements DogView {
   /** The whole dog; put it in any <svg>, it carries its own filters and clip paths. */
   readonly root: SVGGElement;
   readonly metrics: RigMetrics;
@@ -144,8 +193,16 @@ export class DogRig {
   private readonly lineColor: string;
   private readonly spec: DogSpec;
 
-  constructor(spec: DogSpec) {
+  /** How the drawing looks (one of the 2D styles; 3D styles draw from this rig's shapes). */
+  readonly style: DogStyleId;
+  private shadowFill = SHADOW;
+  private readonly partRecords: {name: string; el: SVGGElement; outline?: PathBuilder}[] = [];
+  private outlines: Map<string, PathBuilder> = new Map();
+
+  constructor(spec: DogSpec, style: DogStyleId = 'sticker') {
     this.spec = spec;
+    this.style = style;
+    if (style === 'sketch') this.shadowFill = 'url(#__uid__-hatch)';
     const s = spec.shape;
     const CD = s.chestDepth;
     const BL = s.bodyLength;
@@ -179,6 +236,7 @@ export class DogRig {
       ? mix(spec.colors.base, '#ffffff', 0.22)
       : shade(spec.colors.base, -0.42);
 
+    this.shadowFill = this.shadowFill.replace('__uid__', this.uid);
     this.root = el('g', {class: 'dog'});
     this.defs = el('defs');
     this.root.appendChild(this.defs);
@@ -189,16 +247,47 @@ export class DogRig {
         <feComposite in2="grown" operator="in" result="outline"/>
         <feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
+      <filter id="${this.uid}-detailed" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="0.9" result="line"/>
+        <feFlood flood-color="${shade(spec.colors.base, -0.6)}" flood-opacity=".85"/><feComposite in2="line" operator="in" result="ink"/>
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="grown"/>
+        <feFlood flood-color="#ffffff" flood-opacity=".9"/><feComposite in2="grown" operator="in" result="outline"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur"/><feOffset dy="2" result="drop"/>
+        <feFlood flood-color="#000" flood-opacity=".18"/><feComposite in2="drop" operator="in" result="shadow"/>
+        <feMerge><feMergeNode in="shadow"/><feMergeNode in="outline"/><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      ${STYLE_FILTERS.replace(/id="ci-style-/g, `id="${this.uid}-style-`)}
+      <pattern id="${this.uid}-hatch" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(35)">
+        <rect width="3.2" height="3.2" fill="rgba(60,50,40,0.05)"/><path d="M0 0V3.2" stroke="#3a3a3a" stroke-opacity=".38" stroke-width=".9"/>
+      </pattern>
+      <linearGradient id="${this.uid}-vshade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fffbe8" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#2a1408" stop-opacity=".28"/>
+      </linearGradient>
+      <radialGradient id="${this.uid}-gloss" cx=".35" cy=".25" r=".6">
+        <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
       <linearGradient id="${this.uid}-sable" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="${spec.pattern?.color ?? '#000'}" stop-opacity=".92"/>
         <stop offset="${f(0.35 * (spec.pattern?.size ?? 1))}" stop-color="${spec.pattern?.color ?? '#000'}" stop-opacity=".55"/>
         <stop offset="${f(Math.min(0.95, 0.7 * (spec.pattern?.size ?? 1)))}" stop-color="${spec.pattern?.color ?? '#000'}" stop-opacity="0"/>
       </linearGradient>`;
+    PathBuilder.capture = this.outlines;
     this.build(nx, mb);
+    this.noseX = nx;
+    this.mouthBottom = mb;
     this.front = el('g', {class: 'dog-front', filter: `url(#${this.uid}-outline)`, display: 'none'});
     this.root.appendChild(this.front);
     this.buildFront();
+    PathBuilder.capture = null;
+    const filter = style === 'detailed' ? `${this.uid}-detailed` : style === 'sketch' ? `${this.uid}-style-sketch`
+      : style === 'watercolor' ? `${this.uid}-style-watercolor` : `${this.uid}-outline`;
+    this.bones.get('root')!.el.setAttribute('filter', `url(#${filter})`);
+    this.front.setAttribute('filter', `url(#${filter})`);
   }
+
+  private noseX = 0;
+  private mouthBottom = 0;
 
   /** The dog seen from the front, shown halfway through turning round. */
   private front!: SVGGElement;
@@ -229,7 +318,7 @@ export class DogRig {
       const sockTop = -LL * 0.55 * this.size('socks');
       this.part(g, `f-leg${x.toFixed(0)}`, d.toString(), base, () =>
         (socks ? `<rect x="${f(x - hw * 2)}" y="${f(sockTop)}" width="${f(hw * 4)}" height="${f(-sockTop + 4)}" fill="${socks}"/>` : '')
-        + `<rect x="${f(x + hw * 0.25)}" y="${f(top)}" width="${f(hw)}" height="${f(-top)}" fill="${SHADOW}"/>`, far);
+        + `<rect x="${f(x + hw * 0.25)}" y="${f(top)}" width="${f(hw)}" height="${f(-top)}" fill="${this.shadowFill}"/>`, far);
       g.insertAdjacentHTML('beforeend', `<ellipse cx="${f(x)}" cy="${f(-m.pawHeight * 0.45)}" rx="${f(hw * 1.35)}" ry="${f(m.pawHeight * 0.75)}" fill="${socks ?? base}"/>`
         + (far ? `<ellipse cx="${f(x)}" cy="${f(-m.pawHeight * 0.45)}" rx="${f(hw * 1.35)}" ry="${f(m.pawHeight * 0.75)}" fill="${FAR_SHADE}"/>` : '')
         + `<path d="M${f(x - hw * 0.35)} ${f(-m.pawHeight * 0.8)}L${f(x - hw * 0.35)} 0M${f(x + hw * 0.35)} ${f(-m.pawHeight * 0.8)}L${f(x + hw * 0.35)} 0" stroke="${this.lineColor}" stroke-opacity=".45" stroke-width=".9"/>`);
@@ -250,7 +339,7 @@ export class DogRig {
     this.part(g, 'f-chest', chestPath.toString(), base, () =>
       this.spots(21, [-CD * 0.5, cy - CD * 0.5, CD * 0.5, cy + CD * 0.5], 7)
       + (chest ? `<ellipse cx="0" cy="${f(cy + CD * 0.05)}" rx="${f(CD * 0.26 * this.size('chest'))}" ry="${f(CD * 0.4 * this.size('chest'))}" fill="${chest}"/>` : '')
-      + `<path d="M${f(-CD)} ${f(cy + CD * 0.2)}L${f(CD)} ${f(cy + CD * 0.2)}L${f(CD)} ${f(cy + CD)}L${f(-CD)} ${f(cy + CD)}Z" fill="${SHADOW}"/>`);
+      + `<path d="M${f(-CD)} ${f(cy + CD * 0.2)}L${f(CD)} ${f(cy + CD * 0.2)}L${f(CD)} ${f(cy + CD)}L${f(-CD)} ${f(cy + CD)}Z" fill="${this.shadowFill}"/>`);
     leg(-CD * 0.22, cy + CD * 0.1, frontHw, false);
     leg(CD * 0.22, cy + CD * 0.1, frontHw, false);
 
@@ -308,7 +397,7 @@ export class DogRig {
       h.appendChild(g);
       if (s.coat === 'curly' || s.ears === 'curly') g.insertAdjacentHTML('beforeend', `<path d="${d}" fill="${earColor}" stroke="${earColor}" stroke-width="5" stroke-linejoin="round"/>`);
       this.part(g, `f-ear${side}`, d, earColor, () =>
-        (erect ? `<path d="${d}" fill="${mix(earColor, '#f0b4ad', 0.5)}" transform="translate(1 0) scale(0.6)"/>` : `<path d="${d}" fill="${SHADOW}" transform="translate(${side > 0 ? 3 : -3} 0)"/>`)
+        (erect ? `<path d="${d}" fill="${mix(earColor, '#f0b4ad', 0.5)}" transform="translate(1 0) scale(0.6)"/>` : `<path d="${d}" fill="${this.shadowFill}" transform="translate(${side > 0 ? 3 : -3} 0)"/>`)
         + (earTips ? `<circle cx="${tip[0]}" cy="${tip[1]}" r="${f(10 * this.size('earTips'))}" fill="${earTips}"/>` : ''));
     };
     // Floppy ears hang beside the head, erect ones stand behind its top.
@@ -328,7 +417,7 @@ export class DogRig {
       if (blaze) out += `<path d="M-2.4 2L-1.6 -17L1.6 -17L2.4 2Z" fill="${blaze}" transform="scale(${f(this.size('blaze'))} 1)"/>`;
       if (mask) out += `<ellipse cx="-7" cy="-4" rx="${f(5.5 * this.size('mask'))}" ry="${f(5 * this.size('mask'))}" fill="${mask}"/><ellipse cx="7" cy="-4" rx="${f(5.5 * this.size('mask'))}" ry="${f(5 * this.size('mask'))}" fill="${mask}"/>`;
       if (brows) out += `<ellipse cx="-6.5" cy="-9.5" rx="2.4" ry="1.6" fill="${brows}"/><ellipse cx="6.5" cy="-9.5" rx="2.4" ry="1.6" fill="${brows}"/>`;
-      out += `<path d="M-15 4C-9 12 9 12 15 4L15 16L-15 16Z" fill="${SHADOW}"/><path d="M-9 -15C-4 -17 4 -17 9 -15C4 -13.5 -4 -13.5 -9 -15Z" fill="${HIGHLIGHT}"/>`;
+      out += `<path d="M-15 4C-9 12 9 12 15 4L15 16L-15 16Z" fill="${this.shadowFill}"/><path d="M-9 -15C-4 -17 4 -17 9 -15C4 -13.5 -4 -13.5 -9 -15Z" fill="${HIGHLIGHT}"/>`;
       return out;
     });
     if (!erectEars) {
@@ -347,7 +436,7 @@ export class DogRig {
     faceGroup.appendChild(this.frontTongue);
     const muzzleColor = mask ?? muzzle ?? face ?? headColor;
     this.part(faceGroup, 'f-muzzle', `M${-muzzleW} ${muzzleY}C${-muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY}C${muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY}Z`,
-      muzzleColor, () => `<path d="M-12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 9)}L-12 ${f(muzzleY + 9)}Z" fill="${SHADOW}"/>`);
+      muzzleColor, () => `<path d="M-12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 9)}L-12 ${f(muzzleY + 9)}Z" fill="${this.shadowFill}"/>`);
     if (s.beard > 0.05) {
       const L = 8 * s.beard;
       const beardColor = face ?? muzzle ?? headColor;
@@ -410,9 +499,27 @@ export class DogRig {
     this.defs.appendChild(clip);
     const g = el('g', {'data-part': name});
     g.innerHTML = `<path d="${d}" fill="${fill}"/>`
-      + `<g clip-path="url(#${id}-clip)">${extras(`url(#${id}-clip)`)}${far ? `<path d="${d}" fill="${FAR_SHADE}"/>` : ''}</g>`;
+      + `<g clip-path="url(#${id}-clip)">${extras(`url(#${id}-clip)`)}${this.styleExtras(d)}${far ? `<path d="${d}" fill="${FAR_SHADE}"/>` : ''}</g>`;
     parent.appendChild(g);
+    this.partRecords.push({name, el: g, outline: this.outlines.get(d)});
     return g;
+  }
+
+  /** What a style adds on top of every part, clipped to it. */
+  private styleExtras(d: string): string {
+    switch (this.style) {
+      case 'detailed':
+        // Soft light from above, a glossy spot, and fur texture along the edges.
+        return `<path d="${d}" fill="url(#${this.uid}-vshade)"/><path d="${d}" fill="url(#${this.uid}-gloss)"/>`
+          + `<path d="${d}" fill="none" stroke="${this.lineColor}" stroke-opacity=".38" stroke-width="2.4" stroke-dasharray="0.6 1.7" stroke-linecap="round"/>`
+          + `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="5" stroke-dasharray="0.4 3.1" stroke-linecap="round"/>`;
+      case 'sketch':
+        return `<path d="${d}" fill="none" stroke="#2b2b2b" stroke-opacity=".25" stroke-width="1.4" stroke-dasharray="3 2 6 1.5"/>`;
+      case 'watercolor':
+        return `<path d="${d}" fill="none" stroke="${this.lineColor}" stroke-opacity=".18" stroke-width="4"/>`;
+      default:
+        return '';
+    }
   }
 
   private marking(id: MarkingId): string | undefined {
@@ -594,7 +701,7 @@ export class DogRig {
       }
       // Shading: under the belly and behind the ribs; light along the back.
       out += `<path d="M${f(xr)} ${f(CD * 0.12)}C${f(BL * 0.2)} ${f(CD * 0.3)} ${f(BL * 0.7)} ${f(CD * 0.26)} ${f(xf)} ${f(CD * 0.2)}`
-        + `L${f(xf)} ${f(CD)}L${f(xr)} ${f(CD)}Z" fill="${SHADOW}"/>`;
+        + `L${f(xf)} ${f(CD)}L${f(xr)} ${f(CD)}Z" fill="${this.shadowFill}"/>`;
       out += `<path d="M${f(xr + CD * 0.1)} ${f(topR + CD * 0.1)}C${f(BL * 0.3)} ${f(topR + CD * 0.02)} ${f(BL * 0.6)} `
         + `${f(withers + CD * 0.1)} ${f(BL - CD * 0.05)} ${f(withers + CD * 0.08)}L${f(BL)} ${f(-CD)}L${f(xr)} ${f(-CD)}Z" fill="${HIGHLIGHT}"/>`;
       out += `<path d="M${f(BL * 0.5)} ${f(-CD * 0.05)}C${f(BL * 0.62)} ${f(CD * 0.12)} ${f(BL * 0.64)} ${f(CD * 0.24)} ${f(BL * 0.6)} ${f(CD * 0.34)}" `
@@ -721,7 +828,7 @@ export class DogRig {
     const jawGroup = el('g', {transform: `translate(${f(-this.jawPivot[0])} ${f(-this.jawPivot[1])})`});
     jaw.el.appendChild(jawGroup);
     this.part(jawGroup, 'jaw', jawPath.toString(), jawColor, () =>
-      `<path d="M10 ${f(mb + 3)}L${f(nx)} ${f(mb + 3)}L${f(nx)} ${f(mb + 9)}L10 ${f(mb + 9)}Z" fill="${SHADOW}"/>`);
+      `<path d="M10 ${f(mb + 3)}L${f(nx)} ${f(mb + 3)}L${f(nx)} ${f(mb + 9)}L10 ${f(mb + 9)}Z" fill="${this.shadowFill}"/>`);
     if (s.beard > 0.05) {
       // Beard under the chin, moving with the jaw.
       const L = 9 * s.beard;
@@ -791,7 +898,7 @@ export class DogRig {
         out += `<ellipse cx="${f(eye[0] - 1)}" cy="${f(eye[1] - 5.5)}" rx="2.8" ry="1.9" fill="${brows}"/>`;
       }
       // Shade under the cheek and on the back of the skull, light on the forehead and the bridge of the nose.
-      out += `<path d="M-14 -2C-6 4 6 6 16 ${f(mb + 1)}L16 14L-14 14Z" fill="${SHADOW}"/>`;
+      out += `<path d="M-14 -2C-6 4 6 6 16 ${f(mb + 1)}L16 14L-14 14Z" fill="${this.shadowFill}"/>`;
       out += `<path d="M-2 -28C8 -31 16 -27 19 -20C12 -24 4 -25 -2 -24Z" fill="${HIGHLIGHT}"/>`;
       out += `<path d="M24 -14.5C${f(nx - 8)} -14.6 ${f(nx - 5)} -14.2 ${f(nx - 3)} -13.4" fill="none" stroke="${HIGHLIGHT}" stroke-width="2" stroke-linecap="round"/>`;
       // Fold lines: over the eye, down the cheek, at the corner of the mouth.
@@ -813,7 +920,13 @@ export class DogRig {
     const eyeGroup = el('g', {transform: `translate(${f(eye[0])} ${f(eye[1])}) scale(${f(s.eyeSize)})`});
     this.eyeOpen = el('g');
     const lightEye = luminance(colors.eye) > 0.3;
-    this.eyeOpen.innerHTML = `
+    this.eyeOpen.innerHTML = this.style === 'detailed' ? `
+      <ellipse rx="3.4" ry="3.7" fill="#1a120c"/>
+      <ellipse rx="2.6" ry="2.9" fill="${lightEye ? colors.eye : mix(colors.eye, '#c98a3a', 0.35)}"/>
+      <circle r="1.5" fill="#0d0907"/>
+      <path d="M-2.6 -1.2A2.8 3 0 0 1 2.6 -1.2" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/>
+      <circle cx="1.2" cy="-1.4" r="1.2" fill="#fff"/><circle cx="-1.1" cy="1.3" r=".55" fill="#fff" fill-opacity=".8"/>
+      <path d="M-3.6 -3.4Q0 -5.4 3.8 -3" fill="none" stroke="#1a120c" stroke-width=".9" stroke-linecap="round"/>` : `
       <ellipse rx="3.3" ry="3.6" fill="${lightEye ? colors.eye : colors.eye}"/>
       ${lightEye ? '<circle r="1.7" fill="#14100e"/>' : ''}
       <ellipse rx="3.3" ry="3.6" fill="none" stroke="#1a120c" stroke-width=".9"/>
@@ -879,7 +992,7 @@ export class DogRig {
         // Small ear folded back along the skull (Greyhound, Pug).
         shape = new PathBuilder().M(3, 1).C(-2, -6, -10, -7, -15, -3).C(-12, -2, -10, 0, -11, 3).C(-6, 1, -2, 3, 3, 4).Z();
         extras = `<path d="M-1 0C-5 -3 -9 -3 -12 -2" fill="none" stroke="${this.lineColor}" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"/>`
-          + `<path d="M-16 0L4 0L4 8L-16 8Z" fill="${SHADOW}"/>`;
+          + `<path d="M-16 0L4 0L4 8L-16 8Z" fill="${this.shadowFill}"/>`;
         tip = [-14, -3];
         break;
       case 'bat':
@@ -890,7 +1003,7 @@ export class DogRig {
       case 'folded':
         shape = new PathBuilder().M(-7, 3).C(-8, -6, -4, -15, 1, -18).C(6, -20, 11, -15, 14, -8)
           .C(11, -9, 8, -8, 7, -5).C(8, -2, 8, 1, 7, 3).Z();
-        extras = `<path d="M1 -18C6 -20 11 -15 14 -8C11 -9 8 -8 7 -5C6 -9 4 -13 1 -18Z" fill="${SHADOW}"/>`
+        extras = `<path d="M1 -18C6 -20 11 -15 14 -8C11 -9 8 -8 7 -5C6 -9 4 -13 1 -18Z" fill="${this.shadowFill}"/>`
           + `<path d="M-3 2C-3 -5 -1 -10 2 -13C4 -9 4 -4 4 2Z" fill="${inner}"/>`;
         tip = [13, -8];
         break;
@@ -898,7 +1011,7 @@ export class DogRig {
         shape = new PathBuilder().M(-4, -2).C(5, -5, 11, -1, 12, 8).C(13, 20, 11, 32, 5, 35)
           .C(0, 37, -4, 32, -5, 20).C(-6, 9, -7, 1, -4, -2).Z();
         extras = `<path d="M4 2C7 10 8 20 6 30" fill="none" stroke="${this.lineColor}" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`
-          + `<path d="M-6 -4C-2 10 2 24 4 40L-10 40Z" fill="${SHADOW}"/>`;
+          + `<path d="M-6 -4C-2 10 2 24 4 40L-10 40Z" fill="${this.shadowFill}"/>`;
         tip = [4, 35];
         break;
       case 'curly':
@@ -910,7 +1023,7 @@ export class DogRig {
         shape = new PathBuilder().M(-4, -2).C(4, -5, 11, -2, 12, 5).C(13, 13, 11, 21, 6, 24)
           .C(1, 26, -3, 22, -5, 14).C(-6, 7, -7, 1, -4, -2).Z();
         extras = `<path d="M4 1C7 7 7.5 14 5.5 20" fill="none" stroke="${this.lineColor}" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`
-          + `<path d="M-6 -4C-2 6 1 16 2 30L-10 30Z" fill="${SHADOW}"/>`;
+          + `<path d="M-6 -4C-2 6 1 16 2 30L-10 30Z" fill="${this.shadowFill}"/>`;
     }
     const g = el('g', {transform: `scale(${f(k)})`});
     parent.appendChild(g);
@@ -982,7 +1095,7 @@ export class DogRig {
     this.part(parent, 'tail', p.toString(), tailColor, () =>
       this.spots(6, [-36 * T, -34 * T, 22, 30 * T], 3, 0.7)
       + (tipColor ? `<circle cx="${f(tip[0])}" cy="${f(tip[1])}" r="${f(9 * T * tipSize)}" fill="${tipColor}"/>` : '')
-      + `<path d="M4 2C-10 4 -24 6 -40 8L-40 20L4 20Z" fill="${SHADOW}"/>`);
+      + `<path d="M4 2C-10 4 -24 6 -40 8L-40 20L4 20Z" fill="${this.shadowFill}"/>`);
   }
 
   private leg(body: Bone, id: LegId, far: boolean) {
@@ -1033,7 +1146,7 @@ export class DogRig {
     this.part(upper.el, `${id}Upper`, up.toString(), base, () => highSocks +
       (!hind && chest ? `<ellipse cx="${f(hw * 1.4)}" cy="${f(-CD * 0.1)}" rx="${f(hw * 1.1)}" ry="${f(CD * 0.2)}" fill="${chest}"/>` : '')
       + this.spots(hind ? 7 : 8, [-CD * 0.4, -CD * 0.3, CD * 0.4, a], 3, 0.9)
-      + `<path d="M${f(-CD)} ${f(a * 0.2)}C${f(-hw)} ${f(a * 0.4)} ${f(-hw * 0.3)} ${f(a * 0.9)} 0 ${f(a + hw * 2)}L${f(-CD)} ${f(a + hw * 2)}Z" fill="${SHADOW}"/>`
+      + `<path d="M${f(-CD)} ${f(a * 0.2)}C${f(-hw)} ${f(a * 0.4)} ${f(-hw * 0.3)} ${f(a * 0.9)} 0 ${f(a + hw * 2)}L${f(-CD)} ${f(a + hw * 2)}Z" fill="${this.shadowFill}"/>`
       + (hind ? `<path d="M${f(CD * 0.08)} ${f(-CD * 0.05)}C${f(CD * 0.2)} ${f(a * 0.25)} ${f(CD * 0.14)} ${f(a * 0.55)} ${f(hw * 0.6)} ${f(a * 0.8)}" fill="none" stroke="${this.lineColor}" stroke-opacity=".38" stroke-width="1.3" stroke-linecap="round"/>` : ''),
       far);
 
@@ -1054,7 +1167,7 @@ export class DogRig {
     this.part(lower.el, `${id}Lower`, low.toString(), base, () =>
       (socks ? `<rect x="${f(-CD)}" y="${f(b * (1 - (hind ? 0.85 : 0.65) * this.size('socks')))}" width="${f(CD * 2)}" height="${f(b * 2 + CD)}" fill="${socks}"/>` : '')
       + this.spots(hind ? 9 : 10, [-hw, 0, hw, b], 2, 0.6)
-      + `<path d="M${f(-CD)} 0L${f(-hw * 0.3)} 0C${f(-hw * 0.5)} ${f(b * 0.5)} ${f(-lw * 0.4)} ${f(b)} ${f(-lw * 0.2)} ${f(b + lw * 2)}L${f(-CD)} ${f(b + lw * 2)}Z" fill="${SHADOW}"/>`,
+      + `<path d="M${f(-CD)} 0L${f(-hw * 0.3)} 0C${f(-hw * 0.5)} ${f(b * 0.5)} ${f(-lw * 0.4)} ${f(b)} ${f(-lw * 0.2)} ${f(b + lw * 2)}L${f(-CD)} ${f(b + lw * 2)}Z" fill="${this.shadowFill}"/>`,
       far);
 
     // Paw: the ankle is its pivot; the pad rests on the ground below it.
@@ -1071,7 +1184,7 @@ export class DogRig {
     this.part(paw.el, `${id}Paw`, pawPath.toString(), socks ?? base, () =>
       `<path d="M${f(pw * 0.3)} ${f(ph * 0.1)}L${f(pw * 0.36)} ${f(ph * 0.8)}M${f(pw * 0.56)} ${f(ph * 0.1)}L${f(pw * 0.62)} ${f(ph * 0.8)}" `
       + `stroke="${this.lineColor}" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/>`
-      + `<path d="M${f(-pw)} ${f(ph * 0.55)}L${f(pw * 1.2)} ${f(ph * 0.55)}L${f(pw * 1.2)} ${f(ph * 2)}L${f(-pw)} ${f(ph * 2)}Z" fill="${SHADOW}"/>`,
+      + `<path d="M${f(-pw)} ${f(ph * 0.55)}L${f(pw * 1.2)} ${f(ph * 0.55)}L${f(pw * 1.2)} ${f(ph * 2)}L${f(-pw)} ${f(ph * 2)}Z" fill="${this.shadowFill}"/>`,
       far);
   }
 
@@ -1173,6 +1286,60 @@ export class DogRig {
     this.eyeOpen.setAttribute('transform', `scale(1 ${clamp(state.eyes, 0.06, 1).toFixed(3)})`);
     this.eyeOpen.setAttribute('opacity', (1 - state.happy).toFixed(3));
     this.eyeHappy.setAttribute('opacity', state.happy.toFixed(3));
+  }
+
+  /* ------------------------------------------------------------------ for the 3D model --------------------------- */
+
+  /** The side-view parts with their outlines and coat paint, in their bones' frames. */
+  modelParts(): ModelPart[] {
+    const shading = [SHADOW, HIGHLIGHT, FAR_SHADE, this.shadowFill];
+    const parts: ModelPart[] = [];
+    for (const record of this.partRecords) {
+      if (!record.outline || record.name.startsWith('f-')) continue;
+      // From the part up to its bone: the static transforms in between (ear scale, jaw offset).
+      let m: DOMMatrix = new DOMMatrix();
+      let node: Element | null = record.el.parentElement;
+      let bone: string | null = null;
+      while (node) {
+        bone = node.getAttribute('data-bone');
+        if (bone) break;
+        const t = (node as SVGGraphicsElement).transform?.baseVal?.consolidate();
+        if (t) m = new DOMMatrix([t.matrix.a, t.matrix.b, t.matrix.c, t.matrix.d, t.matrix.e, t.matrix.f]).multiply(m);
+        node = node.parentElement;
+      }
+      if (!bone) continue;
+      const points = record.outline.points(10).map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f] as Vec);
+      const clone = record.el.cloneNode(true) as SVGGElement;
+      clone.querySelectorAll('*').forEach(child => {
+        const fill = child.getAttribute('fill'), stroke = child.getAttribute('stroke');
+        if ((fill && shading.includes(fill)) || (stroke && stroke !== 'none' && child.getAttribute('fill') === 'none')) child.remove();
+      });
+      const paint = `<g transform="matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})">${clone.outerHTML}</g>`;
+      parts.push({name: record.name, bone, points, paint, defs: this.defs.innerHTML});
+    }
+    return parts;
+  }
+
+  headGeometry(): HeadGeometry {
+    const ear = this.headAnchors.ear;
+    return {
+      noseX: this.noseX, mouthBottom: this.mouthBottom, eye: this.headAnchors.eye, earPivot: ear,
+      farEarPivot: [ear[0] + 6, ear[1] - 1], neckHalf: this.neckAnchors.neckHalf, collarY: this.neckAnchors.collarY,
+      neckLength: this.spec.shape.neckLength,
+    };
+  }
+
+  bonePoses(): BonePose[] {
+    return this.order.map(bone => ({
+      name: [...this.bones.entries()].find(([, b]) => b === bone)![0],
+      parent: bone.parent ? [...this.bones.entries()].find(([, b]) => b === bone.parent)![0] : null,
+      x: bone.px + bone.tx, y: bone.py + bone.ty, rot: bone.restRot + bone.rot, sx: bone.sx, sy: bone.sy,
+    }));
+  }
+
+  /** The dog's spec, so a model can be built from the same look. */
+  get dogSpec(): DogSpec {
+    return this.spec;
   }
 
   /** Where the mouth is, in stage pixels (after the last render). */

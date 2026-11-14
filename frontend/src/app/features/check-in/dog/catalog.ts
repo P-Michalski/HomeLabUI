@@ -4,6 +4,7 @@ import {TOYS} from './toys';
 import {ACCESSORIES} from './accessories';
 import {BOWL_RATES, BOWL_STYLES, DECORATIONS, FLOORS, WALLS} from './room';
 import {ACHIEVEMENTS} from './achievements';
+import {DOG_STYLE_IDS} from './styles';
 
 /**
  * Everything the backend checks a saved dog and room against, built from the same lists the app draws from.
@@ -23,6 +24,7 @@ export function buildCatalog() {
     markings: [...MARKINGS, 'spots'],
     patterns: PATTERN_TYPES,
     neckwear: NECKWEAR_STYLES,
+    styles: DOG_STYLE_IDS,
     sliders: Object.fromEntries(LOOK_SLIDERS.map(s => [s.key, [s.min, s.max]])),
     toys: {free: TOYS.filter(t => !t.mesh).map(t => t.id), reward: TOYS.filter(t => t.mesh).map(t => t.id)},
     accessories: Object.fromEntries(ACCESSORIES.map(a => [a.id, a.slot])),

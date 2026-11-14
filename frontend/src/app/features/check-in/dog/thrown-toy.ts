@@ -94,6 +94,12 @@ export class ThrownToy implements FetchToy {
     }
   }
 
+  /** Gives the drawn toy the look of the dog's style (an SVG filter), or none. */
+  setStyleFilter(filter: string | null) {
+    if (filter) this.art.setAttribute('filter', filter);
+    else this.art.removeAttribute('filter');
+  }
+
   /** Turns a 3D toy and redraws it; it settles back to its resting pose once on the floor. */
   private updateMesh(dt: number) {
     const mesh = this.toy.mesh;
