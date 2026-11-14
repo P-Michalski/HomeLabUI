@@ -7,6 +7,10 @@ import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
 import com.example.backend.application.service.integrations.core.ApiResponses;
 import com.example.backend.application.service.integrations.core.IntegrationCallException;
 import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
+import com.example.backend.application.service.map.Topology;
+import com.example.backend.application.service.map.Topology.Item;
+import com.example.backend.application.service.map.Topology.Kind;
+import com.example.backend.application.service.map.Topology.Status;
 import com.example.backend.domain.integrations.integration.Integration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
@@ -182,6 +186,24 @@ public class UpSnapService {
 
     public List<Device> getDevices(Integration integration) {
         return toDevices(devices(integration));
+    }
+
+    /** The devices UpSnap can wake, for the homelab map; the map recognises them in other integrations by IP or MAC. */
+    public Topology getTopology(Integration integration) {
+        return toTopology(getDevices(integration));
+    }
+
+    static Topology toTopology(List<Device> devices) {
+        return new Topology(devices.stream().map(device -> Item.builder().key("device/" + device.id()).kind(Kind.DEVICE).label(device.name())
+                .status(switch (Objects.toString(device.status(), "")) {
+                    case "online" -> Status.OK;
+                    case "offline" -> Status.OFF;
+                    case "pending" -> Status.WARNING;
+                    default -> Status.UNKNOWN;
+                })
+                .ips(device.ip() == null ? List.of() : List.of(device.ip())).macs(device.mac() == null ? List.of() : List.of(device.mac()))
+                .facts(Topology.facts("wakeable", true, "power", device.status()))
+                .build()).toList());
     }
 
     public Device getDevice(Integration integration, String id) {

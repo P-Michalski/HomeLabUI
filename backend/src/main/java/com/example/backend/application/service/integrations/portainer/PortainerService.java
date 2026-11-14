@@ -6,10 +6,15 @@ import com.example.backend.application.dto.integrations.portainer.PortainerDtos.
 import com.example.backend.application.dto.integrations.portainer.PortainerDtos.Stack;
 import com.example.backend.application.service.integrations.core.ApiResponses;
 import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
+import com.example.backend.application.service.map.Topology;
+import com.example.backend.application.service.map.Topology.Item;
+import com.example.backend.application.service.map.Topology.Kind;
+import com.example.backend.application.service.map.Topology.Status;
 import com.example.backend.domain.integrations.integration.Integration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -83,6 +88,70 @@ public class PortainerService {
         }
         all.sort(Comparator.comparing((Container container) -> "running".equals(container.state())).thenComparing(Container::name));
         return all;
+    }
+
+    /**
+     * The Docker hosts Portainer manages and their containers, for the homelab map. A host's address comes from the
+     * environment's URL; a local socket is on the machine Portainer itself runs on.
+     */
+    public Topology getTopology(Integration integration) {
+        String ownHost = hostOf(integration.getUrl());
+        List<Item> items = new ArrayList<>();
+        for (Map<String, Object> endpoint : endpoints(integration)) {
+            long id = whole(endpoint, "Id");
+            boolean readable = whole(endpoint, "Status") == STATUS_UP && DOCKER_TYPES.contains(whole(endpoint, "Type"));
+            List<Map<String, Object>> containers = readable
+                    ? list(integration, "/endpoints/{id}/docker/containers/json?all=1", id) : List.of();
+            items.addAll(toTopologyItems(endpoint, containers, ownHost));
+        }
+        return new Topology(items);
+    }
+
+    static List<Item> toTopologyItems(Map<String, Object> endpoint, List<Map<String, Object>> containers, String ownHost) {
+        long id = whole(endpoint, "Id");
+        Map<String, Object> snapshot = snapshot(endpoint);
+        String url = text(endpoint, "URL");
+        String host = url == null || url.isBlank() || url.startsWith("unix:") || url.startsWith("npipe:") ? ownHost : hostOf(url);
+        List<Item> items = new ArrayList<>();
+        String key = "env/" + id;
+        items.add(Item.builder().key(key).kind(Kind.DOCKER_HOST).label(text(endpoint, "Name"))
+                .status(whole(endpoint, "Status") == STATUS_UP ? Status.OK : Status.ERROR)
+                .ips(host == null ? List.of() : List.of(host))
+                .facts(Topology.facts("dockerVersion", text(snapshot, "DockerVersion"), "running", whole(snapshot, "RunningContainerCount"),
+                        "stopped", whole(snapshot, "StoppedContainerCount")))
+                .build());
+        for (Map<String, Object> container : containers) {
+            String state = text(container, "State");
+            String health = text(child(container, "Health"), "Status");
+            String status = text(container, "Status");
+            boolean unhealthy = "unhealthy".equals(health) || (status != null && status.contains("(unhealthy)"));
+            items.add(Item.builder().key("ctr/" + id + "/" + text(container, "Id")).kind(Kind.CONTAINER).label(nameOf(container))
+                    .status(containerStatus(state, unhealthy)).parent(key)
+                    .ports(children(container, "Ports").stream().filter(port -> port.get("PublicPort") instanceof Number)
+                            .map(port -> (int) whole(port, "PublicPort")).toList())
+                    .hint(text(container, "Image"))
+                    .facts(Topology.facts("image", text(container, "Image"), "state", state, "status", status))
+                    .build());
+        }
+        return items;
+    }
+
+    private static Status containerStatus(String state, boolean unhealthy) {
+        if (state == null) return Status.UNKNOWN;
+        return switch (state) {
+            case "running" -> unhealthy ? Status.WARNING : Status.OK;
+            case "exited", "created" -> Status.OFF;
+            case "paused", "restarting" -> Status.WARNING;
+            default -> Status.ERROR;
+        };
+    }
+
+    private static String hostOf(String url) {
+        try {
+            return url == null ? null : URI.create(url.trim()).getHost();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Starts, stops or restarts a container through Portainer's Docker proxy. */

@@ -7,6 +7,10 @@ import com.example.backend.application.dto.integrations.proxmox.ProxmoxNodeDto;
 import com.example.backend.application.dto.integrations.proxmox.ProxmoxStorageDto;
 import com.example.backend.application.dto.integrations.proxmox.ProxmoxTaskDto;
 import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
+import com.example.backend.application.service.map.Topology;
+import com.example.backend.application.service.map.Topology.Item;
+import com.example.backend.application.service.map.Topology.Kind;
+import com.example.backend.application.service.map.Topology.Status;
 import com.example.backend.domain.integrations.integration.Integration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +40,11 @@ public class ProxmoxService {
     private static final Set<String> HIDDEN_TASK_TYPES =
             Set.of("aptupdate", "vncshell", "vncproxy", "spiceshell", "spiceproxy", "termproxy");
     private static final Set<String> POWER_COMMANDS = Set.of("start", "shutdown", "stop", "reboot");
+    /** Interfaces that are not the machine's own network: loopback and the bridges Docker and VPNs create inside it. */
+    private static final Pattern INNER_INTERFACE = Pattern.compile("lo|docker\\d*|br-.*|veth.*|virbr.*|cni.*|flannel.*|hassio|tailscale.*|wg.*|zt.*");
+    /** In a guest's network line ("virtio=BC:24:11:...,bridge=vmbr0" or "name=eth0,hwaddr=...,ip=192.168.1.5/24"). */
+    private static final Pattern CONFIG_MAC = Pattern.compile("(?i)(?:^|,)(?:hwaddr|virtio|e1000|e1000e|rtl8139|vmxnet3)=([0-9a-f]{2}(?::[0-9a-f]{2}){5})");
+    private static final Pattern CONFIG_IP = Pattern.compile("(?:^|,)ip=(\\d{1,3}(?:\\.\\d{1,3}){3})");
 
     private final IntegrationHttpClientFactory httpClientFactory;
 
@@ -147,6 +158,123 @@ public class ProxmoxService {
                     .sorted(Comparator.comparing(ProxmoxNodeDetailsDto::name))
                     .toList();
         });
+    }
+
+    /** Addresses read from a guest: from the running system when possible, otherwise from its configuration. */
+    record GuestAddresses(List<String> ips, List<String> macs) {
+    }
+
+    /**
+     * The cluster, its servers and their guests, with the guests' addresses, for the homelab map. Addresses come from
+     * the containers' interfaces and the virtual machines' guest agent; without an agent only the MAC is known.
+     */
+    public Topology getTopology(Integration integration) {
+        return withFailover(integration, client -> {
+            List<Map<String, Object>> status = fetchData(client, "/cluster/status");
+            List<Map<String, Object>> resources = fetchData(client, "/cluster/resources");
+            Map<Long, GuestAddresses> addresses = new LinkedHashMap<>();
+            for (Map<String, Object> guest : guests(resources)) {
+                addresses.put(whole(guest, "vmid"), guestAddresses(client, guest));
+            }
+            return toTopology(status, resources, addresses);
+        });
+    }
+
+    private static List<Map<String, Object>> guests(List<Map<String, Object>> resources) {
+        return resources.stream()
+                .filter(resource -> "qemu".equals(resource.get("type")) || "lxc".equals(resource.get("type")))
+                .filter(resource -> whole(resource, "template") != 1)
+                .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private GuestAddresses guestAddresses(RestClient client, Map<String, Object> guest) {
+        String node = text(guest, "node");
+        String type = text(guest, "type");
+        long vmid = whole(guest, "vmid");
+        Set<String> ips = new LinkedHashSet<>();
+        Set<String> macs = new LinkedHashSet<>();
+        if ("running".equals(guest.get("status"))) {
+            try {
+                if ("lxc".equals(type)) {
+                    List<Map<String, Object>> interfaces = fetchData(client, "/nodes/{node}/lxc/{vmid}/interfaces", node, vmid);
+                    for (Map<String, Object> network : interfaces) {
+                        if (INNER_INTERFACE.matcher(String.valueOf(text(network, "name"))).matches()) continue;
+                        if (text(network, "inet") != null) ips.add(text(network, "inet").split("/")[0]);
+                        if (text(network, "hwaddr") != null) macs.add(text(network, "hwaddr"));
+                    }
+                } else {
+                    Map<String, Object> answer = fetchData(client, "/nodes/{node}/qemu/{vmid}/agent/network-get-interfaces", node, vmid);
+                    Object result = answer == null ? null : answer.get("result");
+                    for (Object item : result instanceof List<?> list ? list : List.of()) {
+                        Map<String, Object> network = (Map<String, Object>) item;
+                        if (INNER_INTERFACE.matcher(String.valueOf(text(network, "name"))).matches()) continue;
+                        if (text(network, "hardware-address") != null) macs.add(text(network, "hardware-address"));
+                        if (network.get("ip-addresses") instanceof List<?> addresses) {
+                            for (Object address : addresses) {
+                                Map<String, Object> entry = (Map<String, Object>) address;
+                                if ("ipv4".equals(entry.get("ip-address-type"))) ips.add(text(entry, "ip-address"));
+                            }
+                        }
+                    }
+                }
+            } catch (RestClientException e) {
+                // No guest agent, or the token may not ask it: the configuration below still has the MAC.
+            }
+        }
+        if (ips.isEmpty() || macs.isEmpty()) {
+            try {
+                Map<String, Object> config = fetchData(client, "/nodes/{node}/{type}/{vmid}/config", node, type, vmid);
+                config.forEach((key, value) -> {
+                    if (!key.matches("(net|ipconfig)\\d+")) return;
+                    Matcher mac = CONFIG_MAC.matcher(String.valueOf(value));
+                    if (mac.find()) macs.add(mac.group(1));
+                    Matcher ip = CONFIG_IP.matcher(String.valueOf(value));
+                    if (ip.find()) ips.add(ip.group(1));
+                });
+            } catch (RestClientException e) {
+                // Without access to the configuration the guest is still shown, only without addresses.
+            }
+        }
+        ips.removeIf(ip -> ip == null || ip.startsWith("127."));
+        return new GuestAddresses(List.copyOf(ips), macs.stream().map(String::toLowerCase).toList());
+    }
+
+    static Topology toTopology(List<Map<String, Object>> status, List<Map<String, Object>> resources, Map<Long, GuestAddresses> addresses) {
+        List<Item> items = new ArrayList<>();
+        Map<String, Object> cluster = status.stream().filter(entry -> "cluster".equals(entry.get("type"))).findFirst().orElse(Map.of());
+        String clusterKey = cluster.isEmpty() ? null : "cluster";
+        if (clusterKey != null) {
+            boolean quorate = whole(cluster, "quorate") == 1;
+            items.add(Item.builder().key(clusterKey).kind(Kind.CLUSTER).label(text(cluster, "name"))
+                    .status(quorate ? Status.OK : Status.ERROR).facts(Topology.facts("quorate", quorate, "nodes", whole(cluster, "nodes"))).build());
+        }
+        Map<String, String> nodeIps = new LinkedHashMap<>();
+        status.stream().filter(entry -> "node".equals(entry.get("type")) && text(entry, "ip") != null)
+                .forEach(entry -> nodeIps.put(text(entry, "name"), text(entry, "ip")));
+        for (Map<String, Object> node : ofType(resources, "node")) {
+            String name = text(node, "node");
+            boolean online = "online".equals(node.get("status"));
+            items.add(Item.builder().key("node/" + name).kind(Kind.SERVER).label(name)
+                    .status(online ? Status.OK : Status.ERROR).parent(clusterKey)
+                    .ips(nodeIps.containsKey(name) ? List.of(nodeIps.get(name)) : List.of())
+                    .facts(online ? Topology.facts("cpu", decimal(node, "cpu"), "cpus", whole(node, "maxcpu"), "memoryUsed", whole(node, "mem"),
+                            "memoryTotal", whole(node, "maxmem"), "uptime", whole(node, "uptime")) : Map.of())
+                    .build());
+        }
+        for (Map<String, Object> guest : guests(resources)) {
+            String state = text(guest, "status");
+            boolean running = "running".equals(state);
+            GuestAddresses found = addresses.getOrDefault(whole(guest, "vmid"), new GuestAddresses(List.of(), List.of()));
+            items.add(Item.builder().key("guest/" + whole(guest, "vmid")).kind("qemu".equals(text(guest, "type")) ? Kind.VM : Kind.LXC)
+                    .label(text(guest, "name")).status(running ? Status.OK : "stopped".equals(state) ? Status.OFF : Status.WARNING)
+                    .parent("node/" + text(guest, "node")).ips(found.ips()).macs(found.macs()).hint(text(guest, "name"))
+                    .facts(Topology.facts("vmid", whole(guest, "vmid"), "state", state, "cpu", running ? decimal(guest, "cpu") : null,
+                            "cpus", whole(guest, "maxcpu"), "memoryUsed", running ? whole(guest, "mem") : null,
+                            "memoryTotal", whole(guest, "maxmem"), "uptime", running ? whole(guest, "uptime") : null))
+                    .build());
+        }
+        return new Topology(items);
     }
 
     /**

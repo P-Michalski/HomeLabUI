@@ -1,5 +1,6 @@
 package com.example.backend.application.service.integrations.unifi;
 
+import com.example.backend.application.service.map.Topology;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
 import com.example.backend.domain.integrations.integration.Integration;
 import com.example.backend.domain.integrations.integration.IntegrationType;
@@ -40,5 +41,10 @@ public class UnifiAdapter implements IntegrationAdapter {
     @Override
     public void testConnection(Integration integration) {
         unifiService.testConnection(integration);
+    }
+
+    @Override
+    public Topology topology(Integration integration) {
+        return unifiService.getTopology(integration);
     }
 }

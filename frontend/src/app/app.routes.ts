@@ -59,6 +59,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'map',
+    loadComponent: () => import('./features/map/homelab-map-page.component').then(m => m.HomelabMapPageComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'uptime',
     loadComponent: () => import('./features/uptime/uptime-page.component').then(m => m.UptimePageComponent),
     canActivate: [authGuard],
