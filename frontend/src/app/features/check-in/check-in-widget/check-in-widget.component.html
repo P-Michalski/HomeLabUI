@@ -68,16 +68,29 @@
 <p-popover #toyPicker appendTo="body">
   <div class="w-64">
     <div class="mb-2 text-sm font-semibold text-gray-700">{{ 'APP.CHECK_IN.CHOOSE_TOY' | translate }}</div>
-    <div class="grid grid-cols-5 gap-1">
+    <div class="grid max-h-72 grid-cols-5 gap-1 overflow-y-auto">
       @for (toy of toys; track toy.id) {
-        <button type="button" class="ci-toy-choice" [class.ci-selected]="toy.id === companion().toy"
-                (click)="chooseToy(toy); toyPicker.hide()" [pTooltip]="toyLabel(toy)" [attr.aria-label]="toyLabel(toy)">
-          <svg viewBox="-20 -20 40 40" width="34" height="34" [innerHTML]="toy.svg | toySvg"></svg>
-        </button>
+        @if (toyAvailable(toy)) {
+          <button type="button" class="ci-toy-choice" [class.ci-selected]="toy.id === companion().toy"
+                  (click)="chooseToy(toy); toyPicker.hide()" [pTooltip]="toyLabel(toy)" [attr.aria-label]="toyLabel(toy)">
+            <svg viewBox="-21 -21 42 42" width="34" height="34" [innerHTML]="toy.svg | toySvg"></svg>
+          </button>
+        } @else {
+          <span class="ci-toy-choice ci-locked" [pTooltip]="toyLabel(toy) + ' · ' + toyRequirement(toy)" tabindex="0"
+                [attr.aria-label]="toyLabel(toy) + ', ' + toyRequirement(toy)">
+            <svg viewBox="-21 -21 42 42" width="34" height="34" [innerHTML]="toy.svg | toySvg"></svg>
+            <i class="pi pi-lock"></i>
+          </span>
+        }
       }
     </div>
     <p class="m-0 mt-2 text-xs text-gray-500">{{ 'APP.CHECK_IN.THROW_TIP' | translate }}</p>
   </div>
 </p-popover>
 
-<app-companion-editor [(visible)]="editorOpen" [config]="companion()" (save)="saveCompanion($event)"></app-companion-editor>
+<app-companion-editor [(visible)]="editorOpen" [config]="savedCompanion()" (save)="saveCompanion($event)"></app-companion-editor>
+
+@if (unlock(); as achievement) {
+  <app-unlock-screen [achievement]="achievement" [dog]="companion()" [remaining]="pendingCount()"
+                     (equip)="equipUnlock()" (dismiss)="closeUnlock()" (skipAll)="skipUnlocks()"></app-unlock-screen>
+}

@@ -195,3 +195,21 @@
     border-color: var(--p-primary-color, #8b5cf6);
   }
 }
+
+.ci-locked {
+  position: relative;
+  cursor: default;
+
+  svg {
+    filter: grayscale(1) brightness(0.55);
+    opacity: 0.55;
+  }
+
+  i {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    font-size: 11px;
+    color: rgb(var(--hl-gray-600, 75 85 99));
+  }
+}

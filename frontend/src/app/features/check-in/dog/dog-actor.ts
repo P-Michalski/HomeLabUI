@@ -86,6 +86,8 @@ export class DogActor {
       [0.8, () => shake()],
       [0.5, () => chaseTail(2)],
       [0.8, () => lieDown(5 + this.random() * 6, false)],
+      [1, () => sleep(9 + this.random() * 9)],
+      [1, () => lookAtYou()],
     ];
   }
 
@@ -146,7 +148,7 @@ export class DogActor {
       this.idleFor += dt;
       if (this.boredFor > 70) {
         this.boredFor = 0;
-        this.play(lieDown(25, true));
+        this.play(sleep(25));
       } else if (this.idleFor > this.nextIdle) {
         this.play(this.pickIdle());
       }
@@ -173,6 +175,7 @@ export class DogActor {
     const wagSpeed = 7 + this.excitement * 14;
     pose.tail += Math.sin(this.time * wagSpeed) * (6 + this.excitement * 22) + this.excitement * 12;
     if (this.moving > 0) this.applyGait(pose);
+    else if (Math.abs(this.facingValue - this.facing) > 0.15 && !this.faceViewer) this.stepInPlace(pose);
     this.action?.pose(this, pose);
     if (this.airborne || this.lift > 0) this.applyAirborne(pose);
 
@@ -181,10 +184,12 @@ export class DogActor {
 
     const rate = this.action?.rate ?? 11;
     this.smooth(dt, rate);
-    const facingRate = 16;
-    this.facingValue = approach(this.facingValue, this.facing, facingRate, dt);
+    // Turning round takes a moment (about a third of a second) and goes through the front view; an action can
+    // also hold the dog facing the viewer.
+    const wanted = this.faceViewer ? 0.05 * (Math.sign(this.facing) || 1) : this.facing;
+    this.facingValue = approach(this.facingValue, wanted, this.moving > 120 ? 13 : 8.5, dt);
     let facing = this.facingValue;
-    if (Math.abs(facing) < 0.12) facing = 0.12 * (Math.sign(this.facing) || 1);
+    if (Math.abs(facing) < 0.04) facing = 0.04 * (Math.sign(this.facing) || 1);
     this.state.x = this.x;
     this.state.y = this.y;
     this.state.scale = this.scale;
@@ -193,12 +198,26 @@ export class DogActor {
     this.rig.render(this.state);
   }
 
-  /** How far the dog reaches in front of and behind its hind feet, in pixels. */
+  /** Set by an action to turn the dog towards the viewer (front view). */
+  faceViewer = false;
+
+  /** Little steps while turning on the spot. */
+  private stepInPlace(pose: Pose) {
+    const lift = this.metrics.hipHeight * 0.12 + 1;
+    const phase = this.time * 18;
+    for (const [leg, offset] of [['hindFar', 0], ['frontNear', 0], ['hindNear', Math.PI], ['frontFar', Math.PI]] as [LegId, number][]) {
+      const up = Math.max(0, Math.sin(phase + offset));
+      pose.legs[leg] = {foot: {dx: 0, dy: -up * lift, tilt: up * 15}};
+    }
+    pose.bodyY -= 0.6;
+  }
+
+  /** How far the dog reaches in front of and behind the middle of its body (where it stands), in pixels. */
   extent(): {front: number; back: number} {
     const m = this.metrics;
     return {
-      front: (m.bodyLength + m.chestDepth * 0.4 + 32 * m.headScale) * this.scale,
-      back: (m.chestDepth * 0.5 + 8) * this.scale,
+      front: (m.bodyLength - m.centerX + m.chestDepth * 0.4 + 32 * m.headScale) * this.scale,
+      back: (m.centerX + m.chestDepth * 0.5 + 8) * this.scale,
     };
   }
 
@@ -367,7 +386,7 @@ export class DogActor {
     const m = this.metrics;
     const forward = (m.bodyLength + m.chestDepth * 0.25 + m.neckLength * 0.45 + 30 * m.headScale) * this.scale;
     const height = (m.hipHeight + m.chestDepth * 0.4 + m.neckLength * 0.85 + 4 * m.headScale) * this.scale;
-    return [forward - m.bodyLength * 0.45 * this.scale, height];
+    return [forward - m.centerX * this.scale, height];
   }
 
   /** Stand-in for a snapshot of the pose, so a new stage does not tween from the old one. */
@@ -471,6 +490,83 @@ export function lieDown(duration: number, sleepy: boolean): Action {
           dog.effects.emit('zzz', [x, y - dog.px(14)], dog.facing);
         }
       }
+    },
+  });
+}
+
+/**
+ * A proper sleep: lies down, rests its head on its front paws, curls the tail round, breathes slowly, dreams
+ * (paws twitch, ears flick) and wakes up with a yawn and a stretch.
+ */
+export function sleep(duration: number): Action {
+  let zzz = 2;
+  return timed('sleep', duration + 2.4, (dog, p, t) => {
+    const settle = clamp(t / 1.2, 0, 1);
+    const waking = t > duration ? clamp((t - duration) / 0.6, 0, 1) : 0;
+    const asleep = settle * (1 - waking);
+    liePose(dog, p, settle);
+    const m = dog.metrics;
+    // Head down on the paws, tail wrapped forward along the ground.
+    p.neck += 46 * asleep;
+    p.head += -24 * asleep;
+    p.bodyY += (m.chestDepth * 0.08 + Math.sin(t * 1.3) * 0.9) * asleep;
+    p.bodyRot -= 2 * asleep;
+    p.tail -= 55 * asleep;
+    p.ears += 0.7 * asleep;
+    p.eyes = asleep > 0.6 ? 0 : 1 - asleep;
+    // Dreaming: the odd paw twitch and ear flick.
+    const dream = Math.sin(t * 0.9) > 0.85 ? Math.sin(t * 30) : 0;
+    p.legs.frontNear = {foot: {dx: m.chestDepth * 0.95 * settle + dream * 2, dy: Math.max(0, dream) * -1.5}};
+    p.earNear += (Math.sin(t * 0.6 + 2) > 0.95 ? 25 : 0) * asleep;
+    // Waking: a big yawn.
+    if (waking > 0) {
+      p.jaw = Math.sin(waking * Math.PI);
+      p.head -= 20 * Math.sin(waking * Math.PI);
+      p.eyes = waking < 0.8 ? 0 : 1;
+    }
+    if (t > duration + 0.6) {
+      // Stretch out the front legs before standing up.
+      const k = Math.sin(clamp((t - duration - 0.6) / 1.6, 0, 1) * Math.PI);
+      p.bodyRot += 18 * k;
+      p.legs.frontFar = {foot: {dx: m.chestDepth * 0.7 * k, dy: 0}};
+      p.legs.frontNear = {foot: {dx: m.chestDepth * 0.85 * k, dy: 0}};
+      p.tail += 40 * k;
+    }
+  }, {
+    rate: 5,
+    onTick: (dog, t, dt) => {
+      dog.excitement = t < duration ? Math.min(dog.excitement, 0.02) : dog.excitement;
+      if (t > 1.6 && t < duration) {
+        zzz -= dt;
+        if (zzz <= 0) {
+          zzz = 1.7;
+          const [x, y] = dog.mouth();
+          dog.effects.emit('zzz', [x, y - dog.px(10)], dog.facing);
+        }
+      }
+    },
+  });
+}
+
+/** Turns to look at the viewer, tilts its head and wags. */
+export function lookAtYou(): Action {
+  return timed('lookAtYou', 3.2, (_d, p, t) => {
+    p.head += t > 1 && t < 2.4 ? Math.sin((t - 1) * 4) * 18 : 0;
+    p.ears -= 0.5;
+    p.happy = t > 2.2 ? 0.8 : 0;
+    p.tongue = t > 2.2 ? 0.5 : 0;
+    p.jaw = t > 2.2 ? 0.3 : 0;
+  }, {
+    rate: 8,
+    onStart: d => {
+      d.faceViewer = true;
+      d.excitement = 0.8;
+    },
+    onTick: (d, t) => {
+      if (t > 2.9) d.faceViewer = false;
+    },
+    end: d => {
+      d.faceViewer = false;
     },
   });
 }

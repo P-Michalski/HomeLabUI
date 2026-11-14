@@ -54,8 +54,8 @@ export function standingPose(): Pose {
 export function restFoot(metrics: RigMetrics, leg: LegId): Vec {
   const far = leg.endsWith('Far') ? metrics.farOffset[0] : 0;
   return leg.startsWith('hind')
-    ? [-metrics.chestDepth * 0.04 + far, 0]
-    : [metrics.bodyLength + metrics.chestDepth * 0.02 + far, 0];
+    ? [-metrics.chestDepth * 0.04 + far - metrics.centerX, 0]
+    : [metrics.bodyLength + metrics.chestDepth * 0.02 + far - metrics.centerX, 0];
 }
 
 /** Turns a pose into joint angles; positions, scale and facing are left to the caller. */
@@ -80,7 +80,7 @@ export function solvePose(pose: Pose, metrics: RigMetrics, out: RigState): RigSt
 
   const rot = pose.bodyRot * DEG;
   const cos = Math.cos(rot), sin = Math.sin(rot);
-  const hip: Vec = [pose.bodyX, -metrics.hipHeight + pose.bodyY];
+  const hip: Vec = [pose.bodyX - metrics.centerX, -metrics.hipHeight + pose.bodyY];
   const toRoot = ([x, y]: Vec): Vec => [hip[0] + x * cos - y * sin, hip[1] + x * sin + y * cos];
 
   for (const leg of LEGS) {

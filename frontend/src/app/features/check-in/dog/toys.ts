@@ -1,6 +1,13 @@
 import {Label} from './breeds';
+import {
+  amberGem, BRONZE, dogHead, GOLD, goldenBone, goldFrisbee, Mat3, medal, Mesh, polyBall, polyStar, renderMesh, rotation,
+  SILVER, trophy
+} from './mesh3d';
 
-export type ToyId = 'tennis' | 'ball' | 'frisbee' | 'bone' | 'duck' | 'rope' | 'stick' | 'carrot' | 'ring' | 'chicken';
+export type ToyId = 'tennis' | 'ball' | 'frisbee' | 'bone' | 'duck' | 'rope' | 'stick' | 'carrot' | 'ring' | 'chicken'
+  | 'elephant' | 'hedgehog' | 'donut' | 'sock' | 'octopus'
+  | 'goldenBone' | 'polyBall' | 'polyStar' | 'amberGem' | 'medal' | 'goldFrisbee' | 'bronzeTrophy' | 'silverTrophy'
+  | 'goldTrophy' | 'dogBust';
 
 /** How a toy flies, bounces and slides once thrown. */
 export interface ToyPhysics {
@@ -22,6 +29,14 @@ export interface Toy {
   /** Where the dog holds it, from its centre (the bone is held in the middle, a rope at one end). */
   grip: [number, number];
   physics: ToyPhysics;
+  /** A reward toy: a 3D mesh that tumbles in flight. Locked until its achievement is reached. */
+  mesh?: Mesh;
+  /** Pixels per mesh unit at toy scale 1. */
+  meshScale?: number;
+  /** How it rests on the floor and shows in pickers. */
+  restRot?: Mat3;
+  /** How the dog holds it in its mouth. */
+  holdRot?: Mat3;
 }
 
 const OUTLINE = 'stroke="#00000022" stroke-width="0.6"';
@@ -108,8 +123,107 @@ export const TOYS: Toy[] = [
       <path d="M-14 1L-18 -2L-17 3Z" fill="#fff4dc"/>
       <path d="M-6 9L-6 12M-2 9L-2 12" stroke="#f59e0b" stroke-width="1.4" stroke-linecap="round"/>`,
   },
+  {
+    id: 'elephant', label: {en: 'Terry elephant', pl: 'Frotowy słonik'}, grip: [8, -2],
+    physics: {bounce: 0.2, friction: 3.2, hang: 1.05, spin: 1.3},
+    svg: terryElephant(),
+  },
+  {
+    id: 'hedgehog', label: {en: 'Squeaky hedgehog', pl: 'Piszczący jeżyk'}, grip: [0, 0],
+    physics: {bounce: 0.4, friction: 2.4, hang: 1, spin: 1.8},
+    svg: `<path d="M-13 4C-14 -6 -5 -12 3 -11C9 -10 13 -5 13 1C13 6 8 8 0 8C-7 8 -12 7 -13 4Z" fill="#8a5a3c"/>
+      ${Array.from({length: 11}, (_, i) => {
+        const a = Math.PI * (1.05 + i * 0.085);
+        const x = Math.cos(a) * 12, y = Math.sin(a) * 10 - 1;
+        return `<path d="M${(x * 0.8).toFixed(1)} ${(y * 0.8).toFixed(1)}L${(x * 1.18).toFixed(1)} ${(y * 1.18).toFixed(1)}L${(x * 0.92 + 2).toFixed(1)} ${(y * 0.92).toFixed(1)}Z" fill="#6b4329"/>`;
+      }).join('')}
+      <path d="M4 -3C9 -4 15 -2 16 2C14 6 8 7 3 5Z" fill="#f2d3ac"/>
+      <circle cx="15.8" cy="1.6" r="1.6" fill="#2a1d14"/><circle cx="8" cy="-0.6" r="1.1" fill="#2a1d14"/>
+      <circle cx="8.4" cy="-1" r=".35" fill="#fff"/>
+      <path d="M-8 8L-8 10.5M-2 8L-2 10.5M4 8L4 10.5" stroke="#f2d3ac" stroke-width="2" stroke-linecap="round"/>`,
+  },
+  {
+    id: 'donut', label: {en: 'Plush donut', pl: 'Pluszowy pączek'}, grip: [-9, 0],
+    physics: {bounce: 0.35, friction: 2.2, hang: 1.05, spin: 2},
+    svg: `<circle r="11" fill="#e9b872"/><path d="M-10.4 -2C-11 -9 -3 -11.6 2 -11C9 -10 12 -4 10.6 1C8 0 7 3 4 2C1 1 -2 4 -5 2C-7 1 -9 1 -10.4 -2Z" fill="#ff7eb6"/>
+      <circle r="4" fill="var(--hl-toy-hole, #00000000)"/><circle r="4" fill="none" stroke="#c98a45" stroke-width="1.2"/>
+      <path d="M-6 -7L-4.4 -6.2M2 -8.6L3.8 -8M6 -4L7.2 -2.6M-8 -3L-7 -1.4M-1 -6L0.6 -5.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M4 -9L5 -7.4M-3 -9.6L-2 -8" stroke="#6ee7b7" stroke-width="1.3" stroke-linecap="round"/>`,
+  },
+  {
+    id: 'sock', label: {en: 'Old sock', pl: 'Stara skarpetka'}, grip: [-8, -4],
+    physics: {bounce: 0.05, friction: 4, hang: 1.1, spin: 1},
+    svg: `<path d="M-12 -10L-2 -10L-1 2C2 3 9 2 12 5C14 8 12 11 8 11L-7 11C-12 11 -13 7 -12 2Z" fill="#f4f1ea"/>
+      <path d="M-12 -10L-2 -10L-2 -6L-12 -6Z" fill="#ef4444"/><path d="M-12 -4L-2 -4L-2 -2L-12 -2Z" fill="#3b82f6"/>
+      <path d="M6 4C10 4 13 6 12 9C11 11 8 11 6 11Z" fill="#9ca3af"/>
+      <circle cx="-3" cy="6" r="1.6" fill="#d6d1c7"/>`,
+  },
+  {
+    id: 'octopus', label: {en: 'Plush octopus', pl: 'Pluszowa ośmiornica'}, grip: [0, -6],
+    physics: {bounce: 0.15, friction: 3.4, hang: 1.15, spin: 1.2},
+    svg: `${[-9, -5, -1, 3, 7].map((x, i) => `<path d="M${x} 0C${x - 1} 6 ${x + 3 - i % 2 * 5} 9 ${x + 1} 13" stroke="#a855f7" stroke-width="3.4" fill="none" stroke-linecap="round"/>`).join('')}
+      <path d="M-11 2C-12 -8 -5 -13 1 -13C8 -13 13 -8 11 2C6 4 -6 4 -11 2Z" fill="#c084fc"/>
+      <circle cx="-3" cy="-5" r="1.5" fill="#2a1d14"/><circle cx="4" cy="-5" r="1.5" fill="#2a1d14"/>
+      <path d="M-1.5 -1.2Q0.5 0.6 2.5 -1.2" stroke="#2a1d14" stroke-width="1" fill="none" stroke-linecap="round"/>
+      <circle cx="-6" cy="-2" r="1.6" fill="#f472b6" fill-opacity=".6"/><circle cx="7" cy="-2" r="1.6" fill="#f472b6" fill-opacity=".6"/>`,
+  },
+  ...rewardToys(),
 ];
+
+/** A blue terry-cloth elephant: every edge covered in little protruding terry loops. */
+function terryElephant(): string {
+  const loops: string[] = [];
+  const ring = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, n: number) => {
+    for (let i = 0; i < n; i++) {
+      const a = from + (to - from) * (i / (n - 1));
+      const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      loops.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.25" fill="#7fb0ff" stroke="#3567d6" stroke-width=".7"/>`);
+    }
+  };
+  ring(-3, 2, 11, 7.5, Math.PI * 0.95, Math.PI * 2.05, 16);
+  ring(7, -4, 7, 6.5, -Math.PI * 0.9, Math.PI * 0.35, 9);
+  ring(4, -4, 5, 6, Math.PI * 0.55, Math.PI * 1.45, 7);
+  return `<path d="M-14 2C-14 -5 -8 -6 -2 -6C3 -6 6 -3 7 0C9 4 9 9 6 9L-11 9C-14 9 -15 6 -14 2Z" fill="#5b8def"/>
+    <path d="M-12 8L-12 12M-6 8L-6 12M1 8L1 12M5 8L5 12" stroke="#4a78d8" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="7" cy="-4" r="7" fill="#5b8def"/>
+    <path d="M12 -2C15 0 15 6 18 7C19 7.6 18.6 9 17 8.6C13 7.6 12 3 11 1Z" fill="#5b8def"/>
+    <path d="M4 -9C0 -10 -2 -5 0 -1C2 2 6 1 6 -3Z" fill="#7aa3f2"/>
+    <path d="M-14 1C-17 1 -18 3 -17 4" stroke="#4a78d8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <circle cx="9" cy="-6" r="1.2" fill="#1e2a4a"/><circle cx="9.4" cy="-6.4" r=".4" fill="#fff"/>
+    ${loops.join('')}
+    <path d="M17.5 6.5C18.5 6 19.4 6.8 19 7.8" stroke="#3567d6" stroke-width=".8" fill="none"/>`;
+}
+
+/** The low-poly reward toys, drawn by the 3D renderer. */
+function rewardToys(): Toy[] {
+  const upright = rotation(-0.22, 0.55, 0);
+  const lying = rotation(-0.9, 0.4, 0);
+  const sideways = rotation(-0.2, -0.5, Math.PI / 2);
+  const make = (id: ToyId, en: string, pl: string, mesh: Mesh, meshScale: number, physics: ToyPhysics,
+                restRot = upright, holdRot = sideways, grip: [number, number] = [0, 0]): Toy => ({
+    id, label: {en, pl}, grip, physics, mesh, meshScale, restRot, holdRot, svg: renderMesh(mesh, restRot, meshScale),
+  });
+  const metal: ToyPhysics = {bounce: 0.3, friction: 2.6, hang: 1, spin: 1.2};
+  return [
+    make('goldenBone', 'Golden bone', 'Złota kość', goldenBone(), 0.95, {...metal, bounce: 0.35}, rotation(-0.6, 0.3, 0.1), rotation(-0.3, 0.2, 0)),
+    make('polyBall', 'Low-poly ball', 'Kula low-poly', polyBall(), 0.95, {...metal, bounce: 0.65, friction: 1.4}),
+    make('polyStar', 'Gold star', 'Złota gwiazda', polyStar(), 0.9, {...metal, hang: 1.3}, rotation(-0.25, 0.45, 0)),
+    make('amberGem', 'Amber gem', 'Bursztyn', amberGem(), 1, metal),
+    make('medal', 'Gold medal', 'Złoty medal', medal(), 0.85, metal, rotation(-0.15, 0.4, 0), rotation(-0.2, 0.3, 0), [0, -12]),
+    make('goldFrisbee', 'Golden frisbee', 'Złote frisbee', goldFrisbee(), 0.95, {bounce: 0.12, friction: 2.2, hang: 2, spin: 3.5}, rotation(-0.35, 0, 0), rotation(-1.2, 0, 0.3), [-9, 0]),
+    make('bronzeTrophy', 'Bronze cup', 'Brązowy puchar', trophy(BRONZE, 'none'), 0.85, metal, upright, sideways, [0, -6]),
+    make('silverTrophy', 'Silver cup', 'Srebrny puchar', trophy(SILVER, 'star'), 0.8, metal, upright, sideways, [0, -6]),
+    make('goldTrophy', 'Champion\'s cup', 'Puchar mistrza', trophy(GOLD, 'dog'), 0.8, metal, upright, sideways, [0, -6]),
+    make('dogBust', 'Golden dog bust', 'Złote popiersie psa', dogHead(GOLD), 1, metal, rotation(-0.15, -0.5, 0), rotation(-0.2, -0.4, Math.PI / 2), [0, 6]),
+  ];
+}
 
 export function findToy(id: string | undefined): Toy {
   return TOYS.find(toy => toy.id === id) ?? TOYS[0];
 }
+
+/** Toys anyone can choose; the rest are rewards. */
+export function isRewardToy(toy: Toy): boolean {
+  return !!toy.mesh;
+}
+

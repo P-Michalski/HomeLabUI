@@ -1,9 +1,13 @@
 import {
-  BreedId, BREEDS, BreedShape, COAT_TYPES, CoatColors, CoatType, EAR_STYLES, EarStyle, findBreed, MarkingId, MARKINGS,
-  TAIL_STYLES, TailStyle
+  BreedId, BREEDS, BreedShape, COAT_TYPES, CoatColors, CoatPattern, CoatType, EAR_STYLES, EarStyle, findBreed, MarkingId,
+  MARKINGS, PATTERN_TYPES, PatternType, TAIL_STYLES, TailStyle
 } from './breeds';
 import {findToy, ToyId} from './toys';
 import {clamp, isHexColor} from './geometry';
+import {AccessoryId, findAccessory, GearSlot} from './accessories';
+
+export type NeckwearStyle = 'collar' | 'bandana' | 'bowtie' | 'none';
+export const NECKWEAR_STYLES: NeckwearStyle[] = ['collar', 'bandana', 'bowtie', 'none'];
 
 /**
  * Proportions the user can change, as multipliers of the breed's own (1 is the breed as it is). Styles left out
@@ -22,6 +26,11 @@ export interface CompanionLook {
   headSize?: number;
   muzzleLength?: number;
   fluff?: number;
+  eyeSize?: number;
+  noseSize?: number;
+  /** Absolute amounts (0 is none), unlike the multipliers above. */
+  beard?: number;
+  brows?: number;
 }
 
 /** Colours the user changed on top of the chosen coat. A marking set to null is removed. */
@@ -30,6 +39,10 @@ export interface CompanionColors {
   nose?: string;
   eye?: string;
   markings?: Partial<Record<MarkingId, string | null>>;
+  /** Size of each marking: 1 is as the coat has it. */
+  markingSizes?: Partial<Record<MarkingId, number>>;
+  /** A coat pattern instead of the coat's own; null removes the coat's pattern. */
+  pattern?: CoatPattern | null;
 }
 
 /** The dog as saved on the account. */
@@ -40,9 +53,16 @@ export interface CompanionConfig {
   coat: string;
   look: CompanionLook;
   colors: CompanionColors;
-  /** Collar colour, or null for no collar. */
+  /** Colour of what the dog wears round its neck, or null for nothing (configs from before neckwear styles). */
   collar: string | null;
+  neckwear?: NeckwearStyle;
+  /** The gold name tag on the collar. */
+  tag?: boolean;
   toy: ToyId;
+  /** Rewards worn, one per slot. */
+  gear?: Partial<Record<GearSlot, AccessoryId>>;
+  /** Achievements whose unlock has been shown. */
+  seen?: string[];
 }
 
 export const LOOK_SLIDERS: {key: keyof CompanionLook & string; min: number; max: number}[] = [
@@ -55,7 +75,14 @@ export const LOOK_SLIDERS: {key: keyof CompanionLook & string; min: number; max:
   {key: 'earSize', min: 0.7, max: 1.4},
   {key: 'tailLength', min: 0.5, max: 1.5},
   {key: 'fluff', min: 0, max: 1.6},
+  {key: 'eyeSize', min: 0.7, max: 1.5},
+  {key: 'noseSize', min: 0.7, max: 1.6},
+  {key: 'beard', min: 0, max: 1.5},
+  {key: 'brows', min: 0, max: 1.2},
 ];
+
+/** Sliders whose value is an amount rather than a multiplier of the breed. */
+export const ABSOLUTE_LOOKS = new Set<string>(['beard', 'brows']);
 
 export const COLLAR_COLORS = ['#e5484d', '#3a86ff', '#22c55e', '#8b5cf6', '#f59e0b', '#ec4899', '#111827'];
 
@@ -90,11 +117,33 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
   }
   if (rawColors['markings'] && typeof rawColors['markings'] === 'object') {
     colors.markings = {};
-    for (const marking of MARKINGS) {
+    // 'spots' is not offered any more but old saves have it; resolveDog turns it into a pattern.
+    for (const marking of [...MARKINGS, 'spots'] as MarkingId[]) {
       const color = rawColors['markings'][marking];
       if (color === null || isHexColor(color)) colors.markings[marking] = color;
     }
   }
+  if (rawColors['markingSizes'] && typeof rawColors['markingSizes'] === 'object') {
+    colors.markingSizes = {};
+    for (const marking of MARKINGS) {
+      const n = Number(rawColors['markingSizes'][marking]);
+      if (rawColors['markingSizes'][marking] !== undefined && Number.isFinite(n)) colors.markingSizes[marking] = clamp(n, 0.4, 1.8);
+    }
+  }
+  if (rawColors['pattern'] === null) colors.pattern = null;
+  else if (rawColors['pattern'] && PATTERN_TYPES.includes(rawColors['pattern'].type) && isHexColor(rawColors['pattern'].color)) {
+    const p = rawColors['pattern'];
+    colors.pattern = {type: p.type as PatternType, color: p.color, density: clamp(Number(p.density) || 1, 0.3, 2.5),
+      size: clamp(Number(p.size) || 1, 0.4, 2.5)};
+  }
+
+  const gear: Partial<Record<GearSlot, AccessoryId>> = {};
+  for (const [slot, id] of Object.entries(value['gear'] ?? {})) {
+    const item = findAccessory(id as string);
+    if (item && item.slot === slot) gear[item.slot] = item.id;
+  }
+  const seen = Array.isArray(value['seen']) ? value['seen'].filter((id: unknown) => typeof id === 'string').slice(0, 100) : [];
+  const neckwear = ['collar', 'bandana', 'bowtie', 'none'].includes(value['neckwear']) ? value['neckwear'] as NeckwearStyle : undefined;
 
   const name = typeof value['name'] === 'string' ? value['name'].trim().slice(0, 24) : '';
   return {
@@ -105,15 +154,25 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
     look,
     colors,
     collar: value['collar'] === null ? null : isHexColor(value['collar']) ? value['collar'] : fallback.collar,
+    neckwear,
+    tag: value['tag'] !== false,
     toy: findToy(value['toy']).id,
+    gear,
+    seen,
   };
 }
 
 /** Everything needed to draw one dog: the breed's build with the user's changes applied. */
 export interface DogSpec {
-  shape: BreedShape;
+  shape: BreedShape & {eyeSize: number; noseSize: number; beard: number; brows: number};
   colors: CoatColors;
+  markingSizes: Partial<Record<MarkingId, number>>;
+  pattern: CoatPattern | null;
+  /** Colour of the neckwear, or null for none. */
   collar: string | null;
+  neckwear: NeckwearStyle;
+  tag: boolean;
+  gear: Partial<Record<GearSlot, AccessoryId>>;
   /** Seeds the spots, so a dog keeps the same pattern. */
   seed: number;
 }
@@ -124,7 +183,7 @@ export function resolveDog(config: CompanionConfig): DogSpec {
   const look = config.look;
   const m = (key: keyof CompanionLook) => (look[key] as number | undefined) ?? 1;
   const b = breed.shape;
-  const shape: BreedShape = {
+  const shape: DogSpec['shape'] = {
     ...b,
     size: b.size * m('size'),
     bodyLength: b.bodyLength * m('bodyLength'),
@@ -138,6 +197,10 @@ export function resolveDog(config: CompanionConfig): DogSpec {
     ears: look.ears ?? b.ears,
     tail: look.tail ?? b.tail,
     coat: look.coat ?? b.coat,
+    eyeSize: m('eyeSize'),
+    noseSize: m('noseSize'),
+    beard: look.beard ?? b.beard ?? 0,
+    brows: look.brows ?? b.brows ?? 0,
   };
 
   const markings: Partial<Record<MarkingId, string>> = {...coat.colors.markings};
@@ -145,8 +208,22 @@ export function resolveDog(config: CompanionConfig): DogSpec {
     if (color === null) delete markings[key];
     else markings[key] = color;
   }
+  // Spots from configs saved before patterns became a pattern of their own.
+  let pattern: CoatPattern | null = coat.colors.pattern ?? null;
+  if (markings.spots) {
+    const size = coat.colors.spotSize ?? 1;
+    pattern = {type: size > 2.5 ? 'patches' : size > 1.5 ? 'merle' : 'dots', color: markings.spots, density: 1, size: 1};
+    delete markings.spots;
+  }
+  if (config.colors.pattern !== undefined) pattern = config.colors.pattern;
+  const neckwear: NeckwearStyle = config.collar === null ? 'none' : config.neckwear ?? 'collar';
   return {
     shape,
+    markingSizes: config.colors.markingSizes ?? {},
+    pattern,
+    neckwear,
+    tag: config.tag !== false,
+    gear: config.gear ?? {},
     colors: {
       base: config.colors.base ?? coat.colors.base,
       nose: config.colors.nose ?? coat.colors.nose,

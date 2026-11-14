@@ -1,6 +1,7 @@
 import {Vec} from './geometry';
 import {FetchToy} from './dog-actor';
 import {Toy} from './toys';
+import {axisRotation, blend, Mat3, multiply3, orthonormalize, renderMesh, rotation, V3} from './mesh3d';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** No toy lands farther than this beyond the edge of the window, so the dog always comes back. */
@@ -25,6 +26,12 @@ export class ThrownToy implements FetchToy {
   angle = 0;
   /** Pixels per toy unit. */
   scale = 1;
+  /** Orientation of a 3D toy, and how fast it tumbles (radians per second around `spinAxis`). */
+  private orientation: Mat3 = rotation(0, 0, 0);
+  private spinAxis: V3 = [0.3, 1, 0.2];
+  private spinRate = 0;
+  private art!: SVGGElement;
+  private stillFrames = 0;
 
   constructor(readonly toy: Toy) {
     this.node = document.createElementNS(SVG_NS, 'g') as SVGGElement;
@@ -33,6 +40,8 @@ export class ThrownToy implements FetchToy {
     this.shadow.setAttribute('fill', 'rgba(20,10,0,0.18)');
     this.body = document.createElementNS(SVG_NS, 'g') as SVGGElement;
     this.body.innerHTML = `<g class="ci-toy-art">${toy.svg}</g>`;
+    this.art = this.body.firstElementChild as SVGGElement;
+    if (toy.restRot) this.orientation = toy.restRot;
     this.body.setAttribute('filter', 'drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff)');
     this.node.append(this.shadow, this.body);
   }
@@ -51,7 +60,7 @@ export class ThrownToy implements FetchToy {
     this.state = 'dragged';
     this.floor = [...point];
     this.z = 0;
-    this.angle = Math.sin(performance.now() / 120) * 8;
+    this.angle = this.toy.mesh ? 0 : Math.sin(performance.now() / 120) * 8;
     this.render(true);
   }
 
@@ -77,6 +86,35 @@ export class ThrownToy implements FetchToy {
       this.vz = 140 + Math.min(speed * k, limit) * 0.22 * hang;
     }
     this.state = 'flying';
+    if (this.toy.mesh) {
+      // A 3D toy tumbles round a random axis, faster for a harder throw.
+      const r = Math.random;
+      this.spinAxis = [r() - 0.5, 0.6 + r(), (r() - 0.5) * 1.4];
+      this.spinRate = (4 + Math.min(speed * k, limit) / 120) * (r() < 0.5 ? -1 : 1);
+    }
+  }
+
+  /** Turns a 3D toy and redraws it; it settles back to its resting pose once on the floor. */
+  private updateMesh(dt: number) {
+    const mesh = this.toy.mesh;
+    if (!mesh) return;
+    // Once settled on the floor there is nothing to redraw.
+    this.stillFrames = this.state === 'rest' ? this.stillFrames + 1 : 0;
+    if (this.stillFrames > 45) return;
+    if (this.state === 'held' && this.toy.holdRot) {
+      this.orientation = blend(this.orientation, this.toy.holdRot, 1 - Math.exp(-10 * dt));
+    } else if (this.state === 'flying' && Math.abs(this.spinRate) > 0.01) {
+      this.orientation = orthonormalize(multiply3(axisRotation(this.spinAxis, this.spinRate * dt), this.orientation));
+      if (this.z <= 0.5) this.spinRate *= Math.exp(-3 * dt);
+    } else if (this.state === 'sliding' || this.state === 'rest' || this.state === 'dragged') {
+      // Rolls to a stop and settles on its base.
+      this.spinRate *= Math.exp(-6 * dt);
+      const target = this.state === 'dragged'
+        ? multiply3(rotation(0, Math.sin(performance.now() / 300) * 0.6, 0), this.toy.restRot!)
+        : this.toy.restRot!;
+      this.orientation = blend(this.orientation, target, 1 - Math.exp(-(this.state === 'dragged' ? 8 : 5) * dt));
+    }
+    this.art.innerHTML = renderMesh(mesh, this.orientation, this.toy.meshScale ?? 1);
   }
 
   update(dt: number) {
@@ -108,9 +146,10 @@ export class ThrownToy implements FetchToy {
       }
       this.floor = [this.floor[0] + this.velocity[0] * dt, this.floor[1] + this.velocity[1] * dt];
       const speed = Math.hypot(this.velocity[0], this.velocity[1]);
-      this.angle += p.spin * 360 * dt * Math.min(1, speed / 900) * (this.velocity[0] >= 0 ? 1 : -1);
+      if (!this.toy.mesh) this.angle += p.spin * 360 * dt * Math.min(1, speed / 900) * (this.velocity[0] >= 0 ? 1 : -1);
       this.keepWithinReach();
     }
+    this.updateMesh(dt);
     if (this.state !== 'held') this.render(this.state === 'dragged');
   }
 

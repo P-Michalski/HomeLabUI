@@ -7,17 +7,23 @@ import {SelectModule} from 'primeng/select';
 import {InputTextModule} from 'primeng/inputtext';
 import {TooltipModule} from 'primeng/tooltip';
 import {
-  COLLAR_COLORS, CompanionConfig, CompanionLook, defaultCompanion, LOOK_SLIDERS, resolveDog
+  ABSOLUTE_LOOKS, COLLAR_COLORS, CompanionConfig, CompanionLook, defaultCompanion, LOOK_SLIDERS, NECKWEAR_STYLES,
+  NeckwearStyle, resolveDog
 } from '../dog/companion';
 import {
-  Breed, BREEDS, COAT_TYPES, EAR_STYLES, findBreed, labelIn, MARKINGS, MarkingId, TAIL_STYLES
+  Breed, BREEDS, COAT_TYPES, CoatPattern, EAR_STYLES, findBreed, labelIn, MARKINGS, MarkingId, PATTERN_TYPES, PatternType,
+  SIZED_MARKINGS, TAIL_STYLES
 } from '../dog/breeds';
 import {Toy, TOYS, ToyId} from '../dog/toys';
+import {Accessory, ACCESSORIES, GearSlot} from '../dog/accessories';
+import {Achievement, ACHIEVEMENTS, achievementFor, progressOf, Reward} from '../dog/achievements';
+import {CheckInStore} from '../check-in.service';
+import {RewardArtComponent} from '../reward-art.component';
 import {DogStageComponent} from '../dog-stage.component';
 import {ToySvgPipe} from '../toy-svg.pipe';
 import {LanguageService} from '../../../core/services/language.service';
 
-type Tab = 'breed' | 'look' | 'colors' | 'toy';
+type Tab = 'breed' | 'look' | 'colors' | 'pattern' | 'gear' | 'toy' | 'achievements';
 
 /**
  * Picks and dresses up the check-in dog: a breed and one of its coats as a start, then ears, tail, fur,
@@ -27,7 +33,7 @@ type Tab = 'breed' | 'look' | 'colors' | 'toy';
   selector: 'app-companion-editor',
   standalone: true,
   imports: [FormsModule, TranslatePipe, DialogModule, ButtonModule, SelectModule, InputTextModule, TooltipModule,
-    DogStageComponent, ToySvgPipe],
+    DogStageComponent, ToySvgPipe, RewardArtComponent],
   templateUrl: './companion-editor.component.html',
   styleUrl: './companion-editor.component.scss',
 })
@@ -38,6 +44,15 @@ export class CompanionEditorComponent {
 
   private i18n = inject(TranslateService);
   private language = inject(LanguageService);
+  private store = inject(CheckInStore);
+  readonly unlocked = this.store.unlocked;
+  readonly progress = this.store.progress;
+  readonly achievements = ACHIEVEMENTS;
+  readonly patternTypes = PATTERN_TYPES;
+  readonly neckwearStyles = NECKWEAR_STYLES;
+  readonly sizedMarkings = new Set<MarkingId>(SIZED_MARKINGS);
+  readonly gearSlots: {slot: GearSlot; items: Accessory[]}[] = (['head', 'eyes', 'neck'] as GearSlot[])
+    .map(slot => ({slot, items: ACCESSORIES.filter(item => item.slot === slot)}));
 
   readonly draft = signal<CompanionConfig>(defaultCompanion());
   readonly tab = signal<Tab>('breed');
@@ -46,7 +61,7 @@ export class CompanionEditorComponent {
   readonly sliders = LOOK_SLIDERS;
   readonly markings = MARKINGS;
   readonly collarColors = COLLAR_COLORS;
-  readonly tabs: Tab[] = ['breed', 'look', 'colors', 'toy'];
+  readonly tabs: Tab[] = ['breed', 'look', 'colors', 'pattern', 'gear', 'toy', 'achievements'];
 
   readonly breed = computed(() => findBreed(this.draft().breed));
   /** The dog as drawn, so pickers can show the colours in use. */
@@ -111,7 +126,89 @@ export class CompanionEditorComponent {
   }
 
   lookValue(key: keyof CompanionLook): number {
-    return (this.draft().look[key] as number | undefined) ?? 1;
+    const value = this.draft().look[key] as number | undefined;
+    if (value !== undefined) return value;
+    if (ABSOLUTE_LOOKS.has(key)) return (this.breed().shape[key as 'beard' | 'brows'] as number | undefined) ?? 0;
+    return 1;
+  }
+
+  /* ---------- markings and pattern ---------- */
+
+  markingSize(marking: MarkingId): number {
+    return this.draft().colors.markingSizes?.[marking] ?? 1;
+  }
+
+  setMarkingSize(marking: MarkingId, size: number) {
+    const colors = this.draft().colors;
+    this.update({colors: {...colors, markingSizes: {...(colors.markingSizes ?? {}), [marking]: size}}});
+  }
+
+  readonly pattern = computed(() => this.resolved().pattern);
+
+  setPatternType(type: PatternType | null) {
+    const colors = this.draft().colors;
+    if (type === null) {
+      this.update({colors: {...colors, pattern: null}});
+      return;
+    }
+    const current = this.pattern();
+    const fallback: Record<PatternType, string> = {
+      dots: '#1f1d1d', patches: '#3a2a20', merle: '#2b2b30', brindle: '#2a1f19', ticked: '#3a2a20', tabby: '#5a3a1e', sable: '#2a1f19',
+    };
+    this.update({colors: {...colors, pattern: {type, color: current?.color ?? fallback[type], density: current?.density ?? 1, size: current?.size ?? 1}}});
+  }
+
+  setPattern(changes: Partial<CoatPattern>) {
+    const current = this.pattern();
+    if (!current) return;
+    this.update({colors: {...this.draft().colors, pattern: {...current, ...changes}}});
+  }
+
+  /* ---------- gear ---------- */
+
+  readonly neckwear = computed<NeckwearStyle>(() => this.resolved().neckwear);
+
+  setNeckwear(style: NeckwearStyle) {
+    this.update({neckwear: style, collar: style === 'none' ? this.draft().collar : this.draft().collar ?? COLLAR_COLORS[0]});
+  }
+
+  isUnlocked(id: string): boolean {
+    return this.unlocked().has(id);
+  }
+
+  toggleGear(item: Accessory) {
+    if (!this.isUnlocked(item.id)) return;
+    const gear = {...(this.draft().gear ?? {})};
+    if (gear[item.slot] === item.id) delete gear[item.slot];
+    else gear[item.slot] = item.id;
+    this.update({gear});
+  }
+
+  requirement(rewardId: string): string {
+    const achievement = achievementFor(rewardId);
+    return achievement ? this.goal(achievement) : '';
+  }
+
+  goal(achievement: Achievement): string {
+    return this.i18n.instant(achievement.kind === 'total' ? 'APP.CHECK_IN.ACHIEVEMENT.TOTAL' : 'APP.CHECK_IN.ACHIEVEMENT.STREAK',
+      {count: achievement.threshold});
+  }
+
+  achievementProgress(achievement: Achievement): number {
+    return Math.min(1, progressOf(achievement, this.progress()) / achievement.threshold);
+  }
+
+  rewardOf(item: Accessory): Reward {
+    return {type: 'accessory', id: item.id};
+  }
+
+  rewardName(reward: Reward): string {
+    const item = reward.type === 'toy' ? TOYS.find(t => t.id === reward.id) : ACCESSORIES.find(a => a.id === reward.id);
+    return item ? this.label(item) : reward.id;
+  }
+
+  toyAvailable(toy: Toy): boolean {
+    return !toy.mesh || this.isUnlocked(toy.id);
   }
 
   setColor(key: 'base' | 'nose' | 'eye', value: string) {
@@ -139,11 +236,12 @@ export class CompanionEditorComponent {
   }
 
   chooseToy(toy: Toy) {
+    if (!this.toyAvailable(toy)) return;
     this.update({toy: toy.id as ToyId});
   }
 
   resetLook() {
-    this.update({look: {}, colors: {}});
+    this.update({look: {}, colors: {}, neckwear: undefined});
   }
 
   randomize() {
@@ -157,8 +255,17 @@ export class CompanionEditorComponent {
     }
     if (Math.random() < 0.2) look.ears = pick(EAR_STYLES);
     if (Math.random() < 0.2) look.tail = pick(TAIL_STYLES);
-    this.update({breed: breed.id, coat: pick(breed.coats).id, look, colors: {}, toy: pick(TOYS).id as ToyId,
-      collar: Math.random() < 0.15 ? null : pick(COLLAR_COLORS)});
+    const colors: CompanionConfig['colors'] = Math.random() < 0.3
+      ? {pattern: {type: pick(PATTERN_TYPES), color: pick(['#1f1d1d', '#3a2a20', '#5a3a1e', '#7a4a20']), density: 1, size: 1}}
+      : {};
+    const toys = TOYS.filter(toy => this.toyAvailable(toy));
+    const gear: CompanionConfig['gear'] = {};
+    for (const {slot, items} of this.gearSlots) {
+      const owned = items.filter(item => this.isUnlocked(item.id));
+      if (owned.length && Math.random() < 0.5) gear[slot] = pick(owned).id;
+    }
+    this.update({breed: breed.id, coat: pick(breed.coats).id, look, colors, toy: pick(toys).id as ToyId, gear,
+      neckwear: pick(NECKWEAR_STYLES), collar: pick(COLLAR_COLORS)});
   }
 
   setName(name: string) {

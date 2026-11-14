@@ -19,6 +19,8 @@ import {CompanionEditorComponent} from '../companion-editor/companion-editor.com
 import {LanguageService} from '../../../core/services/language.service';
 import {labelIn} from '../dog/breeds';
 import {ToySvgPipe} from '../toy-svg.pipe';
+import {UnlockScreenComponent} from '../unlock-screen/unlock-screen.component';
+import {Achievement, achievementFor} from '../dog/achievements';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -48,7 +50,7 @@ const HEAD_HIT = 26;
 @Component({
   selector: 'app-check-in-widget',
   standalone: true,
-  imports: [TranslatePipe, PopoverModule, TooltipModule, CompanionEditorComponent, ToySvgPipe],
+  imports: [TranslatePipe, PopoverModule, TooltipModule, CompanionEditorComponent, ToySvgPipe, UnlockScreenComponent],
   templateUrl: './check-in-widget.component.html',
   styleUrl: './check-in-widget.component.scss',
 })
@@ -65,7 +67,15 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   readonly toys = TOYS;
   readonly status = this.store.status;
-  readonly companion = this.store.companion;
+  /** The dog as shown: only rewards already earned. */
+  readonly companion = this.store.companionView;
+  /** The dog as saved, for the editor. */
+  readonly savedCompanion = this.store.companion;
+  /** The unlock being shown, if any. */
+  readonly unlock = signal<Achievement | null>(null);
+  readonly unlockedRewards = this.store.unlocked;
+  private unlockTimer?: ReturnType<typeof setInterval>;
+  private readonly hostToken = {};
   readonly streak = computed(() => this.status()?.currentStreak ?? 0);
   readonly checkedIn = computed(() => this.status()?.checkedInToday ?? false);
   readonly streakLabel = computed(() => {
@@ -130,9 +140,64 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     visibility.observe(this.scene().nativeElement);
     this.observers.push(resize, visibility);
     this.start();
+    this.watchUnlocks();
+  }
+
+  /** Shows the next unlock once the dog has finished celebrating and fetching. */
+  private watchUnlocks() {
+    this.unlockTimer = setInterval(() => {
+      const pending = this.store.pendingUnlocks();
+      const host = this.store.unlockHost();
+      if (!pending.length) {
+        if (host === this.hostToken) this.store.unlockHost.set(null);
+        if (this.unlock()) this.unlock.set(null);
+        return;
+      }
+      if (host && host !== this.hostToken) return;
+      const busy = this.confetti || this.onOverlay || this.drag || this.editorOpen()
+        || ['celebrate', 'catchConfetti', 'fetch'].includes(this.actor?.action?.name ?? '');
+      if (!this.unlock() && busy) return;
+      this.store.unlockHost.set(this.hostToken);
+      if (this.unlock()?.id !== pending[0].id) this.unlock.set(pending[0]);
+    }, 500);
+  }
+
+  readonly pendingCount = computed(() => this.store.pendingUnlocks().length);
+
+  equipUnlock() {
+    const achievement = this.unlock();
+    if (!achievement) return;
+    this.unlock.set(null);
+    this.store.acknowledge([achievement.id], achievement.reward).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+  }
+
+  closeUnlock() {
+    const achievement = this.unlock();
+    if (!achievement) return;
+    this.unlock.set(null);
+    this.store.acknowledge([achievement.id]).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+  }
+
+  skipUnlocks() {
+    this.unlock.set(null);
+    this.store.acknowledge(this.store.pendingUnlocks().map(a => a.id)).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+  }
+
+  /** Whether a toy can be picked: everyday toys always, rewards once earned. */
+  toyAvailable(toy: Toy): boolean {
+    return !toy.mesh || this.unlockedRewards().has(toy.id);
+  }
+
+  toyRequirement(toy: Toy): string {
+    const achievement = achievementFor(toy.id);
+    if (!achievement) return '';
+    return this.i18n.instant(achievement.kind === 'total' ? 'APP.CHECK_IN.ACHIEVEMENT.TOTAL' : 'APP.CHECK_IN.ACHIEVEMENT.STREAK',
+      {count: achievement.threshold});
   }
 
   ngOnDestroy() {
+    clearInterval(this.unlockTimer);
+    if (this.store.unlockHost() === this.hostToken) this.store.unlockHost.set(null);
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.observers.forEach(observer => observer.disconnect());
@@ -467,8 +532,8 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   /* ------------------------------------------------------------------ editor and toys ---------------------------- */
 
   chooseToy(toy: Toy) {
-    if (toy.id === this.companion().toy) return;
-    this.store.saveCompanion({...this.companion(), toy: toy.id as ToyId}).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+    if (toy.id === this.companion().toy || !this.toyAvailable(toy)) return;
+    this.store.saveCompanion({...this.savedCompanion(), toy: toy.id as ToyId}).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
   }
 
   toyLabel(toy: Toy): string {
@@ -486,7 +551,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 
   saveCompanion(config: CompanionConfig) {
-    this.store.saveCompanion(config).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+    this.store.saveCompanion({...config, seen: this.savedCompanion().seen}).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
   }
 }
 
