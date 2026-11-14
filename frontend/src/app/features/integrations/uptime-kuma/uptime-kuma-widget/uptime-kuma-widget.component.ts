@@ -1,8 +1,9 @@
 import {Component, computed, DestroyRef, inject, input, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgTemplateOutlet} from '@angular/common';
-import {interval} from 'rxjs';
+import {filter, interval} from 'rxjs';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
+import {LiveService} from '../../../../core/services/live/live.service';
 import {
   UptimeKumaMonitorDto,
   UptimeKumaStatus
@@ -42,6 +43,7 @@ export class UptimeKumaWidgetComponent implements OnInit {
   view = input.required<UptimeKumaView>();
 
   private dataService = inject(WidgetDataService);
+  private live = inject(LiveService);
   private destroyRef = inject(DestroyRef);
 
   readonly uptimeWindows = UPTIME_WINDOWS;
@@ -79,7 +81,8 @@ export class UptimeKumaWidgetComponent implements OnInit {
 
   ngOnInit() {
     this.loadData();
-    interval(REFRESH_INTERVAL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
+    interval(REFRESH_INTERVAL_MS).pipe(filter(() => !this.live.connected()), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
+    this.live.watch(this.widgetId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
   }
 
   retry() {

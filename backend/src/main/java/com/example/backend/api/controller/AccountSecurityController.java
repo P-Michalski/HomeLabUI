@@ -4,6 +4,7 @@ import com.example.backend.application.dto.audit.AuditEventResponse;
 import com.example.backend.application.dto.auth.SessionResponse;
 import com.example.backend.application.service.RefreshTokenService;
 import com.example.backend.application.service.audit.AuditService;
+import com.example.backend.application.service.live.LiveHub;
 import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.domain.user.User;
 import com.example.backend.infrastructure.security.service.CurrentSession;
@@ -28,6 +29,7 @@ import java.util.UUID;
 public class AccountSecurityController {
     private final RefreshTokenService sessions;
     private final AuditService audit;
+    private final LiveHub liveHub;
 
     private static User currentUser() {
         return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -46,6 +48,7 @@ public class AccountSecurityController {
             return ResponseEntity.notFound().build();
         }
         audit.record(AuditAction.SESSION_ENDED, true, null, id.equals(CurrentSession.id()) ? "this device" : null);
+        liveHub.closeEndedSessions(currentUser().getId());
         return ResponseEntity.noContent().build();
     }
 
@@ -54,6 +57,7 @@ public class AccountSecurityController {
     public Map<String, Integer> endOtherSessions() {
         int ended = sessions.endOtherSessions(currentUser().getId(), CurrentSession.id());
         audit.record(AuditAction.OTHER_SESSIONS_ENDED, true, null, ended + " sessions");
+        liveHub.closeEndedSessions(currentUser().getId());
         return Map.of("ended", ended);
     }
 

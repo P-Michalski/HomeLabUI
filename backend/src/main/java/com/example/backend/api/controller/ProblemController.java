@@ -20,6 +20,7 @@ import java.util.UUID;
 public class ProblemController {
     private final ProblemLogService problemLogService;
     private final IntegrationWatcher watcher;
+    private final com.example.backend.application.service.live.LiveHub liveHub;
 
     private UUID currentUserId() {
         return ((User) SecurityContextHolder.getContext().getAuthentication().getPrincipal()).getId();
@@ -45,17 +46,23 @@ public class ProblemController {
 
     @PostMapping("/{id}/acknowledge")
     public ResponseEntity<ProblemResponse> acknowledge(@PathVariable Long id) {
-        return ResponseEntity.ok(problemLogService.acknowledge(currentUserId(), id, true));
+        ProblemResponse changed = problemLogService.acknowledge(currentUserId(), id, true);
+        liveHub.problemsChanged(currentUserId());
+        return ResponseEntity.ok(changed);
     }
 
     @DeleteMapping("/{id}/acknowledge")
     public ResponseEntity<ProblemResponse> unacknowledge(@PathVariable Long id) {
-        return ResponseEntity.ok(problemLogService.acknowledge(currentUserId(), id, false));
+        ProblemResponse changed = problemLogService.acknowledge(currentUserId(), id, false);
+        liveHub.problemsChanged(currentUserId());
+        return ResponseEntity.ok(changed);
     }
 
     @PostMapping("/acknowledge-all")
     public ResponseEntity<Map<String, Integer>> acknowledgeAll() {
-        return ResponseEntity.ok(Map.of("acknowledged", problemLogService.acknowledgeAllOpen(currentUserId())));
+        int acknowledged = problemLogService.acknowledgeAllOpen(currentUserId());
+        liveHub.problemsChanged(currentUserId());
+        return ResponseEntity.ok(Map.of("acknowledged", acknowledged));
     }
 
     @DeleteMapping("/history")

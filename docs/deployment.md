@@ -18,6 +18,17 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
+    # Live updates are one long Server-Sent Events response per tab: it must not be buffered or cut short.
+    location /api/live {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 15m;
+    }
+
     location ~ ^/(api|oauth2|login/oauth2)/ {
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
@@ -53,6 +64,12 @@ The backend checks every active integration once a minute, also while nobody has
 - **Sessions.** Each sign-in is a session, listed on the **Security** page (account menu) with its browser, address and last use. A user can sign out one device or all others. Access tokens carry their session's ID, so a signed-out device loses access on its next request, not when its 15-minute token expires. A user keeps at most 20 sessions; signing in again ends the least recently used one. Refresh tokens are stored only as SHA-256 hashes.
 - **Two-step login.** Codes from an authenticator app (TOTP) are accepted once each. Turning it on shows ten one-time backup codes, stored as BCrypt hashes, for when the phone is lost. Changing the password signs out the other devices.
 - **Audit log.** Sign-ins (also failed ones, with the login that was typed), account changes, administration, integration changes, widget actions and dashboard copies are recorded with the time, address and browser. Administrators read it on the **Audit log** page; each user sees their own sign-ins on the **Security** page. Behind a reverse proxy, set `TRUSTED_PROXIES` so the log shows the clients' addresses instead of the proxy's.
+
+## Live updates
+
+Each open tab keeps one Server-Sent Events stream (`/api/live`) and tells the backend which widgets it shows. The backend refreshes every source those widgets need once per `homelab.live.refresh-interval` (default `PT30S`), shared by all tabs and users that show the same integration, widget type and settings, and sends a widget's data only when it changed. The open problems are sent after each background check when they changed, and a tab whose session was signed out elsewhere is told at once. While the stream is down (for example behind a proxy that buffers it), widgets fall back to asking every 30 seconds; the dashboard shows which mode it is in.
+
+Ordinary widget requests are also answered from memory when the same data was fetched in the last 10 seconds; the retry button skips that. Administrators can read the counters (service calls, answers from memory, events sent and skipped) at `GET /api/live/stats`.
 
 ## Notifications
 

@@ -1,8 +1,9 @@
 import {Component, computed, DestroyRef, inject, input, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {interval, timer} from 'rxjs';
+import {filter, interval, timer} from 'rxjs';
 import {formatBytes, formatDuration, formatPercent} from '../../shared/format';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
+import {LiveService} from '../../../../core/services/live/live.service';
 import {
   ProxmoxClusterOverview,
   ProxmoxGuest,
@@ -77,6 +78,7 @@ export class ProxmoxWidgetComponent implements OnInit {
   view = input.required<ProxmoxView>();
 
   private dataService = inject(WidgetDataService);
+  private live = inject(LiveService);
   private destroyRef = inject(DestroyRef);
 
   private data = signal<unknown>(null);
@@ -112,7 +114,18 @@ export class ProxmoxWidgetComponent implements OnInit {
 
   ngOnInit() {
     this.loadData();
-    interval(REFRESH_INTERVAL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
+    interval(REFRESH_INTERVAL_MS).pipe(filter(() => !this.live.connected()), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
+    // Pushed data is used as it comes, without asking the server again.
+    this.live.watch(this.widgetId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(update => {
+      if (update.error) {
+        this.loadError.set({status: update.error.status, error: update.error});
+        this.loadFailed.set(true);
+      } else {
+        this.now = Date.now();
+        this.data.set(update.data);
+        this.loadFailed.set(false);
+      }
+    });
   }
 
   retry() {

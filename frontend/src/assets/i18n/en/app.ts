@@ -612,5 +612,11 @@ export default {
       ACTION: "Actions",
       DASHBOARD: "Dashboards"
     }
+  },
+  LIVE: {
+    ON: "Live",
+    OFF: "Every 30 s",
+    ON_TOOLTIP: "The server sends changes as soon as it sees them.",
+    OFF_TOOLTIP: "No live connection to the server: widgets ask for their data every 30 seconds."
   }
 };
