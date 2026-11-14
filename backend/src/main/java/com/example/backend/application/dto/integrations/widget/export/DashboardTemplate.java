@@ -13,6 +13,6 @@ public record DashboardTemplate(
         List<WidgetExportDto> widgets
 ) {
     public List<IntegrationType> requiredIntegrations() {
-        return widgets.stream().map(WidgetExportDto::requiredIntegration).distinct().toList();
+        return widgets.stream().map(WidgetExportDto::requiredIntegration).filter(java.util.Objects::nonNull).distinct().toList();
     }
 }

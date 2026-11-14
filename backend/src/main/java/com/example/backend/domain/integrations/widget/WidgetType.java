@@ -267,5 +267,12 @@ public enum WidgetType {
     HOME_ASSISTANT_AUTOMATIONS,
     HOME_ASSISTANT_ACTIVITY,
     // Custom
-    CUSTOM
+    CUSTOM,
+    // Widgets of the app itself, which need no integration
+    CHECK_IN;
+
+    /** Whether the widget works on its own, without an integration behind it. */
+    public boolean isStandalone() {
+        return this == CHECK_IN;
+    }
 }

@@ -6,8 +6,9 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Map;
 import java.util.UUID;
 
+/** integrationId may only be left out for a widget that needs no integration (see WidgetType#isStandalone). */
 public record DashboardWidgetRequest(
-        @NotNull UUID integrationId,
+        UUID integrationId,
         UUID dashboardId,
         @NotNull WidgetType type,
         int positionX,
