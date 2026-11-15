@@ -38,6 +38,7 @@ public class HomeAssistantAdapter implements IntegrationAdapter {
             case "enable" -> homeAssistantService.callAutomationService(integration, "turn_on", entityId);
             case "disable" -> homeAssistantService.callAutomationService(integration, "turn_off", entityId);
             case "run" -> homeAssistantService.callAutomationService(integration, "trigger", entityId);
+            case "install-update" -> homeAssistantService.installUpdate(integration, entityId);
             default -> throw new IllegalStateException("Unsupported action: " + action);
         }
     }

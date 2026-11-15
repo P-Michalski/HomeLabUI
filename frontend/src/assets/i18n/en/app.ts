@@ -144,7 +144,8 @@ export default {
     SECURITY_PAGE: "Security",
     AUDIT: "Audit log",
     AUTOMATIONS: "Automations",
-    MAP: "Homelab map"
+    MAP: "Homelab map",
+    UPDATES: "Updates"
   },
   NEW_BOARD: {
     ADD: "Add dashboard",
@@ -613,7 +614,8 @@ export default {
       BOARD_IMPORTED: "Dashboard imported",
       AUTOMATION_SAVED: "Automation saved",
       AUTOMATION_DELETED: "Automation deleted",
-      AUTOMATION_RUN: "Automation ran"
+      AUTOMATION_RUN: "Automation ran",
+      UPDATE_INSTALLED: "Update installed"
     },
     CATEGORIES: {
       AUTH: "Sign-ins",
@@ -790,5 +792,40 @@ export default {
       QUORATE: "Quorum",
       NODES: "Servers"
     }
+  },
+  UPDATES: {
+    TITLE: "Updates",
+    INTRO: "Every update your integrations report: servers, containers, apps, devices and the services themselves.",
+    TOTAL: "Pending",
+    IMPORTANT: "Important",
+    INSTALLABLE: "One click",
+    KIND: "Kind",
+    ALL_KINDS: "All kinds",
+    KINDS: {
+      SERVICE: "Service",
+      HOST: "Server packages",
+      CONTAINER: "Container",
+      APP: "App or add-on",
+      DEVICE: "Device firmware",
+      COMPONENT: "Component"
+    },
+    ONLY_IMPORTANT: "Only important ones",
+    CHECKED_AT: "Checked {{time}}",
+    CHECK_NOW: "Check now",
+    NOTHING_MATCHES: "No update matches the filter.",
+    ALL_CURRENT: "Everything is up to date.",
+    FAILED: "The updates could not be read.",
+    COUNT: "{{count}} pending",
+    MAJOR: "Important",
+    NEWER: "newer version",
+    NOTES: "Release notes",
+    INSTALL: "Install",
+    CONFIRM: "Click again to install",
+    STARTED: "Installation started",
+    INSTALL_FAILED: "Could not install:",
+    UP_TO_DATE: "Up to date:",
+    HELP: "The list comes from the integrations' own update checks and is read again every 5 minutes. One click is offered where the service can update itself (Home Assistant, AdGuard Home outside Docker, UniFi devices); containers and servers are updated where they are deployed. Every install is written to the audit log.",
+    LOAD_FAILED: "The updates could not be loaded.",
+    LOADING: "Checking the integrations…"
   }
 };

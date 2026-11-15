@@ -32,10 +32,12 @@ public class UnifiAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        if (!"restart".equals(action)) {
-            throw new IllegalStateException("Unsupported action: " + action);
+        String mac = params == null || params.get("mac") == null ? null : String.valueOf(params.get("mac"));
+        switch (action) {
+            case "restart" -> unifiService.restartDevice(integration, mac);
+            case "upgrade" -> unifiService.upgradeDevice(integration, mac);
+            default -> throw new IllegalStateException("Unsupported action: " + action);
         }
-        unifiService.restartDevice(integration, params == null || params.get("mac") == null ? null : String.valueOf(params.get("mac")));
     }
 
     @Override

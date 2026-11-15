@@ -1,6 +1,15 @@
 // Polish for the English texts shown inside widgets and in the widget catalogue, keyed by the English
 // text itself. See core/i18n/widget-text.ts. Texts built from numbers are handled by rules there.
 export const WIDGET_TEXT_PL: Record<string, string> = {
+  "The updates could not be read.": "Nie udało się odczytać aktualizacji.",
+  "The service did not answer in time.": "Usługa nie odpowiedziała na czas.",
+  "Proxmox does not show pending updates to this token: it needs the Sys.Modify privilege.": "Proxmox nie pokazuje temu tokenowi oczekujących aktualizacji: potrzebne jest uprawnienie Sys.Modify.",
+  "This update cannot be installed from HomeLabUI. Install it in the service itself.": "Tej aktualizacji nie da się zainstalować z HomeLabUI. Zainstaluj ją w samej usłudze.",
+  "This update is not pending any more. Refresh the list.": "Ta aktualizacja nie jest już dostępna. Odśwież listę.",
+  "new firmware": "nowy firmware",
+  "new version": "nowa wersja",
+  "Same tag": "ten sam tag",
+  "new image": "nowy obraz",
   "Never connected": "Nigdy się nie połączył",
   "Not connected": "Niepołączony",
   "No outposts": "Brak outpostów",

@@ -203,15 +203,24 @@ public class UnifiService {
         return new Topology(items);
     }
 
+    /** Upgrades a device to the firmware the controller offers, as the controller's upgrade button does. */
+    public void upgradeDevice(Integration integration, String mac) {
+        devmgr(integration, "upgrade", mac);
+    }
+
     /** Restarts a device through the device manager, as the controller's restart button does. */
     public void restartDevice(Integration integration, String mac) {
+        devmgr(integration, "restart", mac);
+    }
+
+    private void devmgr(Integration integration, String command, String mac) {
         if (mac == null || !MAC.matcher(mac.toLowerCase()).matches()) {
             throw new IllegalStateException("That is not a device MAC address.");
         }
         String site = site(integration);
         ApiResponses.guarded(SERVICE_NAME, () -> call(integration, (client, session) ->
                 client.post().uri(session.prefix() + "/api/s/{site}/cmd/devmgr", site).contentType(MediaType.APPLICATION_JSON)
-                        .body(Map.of("cmd", "restart", "mac", mac.toLowerCase())).retrieve().toBodilessEntity()));
+                        .body(Map.of("cmd", command, "mac", mac.toLowerCase())).retrieve().toBodilessEntity()));
     }
 
     static Overview toOverview(Map<String, Object> sysinfo, List<Map<String, Object>> health, List<Device> devices, List<Client> clients) {

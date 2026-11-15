@@ -148,6 +148,12 @@ flowchart LR
 
 `HomelabMapService` reads the topologies in parallel with a 20-second deadline, keeps each one for 30 seconds (shared by all users, like widget data), and lets "refresh now" read again only after 5 seconds. Only integrations the user may read are used, and the graph never contains credentials. The page draws the tree left to right with folding, search, a "needs attention" filter and a list view for keyboards and screen readers; it reloads every 30 seconds and when the problems change.
 
+### Update center
+
+The update page (`/updates`) lists every pending update the integrations report: server packages (Proxmox), containers (What's Up Docker), apps and add-ons (Home Assistant, Nextcloud, TrueNAS), device firmware (UniFi), components (Pi-hole) and the services themselves. `UpdateSources` works like `ProblemSources`: for each integration type it names a widget whose data holds the updates and a rule that turns that data into updates. The data is read through `WidgetDataFetcher`, so the update page and the dashboards share one cache and one call to each service, and a new source needs no change to the adapter.
+
+An update can name the widget action that installs it (Home Assistant `update.install`, AdGuard Home's self-update outside Docker, UniFi device firmware). `POST /api/updates/install` takes only the integration and the update's key: the server reads the updates again, refuses keys that are not pending, checks the execute permission, runs the action through the adapter like a widget button, and writes `UPDATE_INSTALLED` to the audit log. The browser never sends an action or its parameters. A rule that sees incomplete data (a Proxmox token without `Sys.Modify` sees no packages) reports a failure instead of "up to date".
+
 ### Sign-in and sessions
 
 ```mermaid
@@ -274,6 +280,7 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 | 10 | **English texts as translation keys for widget content** | Presenters stay readable and the Polish translation is a dictionary plus a few rules for plurals and numbers. | A changed English text needs its Polish entry changed too. |
 | 11 | **Actions go through the widget's adapter, with an allow-list** | Widget buttons and automations use the same checked code: only listed commands, validated IDs, the execute permission. | Each new action needs adapter code. |
 | 12 | **Homelab map joined by IP and MAC addresses, drawn as a tree** | No integration knows the whole homelab, but they share addresses; a tree (machine → guest → container → service) reads better than a free graph and needs no layout library. | A service behind a reverse proxy is placed at the proxy; links that are not "runs on" (network) are drawn as extra dashed lines. |
+| 13 | **Update center built from widget data** | Fifteen integrations already read their update status for widgets; reusing it means one call per service and one cache, and new sources are a rule, not adapter code. Installing re-reads the list and accepts only a key, so a browser cannot ask for an arbitrary action. | Updates are as fresh as the widget cache (up to 5 minutes, or 15 seconds on "Check now"). |
 
 ## 6. Adding an integration
 
