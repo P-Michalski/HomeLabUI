@@ -130,6 +130,16 @@ class UpdateSourcesTest {
                 });
         assertThat(read(IntegrationType.FRIGATE, 0, Map.of("version", "0.18.2-cfa08c5", "latestVersion", "0.19.0", "updateAvailable", true)))
                 .extracting(Found::available).containsExactly("0.19.0");
+        assertThat(read(IntegrationType.WG_EASY, 0, Map.of("version", "v15.5.0", "latestVersion", "v15.6.0", "updateAvailable", true)))
+                .extracting(Found::howTo).containsExactly("CONTAINER_IMAGE");
+        assertThat(read(IntegrationType.TAILSCALE, 0, List.of(
+                Map.of("name", "nas", "hostname", "nas", "clientVersion", "1.80.2", "updateAvailable", true, "os", "linux"),
+                Map.of("name", "pixel", "hostname", "pixel", "clientVersion", "1.92.0", "updateAvailable", false))))
+                .singleElement().satisfies(update -> {
+                    assertThat(update.key()).isEqualTo("device/nas");
+                    assertThat(update.howTo()).isEqualTo("TAILSCALE_CLIENT");
+                    assertThat(update.detail()).isEqualTo("linux");
+                });
         assertThat(read(IntegrationType.PORTAINER, 0, Map.of("version", "2.27.0", "updateAvailable", false))).isEmpty();
         assertThat(read(IntegrationType.NEXTCLOUD, 0, Map.of("version", "31.0.4", "availableVersion", "32.0.0",
                 "appUpdates", List.of(Map.of("name", "calendar", "version", "5.3.0"))))).extracting(Found::key).containsExactly("self", "app/calendar");

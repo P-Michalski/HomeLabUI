@@ -51,5 +51,8 @@ public enum IntegrationType {
     VAULTWARDEN,
     FRIGATE,
     MQTT,
+    HEADSCALE,
+    TAILSCALE,
+    WG_EASY,
     CUSTOM
 }

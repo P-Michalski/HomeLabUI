@@ -2631,6 +2631,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Topics with a retained message and the start of its value.'
   },
   {
+    type: WidgetType.HEADSCALE_OVERVIEW,
+    integrationType: IntegrationType.HEADSCALE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Nodes online, users and keys that expire soon.'
+  },
+  {
+    type: WidgetType.HEADSCALE_NODES,
+    integrationType: IntegrationType.HEADSCALE,
+    name: 'Nodes',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'nodes',
+    description: 'Nodes of the tailnet with their user, address, last contact and key expiry.'
+  },
+  {
+    type: WidgetType.TAILSCALE_OVERVIEW,
+    integrationType: IntegrationType.TAILSCALE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Devices online, users, keys that expire soon and client updates.'
+  },
+  {
+    type: WidgetType.TAILSCALE_DEVICES,
+    integrationType: IntegrationType.TAILSCALE,
+    name: 'Devices',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'nodes',
+    description: 'Devices of the tailnet with their user, address, client version and key expiry.'
+  },
+  {
+    type: WidgetType.WG_EASY_OVERVIEW,
+    integrationType: IntegrationType.WG_EASY,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Connected clients, traffic and the wg-easy version.'
+  },
+  {
+    type: WidgetType.WG_EASY_CLIENTS,
+    integrationType: IntegrationType.WG_EASY,
+    name: 'Clients',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'clients',
+    description: 'WireGuard clients, their last handshake and traffic. Administrators can turn them on and off.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

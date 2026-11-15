@@ -61,6 +61,9 @@ export enum IntegrationType {
   VAULTWARDEN = 'VAULTWARDEN',
   FRIGATE = 'FRIGATE',
   MQTT = 'MQTT',
+  HEADSCALE = 'HEADSCALE',
+  TAILSCALE = 'TAILSCALE',
+  WG_EASY = 'WG_EASY',
   CUSTOM = 'CUSTOM'
 }
 

@@ -422,6 +422,31 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - MQTT has no way to report newer broker versions, so the update center has no entry for it.
 - Developed and tested against Mosquitto 2 in the test lab, with Frigate publishing its state to it.
 
+## Headscale
+
+- Create an API key on the server with `headscale apikeys create --expiration 365d` and choose **API Key** as the login method. Use the address of Headscale, such as `http://<host>:8080` (the `server_url` clients use).
+- **Nodes** lists every node with its user, Tailscale address, last contact and key expiry. Machine, node and disco keys in the answer are never read.
+- The problem log shows keys that have expired (an error: the node is cut off until it logs in again), keys that expire within a week, and offline nodes that have tags. Untagged nodes are usually laptops and phones, which go offline all the time; tagged nodes are usually servers.
+- From Headscale 0.27 on, tagged nodes belong to the pseudo-user `tagged-devices` instead of the user who registered them, and tags need `tagOwners` in the policy file.
+- Headscale does not know client versions, so client updates cannot be shown. Headscale itself has no API for its own new versions either.
+- Developed and tested against Headscale 0.29.7 in the test lab, with three Tailscale clients (userspace networking) in two users, one of them stopped.
+
+## Tailscale
+
+- Create an API access token in the Tailscale admin console under **Settings → Keys** and choose **API Access Token** as the login method. The address is `https://api.tailscale.com`; the integration reads the tailnet of the token (`-`).
+- **Devices** shows the same as Headscale's **Nodes**, plus the operating system, client version, whether the device waits for approval, and whether a client update is available.
+- Devices with an available client update are listed in the update center, with instructions; the API cannot update devices.
+- Written against Tailscale's published API (v2, `devices?fields=all`) and tested with answer shapes from its documentation. The test lab runs Headscale, not a tailscale.com account.
+
+## WireGuard (wg-easy)
+
+- WireGuard itself has no network API, so the integration reads [wg-easy](https://github.com/wg-easy/wg-easy), the common web interface for a WireGuard server. Use the address of its web interface, such as `http://<host>:51821`.
+- wg-easy 15: choose **Username and Password** with the admin account; it is sent as Basic Auth. wg-easy 14 has only a password: enter any username and the password. The integration finds out which version it talks to on the first call.
+- **Clients** shows each client's address, whether it is connected (a handshake in the last three minutes), the last handshake and traffic. Administrators can disable and enable a client after a confirmation. Private keys, pre-shared keys and the client hook scripts (`PostUp` and so on) are never read.
+- An expired client that is still enabled is a warning in the problem log.
+- wg-easy 15 checks for its own new versions; the update center shows that version with instructions to update the container image.
+- Developed and tested against wg-easy 15.5.0 in an unprivileged Proxmox LXC container (kernel WireGuard), with four clients, one of them connected from a second container, one disabled and one expired.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

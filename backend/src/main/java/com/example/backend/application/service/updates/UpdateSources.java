@@ -168,6 +168,14 @@ public final class UpdateSources {
                 "updateAvailable", "version", "latestVersion", null))));
         SOURCES.put(IntegrationType.FRIGATE, List.of(new Source(WidgetType.FRIGATE_OVERVIEW, data -> self(data, "Frigate",
                 "updateAvailable", "version", "latestVersion", null))));
+        // Only Tailscale's own server knows client versions; each device updates itself (tailscale update, or its app store).
+        SOURCES.put(IntegrationType.TAILSCALE, List.of(new Source(WidgetType.TAILSCALE_DEVICES, data -> rows(data)
+                .filter(device -> Boolean.TRUE.equals(device.get("updateAvailable")))
+                .map(device -> Found.of("device/" + firstOf(text(device, "hostname"), text(device, "name")), "DEVICE", text(device, "name"),
+                        text(device, "clientVersion"), "newer client").detail(text(device, "os")).howTo("TAILSCALE_CLIENT"))
+                .toList())));
+        SOURCES.put(IntegrationType.WG_EASY, List.of(new Source(WidgetType.WG_EASY_OVERVIEW, data -> self(data, "wg-easy",
+                "updateAvailable", "version", "latestVersion", null))));
         SOURCES.put(IntegrationType.UNIFI, List.of(
                 new Source(WidgetType.UNIFI_OVERVIEW, data -> self(data, "UniFi Network", "updateAvailable", "version", null, null).stream()
                         .map(found -> found.howTo("UNIFI_CONTROLLER")).toList()),
