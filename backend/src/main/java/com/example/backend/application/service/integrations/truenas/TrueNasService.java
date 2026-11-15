@@ -208,6 +208,22 @@ public class TrueNasService {
         return toNetwork(client.list(integration, "interface.query"), child(client.latestRealtimeSample(integration), "interfaces"));
     }
 
+    /**
+     * Upgrades one app to its newest version (or pulls its new images), as the app's "Update" button does. TrueNAS runs
+     * it as a job and answers at once; the update center follows the app list to see it finish.
+     */
+    public void upgradeApp(Integration integration, String name) {
+        if (name == null || !name.matches("[a-z0-9][a-z0-9-]{0,62}")) {
+            throw new IllegalStateException("That is not a TrueNAS app name.");
+        }
+        App app = getApps(integration).apps().stream().filter(candidate -> name.equals(candidate.name())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("TrueNAS has no app called " + name + "."));
+        if (!app.upgradeAvailable() && !app.imageUpdatesAvailable()) {
+            throw new IllegalStateException(name + " is already up to date.");
+        }
+        client.call(integration, "app.upgrade", name, Map.of());
+    }
+
     public UpdateStatus getUpdateStatus(Integration integration) {
         return toUpdateStatus(client.map(integration, "update.status"), String.valueOf(client.call(integration, "system.version")));
     }

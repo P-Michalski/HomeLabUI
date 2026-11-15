@@ -12,6 +12,35 @@ export interface Update {
   notesUrl: string | null;
   installable: boolean;
   detail: string | null;
+  /** When it cannot be installed from here: which explanation of the manual way to show. */
+  howTo: string | null;
+}
+
+export type JobState = 'RUNNING' | 'DONE' | 'ACCEPTED' | 'FAILED';
+
+export interface UpdateJob {
+  id: string;
+  integrationId: string;
+  integrationName: string;
+  key: string;
+  target: string;
+  from: string | null;
+  to: string | null;
+  state: JobState;
+  message: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/** The newest job of each update, to show next to it. */
+export function latestJobs(jobs: UpdateJob[]): Map<string, UpdateJob> {
+  const latest = new Map<string, UpdateJob>();
+  for (const job of jobs) {
+    const id = `${job.integrationId}|${job.key}`;
+    const known = latest.get(id);
+    if (!known || known.startedAt < job.startedAt) latest.set(id, job);
+  }
+  return latest;
 }
 
 export interface IntegrationUpdates {

@@ -23,29 +23,34 @@ public final class UpdateSources {
 
     /** What a rule finds. {@code action} and {@code params} stay on the server; the browser only learns that it is installable. */
     public record Found(String key, String kind, String target, String current, String available, boolean important, String notesUrl,
-                        String detail, String action, Map<String, Object> params) {
+                        String detail, String action, Map<String, Object> params, String howTo) {
         public Found {
             params = params == null ? Map.of() : Map.copyOf(params);
         }
 
         static Found of(String key, String kind, String target, String current, String available) {
-            return new Found(key, kind, target, current, available, isMajor(current, available), null, null, null, null);
+            return new Found(key, kind, target, current, available, isMajor(current, available), null, null, null, null, null);
         }
 
         Found notes(String url) {
-            return new Found(key, kind, target, current, available, important, url, detail, action, params);
+            return new Found(key, kind, target, current, available, important, url, detail, action, params, howTo);
         }
 
         Found detail(String text) {
-            return new Found(key, kind, target, current, available, important, notesUrl, text, action, params);
+            return new Found(key, kind, target, current, available, important, notesUrl, text, action, params, howTo);
         }
 
         Found important(boolean value) {
-            return new Found(key, kind, target, current, available, value, notesUrl, detail, action, params);
+            return new Found(key, kind, target, current, available, value, notesUrl, detail, action, params, howTo);
         }
 
         Found installedBy(String widgetAction, Map<String, Object> actionParams) {
-            return new Found(key, kind, target, current, available, important, notesUrl, detail, widgetAction, actionParams);
+            return new Found(key, kind, target, current, available, important, notesUrl, detail, widgetAction, actionParams, null);
+        }
+
+        /** How to install it by hand when HomeLabUI cannot: a code the page explains in the user's language. */
+        Found howTo(String code) {
+            return action != null ? this : new Found(key, kind, target, current, available, important, notesUrl, detail, null, null, code);
         }
     }
 
@@ -54,6 +59,14 @@ public final class UpdateSources {
 
     private static final Map<IntegrationType, List<Source>> SOURCES = new EnumMap<>(IntegrationType.class);
     private static final Pattern VERSION = Pattern.compile("(\\d+)(?:\\.(\\d+))?");
+    /**
+     * Database images. A new major version of a database usually cannot open the old data files (Postgres 18 refuses
+     * a Postgres 17 data directory), so it is never offered with one click; other updates of a database say "back up
+     * first". Learnt in the test lab, where a one-click Postgres 17 → 18 left Miniflux's database in a restart loop.
+     */
+    private static final Pattern DATABASE_IMAGE = Pattern.compile(
+            "(?i)(^|/)(postgres|postgis|timescaledb|mysql|mariadb|percona|mongo|influxdb|redis|valkey|elasticsearch|opensearch|clickhouse|couchdb|neo4j|cockroach)[^/]*$");
+
     /** Home Assistant update entities; nothing else may reach update.install. */
     private static final Pattern UPDATE_ENTITY = Pattern.compile("update\\.[a-z0-9_]+");
 
@@ -69,7 +82,8 @@ public final class UpdateSources {
                 .filter(node -> Boolean.TRUE.equals(node.get("available")) && number(node.get("total")) > 0)
                 .map(node -> Found.of("node/" + text(node, "node"), "HOST", text(node, "node"), null, number(node.get("total")) + " packages")
                         .detail(number(node.get("proxmoxPackages")) > 0 ? number(node.get("proxmoxPackages")) + " Proxmox packages" : null)
-                        .important(number(node.get("proxmoxPackages")) > 0 || number(node.get("total")) >= 20))
+                        .important(number(node.get("proxmoxPackages")) > 0 || number(node.get("total")) >= 20)
+                        .howTo("PROXMOX_SHELL"))
                 .toList();
         })));
         SOURCES.put(IntegrationType.WHATS_UP_DOCKER, List.of(new Source(WidgetType.WHATS_UP_DOCKER_CONTAINERS, data -> rows(data)
@@ -77,10 +91,17 @@ public final class UpdateSources {
                 .map(container -> {
                     // A "digest" update is a new image under the same tag; its "version" is a sha256 nobody can read.
                     boolean digest = "digest".equals(text(container, "updateKind"));
-                    return Found.of("container/" + text(container, "name"), "CONTAINER", text(container, "name"),
+                    Found found = Found.of("container/" + text(container, "name"), "CONTAINER", text(container, "name"),
                                     text(container, "current"), digest ? "new image" : text(container, "available"))
-                            .important("major".equals(text(container, "updateKind")))
+                            .important("major".equals(text(container, "difference")))
                             .detail(digest ? "Same tag" : text(container, "image"));
+                    String trigger = text(container, "updateTrigger");
+                    boolean database = DATABASE_IMAGE.matcher(String.valueOf(text(container, "image"))).find();
+                    if (database && found.important()) return found.howTo("DATABASE_MAJOR");
+                    if (database) found = found.detail("Database: back up first");
+                    return trigger != null && text(container, "id") != null
+                            ? found.installedBy("update", Map.of("id", text(container, "id"), "trigger", trigger))
+                            : found.howTo("WUD_TRIGGER");
                 })
                 .toList())));
         SOURCES.put(IntegrationType.HOME_ASSISTANT, List.of(new Source(WidgetType.HOME_ASSISTANT_UPDATES, data -> rows(data)
@@ -96,18 +117,19 @@ public final class UpdateSources {
                 .map(update -> {
                     Found found = Found.of("self", "SERVICE", "AdGuard Home", text(update, "currentVersion"), text(update, "newVersion"));
                     return Boolean.TRUE.equals(update.get("canAutoUpdate")) ? found.installedBy("UPDATE_SYSTEM", Map.of())
-                            : found.detail("Update the container image");
+                            : found.howTo("CONTAINER_IMAGE");
                 })
                 .toList())));
         SOURCES.put(IntegrationType.PIHOLE, List.of(new Source(WidgetType.PIHOLE_UPDATES, data -> rows(data)
                 .filter(component -> Boolean.TRUE.equals(component.get("updateAvailable")))
                 .map(component -> Found.of("component/" + text(component, "name"), "COMPONENT", "Pi-hole " + text(component, "name"),
-                        text(component, "installed"), text(component, "latest")))
+                        text(component, "installed"), text(component, "latest")).howTo("PIHOLE_UP"))
                 .toList())));
         SOURCES.put(IntegrationType.NEXTCLOUD, List.of(new Source(WidgetType.NEXTCLOUD_UPDATES, data -> one(data).flatMap(updates -> Stream.concat(
                         Stream.ofNullable(text(updates, "availableVersion")).filter(version -> !version.isBlank())
-                                .map(version -> Found.of("self", "SERVICE", "Nextcloud", text(updates, "version"), version)),
-                        list(updates.get("appUpdates")).map(app -> Found.of("app/" + text(app, "name"), "APP", text(app, "name"), null, text(app, "version")))))
+                                .map(version -> Found.of("self", "SERVICE", "Nextcloud", text(updates, "version"), version).howTo("NEXTCLOUD_UPDATER")),
+                        list(updates.get("appUpdates")).map(app -> Found.of("app/" + text(app, "name"), "APP", text(app, "name"), null, text(app, "version"))
+                                .howTo("NEXTCLOUD_APPS"))))
                 .toList())));
         SOURCES.put(IntegrationType.TECHNITIUM, List.of(new Source(WidgetType.TECHNITIUM_UPDATES, data -> self(data, "Technitium DNS",
                 "updateAvailable", "version", "latestVersion", null))));
@@ -115,21 +137,24 @@ public final class UpdateSources {
                 new Source(WidgetType.TRUENAS_UPDATES, data -> one(data)
                         .filter(status -> text(status, "newVersion") != null && !text(status, "newVersion").isBlank())
                         .map(status -> Found.of("self", "SERVICE", "TrueNAS", text(status, "currentVersion"), text(status, "newVersion"))
-                                .notes(text(status, "releaseNotesUrl")).detail(text(status, "train")))
+                                .notes(text(status, "releaseNotesUrl")).detail(text(status, "train")).howTo("TRUENAS_SYSTEM"))
                         .toList()),
-                new Source(WidgetType.TRUENAS_APPS, data -> rows(data)
+                // The apps widget holds {dockerStatus, apps: [...]}. TrueNAS upgrades an app itself (app.upgrade, a job).
+                new Source(WidgetType.TRUENAS_APPS, data -> one(data).flatMap(overview -> list(overview.get("apps")))
                         .filter(app -> Boolean.TRUE.equals(app.get("upgradeAvailable")) || Boolean.TRUE.equals(app.get("imageUpdatesAvailable")))
                         .map(app -> Found.of("app/" + text(app, "name"), "APP", text(app, "name"), text(app, "version"),
-                                Boolean.TRUE.equals(app.get("upgradeAvailable")) ? "new version" : "new image"))
+                                        Boolean.TRUE.equals(app.get("upgradeAvailable")) ? "new version" : "new image")
+                                .installedBy("upgrade-app", Map.of("name", text(app, "name"))))
                         .toList())));
         SOURCES.put(IntegrationType.IMMICH, List.of(new Source(WidgetType.IMMICH_VERSION, data -> one(data)
                 .filter(version -> Boolean.TRUE.equals(version.get("updateAvailable")))
-                .map(version -> Found.of("self", "SERVICE", "Immich", text(version, "current"), text(version, "latest")).notes(text(version, "releaseUrl")))
+                .map(version -> Found.of("self", "SERVICE", "Immich", text(version, "current"), text(version, "latest")).notes(text(version, "releaseUrl"))
+                        .howTo("CONTAINER_IMAGE"))
                 .toList())));
         SOURCES.put(IntegrationType.PULSE, List.of(new Source(WidgetType.PULSE_UPDATES, data -> one(data)
                 .filter(status -> Boolean.TRUE.equals(status.get("newer")))
                 .map(status -> Found.of("self", "SERVICE", "Pulse", text(status, "running"), text(status, "latest"))
-                        .detail(Boolean.TRUE.equals(status.get("managedExternally")) ? "Managed outside Pulse" : null))
+                        .detail(Boolean.TRUE.equals(status.get("managedExternally")) ? "Managed outside Pulse" : null).howTo("CONTAINER_IMAGE"))
                 .toList())));
         SOURCES.put(IntegrationType.JELLYFIN, List.of(new Source(WidgetType.JELLYFIN_OVERVIEW, data -> self(data, "Jellyfin",
                 "updateAvailable", "version", null, null))));
@@ -140,14 +165,15 @@ public final class UpdateSources {
         SOURCES.put(IntegrationType.AUTHENTIK, List.of(new Source(WidgetType.AUTHENTIK_OVERVIEW, data -> self(data, "authentik",
                 "outdated", "version", "latestVersion", null))));
         SOURCES.put(IntegrationType.UNIFI, List.of(
-                new Source(WidgetType.UNIFI_OVERVIEW, data -> self(data, "UniFi Network", "updateAvailable", "version", null, null)),
+                new Source(WidgetType.UNIFI_OVERVIEW, data -> self(data, "UniFi Network", "updateAvailable", "version", null, null).stream()
+                        .map(found -> found.howTo("UNIFI_CONTROLLER")).toList()),
                 // Only devices that are online can be upgraded; the controller picks the firmware.
                 new Source(WidgetType.UNIFI_DEVICES, data -> rows(data)
                         .filter(device -> Boolean.TRUE.equals(device.get("upgradable")))
                         .map(device -> {
                             Found found = Found.of("device/" + text(device, "mac"), "DEVICE", firstOf(text(device, "name"), text(device, "mac")),
                                     text(device, "version"), "new firmware").detail(text(device, "model"));
-                            return number(device.get("state")) == 1 ? found.installedBy("upgrade", Map.of("mac", text(device, "mac"))) : found;
+                            return number(device.get("state")) == 1 ? found.installedBy("upgrade", Map.of("mac", text(device, "mac"))) : found.howTo("DEVICE_OFFLINE");
                         })
                         .toList())));
     }
@@ -161,7 +187,7 @@ public final class UpdateSources {
     private static List<Found> self(Object data, String name, String flag, String current, String latest, String notes) {
         return one(data).filter(map -> Boolean.TRUE.equals(map.get(flag)))
                 .map(map -> Found.of("self", "SERVICE", name, text(map, current), latest == null ? null : text(map, latest))
-                        .notes(notes == null ? null : text(map, notes)))
+                        .notes(notes == null ? null : text(map, notes)).howTo("CONTAINER_IMAGE"))
                 .toList();
     }
 

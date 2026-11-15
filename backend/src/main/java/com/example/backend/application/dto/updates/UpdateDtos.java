@@ -30,8 +30,18 @@ public final class UpdateDtos {
      * @param important  a major version, or many packages, worth looking at first
      * @param notesUrl   release notes, when the service links them
      * @param installable whether HomeLabUI can install it with one click
+     * @param howTo      when it cannot, a code for the page's explanation of how to install it by hand
      */
     public record Update(String key, String kind, String target, String current, String available, boolean important, String notesUrl,
-                         boolean installable, String detail) {
+                         boolean installable, String detail, String howTo) {
+    }
+
+    /**
+     * One install started from the update center, followed until the service stops reporting the update.
+     *
+     * @param state RUNNING, DONE (the update is gone), ACCEPTED (the service took it and may still be installing) or FAILED
+     */
+    public record UpdateJob(UUID id, UUID integrationId, String integrationName, String key, String target, String from, String to,
+                            String state, String message, Instant startedAt, Instant finishedAt) {
     }
 }

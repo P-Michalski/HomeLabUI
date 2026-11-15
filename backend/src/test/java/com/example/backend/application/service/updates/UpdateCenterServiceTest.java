@@ -59,12 +59,32 @@ class UpdateCenterServiceTest {
     }
 
     @Test
-    void installsThroughTheAdapterAndWritesItDown() {
+    void installsInTheBackgroundAndFollowsTheUpdateUntilItIsGone() {
+        // Pending when the install is asked for, gone when the service is read again afterwards.
+        when(fetcher.data(any(), any())).thenReturn(updates, List.of());
+
+        var job = service.install(user, ha.getId(), "entity/update.home_assistant_core_update");
+
+        assertThat(job.state()).isEqualTo("RUNNING");
+        assertThat(job.to()).isEqualTo("2026.11.1");
+        verify(adapter, timeout(5000)).executeAction(any(), eq(ha), eq("install-update"), eq(Map.of("entityId", "update.home_assistant_core_update")));
+        verify(audit, timeout(5000)).recordFor(eq(user), eq(AuditAction.UPDATE_INSTALLED), eq(true), eq("Home Assistant"), contains("2026.11.1"));
+        verify(fetcher, timeout(5000)).forgetIntegration(ha.getId());
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5))
+                .until(() -> "DONE".equals(service.jobs(user).get(0).state()));
+        // Another user does not see this user's installs.
+        assertThat(service.jobs(User.builder().id(UUID.randomUUID()).build())).isEmpty();
+    }
+
+    @Test
+    void aFailedInstallIsReportedAndWrittenDown() {
+        doThrow(new IllegalStateException("Not an update entity")).when(adapter).executeAction(any(), any(), any(), any());
+
         service.install(user, ha.getId(), "entity/update.home_assistant_core_update");
 
-        verify(adapter).executeAction(any(), eq(ha), eq("install-update"), eq(Map.of("entityId", "update.home_assistant_core_update")));
-        verify(audit).recordFor(eq(user), eq(AuditAction.UPDATE_INSTALLED), eq(true), eq("Home Assistant"), contains("2026.11.1"));
-        verify(fetcher).forgetIntegration(ha.getId());
+        verify(audit, timeout(5000)).recordFor(eq(user), eq(AuditAction.UPDATE_INSTALLED), eq(false), eq("Home Assistant"), contains("Not an update entity"));
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5))
+                .until(() -> "FAILED".equals(service.jobs(user).get(0).state()));
     }
 
     @Test

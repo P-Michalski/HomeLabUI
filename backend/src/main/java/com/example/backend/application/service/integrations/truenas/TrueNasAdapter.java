@@ -62,7 +62,10 @@ public class TrueNasAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        throw new IllegalStateException("Unsupported action: " + action);
+        if (!"upgrade-app".equals(action) || params == null) {
+            throw new IllegalStateException("Unsupported action: " + action);
+        }
+        trueNasService.upgradeApp(integration, String.valueOf(params.get("name")));
     }
 
     @Override

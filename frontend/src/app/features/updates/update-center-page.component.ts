@@ -4,11 +4,11 @@ import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
-import {catchError, interval, of} from 'rxjs';
+import {catchError, interval, of, Subscription} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {translateWidgetText, widgetLocale} from '../../core/i18n/widget-text';
-import {filterReport, IntegrationUpdates, KIND_ICON, safeNotesUrl, Update, UpdateKind, UpdateReport, upToDate} from './update-center';
+import {filterReport, IntegrationUpdates, KIND_ICON, latestJobs, safeNotesUrl, Update, UpdateJob, UpdateKind, UpdateReport, upToDate} from './update-center';
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -38,8 +38,12 @@ export class UpdateCenterPageComponent implements OnInit {
   /** The update waiting for a second click to confirm it. */
   confirming = signal<string | null>(null);
   installing = signal<string | null>(null);
-  installed = signal<Set<string>>(new Set());
   installError = signal<{id: string; message: string} | null>(null);
+  jobs = signal<UpdateJob[]>([]);
+  jobById = computed(() => latestJobs(this.jobs()));
+  /** The update whose manual instructions are open. */
+  openHowTo = signal<string | null>(null);
+  private jobPolling?: Subscription;
 
   shown = computed(() => {
     const report = this.report();
@@ -52,6 +56,7 @@ export class UpdateCenterPageComponent implements OnInit {
 
   ngOnInit() {
     this.load(false);
+    this.loadJobs();
     interval(REFRESH_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (document.visibilityState === 'visible') this.load(false);
     });
@@ -68,6 +73,35 @@ export class UpdateCenterPageComponent implements OnInit {
       });
   }
 
+  /** Installs started from here, followed every few seconds while any of them runs. */
+  loadJobs() {
+    this.http.get<UpdateJob[]>(`${environment.apiUrl}/updates/jobs`).pipe(catchError(() => of(null))).subscribe(jobs => {
+      if (!jobs) return;
+      const finished = this.jobs().some(old => old.state === 'RUNNING' && jobs.some(job => job.id === old.id && job.state !== 'RUNNING'));
+      this.jobs.set(jobs);
+      if (finished) this.load(true);
+      const running = jobs.some(job => job.state === 'RUNNING');
+      if (running && !this.jobPolling) {
+        this.jobPolling = interval(3000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadJobs());
+      } else if (!running && this.jobPolling) {
+        this.jobPolling.unsubscribe();
+        this.jobPolling = undefined;
+      }
+    });
+  }
+
+  jobFor(integration: IntegrationUpdates, update: Update): UpdateJob | undefined {
+    return this.jobById().get(this.id(integration, update));
+  }
+
+  toggleHowTo(id: string) {
+    this.openHowTo.set(this.openHowTo() === id ? null : id);
+  }
+
+  jobTime(job: UpdateJob): string {
+    return new Date(job.startedAt).toLocaleTimeString(widgetLocale(), {hour: '2-digit', minute: '2-digit'});
+  }
+
   id(integration: IntegrationUpdates, update: Update): string {
     return `${integration.integrationId}|${update.key}`;
   }
@@ -81,10 +115,10 @@ export class UpdateCenterPageComponent implements OnInit {
     this.confirming.set(null);
     this.installing.set(id);
     this.installError.set(null);
-    this.http.post(`${environment.apiUrl}/updates/install`, {integrationId: integration.integrationId, key: update.key}).subscribe({
+    this.http.post<UpdateJob>(`${environment.apiUrl}/updates/install`, {integrationId: integration.integrationId, key: update.key}).subscribe({
       next: () => {
         this.installing.set(null);
-        this.installed.set(new Set([...this.installed(), id]));
+        this.loadJobs();
       },
       error: (error: HttpErrorResponse) => {
         this.installing.set(null);
