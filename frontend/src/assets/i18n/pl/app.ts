@@ -145,7 +145,8 @@ export default {
     AUDIT: "Dziennik audytu",
     AUTOMATIONS: "Automatyzacje",
     MAP: "Mapa homelabu",
-    UPDATES: "Aktualizacje"
+    UPDATES: "Aktualizacje",
+    TIMELINE: "Oś czasu"
   },
   NEW_BOARD: {
     ADD: "Dodaj tablicę",
@@ -849,5 +850,43 @@ export default {
       DATABASE_MAJOR: "To nowa wersja główna bazy danych. Zwykle nie otworzy starych plików danych, więc nie jest dostępna jednym kliknięciem. Najpierw zrób kopię (dla Postgresa: pg_dumpall), a potem albo zostań przy starej wersji głównej, albo uruchom nową na pustym wolumenie i odtwórz kopię. Przypnij tag obrazu do wersji głównej (np. postgres:17), żeby aktualizacje zostawały w jej obrębie."
     },
     CONFIRM_IMPORTANT: "Ważna aktualizacja – kliknij ponownie"
+  },
+  TIMELINE: {
+    TITLE: "Oś czasu zdarzeń",
+    INTRO: "Problemy, akcje, aktualizacje, automatyzacje, logowania i zmiany w jednym strumieniu, żeby zobaczyć, co się działo i co do tego doprowadziło.",
+    RANGE_1h: "1 godzina",
+    RANGE_6h: "6 godzin",
+    RANGE_24h: "24 godziny",
+    RANGE_7d: "7 dni",
+    RANGE_30d: "30 dni",
+    INTEGRATION: "Integracja",
+    ALL_INTEGRATIONS: "Wszystkie integracje",
+    REFRESH: "Odśwież",
+    KINDS_LABEL: "Rodzaje zdarzeń",
+    STRIP: "Kiedy działy się zdarzenia",
+    NOW: "teraz",
+    TRUNCATED: "Pokazuję tylko 500 najnowszych zdarzeń. Zawęź zakres albo filtry, żeby zobaczyć starsze.",
+    EMPTY: "W tym zakresie nic się nie działo.",
+    FAILED: "Nie udało się wczytać osi czasu.",
+    CONTEXT: "Pół godziny przed „{{event}}” ({{time}})",
+    BACK_TO_NOW: "Wróć do najnowszych",
+    BEFORE: "Co działo się wcześniej?",
+    ENDED: "Koniec:",
+    ACKNOWLEDGED: "Przyjęty:",
+    KIND: {
+      PROBLEM_STARTED: "Początek problemu",
+      PROBLEM_ENDED: "Koniec problemu",
+      PROBLEM_ACKNOWLEDGED: "Problem przyjęty",
+      ACTION: "Akcja",
+      UPDATE: "Aktualizacja",
+      AUTOMATION: "Automatyzacja",
+      SIGN_IN: "Logowanie",
+      ACCOUNT: "Konto",
+      INTEGRATION: "Zmiana integracji",
+      DASHBOARD: "Tablica",
+      ADMIN: "Administracja"
+    },
+    FLAPPING: "{{count}} razy",
+    FOLD: "Zwijaj powtarzające się problemy"
   }
 };

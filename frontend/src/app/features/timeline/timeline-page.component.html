@@ -1,0 +1,153 @@
+<div class="hl-page min-h-screen bg-gray-100 p-4 pb-16 md:p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.TIMELINE.TITLE' | translate }}</h1>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.TIMELINE.INTRO' | translate }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <p-button [label]="'APP.APPEARANCE.BACK' | translate" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
+        <app-user-menu></app-user-menu>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      @if (context(); as anchor) {
+        <div class="flex flex-wrap items-center gap-2 rounded bg-sky-50 px-3 py-1.5 text-sm text-sky-900" role="status">
+          <i class="pi pi-history"></i>
+          {{ 'APP.TIMELINE.CONTEXT' | translate: {event: title(anchor), time: time(anchor)} }}
+          <p-button [label]="'APP.TIMELINE.BACK_TO_NOW' | translate" size="small" severity="secondary" [text]="true" (onClick)="leaveContext()"/>
+        </div>
+      } @else {
+        <div class="flex flex-wrap gap-1" role="radiogroup" [attr.aria-label]="'APP.UPTIME.RANGE' | translate">
+          @for (r of ranges; track r) {
+            <button type="button" role="radio" [attr.aria-checked]="range() === r" (click)="setRange(r)"
+                    class="cursor-pointer rounded border-0 px-3 py-1.5 text-sm font-semibold"
+                    [class]="range() === r ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:bg-gray-50'">
+              {{ ('APP.TIMELINE.RANGE_' + r) | translate }}
+            </button>
+          }
+        </div>
+      }
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="search" class="w-48 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800"
+               [placeholder]="'APP.PROBLEMS.FILTER' | translate" [attr.aria-label]="'APP.PROBLEMS.FILTER' | translate"
+               [value]="text()" (input)="text.set($any($event.target).value)"/>
+        <select class="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800" [attr.aria-label]="'APP.TIMELINE.INTEGRATION' | translate"
+                [value]="integration()" (change)="setIntegration($any($event.target).value)">
+          <option value="">{{ 'APP.TIMELINE.ALL_INTEGRATIONS' | translate }}</option>
+          @for (option of integrations(); track option.id) {
+            <option [value]="option.id">{{ option.name }}</option>
+          }
+        </select>
+        <p-button icon="pi pi-refresh" severity="secondary" [text]="true" size="small" [loading]="loading()" (onClick)="load()"
+                  [ariaLabel]="'APP.TIMELINE.REFRESH' | translate"/>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5" role="group" [attr.aria-label]="'APP.TIMELINE.KINDS_LABEL' | translate">
+      @for (kind of kinds; track kind) {
+        @if (counts().get(kind); as count) {
+          <button type="button" (click)="toggleKind(kind)" [attr.aria-pressed]="!hiddenKinds().has(kind)"
+                  class="flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs"
+                  [class]="hiddenKinds().has(kind) ? 'border-gray-300 bg-transparent text-gray-400 line-through' : 'border-gray-300 bg-white text-gray-700'">
+            <i class="pi text-xs" [class]="iconFor(kind)" aria-hidden="true"></i>
+            {{ ('APP.TIMELINE.KIND.' + kind) | translate }} <span class="text-gray-400">{{ count }}</span>
+          </button>
+        }
+      }
+      <label class="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
+        <input type="checkbox" [checked]="fold()" (change)="fold.set($any($event.target).checked)"/> {{ 'APP.TIMELINE.FOLD' | translate }}
+      </label>
+    </div>
+
+    @if (timeline(); as data) {
+      <div class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+        <div class="flex h-10 items-end gap-px" role="img" [attr.aria-label]="'APP.TIMELINE.STRIP' | translate">
+          @for (bucket of strip(); track $index) {
+            <div class="relative flex-1 rounded-sm" [class]="stripClass(bucket.tone)"
+                 [style.height.%]="bucket.count ? 25 + 75 * bucket.count / (1 + bucket.count) : 8"
+                 (mouseenter)="hovered.set($index)" (mouseleave)="hovered.set(null)"></div>
+          }
+        </div>
+        <div class="mt-1 flex justify-between text-xs text-gray-500">
+          @if (hovered() !== null) {
+            <span>{{ bucketLabel(hovered()!) }}: {{ strip()[hovered()!].count }}</span>
+          } @else {
+            <span>{{ bucketLabel(0).split(' – ')[0] }}</span><span>{{ 'APP.TIMELINE.NOW' | translate }}</span>
+          }
+        </div>
+      </div>
+
+      @if (data.truncated) {
+        <p class="m-0 text-xs text-amber-700">{{ 'APP.TIMELINE.TRUNCATED' | translate }}</p>
+      }
+
+      @if (!shown().length) {
+        <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">{{ 'APP.TIMELINE.EMPTY' | translate }}</div>
+      }
+
+      @for (group of days(); track group.day) {
+        <section [attr.aria-label]="group.day">
+          <h2 class="m-0 mb-1 text-sm font-semibold capitalize text-gray-600">{{ group.day }}</h2>
+          <ol class="m-0 list-none rounded-lg border border-gray-200 bg-white p-0 shadow-sm">
+            @for (row of group.rows; track $index) {
+              @if (isEvent(row)) {
+                <ng-container *ngTemplateOutlet="eventRow; context: {$implicit: row.event}"/>
+              } @else {
+                <li class="border-b border-gray-100 px-3 py-2 last:border-b-0">
+                  <button type="button" class="flex w-full cursor-pointer flex-wrap items-start gap-x-3 border-0 bg-transparent p-0 text-left"
+                          [attr.aria-expanded]="openFlaps().has(row.flap.key)" (click)="toggleFlap(row.flap.key)">
+                    <span class="w-16 shrink-0 font-mono text-xs text-gray-500">{{ time(row.flap.events[0]) }}</span>
+                    <i class="pi pi-sync mt-0.5 text-amber-600" aria-hidden="true"></i>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-sm text-gray-800"><span class="font-medium">{{ title(row.flap.events[0]) }}</span>
+                        <span class="ml-1 rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-800">{{ 'APP.TIMELINE.FLAPPING' | translate: {count: row.flap.events.length} }}</span></span>
+                      <span class="block text-xs text-gray-500">{{ row.flap.integrationName }} · {{ flapSpan(row.flap.events) }}</span>
+                    </span>
+                    <i class="pi text-xs text-gray-400" [class]="openFlaps().has(row.flap.key) ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+                  </button>
+                  @if (openFlaps().has(row.flap.key)) {
+                    <ol class="m-0 mt-1 list-none border-l border-gray-200 p-0 pl-3">
+                      @for (event of row.flap.events; track event.id) {
+                        <ng-container *ngTemplateOutlet="eventRow; context: {$implicit: event}"/>
+                      }
+                    </ol>
+                  }
+                </li>
+              }
+            }
+          </ol>
+        </section>
+      }
+    } @else if (failed()) {
+      <div class="rounded-lg border border-red-200 bg-white p-6 text-center text-sm text-red-600">{{ 'APP.TIMELINE.FAILED' | translate }}</div>
+    } @else {
+      <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500"><i class="pi pi-spin pi-spinner"></i></div>
+    }
+  </div>
+</div>
+
+<ng-template #eventRow let-event>
+  <li class="flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-gray-100 px-3 py-2 last:border-b-0" [class.bg-sky-50]="context()?.id === event.id">
+    <span class="w-16 shrink-0 font-mono text-xs text-gray-500">{{ time(event) }}</span>
+    <i class="pi mt-0.5" [class]="iconFor(event.kind) + ' ' + toneClass(event.tone)" [title]="('APP.TIMELINE.KIND.' + event.kind) | translate"></i>
+    <div class="min-w-0 flex-1">
+      <div class="text-sm text-gray-800">
+        <span class="sr-only">{{ ('APP.TIMELINE.KIND.' + event.kind) | translate }}: </span>
+        @if (event.kind === 'PROBLEM_ENDED') {<span class="mr-1 text-green-700">{{ 'APP.TIMELINE.ENDED' | translate }}</span>}
+        @if (event.kind === 'PROBLEM_ACKNOWLEDGED') {<span class="mr-1 text-gray-500">{{ 'APP.TIMELINE.ACKNOWLEDGED' | translate }}</span>}
+        <span class="font-medium">{{ title(event) }}</span>
+      </div>
+      <div class="text-xs text-gray-500">
+        @if (event.integrationName) {<span>{{ event.integrationName }}</span>}
+        @if (event.actor) {<span>@if (event.integrationName) { · }{{ event.actor }}</span>}
+        @if (event.detail) {<span> · {{ tr(event.detail) }}</span>}
+      </div>
+    </div>
+    @if (context()?.id !== event.id) {
+      <button type="button" class="cursor-pointer rounded border-0 bg-transparent p-0 text-xs text-primary" (click)="showBefore(event)">
+        <i class="pi pi-history text-xs"></i> {{ 'APP.TIMELINE.BEFORE' | translate }}</button>
+    }
+  </li>
+</ng-template>

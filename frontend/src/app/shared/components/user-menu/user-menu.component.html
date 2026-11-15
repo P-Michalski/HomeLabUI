@@ -121,6 +121,17 @@
     }
 
     <p-button
+      icon="pi pi-history"
+      [label]="'APP.MENU.TIMELINE' | translate"
+      [text]="true"
+      severity="secondary"
+      size="small"
+      styleClass="w-full justify-start py-1.5 px-3"
+      haptic
+      (onClick)="openPage(popover, '/timeline')">
+    </p-button>
+
+    <p-button
       icon="pi pi-download"
       [label]="'APP.MENU.UPDATES' | translate"
       [text]="true"

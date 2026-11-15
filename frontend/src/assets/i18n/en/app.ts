@@ -145,7 +145,8 @@ export default {
     AUDIT: "Audit log",
     AUTOMATIONS: "Automations",
     MAP: "Homelab map",
-    UPDATES: "Updates"
+    UPDATES: "Updates",
+    TIMELINE: "Timeline"
   },
   NEW_BOARD: {
     ADD: "Add dashboard",
@@ -849,5 +850,43 @@ export default {
       DATABASE_MAJOR: "This is a new major version of a database. It usually cannot open the old data files, so it is not offered with one click. Back up first (for Postgres: pg_dumpall), then either keep the old major version, or start the new one on a fresh volume and restore the dump. Pin the image tag to the major version (for example postgres:17) so updates stay within it."
     },
     CONFIRM_IMPORTANT: "Important update – click again"
+  },
+  TIMELINE: {
+    TITLE: "Timeline",
+    INTRO: "Problems, actions, updates, automations, sign-ins and changes in one stream, to see what happened and what led to it.",
+    RANGE_1h: "1 hour",
+    RANGE_6h: "6 hours",
+    RANGE_24h: "24 hours",
+    RANGE_7d: "7 days",
+    RANGE_30d: "30 days",
+    INTEGRATION: "Integration",
+    ALL_INTEGRATIONS: "All integrations",
+    REFRESH: "Refresh",
+    KINDS_LABEL: "Kinds of events",
+    STRIP: "When the events happened",
+    NOW: "now",
+    TRUNCATED: "Only the newest 500 events are shown. Narrow the range or the filters to see older ones.",
+    EMPTY: "Nothing happened in this range.",
+    FAILED: "The timeline could not be loaded.",
+    CONTEXT: "The half hour before \"{{event}}\" ({{time}})",
+    BACK_TO_NOW: "Back to the latest events",
+    BEFORE: "What happened before",
+    ENDED: "Ended:",
+    ACKNOWLEDGED: "Acknowledged:",
+    KIND: {
+      PROBLEM_STARTED: "Problem started",
+      PROBLEM_ENDED: "Problem ended",
+      PROBLEM_ACKNOWLEDGED: "Problem acknowledged",
+      ACTION: "Action",
+      UPDATE: "Update",
+      AUTOMATION: "Automation",
+      SIGN_IN: "Sign-in",
+      ACCOUNT: "Account",
+      INTEGRATION: "Integration change",
+      DASHBOARD: "Dashboard",
+      ADMIN: "Administration"
+    },
+    FLAPPING: "{{count}} times",
+    FOLD: "Fold repeating problems"
   }
 };

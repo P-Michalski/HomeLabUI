@@ -59,6 +59,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'timeline',
+    loadComponent: () => import('./features/timeline/timeline-page.component').then(m => m.TimelinePageComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'updates',
     loadComponent: () => import('./features/updates/update-center-page.component').then(m => m.UpdateCenterPageComponent),
     canActivate: [authGuard],
