@@ -105,10 +105,10 @@ export class ProxmoxWidgetComponent implements OnInit {
     return [
       {label: 'Nodes', value: `${o.nodesOnline}/${o.nodesTotal}`, icon: 'pi-server', iconColor: o.nodesOnline < o.nodesTotal ? 'text-red-500' : 'text-green-500'},
       {label: 'Quorum', value: o.quorate ? 'OK' : 'Lost', icon: 'pi-sitemap', iconColor: o.quorate ? 'text-green-500' : 'text-red-500'},
-      {label: 'VMs', value: `${o.vmsRunning}/${o.vmsTotal}`, icon: 'pi-desktop', iconColor: 'text-blue-500'},
-      {label: 'Containers', value: `${o.containersRunning}/${o.containersTotal}`, icon: 'pi-box', iconColor: 'text-purple-500'},
-      {label: 'CPU', value: this.percentLabel(o.cpuUsage * 100), icon: 'pi-microchip', iconColor: 'text-orange-500'},
-      {label: 'Memory', value: this.percentLabel(this.percent(o.memoryUsed, o.memoryTotal)), icon: 'pi-chart-bar', iconColor: 'text-teal-500'},
+      {label: 'VMs', value: `${o.vmsRunning}/${o.vmsTotal}`, icon: 'pi-desktop', iconColor: 'text-gray-400'},
+      {label: 'Containers', value: `${o.containersRunning}/${o.containersTotal}`, icon: 'pi-box', iconColor: 'text-gray-400'},
+      {label: 'CPU', value: this.percentLabel(o.cpuUsage * 100), icon: 'pi-microchip', iconColor: 'text-gray-400'},
+      {label: 'Memory', value: this.percentLabel(this.percent(o.memoryUsed, o.memoryTotal)), icon: 'pi-chart-bar', iconColor: 'text-gray-400'},
     ];
   });
 
