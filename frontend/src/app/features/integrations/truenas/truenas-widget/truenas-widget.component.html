@@ -33,7 +33,7 @@
 
     @case ('history') {
       <div class="h-full overflow-auto">
-        <div [hlFitGrid]="data().temperature.length > 0 ? 4 : 3" [sizes]="{preferredWidth: 220, preferredHeight: 120, minWidth: 150, minHeight: 72, maxHeight: 400}">
+        <div [hlFitGrid]="data().temperature.length > 0 ? 4 : 3" [sizes]="CHART_SIZES">
           <app-history-chart title="CPU" [fill]="true" [times]="times()" [series]="cpuSeries()" [format]="rawPercent" [maxValue]="100"></app-history-chart>
           <app-history-chart title="Memory" [fill]="true" [times]="times()" [series]="memorySeries()" [format]="bytes" [maxValue]="memoryLimit()"></app-history-chart>
           <app-history-chart title="Network" [fill]="true" [times]="times()" [series]="networkSeries()" [format]="rate"></app-history-chart>

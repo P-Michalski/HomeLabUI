@@ -1,4 +1,4 @@
-<figure class="m-0 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" [class]="fill() ? 'flex h-full flex-col' : ''">
+<figure class="m-0 min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5" [class]="fill() ? 'flex h-full flex-col' : ''">
   <!-- Title and the top of the scale share the first line; the legend, when there is one, gets a short second
        line of its own, so neither ever sits on the plot or runs out of the card. -->
   <figcaption class="flex min-w-0 items-baseline justify-between gap-2 text-xs font-medium text-gray-500">
@@ -14,7 +14,7 @@
       }
     </div>
   }
-  <div class="relative mt-1 cursor-crosshair" [class]="fill() ? 'min-h-14 flex-1' : 'h-14'" role="img" [attr.aria-label]="summary()"
+  <div class="relative mt-1 cursor-crosshair" [class]="fill() ? 'min-h-8 flex-1' : 'h-14'" role="img" [attr.aria-label]="summary()"
        (pointermove)="onPointerMove($event)" (pointerleave)="hoverIndex.set(null)">
     <svg class="absolute inset-0 h-full w-full overflow-visible" [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
       <line x1="0" x2="100" y1="40" y2="40" class="stroke-gray-300" stroke-width="1" vector-effect="non-scaling-stroke"></line>
@@ -46,7 +46,7 @@
     }
   </div>
 
-  <div class="mt-0.5 flex min-w-0 justify-between gap-2 whitespace-nowrap font-mono text-[10px] text-gray-400">
+  <div class="mt-0.5 flex min-w-0 shrink-0 justify-between gap-2 whitespace-nowrap font-mono text-[10px] leading-tight text-gray-400">
     <span class="min-w-0 truncate">{{ startLabel() }}</span>
     <span class="min-w-0 truncate text-right">{{ endLabel() }}</span>
   </div>
