@@ -102,6 +102,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+)% load$/, m => `obciążenie ${m[1]}%`],
   [/^(\d+) UPS$/, m => `zasilacze: ${m[1]}`],
   [/^Every (.+)$/, m => `Co ${m[1]}`],
+  [/^(.+) will be full in about (\d+) days$/, m => `${m[1]} zapełni się za około ${m[2]} dni`],
+  [/^(\d+)% used$/, m => `zajęte ${m[1]}%`],
   [/^Lasted (\d+) min$/, m => `Trwał ${m[1]} min`],
   [/^Lasted (\d+) h (\d+) min$/, m => `Trwał ${m[1]} h ${m[2]} min`],
   [/^Lasted (\d+) days$/, m => `Trwał ${m[1]} dni`],

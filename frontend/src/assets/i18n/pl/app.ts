@@ -146,7 +146,8 @@ export default {
     AUTOMATIONS: "Automatyzacje",
     MAP: "Mapa homelabu",
     UPDATES: "Aktualizacje",
-    TIMELINE: "Oś czasu"
+    TIMELINE: "Oś czasu",
+    CAPACITY: "Pojemność"
   },
   NEW_BOARD: {
     ADD: "Dodaj tablicę",
@@ -888,5 +889,35 @@ export default {
     },
     FLAPPING: "{{count}} razy",
     FOLD: "Zwijaj powtarzające się problemy"
+  },
+  CAPACITY: {
+    TITLE: "Planowanie pojemności",
+    INTRO: "Jak zapełniony jest każdy magazyn danych, jak szybko rośnie i kiedy zapełni się w tym tempie.",
+    STORAGES: "Magazyny",
+    WARNING: "Pełne w 2 tygodnie lub ponad 85%",
+    BAD: "Pełne w 3 dni lub ponad 95%",
+    USED: "Zajęte",
+    GROWS: "Rośnie o {{amount}} dziennie",
+    FULL_ON: "zapełni się około {{date}}",
+    TODAY: "dziś",
+    IN_DAYS: "za {{count}} dni",
+    IN_MONTHS: "za około {{count}} mies.",
+    IN_YEARS: "za około {{count}} lat",
+    STEADY: "Stabilnie: nie przybywa danych",
+    SHRINKING: "Maleje o {{amount}} dziennie",
+    COLLECTING: "Zbieram próbki: prognoza potrzebuje kilku godzin historii",
+    SERVICE_ESTIMATE: "sama usługa szacuje {{date}}",
+    CHART: "Zajętość w ostatnich 30 dniach",
+    TOO_LITTLE: "Za mało próbek na wykres.",
+    EMPTY: "Jeszcze nie ma próbek. Zbieram je co 30 minut z Proxmoxa, TrueNAS, Proxmox Backup Server i Immicha.",
+    FAILED: "Nie udało się wczytać pojemności.",
+    LIBRARY_DISK: "Dysk biblioteki",
+    KIND: {
+      STORAGE: "Magazyn Proxmoxa",
+      POOL: "Pula ZFS",
+      DATASTORE: "Magazyn kopii",
+      DISK: "Dysk"
+    },
+    HELP: "Próbka jest zbierana co 30 minut i trzymana 90 dni. Prognoza to prosta dopasowana do ostatnich dwóch tygodni; magazyn, który zapełni się w ciągu dwóch tygodni, trafia też do dziennika problemów, więc widzą go powiadomienia i automatyzacje."
   }
 };

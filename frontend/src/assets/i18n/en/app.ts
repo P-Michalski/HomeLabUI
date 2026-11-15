@@ -146,7 +146,8 @@ export default {
     AUTOMATIONS: "Automations",
     MAP: "Homelab map",
     UPDATES: "Updates",
-    TIMELINE: "Timeline"
+    TIMELINE: "Timeline",
+    CAPACITY: "Capacity"
   },
   NEW_BOARD: {
     ADD: "Add dashboard",
@@ -888,5 +889,35 @@ export default {
     },
     FLAPPING: "{{count}} times",
     FOLD: "Fold repeating problems"
+  },
+  CAPACITY: {
+    TITLE: "Capacity planning",
+    INTRO: "How full every storage is, how fast it grows, and when it will be full at that rate.",
+    STORAGES: "Storages",
+    WARNING: "Full within 2 weeks or over 85%",
+    BAD: "Full within 3 days or over 95%",
+    USED: "Used",
+    GROWS: "Grows {{amount}} a day",
+    FULL_ON: "full around {{date}}",
+    TODAY: "today",
+    IN_DAYS: "in {{count}} days",
+    IN_MONTHS: "in about {{count}} months",
+    IN_YEARS: "in about {{count}} years",
+    STEADY: "Steady: not filling up",
+    SHRINKING: "Shrinking by {{amount}} a day",
+    COLLECTING: "Collecting samples: a forecast needs a few hours of history",
+    SERVICE_ESTIMATE: "the service itself estimates {{date}}",
+    CHART: "Used over the last 30 days",
+    TOO_LITTLE: "Not enough samples for a chart yet.",
+    EMPTY: "No storage samples yet. They are taken every 30 minutes from Proxmox, TrueNAS, Proxmox Backup Server and Immich.",
+    FAILED: "The capacity could not be loaded.",
+    LIBRARY_DISK: "Library disk",
+    KIND: {
+      STORAGE: "Proxmox storage",
+      POOL: "ZFS pool",
+      DATASTORE: "Backup datastore",
+      DISK: "Disk"
+    },
+    HELP: "A sample is taken every 30 minutes and kept for 90 days. The forecast is a straight line through the last two weeks; a storage that will be full within two weeks also appears in the problem log, so notifications and automations see it."
   }
 };
