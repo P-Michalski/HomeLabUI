@@ -3,6 +3,7 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {WidgetTextPipe} from '../../pipes/widget-text.pipe';
 import {Problem, UNREACHABLE_SOURCE} from '../../../core/services/problems/problems.service';
 import {LanguageService} from '../../../core/services/language.service';
+import {localeFor} from '../../../core/i18n/widget-text';
 
 /** One problem with its times and the action that fits its state (accept, restore). */
 @Component({
@@ -63,15 +64,18 @@ export class ProblemItemComponent {
   /** "since 11 Nov 09:43" for open problems, "11 Nov 09:43 – 10:15 (32 min)" once it stopped. */
   times = computed(() => {
     const problem = this.problem();
-    const locale = this.language.currentLanguage() === 'pl' ? 'pl-PL' : 'en-GB';
+    const language = this.language.currentLanguage();
+    const locale = localeFor(language);
     const when = (iso: string) => new Date(iso).toLocaleString(locale, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
-    const pl = locale === 'pl-PL';
     if (!problem.resolvedAt) {
-      return `${pl ? 'od' : 'since'} ${when(problem.firstSeen)} · ${duration(problem.firstSeen, new Date().toISOString())}`;
+      return `${SINCE[language] ?? SINCE['en']} ${when(problem.firstSeen)} · ${duration(problem.firstSeen, new Date().toISOString())}`;
     }
     return `${when(problem.firstSeen)} – ${when(problem.resolvedAt)} · ${duration(problem.firstSeen, problem.resolvedAt)}`;
   });
 }
+
+/** "since 11 Nov 09:43" in each language. */
+const SINCE: Record<string, string> = {en: 'since', pl: 'od', de: 'seit', fr: 'depuis', es: 'desde', it: 'da', pt: 'desde'};
 
 function duration(from: string, to: string): string {
   const minutes = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60000));

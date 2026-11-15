@@ -10,6 +10,7 @@ import {
   describeUserAgent
 } from '../../core/services/security/account-security.service';
 import {LanguageService} from '../../core/services/language.service';
+import {localeFor} from '../../core/i18n/widget-text';
 
 /** The devices signed in to this account, and its recent sign-ins and security changes. */
 @Component({
@@ -96,7 +97,7 @@ export class AccountSessionsComponent implements OnInit {
     return this.showAll() ? sorted : sorted.slice(0, 5);
   });
   otherSessions = computed(() => this.sessions().filter(session => !session.current).length);
-  locale = computed(() => this.language.currentLanguage() === 'pl' ? 'pl-PL' : 'en-GB');
+  locale = computed(() => localeFor(this.language.currentLanguage()));
 
   ngOnInit() {
     this.load();

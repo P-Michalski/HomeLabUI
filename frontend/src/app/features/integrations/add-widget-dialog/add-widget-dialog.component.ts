@@ -30,8 +30,7 @@ interface Selection {
 
 import {TranslatePipe} from '@ngx-translate/core';
 
-import {translateWidgetText} from '../../../core/i18n/widget-text';
-import {WIDGET_TEXT_PL} from '../../../../assets/i18n/pl/widget-text';
+import {translateWidgetText, widgetTexts} from '../../../core/i18n/widget-text';
 import {WidgetTextPipe} from '../../../shared/pipes/widget-text.pipe';
 
 @Component({
@@ -73,9 +72,9 @@ export class AddWidgetDialogComponent implements OnInit {
           key: `${integration.id}:${widget.type}`,
           integration,
           widget,
-          // Both languages, so a search finds a widget by its English or its Polish name.
+          // English and the current language, so a search finds a widget by either name.
           searchText: [widget.name, widget.description, widget.category, integration.name, INTEGRATION_LABELS[integration.type],
-            WIDGET_TEXT_PL[widget.name], widget.description && WIDGET_TEXT_PL[widget.description], WIDGET_TEXT_PL[widget.category]]
+            widgetTexts()[widget.name], widget.description && widgetTexts()[widget.description], widgetTexts()[widget.category]]
             .join(' ')
             .toLowerCase(),
         }))));

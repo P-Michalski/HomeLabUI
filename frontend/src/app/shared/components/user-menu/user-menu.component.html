@@ -175,12 +175,13 @@
       (onClick)="openPage(popover, '/uptime')">
     </p-button>
 
-    <div class="flex items-center justify-between gap-2 px-3 py-1.5" role="group" [attr.aria-label]="'APP.MENU.LANGUAGE' | translate">
+    <div class="flex flex-col gap-1.5 px-3 py-1.5" role="group" [attr.aria-label]="'APP.MENU.LANGUAGE' | translate">
       <span class="flex items-center gap-2 text-sm text-color-secondary"><i class="pi pi-language"></i>{{ 'APP.MENU.LANGUAGE' | translate }}</span>
-      <span class="flex gap-1">
+      <!-- Four to a row: the menu stays narrow however many languages there are. -->
+      <span class="grid grid-cols-4 gap-1">
         @for (lang of languageService.availableLanguages; track lang.code) {
           <button type="button" class="lang-option" [class.lang-option--active]="lang.code === languageService.currentLanguage()"
-                  [attr.aria-pressed]="lang.code === languageService.currentLanguage()" [attr.lang]="lang.code"
+                  [attr.aria-pressed]="lang.code === languageService.currentLanguage()" [attr.lang]="lang.code" [title]="lang.name"
                   (click)="languageService.setLanguage(lang.code)">{{ lang.code.toUpperCase() }}</button>
         }
       </span>

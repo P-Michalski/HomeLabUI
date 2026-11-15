@@ -1,5 +1,5 @@
-// Texts of the app itself: dashboard, dialogs, settings and Widget Studio. Generated together with the
-// template changes; keep the English and Polish files in step.
+// Texts of the app itself: dashboard, dialogs, settings and Widget Studio. Every language (pl, de, fr, es, it, pt)
+// has the same keys; core/i18n/translations.spec.ts fails when one is missing.
 export default {
   ADD_WIDGET: {
     ADD_FIRST: "Add your first integration",

@@ -12,6 +12,7 @@ import {
   describeUserAgent
 } from '../../core/services/security/account-security.service';
 import {LanguageService} from '../../core/services/language.service';
+import {localeFor} from '../../core/i18n/widget-text';
 
 const PAGE_SIZE = 50;
 
@@ -138,7 +139,7 @@ export class AuditPageComponent implements OnInit {
   loading = signal(false);
   firstShown = computed(() => this.total() === 0 ? 0 : this.page() * PAGE_SIZE + 1);
   lastShown = computed(() => this.page() * PAGE_SIZE + this.events().length);
-  private locale = computed(() => this.language.currentLanguage() === 'pl' ? 'pl-PL' : 'en-GB');
+  private locale = computed(() => localeFor(this.language.currentLanguage()));
 
   ngOnInit() {
     this.search(0);

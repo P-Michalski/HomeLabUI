@@ -10,7 +10,7 @@ import {UserProfileUpdateRequest} from '../../../core/models/user/profile/profil
 import {UserResponse} from '../../../core/models/user/user.model';
 import {TranslatePipe} from '@ngx-translate/core';
 import {TranslateService} from '@ngx-translate/core';
-import {SelectButtonModule} from 'primeng/selectbutton';
+import {SelectModule} from 'primeng/select';
 import {LanguageService} from '../../../core/services/language.service';
 
 @Component({
@@ -20,7 +20,7 @@ import {LanguageService} from '../../../core/services/language.service';
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
-    SelectButtonModule,
+    SelectModule,
     ButtonModule,
     InputTextModule
   ],

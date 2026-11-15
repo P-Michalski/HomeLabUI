@@ -13,6 +13,7 @@ import {
 } from '../../core/services/automations/automations.service';
 import {LanguageService} from '../../core/services/language.service';
 import {AutomationEditorComponent} from './automation-editor.component';
+import {localeFor} from '../../core/i18n/widget-text';
 
 /** "When this happens, do that": the user's automations, with their last runs. */
 @Component({
@@ -125,7 +126,7 @@ export class AutomationsPageComponent implements OnInit {
   busy = signal<string | null>(null);
   historyOf = signal<string | null>(null);
   history = signal<AutomationRun[]>([]);
-  private locale = computed(() => this.language.currentLanguage() === 'pl' ? 'pl-PL' : 'en-GB');
+  private locale = computed(() => localeFor(this.language.currentLanguage()));
 
   ngOnInit() {
     this.load();
