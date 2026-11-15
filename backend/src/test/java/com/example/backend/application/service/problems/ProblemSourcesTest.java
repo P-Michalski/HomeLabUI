@@ -214,4 +214,32 @@ class ProblemSourcesTest {
 
         assertEquals(List.of(new ProblemSources.Found("bad", "Office AP is offline", "U6-Lite")), found);
     }
+
+    @Test
+    void readsFiringGrafanaRulesByTheirSeverityAndFailingDatasources() {
+        List<ProblemSources.Found> alerts = read(IntegrationType.GRAFANA, 0, List.of(
+                Map.of("name", "UPS on battery", "state", "firing", "severity", "critical", "folder", "Power"),
+                Map.of("name", "Lab test alert", "state", "firing", "severity", "warning", "summary", "Always fires"),
+                Map.of("name", "Broken query", "state", "error", "folder", "Lab"),
+                Map.of("name", "Quiet", "state", "pending", "folder", "Lab")));
+        assertEquals(List.of(new ProblemSources.Found("bad", "UPS on battery", "Power"),
+                new ProblemSources.Found("warning", "Lab test alert", "Always fires"),
+                new ProblemSources.Found("warning", "Alert rule Broken query cannot be evaluated", "Lab")), alerts);
+
+        Map<String, Object> broken = new HashMap<>(Map.of("name", "Old Loki", "healthy", false, "message", "connection refused"));
+        Map<String, Object> unknown = new HashMap<>(Map.of("name", "TestData"));
+        unknown.put("healthy", null);
+        assertEquals(List.of(new ProblemSources.Found("warning", "Datasource Old Loki is not working", "connection refused")),
+                read(IntegrationType.GRAFANA, 1, List.of(broken, unknown, Map.of("name", "Prometheus", "healthy", true))));
+    }
+
+    @Test
+    void listsActiveVaultwardenAccountsWithoutTwoStepLogin() {
+        List<ProblemSources.Found> found = read(IntegrationType.VAULTWARDEN, 0, List.of(
+                Map.of("email", "alice@lab.test", "status", "ACTIVE", "twoStep", true),
+                Map.of("email", "bob@lab.test", "status", "ACTIVE", "twoStep", false),
+                Map.of("email", "eve@lab.test", "status", "INVITED", "twoStep", false)));
+        assertEquals(List.of(new ProblemSources.Found("warning", "1 account without two-step login", "bob@lab.test")), found);
+        assertTrue(read(IntegrationType.VAULTWARDEN, 0, List.of(Map.of("email", "a@b", "status", "DISABLED", "twoStep", false))).isEmpty());
+    }
 }

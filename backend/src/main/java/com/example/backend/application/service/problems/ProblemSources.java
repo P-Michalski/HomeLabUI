@@ -34,6 +34,7 @@ public final class ProblemSources {
     private static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.UK);
     private static final Set<String> FAILED_EXECUTIONS = Set.of("error", "crashed");
     private static final Set<String> TRUENAS_LEVELS = Set.of("CRITICAL", "ALERT", "EMERGENCY", "ERROR", "WARNING");
+    private static final Set<String> GRAFANA_CRITICAL = Set.of("critical", "high", "error", "page", "p1");
     private static final long DAY = 86_400;
     private static final long WEEK = 7 * DAY;
     private static final Pattern EXIT_CODE = Pattern.compile("Exited \\((\\d+)\\)");
@@ -164,6 +165,27 @@ public final class ProblemSources {
                         .map(outpost -> new Found("bad", "Outpost " + text(outpost, "name") + " is not connected",
                                 outpost.get("lastSeen") == null ? "Never connected" : "Last seen " + date(outpost.get("lastSeen"))))
                         .toList())));
+        SOURCES.put(IntegrationType.GRAFANA, List.of(
+                // Grafana's own alert rules: a firing rule is as serious as its severity label says; a rule that cannot be evaluated is a warning.
+                new Source(WidgetType.GRAFANA_ALERTS, data -> rows(data)
+                        .filter(rule -> "firing".equals(text(rule, "state")) || "error".equals(text(rule, "state")))
+                        .map(rule -> "error".equals(text(rule, "state"))
+                                ? new Found("warning", "Alert rule " + text(rule, "name") + " cannot be evaluated", text(rule, "folder"))
+                                : new Found(GRAFANA_CRITICAL.contains(Objects.toString(text(rule, "severity"), "").toLowerCase(Locale.ROOT)) ? "bad" : "warning",
+                                        text(rule, "name"), firstOf(text(rule, "summary"), text(rule, "folder"))))
+                        .toList()),
+                new Source(WidgetType.GRAFANA_DATASOURCES, data -> rows(data)
+                        .filter(source -> Boolean.FALSE.equals(source.get("healthy")))
+                        .map(source -> new Found("warning", "Datasource " + text(source, "name") + " is not working", text(source, "message")))
+                        .toList())));
+        // Accounts that can open a vault with a password alone.
+        SOURCES.put(IntegrationType.VAULTWARDEN, List.of(new Source(WidgetType.VAULTWARDEN_USERS, data -> {
+            List<String> withoutTwoStep = rows(data).filter(user -> "ACTIVE".equals(text(user, "status")) && !Boolean.TRUE.equals(user.get("twoStep")))
+                    .map(user -> firstOf(text(user, "email"), text(user, "name"))).toList();
+            return withoutTwoStep.isEmpty() ? List.of() : List.of(new Found("warning",
+                    withoutTwoStep.size() == 1 ? "1 account without two-step login" : withoutTwoStep.size() + " accounts without two-step login",
+                    String.join(", ", withoutTwoStep)));
+        })));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))

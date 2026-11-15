@@ -113,7 +113,8 @@ export default {
     CLIENT_CERTIFICATE: "Certyfikat klienta (cert.pem)",
     CLIENT_KEY: "Klucz klienta (key.pem)",
     CLIENT_KEY_PLACEHOLDER: "-----BEGIN PRIVATE KEY-----",
-    CERTIFICATE_HINT: "Wklej pliki PEM, których Docker używa do TLS. CA można pominąć, gdy certyfikat serwera jest podpisany publicznie. Klucz jest zapisywany zaszyfrowany i nie będzie już pokazywany."
+    CERTIFICATE_HINT: "Wklej pliki PEM, których Docker używa do TLS. CA można pominąć, gdy certyfikat serwera jest podpisany publicznie. Klucz jest zapisywany zaszyfrowany i nie będzie już pokazywany.",
+    ADMIN_TOKEN: "Token administratora"
   },
   KIOSK: {
     CONTROLS: "Sterowanie kioskiem",
