@@ -1,0 +1,103 @@
+<div class="shell">
+  @if (!layout.chromeHidden()) {
+    @if (layout.drawerOpen()) {
+      <div class="shell-backdrop" aria-hidden="true" (click)="layout.drawerOpen.set(false)"></div>
+    }
+
+    <aside class="sidebar" [class.sidebar--collapsed]="layout.collapsed()" [class.sidebar--open]="layout.drawerOpen()"
+           [attr.aria-label]="'APP.NAV.LABEL' | translate">
+      <div class="sidebar-brand">
+        <a routerLink="/dashboard" class="brand-link" [attr.aria-label]="'HomeLabUI'">
+          <span class="brand-mark" aria-hidden="true"><i class="pi pi-server"></i></span>
+          <span class="brand-name sidebar-text">HomeLabUI</span>
+        </a>
+        <button type="button" class="icon-button collapse-button" (click)="layout.toggleCollapsed()"
+                [attr.aria-label]="(layout.collapsed() ? 'APP.NAV.EXPAND' : 'APP.NAV.COLLAPSE') | translate"
+                [title]="(layout.collapsed() ? 'APP.NAV.EXPAND' : 'APP.NAV.COLLAPSE') | translate">
+          <i class="pi" [class.pi-angle-double-left]="!layout.collapsed()" [class.pi-angle-double-right]="layout.collapsed()"></i>
+        </button>
+        <button type="button" class="icon-button drawer-close" (click)="layout.drawerOpen.set(false)"
+                [attr.aria-label]="'APP.NAV.CLOSE_MENU' | translate"><i class="pi pi-times"></i></button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-heading">
+            <span class="sidebar-text">{{ 'APP.DASHBOARD.BOARDS' | translate }}</span>
+            <button type="button" class="icon-button icon-button--small" (click)="newBoard()"
+                    [attr.aria-label]="'APP.DASHBOARD.NEW_BOARD' | translate" [title]="'APP.DASHBOARD.NEW_BOARD' | translate">
+              <i class="pi pi-plus"></i>
+            </button>
+          </div>
+          @for (board of boards(); track board.id) {
+            <button type="button" class="nav-item" [class.nav-item--active]="onDashboard() && board.id === activeBoardId()"
+                    [attr.aria-current]="onDashboard() && board.id === activeBoardId() ? 'page' : null"
+                    [pTooltip]="board.name" tooltipPosition="right" [tooltipDisabled]="!layout.collapsed()"
+                    (click)="openBoard(board.id)">
+              <span class="board-initial" aria-hidden="true">{{ initial(board.name) }}</span>
+              <span class="sidebar-text truncate">{{ board.name }}</span>
+            </button>
+          }
+        </div>
+
+        @for (section of sections(); track section.label) {
+          <div class="nav-section">
+            <div class="nav-heading"><span class="sidebar-text">{{ section.label | translate }}</span></div>
+            @for (item of section.items; track item.label) {
+              <a class="nav-item" [routerLink]="item.path" [queryParams]="item.query ?? null"
+                 [class.nav-item--active]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null"
+                 [pTooltip]="item.label | translate" tooltipPosition="right" [tooltipDisabled]="!layout.collapsed()">
+                <i [class]="item.icon + ' nav-icon'" aria-hidden="true"></i>
+                <span class="sidebar-text truncate">{{ item.label | translate }}</span>
+                @if (item.path === '/problems' && problems.count() > 0) {
+                  <span class="nav-badge" [class.nav-badge--bad]="problems.badCount() > 0">{{ problems.count() }}</span>
+                }
+              </a>
+            }
+          </div>
+        }
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="nav-item" (click)="languagePicker.toggle($event)"
+                [attr.aria-label]="'APP.MENU.LANGUAGE' | translate" [title]="'APP.MENU.LANGUAGE' | translate">
+          <img [src]="currentLanguage().flagUrl" alt="" class="flag">
+          <span class="sidebar-text truncate">{{ currentLanguage().name }}</span>
+          <i class="pi pi-chevron-up sidebar-text ml-auto text-xs" aria-hidden="true"></i>
+        </button>
+        <app-user-menu [compact]="layout.collapsed()"></app-user-menu>
+      </div>
+    </aside>
+
+    <p-popover #languagePicker>
+      <div class="flex flex-col gap-0.5" role="listbox" [attr.aria-label]="'APP.MENU.LANGUAGE' | translate">
+        @for (language of languages.availableLanguages; track language.code) {
+          <button type="button" class="language-option" role="option" [attr.lang]="language.code"
+                  [attr.aria-selected]="language.code === languages.currentLanguage()"
+                  [class.language-option--active]="language.code === languages.currentLanguage()"
+                  (click)="languages.setLanguage(language.code); languagePicker.hide()">
+            <img [src]="language.flagUrl" alt="" class="flag">{{ language.name }}
+          </button>
+        }
+      </div>
+    </p-popover>
+  }
+
+  <div class="shell-main">
+    @if (!layout.chromeHidden()) {
+      <header class="mobile-bar">
+        <button type="button" class="icon-button" (click)="layout.drawerOpen.set(true)" [attr.aria-label]="'APP.NAV.OPEN_MENU' | translate">
+          <i class="pi pi-bars"></i>
+        </button>
+        <span class="font-semibold text-color">HomeLabUI</span>
+        @if (problems.count() > 0) {
+          <a routerLink="/problems" class="nav-badge ml-auto" [class.nav-badge--bad]="problems.badCount() > 0"
+             [attr.aria-label]="'APP.PROBLEMS.COUNT' | translate: {count: problems.count()}">{{ problems.count() }}</a>
+        }
+      </header>
+    }
+    <main class="shell-content">
+      <router-outlet/>
+    </main>
+  </div>
+</div>

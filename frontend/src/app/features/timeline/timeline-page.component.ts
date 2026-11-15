@@ -2,12 +2,10 @@ import {Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {NgTemplateOutlet} from '@angular/common';
-import {RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
 import {catchError, interval, of} from 'rxjs';
 import {environment} from '../../../environments/environment';
-import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {translateWidgetText, widgetLocale} from '../../core/i18n/widget-text';
 import {byDay, EventKind, foldFlapping, KIND_ICON, KINDS, Row, search, Timeline, TimelineEvent} from './timeline';
 
@@ -24,7 +22,7 @@ const CONTEXT_MS = 30 * 60_000;
 @Component({
   selector: 'app-timeline-page',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, UserMenuComponent, NgTemplateOutlet],
+  imports: [TranslatePipe, ButtonModule, NgTemplateOutlet],
   templateUrl: './timeline-page.component.html',
 })
 export class TimelinePageComponent implements OnInit {

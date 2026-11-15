@@ -4,15 +4,17 @@ import {
   computed,
   HostListener,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   OnInit,
   signal,
+  untracked,
   ViewChild,
   viewChild
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {SelectModule} from 'primeng/select';
 import {TooltipModule} from 'primeng/tooltip';
 import {TieredMenu, TieredMenuModule} from 'primeng/tieredmenu';
@@ -84,7 +86,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
   settings?: Record<string, any>;
 }
 
-import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.component';
+import {LayoutService} from '../../../core/services/layout.service';
 import {ProblemsBarComponent} from '../../../shared/components/problems-bar/problems-bar.component';
 import {IntegrationEditorService} from '../../../core/services/integrations/integration-editor.service';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -98,7 +100,6 @@ import {LiveService} from '../../../core/services/live/live.service';
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
     FormsModule,
     ToolbarModule,
     ButtonModule,
@@ -124,7 +125,6 @@ import {LiveService} from '../../../core/services/live/live.service';
     ProxmoxDetailWidgetComponent,
     TrueNasWidgetComponent,
     DataWidgetComponent,
-    UserMenuComponent,
     ProblemsBarComponent,
     TranslatePipe,
     SelectModule,
@@ -182,7 +182,29 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     ];
   });
 
-  dashboards = signal<DashboardSummary[]>([]);
+  /** Shared with the side navigation, which lists them too. */
+  readonly dashboards = this.dashboardService.boards;
+  private readonly layout = inject(LayoutService);
+  /** The board whose widgets are on screen; the navigation can switch the active one. */
+  private shownBoardId: string | null = null;
+  private readonly newBoardRequestsSeen = this.dashboardService.newBoardRequests();
+
+  constructor() {
+    // A board chosen in the side navigation.
+    effect(() => {
+      const id = this.activeDashboardId();
+      untracked(() => {
+        if (id && id !== this.shownBoardId && this.dashboards().some(board => board.id === id)) this.selectDashboard(id);
+      });
+    });
+    // "New dashboard" in the side navigation.
+    effect(() => {
+      if (this.dashboardService.newBoardRequests() !== this.newBoardRequestsSeen) untracked(() => this.showNewDashboardModal.set(true));
+    });
+    // Kiosk mode takes the whole screen, without the navigation.
+    effect(() => this.layout.chromeHidden.set(this.kiosk.active()));
+    inject(DestroyRef).onDestroy(() => this.layout.chromeHidden.set(false));
+  }
   readonly activeDashboardId = this.dashboardService.activeDashboardId;
   showNewDashboardModal = signal(false);
   shareVisible = signal(false);
@@ -241,6 +263,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       this.showIntegrationsModal.set(true);
       this.integrationsManager()?.editById(item.integrationId);
     });
+    // "Integrations" in the side navigation opens the manager here.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('integrations') !== '1') return;
+      this.showIntegrationsModal.set(true);
+      void this.router.navigate([], {queryParams: {}, replaceUrl: true});
+    });
     // A wall screen can bookmark /dashboard?kiosk=1 (and &rotate=60) to start straight in kiosk mode.
     const query = this.route.snapshot.queryParamMap;
     if (query.get('kiosk') === '1') {
@@ -298,6 +326,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   selectDashboard(id: string) {
+    this.shownBoardId = id;
     this.dashboardService.selectDashboard(id);
     this.confirmingDelete.set(false);
     this.boardError.set(null);

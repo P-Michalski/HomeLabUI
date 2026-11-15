@@ -1,12 +1,10 @@
 import {Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
 import {catchError, interval, of, Subscription} from 'rxjs';
 import {environment} from '../../../environments/environment';
-import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {translateWidgetText, widgetLocale} from '../../core/i18n/widget-text';
 import {filterReport, IntegrationUpdates, KIND_ICON, latestJobs, safeNotesUrl, Update, UpdateJob, UpdateKind, UpdateReport, upToDate} from './update-center';
 
@@ -19,7 +17,7 @@ const REFRESH_MS = 5 * 60_000;
 @Component({
   selector: 'app-update-center-page',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, UserMenuComponent],
+  imports: [TranslatePipe, ButtonModule],
   templateUrl: './update-center-page.component.html',
 })
 export class UpdateCenterPageComponent implements OnInit {

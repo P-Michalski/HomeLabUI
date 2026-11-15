@@ -920,5 +920,16 @@ export default {
       DISK: "Disco"
     },
     HELP: "É recolhida uma amostra a cada 30 minutos, guardada durante 90 dias. A previsão é uma reta traçada pelas duas últimas semanas; um armazenamento que ficará cheio dentro de duas semanas aparece também no registo de problemas, para que as notificações e as automatizações o vejam."
+  },
+  NAV: {
+    LABEL: "Navegação principal",
+    MONITORING: "Monitorização",
+    AUTOMATION: "Automatização",
+    SYSTEM: "Sistema",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Recolher o menu",
+    EXPAND: "Expandir o menu",
+    OPEN_MENU: "Abrir o menu",
+    CLOSE_MENU: "Fechar o menu"
   }
 };

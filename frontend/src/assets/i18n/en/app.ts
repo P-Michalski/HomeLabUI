@@ -921,5 +921,16 @@ export default {
       DISK: "Disk"
     },
     HELP: "A sample is taken every 30 minutes and kept for 90 days. The forecast is a straight line through the last two weeks; a storage that will be full within two weeks also appears in the problem log, so notifications and automations see it."
+  },
+  NAV: {
+    LABEL: "Main navigation",
+    MONITORING: "Monitoring",
+    AUTOMATION: "Automation",
+    SYSTEM: "System",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Fold the menu",
+    EXPAND: "Unfold the menu",
+    OPEN_MENU: "Open the menu",
+    CLOSE_MENU: "Close the menu"
   }
 };

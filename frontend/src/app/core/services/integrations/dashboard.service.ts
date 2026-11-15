@@ -23,9 +23,19 @@ export class DashboardService {
   /** The dashboard on screen. Kept here so new widgets land on it wherever they are created from. */
   readonly activeDashboardId = signal<string | null>(localStorage.getItem(ACTIVE_DASHBOARD_KEY));
 
+  /** The user's dashboards, shared by the side navigation and the dashboard page. */
+  readonly boards = signal<DashboardSummary[]>([]);
+  /** Bumped when the navigation asks for a new dashboard; the dashboard page opens its dialog. */
+  readonly newBoardRequests = signal(0);
+
   selectDashboard(id: string) {
     this.activeDashboardId.set(id);
     localStorage.setItem(ACTIVE_DASHBOARD_KEY, id);
+  }
+
+  /** Reads the dashboards again into {@link boards}. */
+  refreshBoards() {
+    this.getDashboards().subscribe({next: boards => this.boards.set(boards), error: () => undefined});
   }
 
   getDashboards(): Observable<DashboardSummary[]> {

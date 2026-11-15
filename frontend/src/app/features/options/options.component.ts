@@ -1,7 +1,6 @@
 import {Component, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {RouterLink} from '@angular/router';
 import {ThemeService} from '../../core/services/theme.service';
 import {ThemeAccent, ThemePreset, ThemeSurface} from '../../core/models/theme/theme.model';
 import {APP_THEMES, AppTheme, AppThemeGroup, AppThemeId} from '../../core/models/theme/app-themes';
@@ -11,7 +10,6 @@ import {InputTextModule} from 'primeng/inputtext';
 import {CheckboxModule} from 'primeng/checkbox';
 import {ToggleSwitchModule} from 'primeng/toggleswitch';
 import {SliderModule} from 'primeng/slider';
-import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 
 interface ThemePreview {
   page: string;
@@ -29,14 +27,12 @@ import {TranslatePipe} from '@ngx-translate/core';
   imports: [TranslatePipe, 
     CommonModule,
     FormsModule,
-    RouterLink,
     ButtonModule,
     CardModule,
     InputTextModule,
     CheckboxModule,
     ToggleSwitchModule,
-    SliderModule,
-    UserMenuComponent
+    SliderModule
   ],
   standalone: true,
   templateUrl: './options.component.html',

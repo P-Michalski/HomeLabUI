@@ -1,12 +1,12 @@
-<div class="hl-page flex flex-col h-screen w-full bg-gray-100"
+<div class="hl-page flex flex-col h-full w-full bg-gray-100"
      [class.cursor-none]="kiosk.active() && !kiosk.controlsVisible()">
 
   @if (!kiosk.active()) {
   <p-toolbar class="dashboard-toolbar border-none rounded-none shadow-sm bg-white">
     <div class="p-toolbar-group-start min-w-0 flex-[1_1_16rem] gap-2">
-      <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" [attr.aria-label]="'APP.DASHBOARD.BOARDS' | translate">
-        @for (board of dashboards(); track board.id) {
-          @if (editMode() && board.id === activeDashboardId()) {
+      <div class="flex min-w-0 items-center gap-1">
+        @if (activeBoard(); as board) {
+          @if (editMode()) {
             <input #boardName type="text" maxlength="60" [attr.aria-label]="'APP.DASHBOARD.BOARD_NAME' | translate"
                    class="w-40 shrink-0 rounded border border-gray-300 bg-white px-2 py-1 text-sm font-semibold text-gray-800"
                    [value]="board.name" (blur)="renameDashboard(board, boardName)" (keydown.enter)="boardName.blur()"/>
@@ -35,16 +35,8 @@
               }
             }
           } @else {
-            <button type="button" role="tab" [attr.aria-selected]="board.id === activeDashboardId()"
-                    class="max-w-56 shrink-0 cursor-pointer truncate rounded border-0 px-3 py-1.5 text-base font-semibold"
-                    [ngClass]="board.id === activeDashboardId() ? 'bg-gray-100 text-gray-900' : 'bg-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-700'"
-                    [title]="board.name" (click)="selectDashboard(board.id)">{{ board.name }}</button>
+            <h1 class="m-0 min-w-0 truncate px-1 text-lg font-bold text-gray-900" [title]="board.name">{{ board.name }}</h1>
           }
-        }
-        @if (editMode()) {
-          <button type="button" [attr.aria-label]="'APP.DASHBOARD.NEW_BOARD' | translate" [title]="'APP.DASHBOARD.NEW_BOARD' | translate"
-                  class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                  (click)="showNewDashboardModal.set(true)"><i class="pi pi-plus"></i></button>
         }
       </div>
       @if (boardError()) {
@@ -53,10 +45,6 @@
     </div>
     <div class="p-toolbar-group-end gap-2 flex flex-wrap items-center">
       @if (editMode()) {
-        <p-button label="Widget Studio" ariaLabel="Widget Studio" icon="pi pi-palette" severity="help"
-                  routerLink="/widget-builder"></p-button>
-        <p-button [label]="'APP.DASHBOARD.INTEGRATIONS' | translate" [ariaLabel]="'APP.DASHBOARD.INTEGRATIONS' | translate" icon="pi pi-server" severity="secondary"
-                  (onClick)="showIntegrationsModal.set(true)"></p-button>
         <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
       <span class="hidden items-center gap-1.5 text-xs text-color-secondary sm:flex" role="status"
@@ -72,7 +60,6 @@
       }
       <p-button [label]="(editMode() ? 'APP.DASHBOARD.DONE' : 'APP.DASHBOARD.EDIT') | translate" [ariaLabel]="(editMode() ? 'APP.DASHBOARD.DONE' : 'APP.DASHBOARD.EDIT') | translate" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
                 [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
-      <app-user-menu></app-user-menu>
     </div>
   </p-toolbar>
   } @else {

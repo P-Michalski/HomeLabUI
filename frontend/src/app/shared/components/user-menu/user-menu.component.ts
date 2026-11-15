@@ -1,4 +1,4 @@
-import {Component, computed, ElementRef, HostListener, inject, signal} from '@angular/core';
+import {Component, computed, ElementRef, HostListener, inject, input, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Router} from '@angular/router';
 import {DialogModule} from 'primeng/dialog';
@@ -11,7 +11,6 @@ import {DividerModule} from 'primeng/divider';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
 import {TranslatePipe} from '@ngx-translate/core';
-import {LanguageService} from '../../../core/services/language.service';
 
 @Component({
   selector: 'app-user-menu',
@@ -34,7 +33,9 @@ export class UserMenuComponent {
   private eRef = inject(ElementRef);
   private haptics = inject(HapticsService);
   private router = inject(Router);
-  languageService = inject(LanguageService);
+
+  /** Only the avatar, for the folded side navigation. */
+  compact = input(false);
 
   user = this.authService.currentUser;
   userInitials = computed(() => {
