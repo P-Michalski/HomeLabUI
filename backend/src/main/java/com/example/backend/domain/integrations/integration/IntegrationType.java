@@ -49,5 +49,7 @@ public enum IntegrationType {
     AUTHENTIK,
     GRAFANA,
     VAULTWARDEN,
+    FRIGATE,
+    MQTT,
     CUSTOM
 }

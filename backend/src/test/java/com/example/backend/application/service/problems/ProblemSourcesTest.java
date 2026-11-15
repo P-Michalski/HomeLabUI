@@ -242,4 +242,26 @@ class ProblemSourcesTest {
         assertEquals(List.of(new ProblemSources.Found("warning", "1 account without two-step login", "bob@lab.test")), found);
         assertTrue(read(IntegrationType.VAULTWARDEN, 0, List.of(Map.of("email", "a@b", "status", "DISABLED", "twoStep", false))).isEmpty());
     }
+
+    @Test
+    void readsFrigateCamerasAndItsOwnWarnings() {
+        Map<String, Object> poor = new HashMap<>(Map.of("name", "yard", "online", true, "quality", "poor", "reconnectsLastHour", 4));
+        assertEquals(List.of(new ProblemSources.Found("bad", "Camera garage has no picture", "No frames from the camera"),
+                        new ProblemSources.Found("warning", "Camera yard has a poor connection", "4 reconnects in the last hour")),
+                read(IntegrationType.FRIGATE, 0, List.of(Map.of("name", "garage", "online", false, "quality", "unusable"), poor,
+                        Map.of("name", "front_door", "online", true, "quality", "excellent"))));
+
+        List<ProblemSources.Found> overview = read(IntegrationType.FRIGATE, 1, Map.of("inferenceMs", 240.4, "shmTooSmall", true, "recordingsUsedPercent", 93.5));
+        assertEquals(List.of("Frigate detector is slow", "Frigate needs more shared memory", "Frigate storage is almost full"),
+                overview.stream().map(ProblemSources.Found::title).toList());
+        assertTrue(read(IntegrationType.FRIGATE, 1, Map.of("inferenceMs", 19.6, "shmTooSmall", false, "recordingsUsedPercent", 27.8)).isEmpty());
+    }
+
+    @Test
+    void readsOfflineMqttDevices() {
+        assertEquals(List.of(new ProblemSources.Found("warning", "zigbee2mqtt/kitchen_plug is offline", "zigbee2mqtt/kitchen_plug/availability")),
+                read(IntegrationType.MQTT, 0, List.of(
+                        Map.of("name", "zigbee2mqtt/kitchen_plug", "topic", "zigbee2mqtt/kitchen_plug/availability", "online", false),
+                        Map.of("name", "frigate", "topic", "frigate/available", "online", true))));
+    }
 }

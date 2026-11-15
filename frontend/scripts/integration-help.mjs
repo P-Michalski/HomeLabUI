@@ -53,6 +53,8 @@ const SECTIONS = {
   'authentik': ['AUTHENTIK'],
   'Grafana': ['GRAFANA'],
   'Vaultwarden': ['VAULTWARDEN'],
+  'Frigate': ['FRIGATE'],
+  'MQTT broker': ['MQTT'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],
