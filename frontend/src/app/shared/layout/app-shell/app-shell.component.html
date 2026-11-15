@@ -11,11 +11,6 @@
           <span class="brand-mark" aria-hidden="true"><i class="pi pi-server"></i></span>
           <span class="brand-name sidebar-text">HomeLabUI</span>
         </a>
-        <button type="button" class="icon-button collapse-button" (click)="layout.toggleCollapsed()"
-                [attr.aria-label]="(layout.collapsed() ? 'APP.NAV.EXPAND' : 'APP.NAV.COLLAPSE') | translate"
-                [title]="(layout.collapsed() ? 'APP.NAV.EXPAND' : 'APP.NAV.COLLAPSE') | translate">
-          <i class="pi" [class.pi-angle-double-left]="!layout.collapsed()" [class.pi-angle-double-right]="layout.collapsed()"></i>
-        </button>
         <button type="button" class="icon-button drawer-close" (click)="layout.drawerOpen.set(false)"
                 [attr.aria-label]="'APP.NAV.CLOSE_MENU' | translate"><i class="pi pi-times"></i></button>
       </div>
@@ -59,6 +54,14 @@
       </nav>
 
       <div class="sidebar-footer">
+        <!-- A full-size row, so it is as easy to hit folded as unfolded. -->
+        <button type="button" class="nav-item collapse-button" (click)="layout.toggleCollapsed()"
+                [attr.aria-label]="(layout.collapsed() ? 'APP.NAV.EXPAND' : 'APP.NAV.COLLAPSE') | translate"
+                [attr.aria-expanded]="!layout.collapsed()"
+                [pTooltip]="'APP.NAV.EXPAND' | translate" tooltipPosition="right" [tooltipDisabled]="!layout.collapsed()">
+          <i class="pi nav-icon" [class.pi-angle-double-left]="!layout.collapsed()" [class.pi-angle-double-right]="layout.collapsed()" aria-hidden="true"></i>
+          <span class="sidebar-text truncate">{{ 'APP.NAV.COLLAPSE' | translate }}</span>
+        </button>
         <button type="button" class="nav-item" (click)="languagePicker.toggle($event)"
                 [attr.aria-label]="'APP.MENU.LANGUAGE' | translate" [title]="'APP.MENU.LANGUAGE' | translate">
           <img [src]="currentLanguage().flagUrl" alt="" class="flag">

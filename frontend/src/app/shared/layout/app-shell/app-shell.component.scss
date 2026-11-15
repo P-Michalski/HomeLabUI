@@ -40,6 +40,11 @@
 .sidebar--collapsed {
   --sidebar-width: 4.25rem;
 
+  // The scrollbar's room on both sides keeps the icons centred.
+  .sidebar-nav {
+    scrollbar-gutter: stable both-edges;
+  }
+
   .sidebar-text {
     display: none;
   }
@@ -83,8 +88,7 @@
   }
 
   .sidebar-brand {
-    flex-direction: column;
-    gap: 0.5rem;
+    justify-content: center;
     padding-inline: 0;
   }
 }
@@ -135,6 +139,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
 
 .nav-section {
