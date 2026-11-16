@@ -156,7 +156,7 @@ export default {
       TURN_TIP: "Drag to turn",
       VIEW: "View",
       VIEW_SIDE: "Side",
-      VIEW_QUARTER: "Three-quarter",
+      VIEW_QUARTER: "3/4",
       VIEW_FRONT: "Front",
       VIEW_BACK: "Back",
       ROTATE: "Turn slowly on its own",

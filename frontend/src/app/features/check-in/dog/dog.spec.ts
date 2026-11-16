@@ -2,7 +2,12 @@ import {describe, expect, it} from 'vitest';
 import {defaultCompanion, resolveDog, sanitizeCompanion} from './companion';
 import {BREEDS} from './breeds';
 import {solvePose, restFoot, standingPose} from './pose';
-import {neutralState, RigMetrics} from './dog-rig';
+import {DogRig, neutralState, RigMetrics} from './dog-rig';
+import {DOG_STYLES} from './styles';
+import {Camera, circlePath, hullPath} from './solid';
+import {SHOWCASE} from './dog-actor';
+import en from '../../../../assets/i18n/en/app';
+import pl from '../../../../assets/i18n/pl/app';
 import {pluralForm} from '../check-in-widget/check-in-widget.component';
 import {ACHIEVEMENTS} from './achievements';
 import {BOWL_STYLES, DECORATIONS, FLOORS, WALLS} from './room';
@@ -118,5 +123,61 @@ describe('achievements', () => {
     expect(room.wall).toEqual({style: 'bricks', color: '#c9705a'});
     expect(room.decorations).toEqual([{id: 'plant', x: 1, y: 0.5, s: 1}]);
     expect(room.bowls.style).toBe('gold');
+  });
+});
+
+describe('the dog as one model for every angle', () => {
+  it('turns the dog to the viewer: forward goes from across the screen to straight at them', () => {
+    const cam = new Camera();
+    cam.set(0, 0);
+    expect(cam.x([1, 0, 0])).toBeCloseTo(1);
+    expect(cam.depth([1, 0, 0])).toBeCloseTo(0);
+    cam.set(Math.PI / 2, 0);
+    expect(cam.x([1, 0, 0])).toBeCloseTo(0);
+    expect(cam.depth([1, 0, 0])).toBeCloseTo(1);
+    // Seen from the side, the dog's left is the side nearer the viewer.
+    cam.set(0, 0);
+    expect(cam.depth([0, 0, 1])).toBeCloseTo(1);
+  });
+
+  it('joins two spheres into one outline, or keeps the bigger when it swallows the other', () => {
+    expect(hullPath(0, 0, 10, 2, 0, 3)).toBe(circlePath(0, 0, 10));
+    expect(hullPath(0, 0, 5, 20, 0, 5)).toContain('A5 5');
+  });
+
+  it('draws every breed in every style from every side', () => {
+    for (const breed of BREEDS) {
+      for (const style of DOG_STYLES) {
+        const rig = new DogRig(resolveDog({...defaultCompanion(), breed: breed.id, coat: breed.coats[0].id, gear: {head: 'headphones', eyes: 'sunglasses', neck: 'scarf'}}), style.id);
+        const state = solvePose(standingPose(), rig.metrics, neutralState());
+        state.jaw = 0.6;
+        state.tongue = 0.6;
+        for (const yaw of [0, 0.6, Math.PI / 2, 2.4, Math.PI, 4.2, Math.PI * 1.5]) {
+          state.yaw = yaw;
+          rig.render(state);
+          expect(rig.mouthPoint().every(Number.isFinite), `${breed.id} ${style.id} ${yaw}`).toBe(true);
+        }
+        const broken = [...rig.root.querySelectorAll('*')].filter(node =>
+          [...node.attributes].some(attr => attr.value.includes('NaN') || attr.value.includes('undefined')));
+        expect(broken.length, `${breed.id} in ${style.id}`).toBe(0);
+      }
+    }
+  });
+
+  it('casts a narrower shadow when it faces the viewer than when it stands side on', () => {
+    const rig = new DogRig(resolveDog(defaultCompanion()));
+    const state = solvePose(standingPose(), rig.metrics, neutralState());
+    state.yaw = 0;
+    rig.render(state);
+    const side = rig.groundSpan();
+    state.yaw = Math.PI / 2;
+    rig.render(state);
+    expect(rig.groundSpan()).toBeLessThan(side * 0.6);
+  });
+
+  it('names every preview animation in both languages', () => {
+    for (const text of [en, pl] as {CHECK_IN: {EDITOR: {ANIM: Record<string, string>}}}[]) {
+      for (const item of SHOWCASE) expect(text.CHECK_IN.EDITOR.ANIM[item.id.toUpperCase()], item.id).toBeTruthy();
+    }
   });
 });

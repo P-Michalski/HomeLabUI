@@ -785,7 +785,7 @@ export class DogRig implements DogView {
 
   private build() {
     const s = this.spec.shape, mk = this.mk, base = this.base;
-    const CD = s.chestDepth, BL = s.bodyLength;
+    const CD = s.chestDepth;
     const fl = this.fluff, curly = s.coat === 'curly', furry = s.coat !== 'short';
 
     // Tail.
@@ -888,7 +888,6 @@ export class DogRig implements DogView {
     this.layer('neckwear', 7, this.gear.neck);
 
     this.buildHead();
-    void BL;
   }
 
   private buildHead() {

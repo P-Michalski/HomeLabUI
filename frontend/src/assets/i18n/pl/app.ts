@@ -156,7 +156,7 @@ export default {
       TURN_TIP: "Przeciągnij, aby obrócić",
       VIEW: "Widok",
       VIEW_SIDE: "Bok",
-      VIEW_QUARTER: "Trzy czwarte",
+      VIEW_QUARTER: "3/4",
       VIEW_FRONT: "Przód",
       VIEW_BACK: "Tył",
       ROTATE: "Obracaj powoli samoczynnie",

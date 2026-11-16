@@ -374,13 +374,14 @@ export class Solid {
 
   /** A round patch as a shape, or nothing when all of it is round the far side. */
   cap(i: number, n: V3, angle: number, steps = 10, wobble?: number[], lift = 0): string {
-    if (this.facing(i, n) < -Math.sin(Math.min(angle, Math.PI / 2)) - 0.05) return '';
-    return this.blob(this.patch(i, n, angle, steps, wobble, undefined, lift));
+    const points = this.patch(i, n, angle, steps, wobble, undefined, lift);
+    return points.length >= 6 ? this.blob(points) : '';
   }
 
   /**
-   * The outline of a round patch on sphere `i`, centred on direction `n` and `angle` wide, as points. Where the
-   * patch runs round to the far side it is cut off at the sphere's edge. `wobble` makes the edge uneven.
+   * The outline of a round patch on sphere `i`, centred on direction `n` and `angle` wide, as points. Only the
+   * part of the patch on the viewer's side is outlined: where the patch runs round to the far side, the outline
+   * follows the sphere's edge instead. `wobble` makes the patch's own edge uneven.
    */
   patch(i: number, n: V3, angle: number, steps: number, wobble?: number[], out: number[] = [], lift = 0): number[] {
     // Two directions square to n.
@@ -388,17 +389,50 @@ export class Solid {
     const u = norm3([n[1] * helper[2] - n[2] * helper[1], n[2] * helper[0] - n[0] * helper[2], n[0] * helper[1] - n[1] * helper[0]]);
     const v: V3 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
     const cx = this.qx[i], cy = this.qy[i], r = this.radii[i] + lift;
+    const points: [number, number, number][] = [];
+    let seen = 0;
     for (let s = 0; s < steps; s++) {
       const phi = (s / steps) * Math.PI * 2;
       const a = wobble ? angle * wobble[s % wobble.length] : angle;
       const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(phi) * sa, sp = Math.sin(phi) * sa;
       const p = this.surface(i, [n[0] * ca + u[0] * cp + v[0] * sp, n[1] * ca + u[1] * cp + v[1] * sp, n[2] * ca + u[2] * cp + v[2] * sp], lift);
-      if (p[2] < 0) {
-        const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1;
-        out.push(cx + dx / l * r, cy + dy / l * r);
-      } else {
-        out.push(p[0], p[1]);
+      points.push(p);
+      if (p[2] >= 0) seen++;
+    }
+    if (seen === steps) {
+      for (const p of points) out.push(p[0], p[1]);
+      return out;
+    }
+    const centre = this.surface(i, n, lift);
+    if (!seen) {
+      // All of the patch's edge is on the far side: either the patch is too, or it covers everything we see.
+      if (centre[2] > 0) {
+        for (let k = 0; k < 12; k++) out.push(cx + Math.cos(k * Math.PI / 6) * r, cy + Math.sin(k * Math.PI / 6) * r);
       }
+      return out;
+    }
+    // The patch crosses the sphere's edge. Between the point where its outline goes out of sight and the point
+    // where it comes back, follow the edge of the sphere, on the side the patch is on.
+    const towards = Math.atan2(centre[1] - cy, centre[0] - cx);
+    const wrap = (a: number) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+    let start = 0;
+    while (!(points[start][2] >= 0 && points[(start + steps - 1) % steps][2] < 0)) start++;
+    for (let k = 0; k < steps; k++) {
+      const p = points[(start + k) % steps];
+      if (p[2] >= 0) {
+        out.push(p[0], p[1]);
+        continue;
+      }
+      // First hidden point of a run: bridge to the next visible one along the edge.
+      const before = points[(start + k + steps - 1) % steps];
+      if (before[2] < 0) continue;
+      let j = k;
+      while (points[(start + j) % steps][2] < 0) j++;
+      const after = points[(start + j) % steps];
+      const from = Math.atan2(before[1] - cy, before[0] - cx), to = Math.atan2(after[1] - cy, after[0] - cx);
+      const first = wrap(towards - from), second = wrap(to - towards);
+      for (const t of [0, 0.5, 1]) out.push(cx + Math.cos(from + first * t) * r, cy + Math.sin(from + first * t) * r);
+      for (const t of [0.5, 1]) out.push(cx + Math.cos(towards + second * t) * r, cy + Math.sin(towards + second * t) * r);
     }
     return out;
   }
