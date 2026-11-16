@@ -1,9 +1,15 @@
 import {DogSpec} from './companion';
 import {MarkingId} from './breeds';
-import {FrontAnchors, findAccessory, SideAnchors} from './accessories';
-import {DogStyleId, STYLE_FILTERS} from './styles';
+import {DogStyleId} from './styles';
+import {clamp, DEG, luminance, mix, PathBuilder, seededRandom, shade, Vec} from './geometry';
+import {
+  at, Camera, child, circlePath, convexPath, Frame, hullPath, IDENTITY3, M3, mul3, norm3, pitch, roll, rotate, Solid, svg,
+  tuftPath, V3, yaw,
+} from './solid';
+import {StyleLook, styleDefs, styleLook} from './style-look';
+import {Gear} from './gear-art';
 
-/** What a dog drawing offers the animation, whichever style draws it (2D illustration or 3D model). */
+/** What a dog drawing offers the animation. */
 export interface DogView {
   /** The dog; put it in any <svg>. */
   readonly root: SVGGElement;
@@ -11,24 +17,21 @@ export interface DogView {
   render(state: RigState): void;
   /** Where the mouth is, in stage pixels (after the last render). */
   mouthPoint(): Vec;
-  /** Tilt of the head on the stage as the dog sees it, in degrees. */
+  /** Tilt of the head as the dog sees it (0 is level whichever way it faces), in degrees. */
   headAngle(): number;
   /** A point in the body frame, in stage pixels. */
   bodyPoint(p: Vec): Vec;
+  /** Half the width of the dog's footprint on the ground as it is seen now, in stage pixels (for its shadow). */
+  groundSpan(): number;
 }
 
-
-
-import {
-  apply, boneMatrix, clamp, DEG, f, IDENTITY, luminance, Mat, matAngle, mix, multiply, PathBuilder, seededRandom, shade,
-  Vec
-} from './geometry';
-
 /**
- * The dog as a layered vector illustration on a skeleton. Every part (torso, neck, head, jaw, tongue, ears, three
- * segments per leg, tail) is drawn once, in its own frame around its pivot, in the flat sticker style of the
- * reference art: solid coat colours, soft shading bands, darker fold lines and a white outline around the whole dog.
- * Animation only changes the bones' transforms, so any breed and any look moves the same way.
+ * The dog as one model for every angle, still drawn as flat SVG. The body is built from spheres joined into
+ * tapered capsules (see solid.ts) on a skeleton; each frame the skeleton is posed, turned to the viewer and
+ * projected, and the parts are stacked nearest last. Because a sphere looks like a circle from anywhere, the
+ * profile, three-quarter, front and back views are all the same dog with the same proportions, and turning round
+ * is simply a change of angle. Eyes, nose, markings, spots and accessories sit on the surface and foreshorten
+ * with it.
  *
  * Units: a Labrador's chest is 40 units deep; the ground is y = 0 and up is negative y (SVG coordinates).
  */
@@ -49,8 +52,15 @@ export interface RigState {
   y: number;
   /** Pixels per dog unit. */
   scale: number;
-  /** 1 faces right, -1 left; values between are the dog turning round. */
+  /** 1 faces right, -1 left; values between are the dog turning round by way of facing the viewer. */
   facing: number;
+  /**
+   * The exact angle the dog is seen from, in radians: 0 faces right, π/2 the viewer, π left, 3π/2 away. Set by
+   * whoever knows it (the actor while turning, the editor's turntable); otherwise it follows from `facing`.
+   */
+  yaw?: number;
+  /** How far the dog itself has turned (without the viewer walking round it); the head leads this turn. */
+  spin?: number;
   squashX: number;
   squashY: number;
   /** Height above the ground, in units (jumps). */
@@ -61,6 +71,10 @@ export interface RigState {
   tail: number;
   neck: number;
   head: number;
+  /** Turns the head towards the viewer (positive) or away, in degrees. */
+  headYaw: number;
+  /** Tilts the head to one side, in degrees. */
+  headRoll: number;
   /** 0 closed, 1 wide open. */
   jaw: number;
   /** 0 in, 1 hanging out. */
@@ -78,7 +92,7 @@ export function neutralState(): RigState {
   const leg = () => ({upper: 0, lower: 0, paw: 0});
   return {
     x: 0, y: 0, scale: 1, facing: 1, squashX: 1, squashY: 1, lift: 0, bodyX: 0, bodyY: 0, bodyRot: 0, tail: 0,
-    neck: 0, head: 0, jaw: 0, tongue: 0, earFar: 0, earNear: 0, eyes: 1, happy: 0,
+    neck: 0, head: 0, headYaw: 0, headRoll: 0, jaw: 0, tongue: 0, earFar: 0, earNear: 0, eyes: 1, happy: 0,
     legs: {hindFar: leg(), frontFar: leg(), hindNear: leg(), frontNear: leg()},
   };
 }
@@ -97,7 +111,7 @@ export interface RigMetrics {
   frontLower: number;
   /** Height of the ankle above the ground: the paw sits below it. */
   pawHeight: number;
-  /** The far legs stand a little further back and higher, for depth. */
+  /** How far ahead of the near feet the far feet stand at rest, so the four legs show in profile. */
   farOffset: Vec;
   neckLength: number;
   headScale: number;
@@ -112,77 +126,240 @@ export interface RigMetrics {
   earStyle: string;
 }
 
-const SHADOW = 'rgba(70,35,10,0.17)';
-const HIGHLIGHT = 'rgba(255,250,236,0.24)';
-const FAR_SHADE = 'rgba(30,16,8,0.24)';
+/** The viewer looks slightly down on the dog, which shows the top of its back and sets the near feet lower. */
+const ELEVATION = 9 * DEG;
 const NECK_REST = 28;
 const MOUTH_INSIDE = '#5b2330';
 const TONGUE = '#ec8ea4';
-const TONGUE_DARK = '#c9607e';
+/** Where the eyes sit on the skull, for the left eye (the right one mirrors it). */
+const EYE_DIR: V3 = norm3([0.76, -0.3, 0.56]);
+const PATCH_WOBBLE = [1, 0.8, 1.15, 0.9, 1.2, 0.85, 1.05, 0.75, 1.1];
+const BROW_WOBBLE = [1.5, 0.7, 1.3, 0.6, 1.4, 0.7, 1.2, 0.6, 1.3];
+const smoothstep = (lo: number, hi: number, v: number) => {
+  const t = clamp((v - lo) / (hi - lo), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const r1 = (v: number) => (Math.round(v * 10) / 10).toString();
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 let instanceCounter = 0;
 
-interface Bone {
+/** Something drawn as a unit and stacked by how near the viewer it is. */
+interface Layer {
   el: SVGGElement;
-  parent: Bone | null;
-  /** Pivot in the parent's frame. */
-  px: number;
-  py: number;
-  restRot: number;
-  rot: number;
-  tx: number;
-  ty: number;
-  sx: number;
-  sy: number;
-  world: Mat;
+  key: number;
+  prio: number;
 }
 
-function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  return node;
+interface Spot {
+  node: number;
+  n: V3;
+  angle: number;
+  wobble?: number[];
+  tone: number;
+}
+
+interface Tuft {
+  node: number;
+  n: V3;
+  /** Which way the fur lies, in the part's own space. */
+  flow: V3;
+  length: number;
+}
+
+/** What a style paints on a part on top of its colours. */
+interface Finish {
+  /** Spheres that get a round highlight. */
+  gloss?: number[];
+  /** The spheres in a row and the axis they lie along (0: x, 1: y), for facets. */
+  chain: number[];
+  axis: 0 | 1;
+  /** Which way the fur lies. */
+  flow: V3;
+  far?: boolean;
+}
+
+interface Dressing {
+  finish: Finish;
+  far: SVGElement | null;
+  gloss: SVGCircleElement[];
+  bands: {rect: SVGRectElement; from: number}[];
+  facets: SVGPathElement[];
+  strokes: {node: number; a: V3; b: V3; tone: number}[];
+  strokePaths: SVGPathElement[];
+}
+
+/** A coat pattern on one part: round spots or patches, tiny ticks, or stripes round the body. */
+class Coat {
+  readonly fills: SVGPathElement[] = [];
+  readonly stroke: SVGPathElement | null = null;
+  spots: Spot[] = [];
+  ticks: {node: number; n: V3}[] = [];
+  /** Stripes: rings round the part between spheres `a` and `b`, a share `f` of the way along. */
+  rings: {a: number; b: number; f: number; lean: number}[] = [];
+  /** Which axis of the part the rings go round (0: along x, a torso; 1: along y, a leg). */
+  axis: 0 | 1 = 0;
+  full = false;
+
+  constructor(parent: SVGGElement, colors: string[], strokeColor: string | null, strokeWidth: number, strokeOpacity: number) {
+    for (const color of colors) {
+      const path = svg('path', {fill: color});
+      parent.appendChild(path);
+      this.fills.push(path);
+    }
+    if (strokeColor) {
+      this.stroke = svg('path', {
+        fill: 'none', stroke: strokeColor, 'stroke-width': strokeWidth, 'stroke-opacity': strokeOpacity, 'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      });
+      parent.appendChild(this.stroke);
+    }
+  }
+
+  draw(solid: Solid) {
+    if (this.fills.length) {
+      const d = this.fills.map(() => '');
+      for (const spot of this.spots) d[spot.tone] += solid.cap(spot.node, spot.n, spot.angle, spot.wobble ? 9 : 8, spot.wobble);
+      this.fills.forEach((path, i) => path.setAttribute('d', d[i]));
+    }
+    if (!this.stroke) return;
+    let d = '';
+    for (const tick of this.ticks) {
+      const p = solid.surface(tick.node, tick.n);
+      if (p[2] > 0.12) d += `M${r1(p[0])} ${r1(p[1])}h.01`;
+    }
+    for (const ring of this.rings) {
+      const ca = solid.centers[ring.a], cb = solid.centers[ring.b], f = ring.f;
+      const c: V3 = [ca[0] + (cb[0] - ca[0]) * f, ca[1] + (cb[1] - ca[1]) * f, ca[2] + (cb[2] - ca[2]) * f];
+      const r = solid.radii[ring.a] + (solid.radii[ring.b] - solid.radii[ring.a]) * f;
+      const from = this.full ? -Math.PI : -2.05, to = this.full ? Math.PI : 2.05, steps = this.full ? 14 : 11;
+      let pen = false;
+      for (let s = 0; s <= steps; s++) {
+        const phi = from + (to - from) * (s / steps);
+        const along = ring.lean * (1 - Math.cos(phi)) * 0.35;
+        const n: V3 = this.axis === 0 ? norm3([along, -Math.cos(phi), Math.sin(phi)]) : norm3([Math.cos(phi), along, Math.sin(phi)]);
+        const p = solid.point(c, r, n);
+        if (p[2] > 0.02) {
+          d += `${pen ? 'L' : 'M'}${r1(p[0])} ${r1(p[1])}`;
+          pen = true;
+        } else {
+          pen = false;
+        }
+      }
+    }
+    this.stroke.setAttribute('d', d);
+  }
 }
 
 export class DogRig implements DogView {
-  /** The whole dog; put it in any <svg>, it carries its own filters and clip paths. */
+  /** The whole dog; put it in any <svg>, it carries its own filters, gradients and clip paths. */
   readonly root: SVGGElement;
   readonly metrics: RigMetrics;
-  private readonly uid = `dog${++instanceCounter}`;
-  private readonly defs: SVGDefsElement;
-  private readonly bones = new Map<string, Bone>();
-  private readonly order: Bone[] = [];
-  private mouthInside!: SVGPathElement;
-  private eyeOpen!: SVGGElement;
-  private eyeHappy!: SVGPathElement;
-  private jawPivot: Vec = [0, 0];
-  private jawFront: Vec = [0, 0];
-  private lipFront: Vec = [0, 0];
-  private lipCorner: Vec = [0, 0];
-  private readonly lineColor: string;
-  private readonly spec: DogSpec;
-
-  /** How the drawing looks. */
   readonly style: DogStyleId;
-  private shadowFill = SHADOW;
-  private outlines: Map<string, PathBuilder> = new Map();
+
+  private readonly uid = `dog${++instanceCounter}`;
+  private readonly spec: DogSpec;
+  private readonly look: StyleLook;
+  private readonly base: string;
+  private readonly mk: Partial<Record<MarkingId, string>> = {};
+  private readonly lineColor: string;
+  private readonly defs = svg('defs');
+  private readonly halo: SVGGElement | null = null;
+  private readonly backLine: SVGGElement | null = null;
+  /** The outline of the whole dog as a clip path, for paint that must stay inside it. */
+  private readonly whole: SVGClipPathElement | null = null;
+  private readonly stack = svg('g');
+  private readonly cam = new Camera();
+  private readonly layers: Layer[] = [];
+  private readonly layerOf = new Map<string, Layer>();
+  private order = '';
+  private readonly random: () => number;
+
+  // Anatomy, worked out once from the breed's build.
+  private readonly nx: number;
+  private readonly mb: number;
+  private readonly kTorso: number;
+  private readonly kNeck: number;
+  private readonly kHead = 1.02;
+  private readonly spine: {x: number; y: number; r: number}[] = [];
+  private readonly skirt: {x: number; y: number; r: number}[] = [];
+  private readonly hipZ: number;
+  private readonly shoulderZ: number;
+  private readonly tailLine: {p: V3; r: number}[];
+  private readonly tailRest: number;
+  private readonly tailRoot: V3;
+  private readonly fluff: number;
+
+  // Parts.
+  private torso!: Solid;
+  private neck!: Solid;
+  private skull!: Solid;
+  private jaw!: Solid;
+  private tail!: Solid;
+  private readonly legs = {} as Record<LegId, Solid>;
+  private readonly coats = new Map<Solid, Coat>();
+  private readonly tufts = new Map<Solid, Tuft[]>();
+  private readonly dressings = new Map<Solid, Dressing>();
+  private readonly paint = new Map<string, SVGPathElement>();
+  private bellyFur!: SVGPathElement;
+  private tailUnder: SVGElement[] = [];
+  private tailEndOn = '';
+  private readonly bellyTufts: Tuft[] = [];
+
+  // Head details.
+  private eyeGroup!: SVGGElement;
+  private eyes: {
+    ring: SVGPathElement; iris: SVGPathElement; glow: SVGPathElement | null; pupil: SVGPathElement | null; shine: SVGCircleElement;
+    glint: SVGCircleElement; happy: SVGPathElement; lid: SVGPathElement | null; brow: SVGPathElement | null;
+  }[] = [];
+  private muzzlePaint!: SVGGElement;
+  private muzzleFront = true;
+  private muzzleFade: SVGElement[] = [];
+  private lips!: SVGPathElement;
+  private nose!: {body: SVGCircleElement; shine: SVGEllipseElement; nostrils: SVGPathElement; whiskers: SVGPathElement | null};
+  private mouth!: SVGPathElement;
+  private mouthFront!: SVGPathElement;
+  private chin!: SVGPathElement;
+  private tongue!: SVGPathElement;
+  private ears: {path: SVGPathElement; inner: SVGPathElement | null; tip: SVGPathElement | null; far: SVGPathElement; clip: SVGPathElement}[] = [];
+  private earOutline: Vec[] = [];
+  private earInner: Vec[] = [];
+  private earTip: Vec = [0, 0];
+  private earErect = false;
+  private gear!: Gear;
+
+  // Secondary motion: things that lag behind and settle.
+  private lastTime = 0;
+  private lastYaw = 0;
+  private headLead = 0;
+  private tailSlow = 0;
+  private tailSwing = 0;
+  private tailSwingV = 0;
+  private earSwing = [0, 0];
+  private earSwingV = [0, 0];
+  private lastHeadPitch = 0;
+  private lastLift = 0;
+
+  // Remembered from the last frame, for mouthPoint() and friends.
+  private stageX = 0;
+  private stageY = 0;
+  private stageSx = 1;
+  private stageSy = 1;
+  private bodyFrame: Frame = {t: [0, 0, 0], b: IDENTITY3, s: 1};
+  private headFrame: Frame = {t: [0, 0, 0], b: IDENTITY3, s: 1};
+  private headPitch = 0;
 
   constructor(spec: DogSpec, style: DogStyleId = 'sticker') {
     this.spec = spec;
     this.style = style;
-    if (style === 'sketch') this.shadowFill = 'url(#__uid__-hatch)';
-    // Cartoon: one hard shadow tone instead of a soft one.
-    if (style === 'toon') this.shadowFill = 'rgba(40,16,48,0.34)';
+    this.random = seededRandom(spec.seed + 17);
     const s = spec.shape;
-    const CD = s.chestDepth;
-    const BL = s.bodyLength;
-    const LL = s.legLength;
+    const CD = s.chestDepth, BL = s.bodyLength, LL = s.legLength;
     const pawHeight = CD * 0.1 * Math.min(1.25, s.legThickness);
     const hipHeight = LL + CD * 0.22;
     const frontHeight = hipHeight + CD * 0.1;
-    const headScale = 1.02 * s.headSize;
-    const nx = 26 + 18 * s.muzzleLength;
-    const mb = -13 + 13 * s.muzzleDepth;
+    const headScale = 1.12 * s.headSize;
+    this.nx = 23 + 15 * s.muzzleLength;
+    this.mb = -13 + 13 * s.muzzleDepth;
     this.metrics = {
       chestDepth: CD,
       bodyLength: BL,
@@ -193,1212 +370,1286 @@ export class DogRig implements DogView {
       frontUpper: (frontHeight - pawHeight) * 0.52,
       frontLower: (frontHeight - pawHeight) * 0.54,
       pawHeight,
-      farOffset: [CD * 0.08, -CD * 0.05],
+      farOffset: [CD * 0.14, 0],
       neckLength: s.neckLength,
       headScale,
-      mouth: [nx - 7, mb + 2],
+      mouth: [this.nx - 7, this.mb + 2],
       centerX: BL * 0.45,
       height: hipHeight + CD * 0.42 + s.neckLength * 0.9 + 30 * headScale,
       length: BL + CD * 0.8 + 30 * headScale,
       earStyle: s.ears,
     };
-    this.lineColor = luminance(spec.colors.base) < 0.22
-      ? mix(spec.colors.base, '#ffffff', 0.22)
-      : shade(spec.colors.base, -0.42);
+    this.kTorso = s.width ?? 0.84;
+    this.kNeck = Math.min(1, this.kTorso + 0.1);
+    this.hipZ = CD * 0.27 * this.kTorso;
+    this.shoulderZ = CD * 0.26 * this.kTorso;
+    const coatBoost = s.coat === 'short' ? 0.35 : s.coat === 'curly' ? 1.15 : s.coat === 'long' ? 1.7 : 1;
+    this.fluff = CD * 0.13 * s.fluff * coatBoost;
 
-    this.shadowFill = this.shadowFill.replace('__uid__', this.uid);
-    this.root = el('g', {class: 'dog'});
-    this.defs = el('defs');
+    // The style decides the paint; a pale style (a pencil sketch) recolours the coat itself.
+    this.look = styleLook(style, luminance(spec.colors.base));
+    const tint = this.look.tint;
+    this.base = tint(spec.colors.base);
+    for (const [id, color] of Object.entries(spec.colors.markings) as [MarkingId, string][]) this.mk[id] = tint(color);
+    this.lineColor = this.look.line?.color
+      ?? (luminance(this.base) < 0.22 ? mix(this.base, '#ffffff', 0.3) : shade(this.base, -0.5));
+
+    // The spine: rump, waist and chest, with spheres in between for a smooth back and belly.
+    const rump = {x: -0.045 * CD, top: -0.5 * CD + s.backSlope, bot: 0.25 * CD};
+    const waist = {x: 0.42 * BL, top: -0.55 * CD + 0.6 * s.backSlope, bot: CD * (0.42 - 0.26 * s.tuck)};
+    const chest = {x: BL - 0.1 * CD, top: -0.62 * CD, bot: 0.43 * CD};
+    for (const u of [0, 0.45, 1, 1.38, 1.72, 2]) {
+      const [a, b, f] = u <= 1 ? [rump, waist, u] : [waist, chest, u - 1];
+      const e = (1 - Math.cos(Math.PI * f)) / 2;
+      const top = a.top + (b.top - a.top) * e, bot = a.bot + (b.bot - a.bot) * e;
+      this.spine.push({x: a.x + (b.x - a.x) * f, y: (top + bot) / 2, r: (bot - top) / 2});
+    }
+    if (s.coat === 'long') {
+      // Long silky coats hang from the body as a skirt.
+      const gap = hipHeight - CD * 0.3;
+      for (const node of this.spine.slice(1, 5)) {
+        this.skirt.push({x: node.x, y: node.y + node.r * 0.4 + gap * 0.45 * Math.min(1.2, s.fluff), r: node.r * 0.62});
+      }
+    }
+    this.tailRoot = [-0.28 * CD, -0.4 * CD + 0.6 * s.backSlope, 0];
+    this.tailLine = tailShape(s.tail, s.tailLength);
+    this.tailRest = s.tail === 'otter' ? 22 : s.tail === 'plume' ? 14 : s.tail === 'stub' ? 10 : 0;
+
+    this.root = svg('g', {class: 'dog'});
+    const sable = spec.pattern?.type === 'sable' ? tint(spec.pattern.color) : null;
+    this.defs.innerHTML = styleDefs(this.uid, this.look) + (sable ? `<linearGradient id="${this.uid}-sable" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${sable}" stop-opacity=".9"/><stop offset=".3" stop-color="${sable}" stop-opacity=".55"/>
+      <stop offset=".62" stop-color="${sable}" stop-opacity="0"/></linearGradient>` : '');
     this.root.appendChild(this.defs);
-    this.defs.innerHTML = `
-      <filter id="${this.uid}-outline" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="grown"/>
-        <feFlood flood-color="#ffffff"/>
-        <feComposite in2="grown" operator="in" result="outline"/>
-        <feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-      <filter id="${this.uid}-detailed" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="0.9" result="line"/>
-        <feFlood flood-color="${shade(spec.colors.base, -0.6)}" flood-opacity=".85"/><feComposite in2="line" operator="in" result="ink"/>
-        <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="grown"/>
-        <feFlood flood-color="#ffffff" flood-opacity=".9"/><feComposite in2="grown" operator="in" result="outline"/>
-        <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur"/><feOffset dy="2" result="drop"/>
-        <feFlood flood-color="#000" flood-opacity=".18"/><feComposite in2="drop" operator="in" result="shadow"/>
-        <feMerge><feMergeNode in="shadow"/><feMergeNode in="outline"/><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-      ${STYLE_FILTERS.replace(/id="ci-style-/g, `id="${this.uid}-style-`)}
-      <pattern id="${this.uid}-hatch" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(35)">
-        <rect width="3.2" height="3.2" fill="rgba(60,50,40,0.05)"/><path d="M0 0V3.2" stroke="#3a3a3a" stroke-opacity=".38" stroke-width=".9"/>
-      </pattern>
-      <linearGradient id="${this.uid}-vshade" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fffbe8" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
-        <stop offset="1" stop-color="#2a1408" stop-opacity=".28"/>
-      </linearGradient>
-      <radialGradient id="${this.uid}-round" cx=".42" cy=".36" r=".72">
-        <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0a04" stop-opacity=".38"/>
-      </radialGradient>
-      <radialGradient id="${this.uid}-shine" cx=".38" cy=".22" r=".35">
-        <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </radialGradient>
-      <filter id="${this.uid}-clay" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
-        <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="bump"/>
-        <feSpecularLighting in="bump" surfaceScale="3.5" specularConstant=".75" specularExponent="16" lighting-color="#ffffff" result="spec">
-          <feDistantLight azimuth="235" elevation="48"/>
-        </feSpecularLighting>
-        <feComposite in="spec" in2="SourceAlpha" operator="in" result="shine"/>
-        <feComposite in="SourceGraphic" in2="shine" operator="arithmetic" k2="1" k3=".5" result="lit"/>
-        <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="soft"/><feOffset in="soft" dx="1.5" dy="3" result="drop"/>
-        <feFlood flood-color="#000" flood-opacity=".22"/><feComposite in2="drop" operator="in" result="shadow"/>
-        <feMerge><feMergeNode in="shadow"/><feMergeNode in="lit"/></feMerge>
-      </filter>
-      <filter id="${this.uid}-ink" x="-15%" y="-15%" width="130%" height="130%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="grown"/>
-        <feFlood flood-color="#141018"/><feComposite in2="grown" operator="in" result="ink"/>
-        <feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-      <filter id="${this.uid}-facets" x="-15%" y="-15%" width="130%" height="130%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="grown"/>
-        <feFlood flood-color="#2a0b05" flood-opacity=".85"/><feComposite in2="grown" operator="in" result="edge"/>
-        <feMerge><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-      <radialGradient id="${this.uid}-gloss" cx=".35" cy=".25" r=".6">
-        <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="${this.uid}-sable" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${spec.pattern?.color ?? '#000'}" stop-opacity=".92"/>
-        <stop offset="${f(0.35 * (spec.pattern?.size ?? 1))}" stop-color="${spec.pattern?.color ?? '#000'}" stop-opacity=".55"/>
-        <stop offset="${f(Math.min(0.95, 0.7 * (spec.pattern?.size ?? 1)))}" stop-color="${spec.pattern?.color ?? '#000'}" stop-opacity="0"/>
-      </linearGradient>`;
-    PathBuilder.capture = this.outlines;
-    this.build(nx, mb);
-    this.noseX = nx;
-    this.mouthBottom = mb;
-    this.front = el('g', {class: 'dog-front', filter: `url(#${this.uid}-outline)`, display: 'none'});
-    this.root.appendChild(this.front);
-    this.buildFront();
-    PathBuilder.capture = null;
-    const filters: Partial<Record<DogStyleId, string>> = {
-      detailed: 'detailed', sketch: 'style-sketch', watercolor: 'style-watercolor', clay: 'clay', toon: 'ink',
-      lowpoly: 'facets', pixel: 'style-pixel',
-    };
-    const filter = `${this.uid}-${filters[style] ?? 'outline'}`;
-    this.bones.get('root')!.el.setAttribute('filter', `url(#${filter})`);
-    this.front.setAttribute('filter', `url(#${filter})`);
-  }
-
-  private noseX = 0;
-  private mouthBottom = 0;
-
-  /** The dog seen from the front, shown halfway through turning round. */
-  private front!: SVGGElement;
-  private frontHead!: SVGGElement;
-  private frontEyes: SVGGElement[] = [];
-  private frontHappy: SVGPathElement[] = [];
-  private frontTongue!: SVGGElement;
-  private frontMouth!: SVGEllipseElement;
-  private frontFace!: SVGGElement;
-  private frontRear!: SVGGElement;
-  private farEye!: SVGGElement;
-
-  private buildFront() {
-    const s = this.spec.shape;
-    const m = this.metrics;
-    const c = this.spec.colors;
-    const CD = s.chestDepth, LL = s.legLength, LT = s.legThickness;
-    const base = c.base;
-    const socks = this.marking('socks');
-    const chest = this.marking('chest');
-    const headColor = this.marking('head') ?? base;
-    const g = this.front;
-
-    // Hind legs peek out behind the chest; front legs stand in front of it.
-    const leg = (x: number, top: number, hw: number, far: boolean) => {
-      const d = new PathBuilder().M(x - hw, top).C(x - hw, top * 0.5, x - hw * 0.9, -m.pawHeight, x - hw * 0.9, -m.pawHeight * 0.6)
-        .L(x + hw * 0.9, -m.pawHeight * 0.6).C(x + hw * 0.9, -m.pawHeight, x + hw, top * 0.5, x + hw, top).Z();
-      const sockTop = -LL * 0.55 * this.size('socks');
-      this.part(g, `f-leg${x.toFixed(0)}`, d.toString(), base, () =>
-        (socks ? `<rect x="${f(x - hw * 2)}" y="${f(sockTop)}" width="${f(hw * 4)}" height="${f(-sockTop + 4)}" fill="${socks}"/>` : '')
-        + `<rect x="${f(x + hw * 0.25)}" y="${f(top)}" width="${f(hw)}" height="${f(-top)}" fill="${this.shadowFill}"/>`, far);
-      g.insertAdjacentHTML('beforeend', `<ellipse cx="${f(x)}" cy="${f(-m.pawHeight * 0.45)}" rx="${f(hw * 1.35)}" ry="${f(m.pawHeight * 0.75)}" fill="${socks ?? base}"/>`
-        + (far ? `<ellipse cx="${f(x)}" cy="${f(-m.pawHeight * 0.45)}" rx="${f(hw * 1.35)}" ry="${f(m.pawHeight * 0.75)}" fill="${FAR_SHADE}"/>` : '')
-        + `<path d="M${f(x - hw * 0.35)} ${f(-m.pawHeight * 0.8)}L${f(x - hw * 0.35)} 0M${f(x + hw * 0.35)} ${f(-m.pawHeight * 0.8)}L${f(x + hw * 0.35)} 0" stroke="${this.lineColor}" stroke-opacity=".45" stroke-width=".9"/>`);
-    };
-    const hindHw = CD * 0.13 * LT, frontHw = CD * 0.105 * LT;
-    const cy = -(LL + CD * 0.42);
-    // The body behind the chest, seen end-on: haunches a little wider than the chest, in shade.
-    const rear = `M${f(-CD * 0.5)} ${f(cy - CD * 0.05)}C${f(-CD * 0.52)} ${f(cy - CD * 0.55)} ${f(CD * 0.52)} ${f(cy - CD * 0.55)} ${f(CD * 0.5)} ${f(cy - CD * 0.05)}`
-      + `C${f(CD * 0.5)} ${f(cy + CD * 0.45)} ${f(-CD * 0.5)} ${f(cy + CD * 0.45)} ${f(-CD * 0.5)} ${f(cy - CD * 0.05)}Z`;
-    this.frontRear = this.part(g, 'f-rear', rear, base, () => this.spots(23, [-CD * 0.6, cy - CD * 0.6, CD * 0.6, cy + CD * 0.5], 7), true);
-    leg(-CD * 0.33, cy + CD * 0.25, hindHw, true);
-    leg(CD * 0.33, cy + CD * 0.25, hindHw, true);
-
-    // Chest.
-    const chestPath = new PathBuilder().M(-CD * 0.4, cy).C(-CD * 0.42, cy - CD * 0.55, CD * 0.42, cy - CD * 0.55, CD * 0.4, cy)
-      .C(CD * 0.38, cy + CD * 0.5, -CD * 0.38, cy + CD * 0.5, -CD * 0.4, cy).Z();
-    if (s.coat !== 'short' && this.fluffLength(1) > 0) g.insertAdjacentHTML('beforeend', this.fur(chestPath, [1], 7, this.fluffLength(1.1), chest ?? base));
-    this.part(g, 'f-chest', chestPath.toString(), base, () =>
-      this.spots(21, [-CD * 0.5, cy - CD * 0.5, CD * 0.5, cy + CD * 0.5], 7)
-      + (chest ? `<ellipse cx="0" cy="${f(cy + CD * 0.05)}" rx="${f(CD * 0.26 * this.size('chest'))}" ry="${f(CD * 0.4 * this.size('chest'))}" fill="${chest}"/>` : '')
-      + `<path d="M${f(-CD)} ${f(cy + CD * 0.2)}L${f(CD)} ${f(cy + CD * 0.2)}L${f(CD)} ${f(cy + CD)}L${f(-CD)} ${f(cy + CD)}Z" fill="${this.shadowFill}"/>`);
-    leg(-CD * 0.22, cy + CD * 0.1, frontHw, false);
-    leg(CD * 0.22, cy + CD * 0.1, frontHw, false);
-
-    // Neck and head.
-    const hs = m.headScale;
-    const headY = -(m.hipHeight + CD * 0.42 + s.neckLength * 0.7 + 8 * hs);
-    const neckTop = headY + 8 * hs, neckBottom = cy - CD * 0.3;
-    const nb = CD * 0.32, nt = CD * 0.24;
-    const neck = `M${f(-nb)} ${f(neckBottom)}L${f(-nt)} ${f(neckTop)}L${f(nt)} ${f(neckTop)}L${f(nb)} ${f(neckBottom)}Z`;
-    this.part(g, 'f-neck', neck, base, () =>
-      (chest ? `<path d="M${f(-nb * 0.6)} ${f(neckBottom + 2)}L${f(-nt * 0.5)} ${f(neckTop)}L${f(nt * 0.5)} ${f(neckTop)}L${f(nb * 0.6)} ${f(neckBottom + 2)}Z" fill="${chest}"/>` : ''));
-    const collarY = neckBottom + (neckTop - neckBottom) * 0.45;
-    const collarHalf = nb - (nb - nt) * 0.45 + 1;
-    const color = this.spec.collar;
-    if (color && this.spec.neckwear === 'collar') {
-      g.insertAdjacentHTML('beforeend', `<rect x="${f(-collarHalf)}" y="${f(collarY - 2.4)}" width="${f(collarHalf * 2)}" height="4.6" rx="1.5" fill="${color}"/>`
-        + (this.spec.tag ? `<circle cx="0" cy="${f(collarY + 5)}" r="2.8" fill="#f5c84b"/>` : ''));
-    } else if (color && this.spec.neckwear === 'bandana') {
-      g.insertAdjacentHTML('beforeend', `<path d="M${f(-collarHalf - 1)} ${f(collarY - 2)}L${f(collarHalf + 1)} ${f(collarY - 2)}L0 ${f(collarY + 14)}Z" fill="${color}"/>`);
-    } else if (color && this.spec.neckwear === 'bowtie') {
-      g.insertAdjacentHTML('beforeend', `<g transform="translate(0 ${f(collarY + 2)})"><path d="M0 0L-7 -4.5L-7 4.5ZM0 0L7 -4.5L7 4.5Z" fill="${color}"/><circle r="2" fill="${shade(color, -0.3)}"/></g>`);
+    if (this.look.contact) {
+      this.whole = svg('clipPath', {id: `${this.uid}-whole`});
+      this.defs.appendChild(this.whole);
     }
-    const neckGear = findAccessory(this.spec.gear.neck);
-    if (neckGear) g.insertAdjacentHTML('beforeend', neckGear.front(this.frontAnchors(collarY, collarHalf)));
-
-    this.frontHead = el('g', {transform: `translate(0 ${f(headY)}) scale(${f(hs)})`});
-    g.appendChild(this.frontHead);
-    this.drawFrontHead(this.frontHead, headColor, collarY, collarHalf);
-  }
-
-  private frontAnchors(chestY = 0, chestHalf = 10): FrontAnchors {
-    return {eyeX: 7, eyeY: -4, top: 15, halfWidth: 14, chestY, chestHalf};
-  }
-
-  private drawFrontHead(h: SVGGElement, headColor: string, collarY: number, collarHalf: number) {
-    const s = this.spec.shape;
-    const c = this.spec.colors;
-    const earColor = this.marking('ears') ?? c.base;
-    const earTips = this.marking('earTips');
-    const k = s.earSize;
-    const ear = (side: number) => {
-      let d: string;
-      let tip: Vec;
-      switch (s.ears) {
-        case 'pointy': d = 'M-5 0C-6 -8 -4 -18 2 -26C6 -18 7 -8 6 0Z'; tip = [2, -24]; break;
-        case 'bat': d = 'M-7 0C-11 -10 -8 -24 1 -25C9 -24 11 -10 7 0Z'; tip = [1, -23]; break;
-        case 'folded': d = 'M-5 0C-6 -8 -3 -14 2 -16C6 -16 9 -12 10 -7C7 -8 5 -7 5 -4L5 0Z'; tip = [9, -8]; break;
-        case 'rose': d = 'M-3 0C-1 -6 5 -8 10 -6C8 -3 7 0 6 3Z'; tip = [9, -6]; break;
-        case 'long': case 'curly': d = 'M-3 -2C3 -4 8 0 8 10C8 22 6 32 1 33C-4 33 -6 24 -5 12C-5 4 -6 0 -3 -2Z'; tip = [1, 31]; break;
-        default: d = 'M-3 -2C3 -4 9 0 9 8C9 15 6 21 2 22C-2 22 -5 16 -5 9C-5 3 -6 0 -3 -2Z'; tip = [2, 20];
-      }
-      const erect = ['pointy', 'bat', 'folded'].includes(s.ears);
-      const x = side * (erect ? 9 : 13), y = erect ? -10 : -11;
-      const g = el('g', {transform: `translate(${x} ${y}) scale(${f(side * k)} ${f(k)}) rotate(${erect ? 12 : 8})`});
-      h.appendChild(g);
-      if (s.coat === 'curly' || s.ears === 'curly') g.insertAdjacentHTML('beforeend', `<path d="${d}" fill="${earColor}" stroke="${earColor}" stroke-width="5" stroke-linejoin="round"/>`);
-      this.part(g, `f-ear${side}`, d, earColor, () =>
-        (erect ? `<path d="${d}" fill="${mix(earColor, '#f0b4ad', 0.5)}" transform="translate(1 0) scale(0.6)"/>` : `<path d="${d}" fill="${this.shadowFill}" transform="translate(${side > 0 ? 3 : -3} 0)"/>`)
-        + (earTips ? `<circle cx="${tip[0]}" cy="${tip[1]}" r="${f(10 * this.size('earTips'))}" fill="${earTips}"/>` : ''));
-    };
-    // Floppy ears hang beside the head, erect ones stand behind its top.
-    const erectEars = ['pointy', 'bat', 'folded'].includes(s.ears);
-    if (erectEars) {
-      ear(-1);
-      ear(1);
+    const halo = this.look.halo, line = this.look.line;
+    if (halo) {
+      this.halo = svg('g', {fill: halo.color, stroke: halo.color, 'stroke-width': halo.width * 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
+      this.root.appendChild(this.halo);
     }
-    const muzzleW = 8.5 + s.muzzleDepth * 1.5, muzzleY = 6 - (1 - s.muzzleLength) * 1.2;
-    const skull = 'M-14 -2C-15 -12 -8 -17 0 -17C8 -17 15 -12 14 -2C14 6 9 13 0 14C-9 13 -14 6 -14 -2Z';
-    const face = this.marking('face'), muzzle = this.marking('muzzle'), mask = this.marking('mask'), blaze = this.marking('blaze');
-    const brows = this.marking('brows'), eyePatch = this.marking('eyePatch');
-    this.part(h, 'f-head', skull, headColor, () => {
-      let out = this.spots(22, [-15, -17, 15, 14], 5, 0.8);
-      if (eyePatch) out += `<path d="${blob(7, -4, 6.5 * this.size('eyePatch'), seededRandom(this.spec.seed + 5), 8, 0.3)}" fill="${eyePatch}"/>`;
-      if (face) out += `<path d="M-16 -3C-10 0 -6 -1 -3 -6L3 -6C6 -1 10 0 16 -3L16 16L-16 16Z" fill="${face}"/>`;
-      if (blaze) out += `<path d="M-2.4 2L-1.6 -17L1.6 -17L2.4 2Z" fill="${blaze}" transform="scale(${f(this.size('blaze'))} 1)"/>`;
-      if (mask) out += `<ellipse cx="-7" cy="-4" rx="${f(5.5 * this.size('mask'))}" ry="${f(5 * this.size('mask'))}" fill="${mask}"/><ellipse cx="7" cy="-4" rx="${f(5.5 * this.size('mask'))}" ry="${f(5 * this.size('mask'))}" fill="${mask}"/>`;
-      if (brows) out += `<ellipse cx="-6.5" cy="-9.5" rx="2.4" ry="1.6" fill="${brows}"/><ellipse cx="6.5" cy="-9.5" rx="2.4" ry="1.6" fill="${brows}"/>`;
-      out += `<path d="M-15 4C-9 12 9 12 15 4L15 16L-15 16Z" fill="${this.shadowFill}"/><path d="M-9 -15C-4 -17 4 -17 9 -15C4 -13.5 -4 -13.5 -9 -15Z" fill="${HIGHLIGHT}"/>`;
-      return out;
-    });
-    if (!erectEars) {
-      ear(-1);
-      ear(1);
+    if (line) {
+      this.backLine = svg('g', {
+        fill: 'none', stroke: this.lineColor, 'stroke-width': line.width * 2, 'stroke-opacity': line.opacity, 'stroke-linejoin': 'round',
+      });
+      this.root.appendChild(this.backLine);
     }
-    // Everything on the face turns with the head in a three-quarter view.
-    const faceGroup = el('g');
-    h.appendChild(faceGroup);
-    this.frontFace = faceGroup;
-    // Muzzle seen head-on, nose on top of it, mouth below.
-    this.frontMouth = el('ellipse', {cx: 0, cy: f(muzzleY + 6), rx: 4, ry: 0, fill: MOUTH_INSIDE});
-    faceGroup.appendChild(this.frontMouth);
-    this.frontTongue = el('g', {transform: `translate(0 ${f(muzzleY + 5)})`});
-    this.frontTongue.innerHTML = `<path d="M-3 0L3 0C3.5 4 2.5 8 0 8.5C-2.5 8 -3.5 4 -3 0Z" fill="${TONGUE}"/><path d="M0 1L0 6" stroke="${TONGUE_DARK}" stroke-width=".8"/>`;
-    faceGroup.appendChild(this.frontTongue);
-    const muzzleColor = mask ?? muzzle ?? face ?? headColor;
-    this.part(faceGroup, 'f-muzzle', `M${-muzzleW} ${muzzleY}C${-muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY - 7} ${muzzleW} ${muzzleY}C${muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY + 6} ${-muzzleW} ${muzzleY}Z`,
-      muzzleColor, () => `<path d="M-12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 2)}L12 ${f(muzzleY + 9)}L-12 ${f(muzzleY + 9)}Z" fill="${this.shadowFill}"/>`);
-    if (s.beard > 0.05) {
-      const L = 8 * s.beard;
-      const beardColor = face ?? muzzle ?? headColor;
-      const beard = new PathBuilder().M(-muzzleW + 1, muzzleY + 2).C(-muzzleW, muzzleY + 4 + L, muzzleW, muzzleY + 4 + L, muzzleW - 1, muzzleY + 2).Z();
-      faceGroup.insertAdjacentHTML('beforeend', this.furFixed(beard, [0], 6, 2.4 * s.beard, beardColor) + `<path d="${beard}" fill="${beardColor}"/>`);
-    }
-    const ns = s.noseSize;
-    faceGroup.insertAdjacentHTML('beforeend', `<g transform="translate(0 ${f(muzzleY - 2.5)}) scale(${f(ns)})">
-      <path d="M-4.2 -1.6C-4.2 -3.4 4.2 -3.4 4.2 -1.6C4.2 1 1.6 2.6 0 2.6C-1.6 2.6 -4.2 1 -4.2 -1.6Z" fill="${c.nose}"/>
-      <ellipse cx="-1.6" cy="0" rx=".9" ry=".6" fill="#000" fill-opacity=".5"/><ellipse cx="1.6" cy="0" rx=".9" ry=".6" fill="#000" fill-opacity=".5"/>
-      <path d="M-2 -2.2Q0 -3 2 -2.2" stroke="#fff" stroke-opacity=".8" stroke-width=".9" fill="none" stroke-linecap="round"/></g>
-      <path d="M0 ${f(muzzleY + 0.2)}L0 ${f(muzzleY + 2.4)}M-3.4 ${f(muzzleY + 3.4)}Q-1.6 ${f(muzzleY + 4.4)} 0 ${f(muzzleY + 2.4)}Q1.6 ${f(muzzleY + 4.4)} 3.4 ${f(muzzleY + 3.4)}"
-        stroke="${this.lineColor}" stroke-opacity=".8" stroke-width="1" fill="none" stroke-linecap="round"/>`);
-    // Eyes.
-    const lightEye = luminance(c.eye) > 0.3;
-    for (const side of [-1, 1]) {
-      const g = el('g', {transform: `translate(${side * 7} -4) scale(${f(s.eyeSize)})`});
-      const open = el('g');
-      open.innerHTML = `<ellipse rx="3" ry="3.4" fill="${c.eye}"/>${lightEye ? '<circle r="1.6" fill="#14100e"/>' : ''}
-        <ellipse rx="3" ry="3.4" fill="none" stroke="#1a120c" stroke-width=".9"/><circle cx="1" cy="-1.2" r="1.05" fill="#fff"/>`;
-      const happy = el('path', {d: 'M-3.2 0.8Q0 -3.2 3.2 0.8', fill: 'none', stroke: '#1a120c', 'stroke-width': '1.5', 'stroke-linecap': 'round', opacity: '0'});
-      g.append(open, happy);
-      faceGroup.appendChild(g);
-      this.frontEyes.push(open);
-      this.frontHappy.push(happy);
-    }
-    if (s.brows > 0.05) {
-      const browColor = this.marking('brows') ?? mix(headColor, '#ffffff', luminance(headColor) < 0.3 ? 0.3 : 0.15);
-      for (const side of [-1, 1]) {
-        const brow = new PathBuilder().M(side * 3, -8).C(side * 5, -11 - 2 * s.brows, side * 10, -11 - 2 * s.brows, side * 12, -8).C(side * 8, -9, side * 5, -8.6, side * 3, -8).Z();
-        faceGroup.insertAdjacentHTML('beforeend', `<path d="${brow}" fill="${browColor}"/>`);
-      }
-    }
-    const anchors = this.frontAnchors(collarY, collarHalf);
-    const eyeGear = findAccessory(this.spec.gear.eyes);
-    if (eyeGear) faceGroup.insertAdjacentHTML('beforeend', eyeGear.front(anchors));
-    const headGear = findAccessory(this.spec.gear.head);
-    if (headGear) h.insertAdjacentHTML('beforeend', headGear.front(anchors));
+    this.root.appendChild(this.stack);
+    if (this.look.filter) this.root.setAttribute('filter', `url(#${this.uid}-${this.look.filter})`);
+    this.build();
   }
 
   /* ------------------------------------------------------------------ building ---------------------------------- */
 
-  private bone(name: string, parent: Bone | null, pivot: Vec, restRot = 0, container?: SVGGElement): Bone {
-    const g = el('g', {'data-bone': name});
-    (container ?? parent?.el ?? this.root).appendChild(g);
-    const bone: Bone = {
-      el: g, parent, px: pivot[0], py: pivot[1], restRot, rot: 0, tx: 0, ty: 0, sx: 1, sy: 1, world: IDENTITY,
-    };
-    this.bones.set(name, bone);
-    this.order.push(bone);
-    return bone;
-  }
-
-  /** A part: its base shape, then markings, shading and lines clipped to that shape. */
-  private part(parent: SVGGElement, name: string, d: string, fill: string, extras: (clip: string) => string = () => '',
-               far = false): SVGGElement {
-    const id = `${this.uid}-${name}`;
-    const clip = el('clipPath', {id: `${id}-clip`});
-    clip.appendChild(el('path', {d}));
-    this.defs.appendChild(clip);
-    const g = el('g', {'data-part': name});
-    g.innerHTML = `<path d="${d}" fill="${fill}"/>`
-      + `<g clip-path="url(#${id}-clip)">${extras(`url(#${id}-clip)`)}${this.styleExtras(d)}${far ? `<path d="${d}" fill="${FAR_SHADE}"/>` : ''}</g>`;
-    parent.appendChild(g);
-    return g;
-  }
-
-  /** What a style adds on top of every part, clipped to it. */
-  private styleExtras(d: string): string {
-    switch (this.style) {
-      case 'detailed':
-        // Soft light from above, a glossy spot, and fur texture along the edges.
-        return `<path d="${d}" fill="url(#${this.uid}-vshade)"/><path d="${d}" fill="url(#${this.uid}-gloss)"/>`
-          + `<path d="${d}" fill="none" stroke="${this.lineColor}" stroke-opacity=".38" stroke-width="2.4" stroke-dasharray="0.6 1.7" stroke-linecap="round"/>`
-          + `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="5" stroke-dasharray="0.4 3.1" stroke-linecap="round"/>`;
-      case 'sketch':
-        return `<path d="${d}" fill="none" stroke="#2b2b2b" stroke-opacity=".25" stroke-width="1.4" stroke-dasharray="3 2 6 1.5"/>`;
-      case 'watercolor':
-        return `<path d="${d}" fill="none" stroke="${this.lineColor}" stroke-opacity=".18" stroke-width="4"/>`;
-      case 'clay':
-        // Every part darkens towards its edges and catches a soft highlight: it reads as a rounded solid.
-        return `<path d="${d}" fill="url(#${this.uid}-round)"/><path d="${d}" fill="url(#${this.uid}-shine)"/>`;
-      case 'lowpoly':
-        return this.facets(d);
-      case 'toon':
-        return `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="8 40" stroke-linecap="round"/>`;
-      default:
-        return '';
-    }
-  }
-
-  /**
-   * Low-poly: the part is split into triangles, each lit as a flat facet turned a little its own way, with a
-   * thin dark edge, like the faceted HomeLab UI logo. Built once per part.
-   */
-  private facets(d: string): string {
-    const outline = this.outlines.get(d);
-    if (!outline) return '';
-    const pts = outline.points(3);
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-    const cell = Math.max(5, Math.min(w, h) / 2.2);
-    const cols = Math.max(1, Math.round(w / cell)), rows = Math.max(1, Math.round(h / cell));
-    const random = seededRandom(this.spec.seed + Math.round(x0 * 13 + y0 * 7 + w));
-    const grid: Vec[][] = [];
-    for (let j = 0; j <= rows; j++) {
-      grid.push([]);
-      for (let i = 0; i <= cols; i++) {
-        const edge = i === 0 || j === 0 || i === cols || j === rows;
-        const jitter = edge ? 0 : 0.32;
-        grid[j].push([x0 + (i + (random() - 0.5) * jitter) * (w / cols), y0 + (j + (random() - 0.5) * jitter) * (h / rows)]);
-      }
-    }
-    let out = '';
-    const tri = (a: Vec, b: Vec, c: Vec) => {
-      // A facet facing up-left is lit, one facing down-right is in shade.
-      const cy = (a[1] + b[1] + c[1]) / 3, cx = (a[0] + b[0] + c[0]) / 3;
-      const slope = ((y0 + h / 2 - cy) / h) * 0.9 + ((x0 + w / 2 - cx) / w) * 0.4 + (random() - 0.5) * 0.7;
-      const fill = slope > 0 ? `rgba(255,246,214,${(slope * 0.3).toFixed(3)})` : `rgba(40,10,4,${(-slope * 0.32).toFixed(3)})`;
-      out += `<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}L${f(c[0])} ${f(c[1])}Z" fill="${fill}" stroke="#2a0b05" stroke-opacity=".22" stroke-width=".55" stroke-linejoin="round"/>`;
-    };
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i + 1], e = grid[j + 1][i];
-        if ((i + j) % 2) {
-          tri(a, b, c);
-          tri(a, c, e);
-        } else {
-          tri(a, b, e);
-          tri(b, c, e);
-        }
-      }
-    }
-    return out;
-  }
-
-  private marking(id: MarkingId): string | undefined {
-    return this.spec.colors.markings[id];
-  }
-
-  /** Size of a marking as chosen (1 is the coat's own). */
   private size(id: MarkingId): number {
     return this.spec.markingSizes[id] ?? 1;
   }
 
+  private layer(name: string, prio: number, ...children: (SVGElement | null)[]): Layer {
+    const el = svg('g', {'data-part': name});
+    for (const node of children) if (node) el.appendChild(node);
+    const layer = {el, key: 0, prio};
+    this.layers.push(layer);
+    this.layerOf.set(name, layer);
+    this.stack.appendChild(el);
+    return layer;
+  }
+
+  private solid(name: string, fill: string): Solid {
+    const solid = new Solid(`${this.uid}-${name}`, this.defs, fill);
+    solid.faceted = this.look.facets;
+    return solid;
+  }
+
+  /** A copy of an outline (by its id) painted differently; it follows the part's stretch. */
+  private copy(id: string, solid: Solid | null, attrs: Record<string, string | number>): SVGUseElement {
+    const use = svg('use', {href: `#${id}`, ...attrs});
+    solid?.mirrors.push(use);
+    return use;
+  }
+
+  /** Adds an outline to the border round the whole dog. */
+  private outline(id: string, solid: Solid | null, back = false) {
+    this.halo?.appendChild(this.copy(id, solid, {}));
+    this.whole?.appendChild(this.copy(id, solid, {}));
+    if (back) this.backLine?.appendChild(this.copy(id, solid, {}));
+  }
+
   /**
-   * The coat pattern on one part, clipped to it by the caller. `box` is the part's extent in its own frame (its
-   * top is the dog's back), `count` the dots a Dalmatian would have there.
+   * What lies under a part in its layer: its shadow on the parts behind it and its contour line. The line is
+   * drawn full width behind the part, so only its outer half shows, over whatever the part covers.
    */
-  private spots(seedOffset: number, box: [number, number, number, number], count: number, scale = 1): string {
-    const pattern = this.spec.pattern;
-    if (!pattern) return '';
-    const random = seededRandom(this.spec.seed + seedOffset * 7919 + pattern.type.length * 131);
-    const [x0, y0, x1, y1] = box;
-    const w = x1 - x0, h = y1 - y0;
-    const {color, density} = pattern;
-    const size = pattern.size * scale;
-    const point = () => [x0 + random() * w, y0 + random() * h] as const;
-    let out = '';
-    switch (pattern.type) {
-      case 'dots': {
-        const n = Math.max(1, Math.round(count * density / Math.max(0.6, size)));
-        for (let i = 0; i < n; i++) {
-          const [cx, cy] = point();
-          const r = (1.6 + random() * 1.8) * size;
-          out += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(r * (1 + random() * 0.5))}" ry="${f(r)}" `
-            + `transform="rotate(${f(random() * 180)} ${f(cx)} ${f(cy)})" fill="${color}"/>`;
-        }
-        break;
-      }
-      case 'patches':
-      case 'merle': {
-        const merle = pattern.type === 'merle';
-        const n = Math.max(1, Math.round((merle ? count * 0.7 : count * 0.22) * density / Math.max(0.6, size)));
-        for (let i = 0; i < n; i++) {
-          const [cx, cy] = point();
-          const r = (merle ? 2.5 + random() * 4 : 7 + random() * 7) * size;
-          const tone = merle && random() < 0.4 ? mix(color, this.spec.colors.base, 0.45) : color;
-          out += `<path d="${blob(cx, cy, r, random, merle ? 9 : 7, merle ? 0.45 : 0.25)}" fill="${tone}"/>`;
-        }
-        break;
-      }
-      case 'ticked': {
-        const n = Math.round(w * h / 22 * density);
-        for (let i = 0; i < n; i++) {
-          const [cx, cy] = point();
-          out += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f((0.45 + random() * 0.55) * size)}" fill="${color}" fill-opacity=".85"/>`;
-        }
-        break;
-      }
-      case 'brindle':
-      case 'tabby': {
-        const tabby = pattern.type === 'tabby';
-        const gap = (tabby ? 9 : 3.6) / density;
-        for (let x = x0 - h * 0.3; x < x1 + gap; x += gap * (0.7 + random() * 0.6)) {
-          const lean = (random() - 0.5) * h * 0.3 + h * 0.15;
-          const wobble = (tabby ? 3 : 1.6) * size;
-          out += `<path d="M${f(x)} ${f(y0)}C${f(x + wobble)} ${f(y0 + h * 0.3)} ${f(x + lean - wobble)} ${f(y0 + h * 0.65)} ${f(x + lean)} ${f(y1)}" `
-            + `fill="none" stroke="${color}" stroke-opacity="${tabby ? 0.85 : 0.55}" stroke-width="${f((tabby ? 2.6 : 1.1) * size * (0.7 + random() * 0.6))}" stroke-linecap="round"/>`;
-        }
-        break;
-      }
-      case 'sable':
-        out += `<rect x="${f(x0)}" y="${f(y0)}" width="${f(w)}" height="${f(h)}" fill="url(#${this.uid}-sable)"/>`;
-        break;
+  private under(id: string, solid: Solid | null, line = true): SVGElement[] {
+    const look = this.look, out: SVGElement[] = [];
+    this.outline(id, solid);
+    if (solid) this.outline(`${id}-fur`, solid);
+    if (look.layerShadow) {
+      const shadow = svg('g', {transform: 'translate(1.1 1.9)'});
+      shadow.appendChild(this.copy(id, solid, {fill: '#1c1206', 'fill-opacity': look.layerShadow}));
+      out.push(shadow);
+    }
+    if (look.contact) {
+      // A soft shadow on whatever the part lies over, kept inside the dog so it does not spill on the room.
+      const shadow = svg('g', {'clip-path': `url(#${this.uid}-whole)`, fill: 'none', stroke: '#1c1206'});
+      shadow.appendChild(this.copy(id, solid, {'stroke-opacity': look.contact * 0.55, 'stroke-width': 7}));
+      shadow.appendChild(this.copy(id, solid, {'stroke-opacity': look.contact, 'stroke-width': 3}));
+      out.push(shadow);
+    }
+    if (look.line && line) {
+      const attrs = {
+        fill: 'none', stroke: this.lineColor, 'stroke-width': look.line.width * 2, 'stroke-opacity': look.line.opacity, 'stroke-linejoin': 'round',
+        'stroke-linecap': 'round',
+      };
+      out.push(this.copy(id, solid, attrs));
+      if (solid) out.push(this.copy(`${id}-fur`, solid, attrs));
     }
     return out;
   }
 
-  /** Fur that sticks out along part of an outline: pointed tufts, or round curls for a poodle. */
-  private fur(path: PathBuilder, segments: number[], perSegment: number, length: number, fill: string): string {
-    const s = this.spec.shape;
-    if (length <= 0.3) return '';
-    const samples = path.sample(segments, perSegment);
-    if (s.coat === 'curly') {
-      return samples.map(({p, n}) => `<circle cx="${f(p[0] + n[0] * length * 0.25)}" cy="${f(p[1] + n[1] * length * 0.25)}" `
-        + `r="${f(length * 0.62)}" fill="${fill}"/>`).join('');
+  /** A marking's shape on a part, if the dog has that marking. */
+  private mark(parent: SVGGElement, name: string, color: string | undefined, attrs: Record<string, string | number> = {}): SVGPathElement | null {
+    if (!color) return null;
+    const path = svg('path', {fill: color, ...attrs});
+    parent.appendChild(path);
+    this.paint.set(name, path);
+    return path;
+  }
+
+  private set(name: string, d: () => string) {
+    const path = this.paint.get(name);
+    if (path) path.setAttribute('d', d());
+  }
+
+  /** The darker back of a sable coat, under the markings. */
+  private sable(solid: Solid) {
+    if (this.spec.pattern?.type !== 'sable') return;
+    solid.el.insertBefore(svg('use', {href: `#${solid.id}`, fill: `url(#${this.uid}-sable)`}), solid.over);
+  }
+
+  /** The style's paint on a part: shading, highlights, facets, fur strokes. */
+  private dress(solid: Solid, finish: Finish) {
+    const look = this.look, uid = this.uid;
+    const dressing: Dressing = {finish, far: null, gloss: [], bands: [], facets: [], strokes: [], strokePaths: []};
+    for (const band of look.bands) {
+      const rect = svg('rect', {x: -300, width: 600, fill: `url(#${uid}-${band.fill})`, opacity: band.opacity});
+      solid.over.appendChild(rect);
+      dressing.bands.push({rect, from: band.from});
     }
+    if (look.facets) {
+      for (const [color, opacity] of [['#ffffff', 0.26], ['#ffffff', 0.11], ['#000000', 0.1], ['#000000', 0.22]] as [string, number][]) {
+        const path = svg('path', {fill: color, 'fill-opacity': opacity, stroke: color, 'stroke-opacity': opacity * 0.6, 'stroke-width': 0.3});
+        solid.over.appendChild(path);
+        dressing.facets.push(path);
+      }
+    }
+    if (look.fur) {
+      const dark = luminance(this.base) < 0.25;
+      for (const [color, opacity] of [[dark ? '#ffffff' : '#2a1608', dark ? 0.16 : 0.2], ['#ffffff', dark ? 0.1 : 0.3]] as [string, number][]) {
+        const path = svg('path', {fill: 'none', stroke: color, 'stroke-opacity': opacity, 'stroke-width': 0.7, 'stroke-linecap': 'round'});
+        solid.over.appendChild(path);
+        dressing.strokePaths.push(path);
+      }
+    }
+    if (look.shade) solid.el.appendChild(svg('use', {href: `#${solid.id}`, fill: `url(#${uid}-shade)`}));
+    if (look.gloss) {
+      const clipped = svg('g', {'clip-path': `url(#${solid.clipId})`});
+      for (const _ of finish.gloss ?? []) {
+        const circle = svg('circle', {fill: `url(#${uid}-gloss)`});
+        clipped.appendChild(circle);
+        dressing.gloss.push(circle);
+      }
+      solid.el.appendChild(clipped);
+    }
+    if (finish.far) {
+      dressing.far = svg('use', {href: `#${solid.id}`, fill: '#150c06', opacity: 0});
+      solid.el.appendChild(dressing.far);
+    }
+    this.dressings.set(solid, dressing);
+  }
+
+  /** Fur strokes are placed once the part's spheres are known (first frame). */
+  private placeStrokes(solid: Solid, dressing: Dressing) {
+    const count = this.look.fur, flow = dressing.finish.flow;
+    const random = seededRandom(this.spec.seed + solid.id.length * 977 + solid.radii.length);
+    solid.radii.forEach((r, node) => {
+      if (r < 3.2) return;
+      const n = Math.round(count * clamp(r / 12, 0.4, 1.6));
+      for (let i = 0; i < n; i++) {
+        const z = random() * 2 - 1, phi = random() * Math.PI * 2, q = Math.sqrt(1 - z * z);
+        const a: V3 = [q * Math.cos(phi), q * Math.sin(phi), z];
+        const reach = 0.16 + random() * 0.14;
+        dressing.strokes.push({node, a, b: norm3([a[0] + flow[0] * reach, a[1] + flow[1] * reach, a[2] + flow[2] * reach]), tone: random() < 0.6 ? 0 : 1});
+      }
+    });
+  }
+
+  private updateDress(solid: Solid, farness = 0) {
+    const dressing = this.dressings.get(solid);
+    if (!dressing) return;
+    const height = solid.bottom - solid.top;
+    for (const band of dressing.bands) {
+      band.rect.setAttribute('y', r1(solid.top + height * band.from));
+      band.rect.setAttribute('height', r1(height * (1 - band.from) + 2));
+    }
+    dressing.far?.setAttribute('opacity', (clamp(farness, 0, 1) * this.look.far).toFixed(2));
+    const glossOn = dressing.finish.gloss ?? [];
+    dressing.gloss.forEach((circle, i) => {
+      const node = glossOn[i], r = solid.radii[node];
+      circle.setAttribute('cx', r1(solid.qx[node] - r * 0.3));
+      circle.setAttribute('cy', r1(solid.qy[node] - r * 0.38));
+      circle.setAttribute('r', r1(r * 0.7));
+    });
+    if (dressing.strokePaths.length) {
+      if (!dressing.strokes.length) this.placeStrokes(solid, dressing);
+      const d = ['', ''];
+      for (const stroke of dressing.strokes) {
+        const a = solid.surface(stroke.node, stroke.a);
+        if (a[2] < 0.15) continue;
+        const b = solid.surface(stroke.node, stroke.b);
+        d[stroke.tone] += `M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}`;
+      }
+      dressing.strokePaths.forEach((path, i) => path.setAttribute('d', d[i]));
+    }
+    if (dressing.facets.length) this.drawFacets(solid, dressing);
+  }
+
+  /**
+   * Low-poly: the part as a coarse mesh (rings of flat faces along its spheres, closed with a fan at each end),
+   * each face that looks at the viewer lit by where it faces.
+   */
+  private drawFacets(solid: Solid, dressing: Dressing) {
+    const {chain, axis} = dressing.finish;
+    const sides = 8, d = ['', '', '', ''];
+    const dir = (j: number, tilt = 0): V3 => {
+      const a = (j / sides) * Math.PI * 2 + 0.39;
+      const c = Math.cos(a), s = Math.sin(a);
+      return axis === 0 ? norm3([tilt, c, s]) : norm3([c, tilt, s]);
+    };
+    const face = (n: V3, salt: number, points: [number, number, number][]) => {
+      if (solid.facing(chain[0], n) < 0.04) return;
+      const tone = solid.light(n) + ((salt * 37) % 7 - 3) * 0.05;
+      const bucket = tone > 0.55 ? 0 : tone > 0.2 ? 1 : tone > -0.22 ? -1 : tone > -0.55 ? 2 : 3;
+      if (bucket < 0) return;
+      d[bucket] += 'M' + points.map(p => `${r1(p[0])} ${r1(p[1])}`).join('L') + 'Z';
+    };
+    const rings = chain.map(node => Array.from({length: sides}, (_, j) => solid.surface(node, dir(j))));
+    for (let s = 0; s + 1 < chain.length; s++) {
+      for (let j = 0; j < sides; j++) {
+        const k = (j + 1) % sides;
+        face(dir(j + 0.5), s * sides + j, [rings[s][j], rings[s][k], rings[s + 1][k], rings[s + 1][j]]);
+      }
+    }
+    // The two ends: a fan to the pole.
+    for (const [index, sign] of [[0, -1], [chain.length - 1, 1]] as [number, number][]) {
+      const pole = solid.surface(chain[index], axis === 0 ? [sign, 0, 0] : [0, sign, 0]);
+      for (let j = 0; j < sides; j++) {
+        const k = (j + 1) % sides;
+        face(dir(j + 0.5, sign * 0.9), index * 11 + j + 3, [pole, rings[index][j], rings[index][k]]);
+      }
+    }
+    dressing.facets.forEach((path, i) => path.setAttribute('d', d[i]));
+  }
+
+  /** The coat pattern on a part: where its spots, ticks or stripes sit, fixed for this dog. */
+  private addCoat(solid: Solid, seed: number, radii: number[], count: number, opts: {axis?: 0 | 1; full?: boolean; stripes?: [number, number, number][]} = {}) {
+    const pattern = this.spec.pattern;
+    if (!pattern || pattern.type === 'sable') return;
+    const random = seededRandom(this.spec.seed + seed * 7919 + pattern.type.length * 131);
+    const color = this.look.tint(pattern.color);
+    const direction = (): V3 => {
+      const z = random() * 2 - 1, phi = random() * Math.PI * 2, r = Math.sqrt(1 - z * z);
+      return [r * Math.cos(phi), r * Math.sin(phi), z];
+    };
+    const pickNode = () => Math.floor(random() * radii.length);
+    let coat: Coat;
+    switch (pattern.type) {
+      case 'dots':
+      case 'patches':
+      case 'merle': {
+        const merle = pattern.type === 'merle', patches = pattern.type === 'patches';
+        coat = new Coat(solid.over, merle ? [color, mix(color, this.base, 0.45)] : [color], null, 0, 0);
+        const n = Math.max(1, Math.round((patches ? count * 0.3 : merle ? count * 0.8 : count) * pattern.density / Math.max(0.6, pattern.size)));
+        for (let i = 0; i < n; i++) {
+          const node = pickNode();
+          const size = (patches ? 7 + random() * 6 : merle ? 3 + random() * 4 : 1.9 + random() * 1.9) * pattern.size;
+          coat.spots.push({
+            node, n: direction(), angle: Math.min(1.3, size / radii[node]),
+            wobble: patches || merle ? Array.from({length: 9}, () => 0.7 + random() * 0.6) : undefined,
+            tone: merle && random() < 0.4 ? 1 : 0,
+          });
+        }
+        break;
+      }
+      case 'ticked': {
+        coat = new Coat(solid.over, [], color, 1.5 * pattern.size, 0.85);
+        const n = Math.round(count * 5 * pattern.density);
+        for (let i = 0; i < n; i++) coat.ticks.push({node: pickNode(), n: direction()});
+        break;
+      }
+      default: {
+        const tabby = pattern.type === 'tabby';
+        coat = new Coat(solid.over, [], color, (tabby ? 2.6 : 1.2) * pattern.size, tabby ? 0.85 : 0.6);
+        coat.axis = opts.axis ?? 0;
+        coat.full = !!opts.full;
+        const gap = (tabby ? 9 : 4.5) / Math.max(0.3, pattern.density);
+        for (const [a, b, length] of opts.stripes ?? []) {
+          for (let x = random() * gap; x < length; x += gap * (0.75 + random() * 0.5)) {
+            coat.rings.push({a, b, f: x / length, lean: (random() - 0.5) * 1.6});
+          }
+        }
+      }
+    }
+    this.coats.set(solid, coat);
+  }
+
+  /** A fan of fur tufts on a sphere, around a direction. */
+  private addTufts(solid: Solid, node: number, around: V3, spread: number, count: number, length: number, flow: V3) {
+    if (length < 0.4) return;
+    const list = this.tufts.get(solid) ?? [];
+    this.tufts.set(solid, list);
+    around = norm3(around);
+    const helper: V3 = Math.abs(around[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = norm3([around[1] * helper[2] - around[2] * helper[1], around[2] * helper[0] - around[0] * helper[2], around[0] * helper[1] - around[1] * helper[0]]);
+    const v: V3 = [around[1] * u[2] - around[2] * u[1], around[2] * u[0] - around[0] * u[2], around[0] * u[1] - around[1] * u[0]];
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + this.random() * 0.5, t = spread * (0.35 + 0.65 * this.random());
+      const n = norm3([
+        around[0] * Math.cos(t) + (u[0] * Math.cos(a) + v[0] * Math.sin(a)) * Math.sin(t),
+        around[1] * Math.cos(t) + (u[1] * Math.cos(a) + v[1] * Math.sin(a)) * Math.sin(t),
+        around[2] * Math.cos(t) + (u[2] * Math.cos(a) + v[2] * Math.sin(a)) * Math.sin(t),
+      ]);
+      list.push({node, n, flow: norm3([n[0] + flow[0], n[1] + flow[1], n[2] + flow[2]]), length: length * (0.75 + this.random() * 0.5)});
+    }
+  }
+
+  private furPath(solid: Solid, tufts: Tuft[], basis: M3, k: number): string {
     let d = '';
-    samples.forEach(({p, n: normal}, i) => {
-      // Long silky hair hangs down whichever way the outline faces.
-      const n: Vec = s.coat === 'long' ? normalizeVec([normal[0] * 0.45, normal[1] * 0.45 + 0.8]) : normal;
-      const t: Vec = [-n[1], n[0]];
-      const w = length * 0.42;
-      const len = length * (0.75 + ((i * 37) % 10) / 22);
-      const a: Vec = [p[0] - t[0] * w, p[1] - t[1] * w];
-      const b: Vec = [p[0] + t[0] * w, p[1] + t[1] * w];
-      // Tufts lean towards the end of the outline, the way fur lies.
-      const tip: Vec = [p[0] + n[0] * len + t[0] * len * 0.55, p[1] + n[1] * len + t[1] * len * 0.55];
-      d += `M${f(a[0])} ${f(a[1])}Q${f(p[0] + n[0] * len * 0.5)} ${f(p[1] + n[1] * len * 0.5)} ${f(tip[0])} ${f(tip[1])}`
-        + `Q${f(b[0] + n[0] * len * 0.15)} ${f(b[1] + n[1] * len * 0.15)} ${f(b[0])} ${f(b[1])}Z`;
-    });
-    return `<path d="${d}" fill="${fill}"/>`;
+    for (const tuft of tufts) {
+      const r = solid.radii[tuft.node] * 0.88;
+      const from = solid.world(tuft.node, [tuft.n[0] * r, tuft.n[1] * r, tuft.n[2] * r * k]);
+      d += tuftPath(solid, from, rotate(basis, tuft.flow), tuft.length + r * 0.12, tuft.length * 0.42);
+    }
+    return d;
   }
 
-  private fluffLength(factor: number): number {
-    const s = this.spec.shape;
-    const coatBoost = s.coat === 'short' ? 0.35 : s.coat === 'curly' ? 1.15 : s.coat === 'long' ? 1.7 : 1;
-    return s.chestDepth * 0.13 * s.fluff * coatBoost * factor;
+  private drawFur(solid: Solid, basis: M3, k = 1, fuzzNodes = solid.radii.length) {
+    if (this.look.fuzz && this.spec.shape.coat !== 'curly') {
+      // A bristly edge: short tufts all round every sphere, lying down and back a little as fur does.
+      const tufts = this.tufts.get(solid);
+      let d = tufts ? this.furPath(solid, tufts, basis, k) : '';
+      const count = Math.min(fuzzNodes, solid.radii.length);
+      for (let i = 0; i < count; i++) {
+        const r = solid.radii[i];
+        if (r < 3) continue;
+        const cx = solid.qx[i], cy = solid.qy[i];
+        const n = Math.max(6, Math.round((Math.PI * 2 * r) / 3.1));
+        const length = 1.5 + Math.min(1.6, this.fluff * 0.4), w = 0.95;
+        for (let j = 0; j < n; j++) {
+          const a = (j / n) * Math.PI * 2 + i * 1.3;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const bx = cx + ca * r * 0.96, by = cy + sa * r * 0.96;
+          // Tufts buried in the next sphere along never show.
+          let buried = false;
+          for (const o of [i - 1, i + 1]) {
+            if (o >= 0 && o < solid.radii.length && Math.hypot(bx - solid.qx[o], by - solid.qy[o]) < solid.radii[o] - 1.2) buried = true;
+          }
+          if (buried) continue;
+          const len = length * (0.75 + ((i * 5 + j * 7) % 5) * 0.12);
+          d += `M${r1(bx - sa * w)} ${r1(by + ca * w)}L${r1(bx + ca * len + 0.2 * len)} ${r1(by + sa * len + 0.45 * len)}L${r1(bx + sa * w)} ${r1(by - ca * w)}Z`;
+        }
+      }
+      solid.fur.setAttribute('d', d);
+      return;
+    }
+    if (this.spec.shape.coat === 'curly') {
+      // A curly coat: bumps all round every sphere, so the outline is scalloped from any side.
+      const bump = Math.max(2.2, this.fluff * 0.62);
+      let d = '';
+      for (let i = 0; i < solid.radii.length; i++) {
+        const r = solid.radii[i];
+        if (r < 3.4) continue;
+        const n = Math.max(5, Math.round((Math.PI * 2 * r) / (bump * 1.7)));
+        for (let j = 0; j < n; j++) {
+          const a = (j / n) * Math.PI * 2 + i * 0.7;
+          d += circlePath(solid.qx[i] + Math.cos(a) * r * 0.97, solid.qy[i] + Math.sin(a) * r * 0.97, bump * (0.85 + ((i * 7 + j * 3) % 4) * 0.1));
+        }
+      }
+      solid.fur.setAttribute('d', d);
+      return;
+    }
+    const tufts = this.tufts.get(solid);
+    if (tufts) solid.fur.setAttribute('d', this.furPath(solid, tufts, basis, k));
   }
 
-  private build(nx: number, mb: number) {
-    const s = this.spec.shape;
-    const m = this.metrics;
+  private build() {
+    const s = this.spec.shape, mk = this.mk, base = this.base;
     const CD = s.chestDepth, BL = s.bodyLength;
+    const fl = this.fluff, curly = s.coat === 'curly', furry = s.coat !== 'short';
 
-    const root = this.bone('root', null, [0, 0]);
-    root.el.setAttribute('filter', `url(#${this.uid}-outline)`);
-    const body = this.bone('body', root, [-m.centerX, -m.hipHeight]);
+    // Tail.
+    const tailColor = mk.tail ?? base;
+    this.tail = this.solid('tail', tailColor);
+    if (s.tail === 'pompom' && mk.tailTip) this.tail.fur.setAttribute('fill', mk.tailTip);
+    this.sable(this.tail);
+    const tailNodes = this.tailLine.length;
+    const tailChain = this.tailLine.map((_, i) => i);
+    this.addCoat(this.tail, 6, this.tailLine.map(n => n.r), 4, {
+      axis: 0, full: true,
+      stripes: this.tailLine.slice(1).map((n, i) => [i, i + 1, Math.hypot(n.p[0] - this.tailLine[i].p[0], n.p[1] - this.tailLine[i].p[1])] as [number, number, number]),
+    });
+    this.mark(this.tail.over, 'tailTip', mk.tailTip);
+    this.dress(this.tail, {chain: tailChain, axis: 0, flow: [-1, 0.2, 0]});
+    if (s.tail === 'plume') {
+      for (let i = 1; i < tailNodes; i++) this.addTufts(this.tail, i, [0, 1, 0], 0.5, 4, Math.max(fl, 2.5) * 1.6, [-0.4, 0.5, 0]);
+    } else if (s.tail === 'pompom') {
+      this.addTufts(this.tail, tailNodes - 1, [0, -1, 0], 3, 14, curly ? Math.max(fl, 3) : 4, [0, 0, 0]);
+    } else if (furry || s.tail === 'saber' || s.tail === 'curl') {
+      for (let i = 1; i < tailNodes; i++) this.addTufts(this.tail, i, [-0.6, 0.6, 0], 2.4, curly ? 7 : 5, Math.max(fl, 1.6), [-0.5, 0.3, 0]);
+    }
+    this.tailUnder = this.under(this.tail.id, this.tail);
+    this.layer('tail', 1, ...this.tailUnder, this.tail.el);
 
-    const xr = -CD * 0.42;
-    const tail = this.bone('tail', body, [xr + CD * 0.14, -CD * 0.4 + s.backSlope * 0.6], tailRest(s.tail));
-    this.drawTail(tail.el);
+    // Legs.
+    for (const id of LEGS) {
+      const hind = id.startsWith('hind');
+      const leg = this.solid(id, base);
+      this.legs[id] = leg;
+      const upperR = CD * (hind ? 0.3 : 0.2) * s.legThickness;
+      const m = this.metrics;
+      this.addCoat(leg, hind ? 7 : 8, [upperR, upperR * 0.5], hind ? 4 : 3, {
+        axis: 1, full: true, stripes: [[0, 1, hind ? m.hindUpper : m.frontUpper], [1, 2, hind ? m.hindLower : m.frontLower]],
+      });
+      this.mark(leg.over, `${id}-socks`, mk.socks);
+      this.dress(leg, {chain: [0, 1, 2, 3], axis: 1, flow: [0, 1, 0], far: true});
+      if (s.coat === 'feathered' || s.coat === 'long' || (s.coat === 'plush' && hind)) {
+        // Feathering down the back of the legs ("trousers" on the hind legs).
+        this.addTufts(leg, 0, [-0.8, 0.5, 0], 0.7, 5, fl * (hind ? 1 : 0.8), [-0.2, 0.7, 0]);
+        this.addTufts(leg, 1, [-1, 0, 0], 0.6, 4, fl * 0.8, [-0.1, 0.8, 0]);
+        if (s.coat === 'long') this.addTufts(leg, 2, [0, 0.4, 0], 2.6, 7, fl * 0.7, [0, 1, 0]);
+      }
+      this.layer(id, 3, ...this.under(leg.id, leg), leg.el);
+    }
 
-    this.leg(body, 'hindFar', true);
-    this.leg(body, 'frontFar', true);
-    this.drawTorso(body.el);
+    // Torso.
+    this.torso = this.solid('torso', base);
+    this.sable(this.torso);
+    const spineCount = this.spine.length, chestNode = spineCount - 1;
+    this.addCoat(this.torso, 1, this.spine.map(n => n.r), 18, {
+      stripes: this.spine.slice(1).map((n, i) => [i, i + 1, n.x - this.spine[i].x] as [number, number, number]),
+    });
+    this.mark(this.torso.over, 'saddle', mk.saddle);
+    this.mark(this.torso.over, 'belly', mk.belly);
+    this.mark(this.torso.over, 'chest', mk.chest);
+    this.dress(this.torso, {chain: this.spine.map((_, i) => i), axis: 0, flow: [-0.8, 0.45, 0], gloss: [chestNode, 0]});
+    if (mk.chest) this.torso.fur.setAttribute('fill', mk.chest);
+    this.addTufts(this.torso, chestNode, [0.75, 0.6, 0], 0.95, furry ? 12 : 7, fl * 1.25, [-0.2, 0.7, 0]);
+    this.bellyFur = svg('path', {id: `${this.torso.id}-belly`, fill: mk.belly ?? base});
+    this.torso.el.insertBefore(this.bellyFur, this.torso.shape);
+    for (let i = 1; i < spineCount - 1; i++) {
+      for (const z of [0, 0.5, -0.5]) {
+        if (fl * 0.8 > 0.4 && (furry || z === 0)) {
+          this.bellyTufts.push({node: i, n: norm3([0, 1, z]), flow: norm3([-0.5, 1, z * 0.3]), length: fl * (s.coat === 'long' ? 1.1 : 0.8)});
+        }
+      }
+    }
+    this.skirt.forEach((_, i) => {
+      for (const z of [0, 0.7, -0.7]) this.bellyTufts.push({node: spineCount + i, n: norm3([0, 1, z]), flow: [0, 1, 0], length: fl * 0.9});
+    });
+    if (furry) this.addTufts(this.torso, 0, [-0.85, 0.35, 0], 1, 7, fl * 0.85, [-0.4, 0.5, 0]);
+    const torsoUnder = this.under(this.torso.id, this.torso);
+    this.outline(`${this.torso.id}-belly`, this.torso);
+    this.layer('torso', 5, ...torsoUnder, this.torso.el);
 
-    const neck = this.bone('neck', body, [BL - CD * 0.04, -CD * 0.42], NECK_REST);
-    this.drawNeck(neck.el);
-    const head = this.bone('head', neck, [0, -s.neckLength], -NECK_REST);
-    head.sx = head.sy = m.headScale;
-    this.drawHead(head, nx, mb);
+    // Neck, and what is worn round it. Its outline is drawn behind the whole dog: over the body it would cut
+    // the neck off from the chest.
+    this.neck = this.solid('neck', base);
+    this.sable(this.neck);
+    const neckR0 = CD * 0.36, neckR1 = CD * 0.29 * Math.sqrt(s.headSize);
+    this.addCoat(this.neck, 2, [neckR0, neckR1], 6, {axis: 1, stripes: [[0, 1, s.neckLength + CD * 0.1]]});
+    this.mark(this.neck.over, 'neck-saddle', mk.saddle);
+    this.mark(this.neck.over, 'neck-front', mk.chest ?? mk.face);
+    this.dress(this.neck, {chain: [0, 1], axis: 1, flow: [0, 1, 0]});
+    const frontFur = mk.chest ?? mk.face;
+    if (frontFur) this.neck.fur.setAttribute('fill', frontFur);
+    if (furry) this.addTufts(this.neck, 0, [0.6, 0.3, 0], 2.2, curly ? 12 : 11, fl * 1.15, [-0.1, 0.8, 0]);
+    this.outline(this.neck.id, this.neck, true);
+    this.outline(`${this.neck.id}-fur`, this.neck, true);
+    const neckUnder: SVGElement[] = [];
+    if (this.look.layerShadow) {
+      const shadow = svg('g', {transform: 'translate(1.1 1.9)'});
+      shadow.appendChild(this.copy(this.neck.id, this.neck, {fill: '#1c1206', 'fill-opacity': this.look.layerShadow}));
+      neckUnder.push(shadow);
+    }
+    this.layer('neck', 6, ...neckUnder, this.neck.el);
+    const span = CD * 0.1 + s.neckLength, collarY = -s.neckLength * 0.42;
+    this.gear = new Gear(this.spec, collarY, neckR0 + (neckR1 - neckR0) * ((CD * 0.1 - collarY) / span) + 0.4, this.kNeck);
+    this.layer('neckwear', 7, this.gear.neck);
 
-    this.leg(body, 'hindNear', false);
-    this.leg(body, 'frontNear', false);
+    this.buildHead();
+    void BL;
   }
 
-  private drawTorso(parent: SVGGElement) {
+  private buildHead() {
+    const s = this.spec.shape, c = this.spec.colors, mk = this.mk;
+    const fl = this.fluff, curly = s.coat === 'curly', furry = s.coat !== 'short';
+    const headColor = mk.head ?? this.base;
+    const jawColor = mk.mask ?? mk.muzzle ?? mk.face ?? mk.chest ?? headColor;
+    const earColor = mk.ears ?? this.base;
+    const look = this.look;
+
+    // Ears.
+    this.buildEarShape();
+    for (let i = 0; i < 2; i++) {
+      const id = `${this.uid}-ear${i}`;
+      const path = svg('path', {id, 'stroke-width': 1.6, 'stroke-linejoin': 'round'});
+      const flap = svg('g', {fill: earColor, stroke: earColor});
+      flap.appendChild(path);
+      const clip = svg('clipPath', {id: `${id}-clip`});
+      const clipPath = svg('path');
+      clip.appendChild(clipPath);
+      this.defs.appendChild(clip);
+      const group = svg('g', {'clip-path': `url(#${id}-clip)`});
+      const inner = this.earErect ? svg('path', {fill: mix(earColor, '#f0b4ad', luminance(earColor) < 0.25 ? 0.35 : 0.55)}) : null;
+      const tip = mk.earTips ? svg('path', {fill: mk.earTips}) : null;
+      const far = svg('path', {fill: '#150c06', opacity: 0});
+      if (tip) group.appendChild(tip);
+      if (inner) group.appendChild(inner);
+      if (look.shade) group.appendChild(svg('use', {href: `#${id}`, fill: `url(#${this.uid}-shade)`, stroke: 'none'}));
+      group.appendChild(far);
+      this.ears.push({path, inner, tip, far, clip: clipPath});
+      this.layer(`ear${i}`, 8, ...this.under(id, null), flap, group);
+    }
+
+    // Lower jaw with the inside of the mouth behind it and the tongue on it.
+    this.jaw = this.solid('jaw', jawColor);
+    this.dress(this.jaw, {chain: [0, 1], axis: 0, flow: [-1, 0.2, 0]});
+    this.mouth = svg('path', {fill: MOUTH_INSIDE});
+    this.mouthFront = svg('path', {fill: MOUTH_INSIDE});
+    this.chin = svg('path', {fill: jawColor});
+    this.tongue = svg('path', {id: `${this.uid}-tongue`, fill: TONGUE});
+    if (s.beard > 0.05) this.addTufts(this.jaw, 2, [0.1, 1, 0], 1.3, 9, 3 + 4 * s.beard, [0, 1, 0]);
+    this.outline(`${this.uid}-tongue`, null);
+    this.layer('jaw', 9, this.mouth, ...this.under(this.jaw.id, this.jaw), this.jaw.el, this.mouthFront, this.chin, this.tongue);
+
+    // Skull and muzzle: one form, so the face flows into the nose in profile.
+    const skull = this.skull = this.solid('skull', headColor);
+    this.sable(skull);
+    this.addCoat(skull, 3, [16.5], 6);
+    this.mark(skull.over, 'eyePatch', mk.eyePatch);
+    this.mark(skull.over, 'face', mk.face);
+    this.mark(skull.over, 'mask', mk.mask);
+    this.mark(skull.over, 'blaze', mk.blaze);
+    this.mark(skull.over, 'brows', mk.brows);
+    // What is painted on the muzzle. Seen from the front it covers the face behind it; from behind the skull
+    // covers it instead, so this group moves to the other end of the paint (see drawHead).
+    const muzzle = this.muzzlePaint = svg('g');
+    const muzzleColor = mk.mask ?? (mk.muzzle && this.size('muzzle') >= 0.9 ? mk.muzzle : mk.face) ?? headColor;
+    this.mark(muzzle, 'muzzle-base', muzzleColor);
+    this.mark(muzzle, 'muzzle', mk.mask ? undefined : mk.muzzle);
+    this.mark(muzzle, 'bridge', mk.blaze);
+    const backOfHead = svg('path', {fill: headColor});
+    this.paint.set('back-of-head', backOfHead);
+    skull.over.insertBefore(backOfHead, skull.over.firstChild);
+    // In front view the muzzle needs its own light and contour to stand out from the face.
+    const muzzleShade = this.mark(muzzle, 'muzzle-shade', look.shade ? `url(#${this.uid}-shade)` : undefined);
+    const muzzleLine = this.mark(muzzle, 'muzzle-line', 'none', {
+      stroke: this.lineColor, 'stroke-width': look.line ? look.line.width : 0.9, 'stroke-opacity': look.line ? look.line.opacity : 0.35,
+    });
+    this.muzzleFade = [this.paint.get('muzzle-base')!, muzzleLine!];
+    if (muzzleShade) this.muzzleFade.push(muzzleShade);
+    this.lips = svg('path', {
+      fill: 'none', stroke: look.line?.color ?? shade(muzzleColor, luminance(muzzleColor) < 0.25 ? 0.35 : -0.55), 'stroke-width': 1.1,
+      'stroke-opacity': 0.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    });
+    muzzle.appendChild(this.lips);
+    skull.over.appendChild(muzzle);
+    this.dress(skull, {chain: [0], axis: 1, flow: [-1, 0.25, 0], gloss: [0]});
+    if (mk.face) skull.fur.setAttribute('fill', mk.face);
+    if (furry) {
+      for (const z of [0.75, -0.75]) this.addTufts(skull, 0, [-0.25, 0.6, z], 0.5, 4, fl * 0.9, [-0.3, 0.8, 0]);
+    }
+
+    // Eyes sit on the skull and are clipped to it.
+    const eyes = this.eyeGroup = svg('g', {'clip-path': `url(#${skull.clipId})`});
+    const light = luminance(c.eye) > 0.3;
+    const rich = look.richEyes;
+    const browColor = mk.brows ?? mix(headColor, '#ffffff', luminance(headColor) < 0.3 ? 0.3 : 0.15);
+    for (let i = 0; i < 2; i++) {
+      const ring = svg('path', {fill: '#17100b'});
+      const iris = svg('path', {fill: rich && !light ? mix(c.eye, '#b9772e', 0.45) : c.eye});
+      const glow = rich ? svg('path', {fill: `url(#${this.uid}-iris)`}) : null;
+      const pupil = light || rich ? svg('path', {fill: '#0d0907'}) : null;
+      const shine = svg('circle', {fill: '#fff'});
+      const glint = svg('circle', {fill: '#fff', 'fill-opacity': 0.7});
+      const happy = svg('path', {fill: 'none', stroke: '#17100b', 'stroke-width': 1.7, 'stroke-linecap': 'round', opacity: 0});
+      const lid = rich ? svg('path', {fill: 'none', stroke: '#17100b', 'stroke-width': 1.1, 'stroke-linecap': 'round', 'stroke-opacity': 0.8}) : null;
+      const brow = s.brows > 0.05 ? svg('path', {fill: browColor}) : null;
+      for (const el of [ring, iris, glow, pupil, shine, glint, lid, happy, brow]) if (el) eyes.appendChild(el);
+      this.eyes.push({ring, iris, glow, pupil, shine, glint, happy, lid, brow});
+    }
+    skull.mirrors.push(eyes, this.gear.eyes, this.gear.phones);
+    this.layer('skull', 10, ...this.under(skull.id, skull), skull.el, eyes, this.gear.eyes);
+
+    const body = svg('circle', {id: `${this.uid}-nose`, fill: c.nose});
+    const nostrils = svg('path', {fill: 'none', stroke: '#000', 'stroke-opacity': 0.45, 'stroke-width': 1.1, 'stroke-linecap': 'round'});
+    const shine = svg('ellipse', {fill: '#fff', 'fill-opacity': 0.8});
+    const whiskers = look.whiskers
+      ? svg('path', {fill: 'none', stroke: luminance(muzzleColor) < 0.4 ? '#f3ece2' : '#3a2a1e', 'stroke-opacity': 0.55, 'stroke-width': 0.45, 'stroke-linecap': 'round'})
+      : null;
+    this.nose = {body, shine, nostrils, whiskers};
+    this.outline(`${this.uid}-nose`, null);
+    this.layer('nose', 11, whiskers, body, nostrils, shine);
+    this.layer('hat', 12, this.gear.head);
+  }
+
+  /** The ear's flat outline for its style, as points around its root (u forward, v down). */
+  private buildEarShape() {
     const s = this.spec.shape;
-    const CD = s.chestDepth, BL = s.bodyLength;
-    const xr = -CD * 0.42, xf = BL + CD * 0.36;
-    const topR = -CD * 0.5 + s.backSlope, withers = -CD * 0.62;
-    const tuckY = CD * (0.42 - 0.26 * s.tuck);
-    const p = new PathBuilder()
-      .M(xr + CD * 0.15, topR)
-      .C(BL * 0.3, topR - CD * 0.07, BL * 0.62, withers + CD * 0.02, BL - CD * 0.05, withers)
-      .C(BL + CD * 0.2, withers - CD * 0.02, xf, -CD * 0.32, xf, -CD * 0.02)
-      .C(xf, CD * 0.25, BL + CD * 0.16, CD * 0.43, BL - CD * 0.1, CD * 0.43)
-      .C(BL * 0.72, CD * 0.43, BL * 0.45, tuckY, BL * 0.26, tuckY)
-      .C(BL * 0.1, tuckY, CD * 0.06, CD * 0.26, -CD * 0.1, CD * 0.25)
-      .C(-CD * 0.34, CD * 0.23, xr, CD * 0.02, xr, -CD * 0.2)
-      .C(xr, -CD * 0.4, xr + CD * 0.05, topR, xr + CD * 0.15, topR)
-      .Z();
-    const chest = this.marking('chest');
-    const belly = this.marking('belly');
-    const saddle = this.marking('saddle');
-    const base = this.spec.colors.base;
-    const fluffLen = this.fluffLength(1);
-
-    const furBehind = fluffLen > 0
-      ? this.fur(p, [2], 6, fluffLen * 1.2, chest ?? base) + this.fur(p, [3, 4], 4, fluffLen * 0.8, belly ?? base)
-        + (s.coat !== 'short' ? this.fur(p, [5, 6], 3, fluffLen * 0.7, base) : '')
-        + (s.coat === 'curly' ? this.fur(p, [0, 1], 6, fluffLen * 0.8, base) : '')
-      : '';
-    if (furBehind) parent.insertAdjacentHTML('beforeend', `<g>${furBehind}</g>`);
-
-    this.part(parent, 'torso', p.toString(), base, () => {
-      let out = '';
-      out += this.spots(1, [xr, -CD * 0.7, xf, CD * 0.45], 16, 1.2);
-      if (saddle) {
-        const low = -CD * 0.62 + CD * 0.5 * this.size('saddle');
-        out += `<path d="M${f(xr - 6)} ${f(low - CD * 0.02)}C${f(BL * 0.3)} ${f(low + CD * 0.08)} ${f(BL * 0.72)} ${f(low + CD * 0.02)} `
-          + `${f(BL + CD * 0.02)} ${f(low - CD * 0.22)}L${f(BL + CD * 0.1)} ${f(-CD)}L${f(xr - 6)} ${f(-CD)}Z" fill="${saddle}"/>`;
-      }
-      if (belly) {
-        out += `<ellipse cx="${f(BL * 0.5)}" cy="${f(CD * 0.52)}" rx="${f(BL * 0.55)}" ry="${f(CD * 0.27 * this.size('belly'))}" fill="${belly}"/>`;
-      }
-      if (chest) {
-        const k = this.size('chest');
-        out += `<ellipse cx="${f(BL + CD * 0.24)}" cy="${f(CD * 0.1)}" rx="${f(CD * 0.3 * k)}" ry="${f(CD * 0.44 * k)}" `
-          + `transform="rotate(-12 ${f(BL + CD * 0.24)} ${f(CD * 0.1)})" fill="${chest}"/>`;
-      }
-      // Shading: under the belly and behind the ribs; light along the back.
-      out += `<path d="M${f(xr)} ${f(CD * 0.12)}C${f(BL * 0.2)} ${f(CD * 0.3)} ${f(BL * 0.7)} ${f(CD * 0.26)} ${f(xf)} ${f(CD * 0.2)}`
-        + `L${f(xf)} ${f(CD)}L${f(xr)} ${f(CD)}Z" fill="${this.shadowFill}"/>`;
-      out += `<path d="M${f(xr + CD * 0.1)} ${f(topR + CD * 0.1)}C${f(BL * 0.3)} ${f(topR + CD * 0.02)} ${f(BL * 0.6)} `
-        + `${f(withers + CD * 0.1)} ${f(BL - CD * 0.05)} ${f(withers + CD * 0.08)}L${f(BL)} ${f(-CD)}L${f(xr)} ${f(-CD)}Z" fill="${HIGHLIGHT}"/>`;
-      out += `<path d="M${f(BL * 0.5)} ${f(-CD * 0.05)}C${f(BL * 0.62)} ${f(CD * 0.12)} ${f(BL * 0.64)} ${f(CD * 0.24)} ${f(BL * 0.6)} ${f(CD * 0.34)}" `
-        + `fill="none" stroke="${this.lineColor}" stroke-opacity=".35" stroke-width="1.3" stroke-linecap="round"/>`;
-      return out;
-    });
-  }
-
-  private drawNeck(parent: SVGGElement) {
-    const s = this.spec.shape;
-    const CD = s.chestDepth, NL = s.neckLength;
-    const wb = CD * 0.68, wt = CD * 0.5 * Math.sqrt(s.headSize);
-    const p = new PathBuilder()
-      .M(-wb * 0.5, CD * 0.34)
-      .C(-wb * 0.52, -NL * 0.3, -wt * 0.62, -NL * 0.8, -wt * 0.5, -NL - 2)
-      .C(-wt * 0.2, -NL - 7, wt * 0.4, -NL - 7, wt * 0.55, -NL - 2)
-      .C(wt * 0.62, -NL * 0.5, wb * 0.62, 0, wb * 0.56, CD * 0.36)
-      .Z();
-    const chest = this.marking('chest') ?? this.marking('face');
-    const saddle = this.marking('saddle');
-    const fluffLen = this.fluffLength(1.1);
-    if (fluffLen > 0 && s.coat !== 'short') {
-      parent.insertAdjacentHTML('beforeend', `<g>${this.fur(p, [2], 5, fluffLen * 1.1, chest ?? this.spec.colors.base)}`
-        + `${s.coat === 'curly' ? this.fur(p, [0], 4, fluffLen, this.spec.colors.base) : ''}</g>`);
-    }
-    this.part(parent, 'neck', p.toString(), this.spec.colors.base, () => {
-      let out = '';
-      if (saddle) {
-        out += `<path d="M${f(-wb * 0.12)} ${f(CD * 0.5)}C${f(-wt * 0.25)} ${f(-NL * 0.3)} ${f(-wt * 0.15)} ${f(-NL * 0.8)} `
-          + `${f(-wt * 0.05)} ${f(-NL - 8)}L${f(-wb)} ${f(-NL - 8)}L${f(-wb)} ${f(CD * 0.5)}Z" fill="${saddle}"/>`;
-      }
-      out += this.spots(2, [-wb * 0.6, -NL - 6, wb * 0.6, CD * 0.3], 5);
-      if (chest) {
-        out += `<path d="M${f(wb * 0.02)} ${f(CD * 0.5)}C${f(wb * 0.08)} ${f(-NL * 0.35)} ${f(wt * 0.12)} ${f(-NL * 0.85)} `
-          + `${f(wt * 0.22)} ${f(-NL - 8)}L${f(wb)} ${f(-NL - 8)}L${f(wb)} ${f(CD * 0.5)}Z" fill="${chest}"/>`;
-      }
-      // Skin folds on the neck, like the lines in the reference drawing.
-      for (const k of [0.25, 0.55]) {
-        const y = -NL * k;
-        out += `<path d="M${f(-wb * 0.28)} ${f(y + 3)}C${f(-wb * 0.12)} ${f(y - 1)} ${f(wb * 0.06)} ${f(y - 1.5)} ${f(wb * 0.2)} ${f(y + 1)}" `
-          + `fill="none" stroke="${this.lineColor}" stroke-opacity=".4" stroke-width="1.3" stroke-linecap="round"/>`;
-      }
-      out += `<path d="M${f(-wb)} ${f(-NL * 0.1)}C${f(-wb * 0.4)} ${f(-NL * 0.2)} ${f(-wt * 0.3)} ${f(-NL)} ${f(-wt * 0.4)} ${f(-NL - 8)}`
-        + `L${f(-wb)} ${f(-NL - 8)}Z" fill="${HIGHLIGHT}"/>`;
-      return out;
-    });
-
-    const y = -NL * 0.38;
-    const hw = (wb + (wt - wb) * 0.6) * 0.5 + 1.2;
-    this.neckAnchors = {neckHalf: hw, collarY: y};
-    const color = this.spec.collar;
-    const tag = this.spec.tag
-      ? `<circle cx="${f(hw * 0.55)}" cy="${f(y + 4.6)}" r="1.1" fill="none" stroke="#c9a227" stroke-width="0.9"/>
-         <circle cx="${f(hw * 0.55)}" cy="${f(y + 7.4)}" r="2.8" fill="#f5c84b"/>
-         <path d="M${f(hw * 0.55 - 1.2)} ${f(y + 6.6)}a1.4 1.4 0 0 1 1.6 -0.9" stroke="#fff6cf" stroke-width=".8" fill="none"/>`
-      : '';
-    if (color && this.spec.neckwear === 'collar') {
-      parent.insertAdjacentHTML('beforeend', `
-        <path d="M${f(-hw)} ${f(y - 3.6)}L${f(hw)} ${f(y - 1.6)}L${f(hw)} ${f(y + 2.8)}L${f(-hw)} ${f(y + 1)}Z" fill="${color}"/>
-        <path d="M${f(-hw)} ${f(y - 2.2)}L${f(hw)} ${f(y - 0.2)}" stroke="#ffffff" stroke-opacity=".45" stroke-width="0.9"/>${tag}`);
-    } else if (color && this.spec.neckwear === 'bandana') {
-      const dark = shade(color, -0.3);
-      parent.insertAdjacentHTML('beforeend', `
-        <path d="M${f(-hw)} ${f(y - 3)}L${f(hw + 1)} ${f(y - 1)}L${f(hw * 0.7)} ${f(y + 13)}Z" fill="${color}"/>
-        <path d="M${f(-hw)} ${f(y - 3)}L${f(hw + 1)} ${f(y - 1)}L${f(hw + 1)} ${f(y + 1)}L${f(-hw)} ${f(y - 1)}Z" fill="${dark}"/>
-        <circle cx="${f(hw * 0.4)}" cy="${f(y + 3)}" r=".9" fill="#fff" fill-opacity=".8"/>
-        <circle cx="${f(hw * 0.75)}" cy="${f(y + 6.5)}" r=".9" fill="#fff" fill-opacity=".8"/>
-        <circle cx="${f(hw * 0.05)}" cy="${f(y + 1)}" r=".9" fill="#fff" fill-opacity=".8"/>`);
-    } else if (color && this.spec.neckwear === 'bowtie') {
-      const dark = shade(color, -0.3);
-      parent.insertAdjacentHTML('beforeend', `
-        <path d="M${f(-hw)} ${f(y - 2.4)}L${f(hw)} ${f(y - 0.6)}L${f(hw)} ${f(y + 1.2)}L${f(-hw)} ${f(y - 0.6)}Z" fill="${dark}"/>
-        <g transform="translate(${f(hw * 0.75)} ${f(y + 1)}) rotate(90)">
-          <path d="M0 0L-6 -4L-6 4ZM0 0L6 -4L6 4Z" fill="${color}" stroke="${dark}" stroke-width=".8" stroke-linejoin="round"/>
-          <circle r="1.8" fill="${dark}"/></g>`);
-    }
-    const neckGear = findAccessory(this.spec.gear.neck);
-    if (neckGear) parent.insertAdjacentHTML('beforeend', neckGear.side(this.sideAnchors()));
-  }
-
-  private neckAnchors = {neckHalf: 10, collarY: -6};
-  /** How far the dog has turned towards the viewer, as the sideways spread of its legs (0 in profile). */
-  private depth = 0;
-  private headAnchors: {eye: Vec; crown: Vec; ear: Vec} = {eye: [14, -15], crown: [3, -30], ear: [-4, -24]};
-
-  private sideAnchors(): SideAnchors {
-    return {...this.headAnchors, ...this.neckAnchors};
-  }
-
-  private drawHead(head: Bone, nx: number, mb: number) {
-    const s = this.spec.shape;
-    const colors = this.spec.colors;
-    const base = colors.base;
-    const earColor = this.marking('ears') ?? base;
-    const muzzle = this.marking('muzzle');
-    const face = this.marking('face');
-    const mask = this.marking('mask');
-    const headColor = this.marking('head') ?? base;
-    const jawColor = mask ?? muzzle ?? face ?? this.marking('chest') ?? headColor;
-    const eye: Vec = [14 + 2 * (s.muzzleLength - 1), -15];
-
-    // Far ear first: it sits behind the skull.
-    const earPivot: Vec = s.ears === 'floppy' || s.ears === 'long' || s.ears === 'curly' ? [-4, -24]
-      : s.ears === 'rose' ? [-2, -24] : [1, -26];
-    this.headAnchors = {eye, crown: [3, -30], ear: earPivot};
-    const earFar = this.bone('earFar', head, [earPivot[0] + 6, earPivot[1] - 1], earRest(s.ears));
-    this.drawEar(earFar.el, 'earFar', earColor, true);
-
-    // Inside of the mouth: redrawn every frame from the jaw's angle (see render).
-    this.mouthInside = el('path', {fill: MOUTH_INSIDE});
-    head.el.appendChild(this.mouthInside);
-    this.jawPivot = [13, mb - 1];
-    this.jawFront = [nx - 7, mb + 1];
-    this.lipFront = [nx - 5, mb];
-    this.lipCorner = [15, mb];
-
-    const jaw = this.bone('jaw', head, this.jawPivot);
-    const jawPath = new PathBuilder()
-      .M(12, mb - 1).L(nx - 6, mb - 0.5)
-      .C(nx - 4, mb + 1, nx - 4.5, mb + 4.5, nx - 8, mb + 5.5)
-      .C(nx - 13, mb + 7, 20, mb + 7.5, 14, mb + 6.5)
-      .C(10, mb + 5.5, 9, mb + 2, 12, mb - 1)
-      .Z();
-    const jawGroup = el('g', {transform: `translate(${f(-this.jawPivot[0])} ${f(-this.jawPivot[1])})`});
-    jaw.el.appendChild(jawGroup);
-    this.part(jawGroup, 'jaw', jawPath.toString(), jawColor, () =>
-      `<path d="M10 ${f(mb + 3)}L${f(nx)} ${f(mb + 3)}L${f(nx)} ${f(mb + 9)}L10 ${f(mb + 9)}Z" fill="${this.shadowFill}"/>`);
-    if (s.beard > 0.05) {
-      // Beard under the chin, moving with the jaw.
-      const L = 9 * s.beard;
-      const beardColor = face ?? muzzle ?? headColor;
-      const beard = new PathBuilder().M(nx - 3, mb + 1).C(nx - 1, mb + 3 + L * 0.4, nx - 4, mb + 4 + L, nx - 9, mb + 4 + L)
-        .C(nx - 14, mb + 4 + L * 0.9, 16, mb + 3 + L * 0.5, 13, mb + 3).L(nx - 3, mb + 1).Z();
-      jawGroup.insertAdjacentHTML('beforeend', this.furFixed(beard, [1, 2], 4, 2.6 * s.beard, beardColor)
-        + `<path d="${beard}" fill="${beardColor}"/>`
-        + `<path d="M${f(nx - 6)} ${f(mb + 4)}L${f(nx - 7)} ${f(mb + 2 + L)}M${f(nx - 11)} ${f(mb + 4)}L${f(nx - 12)} ${f(mb + 2 + L * 0.9)}" `
-        + `stroke="${this.lineColor}" stroke-opacity=".35" stroke-width=".9" stroke-linecap="round"/>`);
-    }
-
-    const root: Vec = [nx - 10, mb + 0.5];
-    const tongue = this.bone('tongue', jaw, [root[0] - this.jawPivot[0], root[1] - this.jawPivot[1]]);
-    tongue.el.innerHTML = `
-      <path d="M-6 -1C-2 -1.6 3 -1 4.2 1C5.6 6 4.6 11 1.2 12.2C-2 13.2 -3.6 9 -3.2 5C-3 2 -5 0.2 -6 -1Z" fill="${TONGUE}"/>
-      <path d="M0.4 1.5C0.8 5 0.6 8 0 10" fill="none" stroke="${TONGUE_DARK}" stroke-width="1" stroke-linecap="round"/>`;
-
-    // Skull and muzzle in one outline.
-    const skull = new PathBuilder()
-      .M(-8, 4)
-      .C(-14, -4, -12, -26, 2, -30)
-      .C(12, -32, 19, -26, 21, -19)
-      .C(22, -16, 23, -15, 26, -15)
-      .C(nx - 8, -15, nx - 3, -14.5, nx - 1, -13.5)
-      .C(nx + 1.5, -12.5, nx + 2, -9, nx + 1, -6.5)
-      .C(nx, mb - 3, nx - 1.5, mb, nx - 5, mb)
-      .C(nx - 10, mb + 0.5, 20, mb + 0.5, 16, mb + 1)
-      .C(12, mb + 5, 8, 9, 2, 9)
-      .C(-3, 9, -6, 7, -8, 4)
-      .Z();
-    const fluffLen = this.fluffLength(0.8);
-    if (fluffLen > 0 && s.coat !== 'short') {
-      const cheek = face ?? base;
-      head.el.insertAdjacentHTML('beforeend', `<g>${this.fur(skull, [8, 9], 3, fluffLen, cheek)}`
-        + `${s.coat === 'curly' ? this.fur(skull, [0, 1], 4, fluffLen * 1.2, base) : ''}</g>`);
-    }
-    this.part(head.el, 'head', skull.toString(), headColor, () => {
-      let out = this.spots(3, [-12, -30, nx, 8], 5, 0.8);
-      const eyePatch = this.marking('eyePatch');
-      if (eyePatch) {
-        const k = this.size('eyePatch');
-        out += `<path d="${blob(eye[0] - 1, eye[1] - 0.5, 7.5 * k, seededRandom(this.spec.seed + 99), 8, 0.3)}" fill="${eyePatch}"/>`;
-      }
-      if (face) {
-        out += `<path d="M-16 -1C-4 1 6 -8 ${f(eye[0] - 2)} ${f(eye[1] + 4.5)}C${f(eye[0] + 3)} ${f(eye[1] + 5)} 19 -19 23 -18`
-          + `L${f(nx + 5)} -18L${f(nx + 5)} 14L-16 14Z" fill="${face}"/>`;
-      }
-      const around = (x: number, y: number, k: number) => `transform="translate(${f(x)} ${f(y)}) scale(${f(k)}) translate(${f(-x)} ${f(-y)})"`;
-      if (muzzle) {
-        out += `<path d="M20 -15.5C24 -17.5 ${f(nx)} -17 ${f(nx + 4)} -12L${f(nx + 4)} ${f(mb + 4)}L13 ${f(mb + 4)}`
-          + `C13 ${f(mb - 5)} 15 -12 20 -15.5Z" fill="${muzzle}" ${around(nx + 4, mb + 4, this.size('muzzle'))}/>`;
-      }
-      if (mask) {
-        const k = this.size('mask');
-        out += `<path d="M19 -15.5C24 -17.5 ${f(nx)} -17 ${f(nx + 4)} -12L${f(nx + 4)} ${f(mb + 4)}L11 ${f(mb + 4)}`
-          + `C10 ${f(mb - 5)} 13 -12 19 -15.5Z" fill="${mask}" ${around(nx + 4, mb + 4, k)}/>`
-          + `<ellipse cx="${f(eye[0])}" cy="${f(eye[1] + 0.5)}" rx="${f(7 * k)}" ry="${f(6 * k)}" fill="${mask}"/>`;
-      }
-      const blaze = this.marking('blaze');
-      if (blaze) {
-        out += `<path d="M19 -15C17 -22 11 -29 2 -33L9 -34C15 -30 21 -24 24 -16C27 -15 ${f(nx - 2)} -15 ${f(nx - 2)} -14`
-          + `L${f(nx - 4)} -13C${f(nx - 9)} -13.4 25 -13.6 19 -15Z" fill="${blaze}" ${around(20, -16, this.size('blaze'))}/>`;
-      }
-      const brows = this.marking('brows');
-      if (brows) {
-        out += `<ellipse cx="${f(eye[0] - 1)}" cy="${f(eye[1] - 5.5)}" rx="2.8" ry="1.9" fill="${brows}"/>`;
-      }
-      // Shade under the cheek and on the back of the skull, light on the forehead and the bridge of the nose.
-      out += `<path d="M-14 -2C-6 4 6 6 16 ${f(mb + 1)}L16 14L-14 14Z" fill="${this.shadowFill}"/>`;
-      out += `<path d="M-2 -28C8 -31 16 -27 19 -20C12 -24 4 -25 -2 -24Z" fill="${HIGHLIGHT}"/>`;
-      out += `<path d="M24 -14.5C${f(nx - 8)} -14.6 ${f(nx - 5)} -14.2 ${f(nx - 3)} -13.4" fill="none" stroke="${HIGHLIGHT}" stroke-width="2" stroke-linecap="round"/>`;
-      // Fold lines: over the eye, down the cheek, at the corner of the mouth.
-      out += `<path d="M${f(eye[0] - 5)} ${f(eye[1] - 3.5)}C${f(eye[0] - 2)} ${f(eye[1] - 6)} ${f(eye[0] + 2)} ${f(eye[1] - 6)} ${f(eye[0] + 4.5)} ${f(eye[1] - 4)}" `
-        + `fill="none" stroke="${this.lineColor}" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"/>`;
-      out += `<path d="M4 -10C6 -5 6.5 0 5 4" fill="none" stroke="${this.lineColor}" stroke-opacity=".38" stroke-width="1.2" stroke-linecap="round"/>`;
-      out += `<path d="M17 ${f(mb + 1)}C14 ${f(mb + 2.6)} 12.5 ${f(mb + 1.6)} 12 ${f(mb - 0.6)}" fill="none" stroke="${this.lineColor}" stroke-opacity=".6" stroke-width="1.1" stroke-linecap="round"/>`;
-      return out;
-    });
-
-    // Nose, glossy like in the reference.
-    head.el.insertAdjacentHTML('beforeend', `<g transform="translate(${f(nx - 2)} -11) scale(${f(s.noseSize)}) translate(${f(2 - nx)} 11)">
-      <path d="M${f(nx - 6)} -14.4C${f(nx - 3)} -15.8 ${f(nx + 1.6)} -14.8 ${f(nx + 2.1)} -11.6C${f(nx + 2.5)} -9 ${f(nx)} -7.9 ${f(nx - 2)} -8.4`
-      + `C${f(nx - 4.6)} -9 ${f(nx - 6.6)} -11 ${f(nx - 6)} -14.4Z" fill="${colors.nose}"/>
-      <ellipse cx="${f(nx + 0.6)}" cy="-9.6" rx="1.1" ry=".8" fill="#000" fill-opacity=".45"/>
-      <path d="M${f(nx - 3.6)} -13.4Q${f(nx - 1)} -14.4 ${f(nx + 0.6)} -12.6" stroke="#fff" stroke-opacity=".85" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>`);
-
-    // Eye: open, and the happy closed arc, cross-faded.
-    const eyeGroup = el('g', {transform: `translate(${f(eye[0])} ${f(eye[1])}) scale(${f(s.eyeSize)})`});
-    this.eyeOpen = el('g');
-    const lightEye = luminance(colors.eye) > 0.3;
-    this.eyeOpen.innerHTML = this.style === 'detailed' ? `
-      <ellipse rx="3.4" ry="3.7" fill="#1a120c"/>
-      <ellipse rx="2.6" ry="2.9" fill="${lightEye ? colors.eye : mix(colors.eye, '#c98a3a', 0.35)}"/>
-      <circle r="1.5" fill="#0d0907"/>
-      <path d="M-2.6 -1.2A2.8 3 0 0 1 2.6 -1.2" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/>
-      <circle cx="1.2" cy="-1.4" r="1.2" fill="#fff"/><circle cx="-1.1" cy="1.3" r=".55" fill="#fff" fill-opacity=".8"/>
-      <path d="M-3.6 -3.4Q0 -5.4 3.8 -3" fill="none" stroke="#1a120c" stroke-width=".9" stroke-linecap="round"/>` : `
-      <ellipse rx="3.3" ry="3.6" fill="${lightEye ? colors.eye : colors.eye}"/>
-      ${lightEye ? '<circle r="1.7" fill="#14100e"/>' : ''}
-      <ellipse rx="3.3" ry="3.6" fill="none" stroke="#1a120c" stroke-width=".9"/>
-      <circle cx="1.1" cy="-1.3" r="1.15" fill="#fff"/>
-      <circle cx="-1.2" cy="1.4" r=".5" fill="#fff" fill-opacity=".7"/>`;
-    this.eyeHappy = el('path', {
-      d: 'M-3.6 0.8Q0 -3.6 3.6 0.8', fill: 'none', stroke: '#1a120c', 'stroke-width': '1.6', 'stroke-linecap': 'round',
-      opacity: '0',
-    });
-    eyeGroup.append(this.eyeOpen, this.eyeHappy);
-    // The other eye, peeking over the bridge of the nose as the head turns towards the viewer.
-    this.farEye = el('g', {opacity: '0', transform: `translate(${f(eye[0] + 5)} ${f(eye[1] - 0.8)}) scale(${f(s.eyeSize * 0.62)} ${f(s.eyeSize)})`});
-    this.farEye.innerHTML = `<ellipse rx="3" ry="3.4" fill="${colors.eye}"/><circle cx=".9" cy="-1.2" r="1" fill="#fff"/>`;
-    head.el.insertBefore(this.farEye, head.el.firstChild);
-    head.el.appendChild(eyeGroup);
-
-    if (s.brows > 0.05) {
-      // Bushy eyebrows over the eye.
-      const browColor = this.marking('brows') ?? mix(headColor, '#ffffff', luminance(headColor) < 0.3 ? 0.3 : 0.15);
-      const k = s.brows;
-      const brow = new PathBuilder().M(eye[0] - 5, eye[1] - 3.5).C(eye[0] - 3, eye[1] - 6.5 - 2 * k, eye[0] + 3, eye[1] - 7 - 2 * k, eye[0] + 6 + 3 * k, eye[1] - 4.5)
-        .C(eye[0] + 2, eye[1] - 5, eye[0] - 2, eye[1] - 4.2, eye[0] - 5, eye[1] - 3.5).Z();
-      head.el.insertAdjacentHTML('beforeend', this.furFixed(brow, [0], 4, 2.2 * k, browColor) + `<path d="${brow}" fill="${browColor}"/>`);
-    }
-    const eyeGear = findAccessory(this.spec.gear.eyes);
-    if (eyeGear) head.el.insertAdjacentHTML('beforeend', eyeGear.side(this.sideAnchors()));
-
-    const earNear = this.bone('earNear', head, earPivot, earRest(s.ears));
-    this.drawEar(earNear.el, 'earNear', earColor, false);
-    const headGear = findAccessory(this.spec.gear.head);
-    if (headGear) head.el.insertAdjacentHTML('beforeend', headGear.side(this.sideAnchors()));
-  }
-
-  /** Tufts that stick straight out (beard, brows), whatever the coat. */
-  private furFixed(path: PathBuilder, segments: number[], perSegment: number, length: number, fill: string): string {
-    const samples = path.sample(segments, perSegment);
-    let d = '';
-    samples.forEach(({p, n}, i) => {
-      const t: Vec = [-n[1], n[0]];
-      const w = length * 0.45, len = length * (0.8 + (i % 3) * 0.15);
-      const tip: Vec = [p[0] + n[0] * len + t[0] * len * 0.4, p[1] + n[1] * len + t[1] * len * 0.4];
-      d += `M${f(p[0] - t[0] * w)} ${f(p[1] - t[1] * w)}L${f(tip[0])} ${f(tip[1])}L${f(p[0] + t[0] * w)} ${f(p[1] + t[1] * w)}Z`;
-    });
-    return `<path d="${d}" fill="${fill}"/>`;
-  }
-
-  private drawEar(parent: SVGGElement, name: string, color: string, far: boolean) {
-    const s = this.spec.shape;
-    // Drawn sizes per style, so every style looks right at an ear size of 1.
-    const styleScale: Record<string, number> = {floppy: 1.3, long: 1.15, curly: 1.15, pointy: 0.82, bat: 0.72, folded: 1, rose: 1};
-    let tip: Vec = [6, 24];
-    const k = s.earSize * (styleScale[s.ears] ?? 1);
-    const inner = mix(color, '#f0b4ad', luminance(color) < 0.25 ? 0.35 : 0.55);
-    let shape: PathBuilder;
-    let extras = '';
+    const scale: Record<string, number> = {floppy: 1.3, long: 1.15, curly: 1.15, pointy: 0.82, bat: 0.72, folded: 1, rose: 1};
+    const k = s.earSize * (scale[s.ears] ?? 1);
+    let outline: PathBuilder;
+    let inner: PathBuilder | null = null;
     switch (s.ears) {
       case 'pointy':
-        shape = new PathBuilder().M(-8, 3).C(-8, -6, -5, -19, 1, -29).C(4, -24, 9, -10, 9, 3).Z();
-        extras = `<path d="M-4 2C-4 -5 -2 -14 1 -21C3 -15 5 -7 5 2Z" fill="${inner}"/>`;
-        tip = [1, -29];
-        break;
-      case 'rose':
-        // Small ear folded back along the skull (Greyhound, Pug).
-        shape = new PathBuilder().M(3, 1).C(-2, -6, -10, -7, -15, -3).C(-12, -2, -10, 0, -11, 3).C(-6, 1, -2, 3, 3, 4).Z();
-        extras = `<path d="M-1 0C-5 -3 -9 -3 -12 -2" fill="none" stroke="${this.lineColor}" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round"/>`
-          + `<path d="M-16 0L4 0L4 8L-16 8Z" fill="${this.shadowFill}"/>`;
-        tip = [-14, -3];
+        outline = new PathBuilder().M(-8, 3).C(-8, -5, -5, -16, 1, -23).C(4, -19, 9, -9, 9, 3).Z();
+        inner = new PathBuilder().M(-4, 2).C(-4, -4, -2, -11, 1, -16).C(3, -12, 5, -6, 5, 2).Z();
+        this.earTip = [1, -23];
         break;
       case 'bat':
-        shape = new PathBuilder().M(-11, 3).C(-16, -10, -11, -28, 0, -29).C(11, -29, 15, -12, 10, 3).Z();
-        extras = `<path d="M-5 2C-8 -8 -5 -22 0 -23C5 -22 7 -10 4 2Z" fill="${inner}"/>`;
-        tip = [0, -29];
+        outline = new PathBuilder().M(-11, 3).C(-15, -9, -11, -25, 0, -26).C(11, -26, 14, -11, 10, 3).Z();
+        inner = new PathBuilder().M(-5, 2).C(-8, -7, -5, -19, 0, -20).C(5, -19, 7, -9, 4, 2).Z();
+        this.earTip = [0, -26];
         break;
       case 'folded':
-        shape = new PathBuilder().M(-7, 3).C(-8, -6, -4, -15, 1, -18).C(6, -20, 11, -15, 14, -8)
-          .C(11, -9, 8, -8, 7, -5).C(8, -2, 8, 1, 7, 3).Z();
-        extras = `<path d="M1 -18C6 -20 11 -15 14 -8C11 -9 8 -8 7 -5C6 -9 4 -13 1 -18Z" fill="${this.shadowFill}"/>`
-          + `<path d="M-3 2C-3 -5 -1 -10 2 -13C4 -9 4 -4 4 2Z" fill="${inner}"/>`;
-        tip = [13, -8];
+        outline = new PathBuilder().M(-7, 3).C(-8, -6, -4, -15, 1, -18).C(6, -20, 11, -15, 14, -8).C(11, -9, 8, -8, 7, -5).C(8, -2, 8, 1, 7, 3).Z();
+        inner = new PathBuilder().M(-3, 2).C(-3, -5, -1, -10, 2, -13).C(4, -9, 4, -4, 4, 2).Z();
+        this.earTip = [13, -8];
+        break;
+      case 'rose':
+        outline = new PathBuilder().M(3, 1).C(-2, -6, -10, -7, -15, -3).C(-12, -2, -10, 0, -11, 3).C(-6, 1, -2, 3, 3, 4).Z();
+        this.earTip = [-14, -3];
         break;
       case 'long':
-        shape = new PathBuilder().M(-4, -2).C(5, -5, 11, -1, 12, 8).C(13, 20, 11, 32, 5, 35)
-          .C(0, 37, -4, 32, -5, 20).C(-6, 9, -7, 1, -4, -2).Z();
-        extras = `<path d="M4 2C7 10 8 20 6 30" fill="none" stroke="${this.lineColor}" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`
-          + `<path d="M-6 -4C-2 10 2 24 4 40L-10 40Z" fill="${this.shadowFill}"/>`;
-        tip = [4, 35];
-        break;
       case 'curly':
-        shape = new PathBuilder().M(-5, -2).C(6, -6, 13, 0, 13, 10).C(14, 22, 11, 32, 4, 34)
-          .C(-2, 35, -6, 30, -6, 20).C(-7, 9, -8, 1, -5, -2).Z();
-        tip = [4, 33];
+        outline = new PathBuilder().M(-4, -2).C(5, -5, 11, -1, 12, 8).C(13, 20, 11, 32, 5, 35).C(0, 37, -4, 32, -5, 20).C(-6, 9, -7, 1, -4, -2).Z();
+        this.earTip = [4, 35];
         break;
       default:
-        shape = new PathBuilder().M(-4, -2).C(4, -5, 11, -2, 12, 5).C(13, 13, 11, 21, 6, 24)
-          .C(1, 26, -3, 22, -5, 14).C(-6, 7, -7, 1, -4, -2).Z();
-        extras = `<path d="M4 1C7 7 7.5 14 5.5 20" fill="none" stroke="${this.lineColor}" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`
-          + `<path d="M-6 -4C-2 6 1 16 2 30L-10 30Z" fill="${this.shadowFill}"/>`;
+        outline = new PathBuilder().M(-4, -2).C(4, -5, 11, -2, 12, 5).C(13, 13, 11, 21, 6, 24).C(1, 26, -3, 22, -5, 14).C(-6, 7, -7, 1, -4, -2).Z();
+        this.earTip = [6, 24];
     }
-    const g = el('g', {transform: `scale(${f(k)})`});
-    parent.appendChild(g);
-    if (s.coat === 'curly' || s.ears === 'curly') {
-      g.insertAdjacentHTML('beforeend', this.fur(shape, [0, 1, 2, 3, 4], 3, 4.2, color));
-    } else if ((s.coat === 'feathered' || s.coat === 'long') && (s.ears === 'floppy' || s.ears === 'long')) {
-      g.insertAdjacentHTML('beforeend', this.fur(shape, [1, 2], 3, (s.coat === 'long' ? 4 : 2.6) * Math.max(0.4, s.fluff), color));
-    }
-    const earTips = this.marking('earTips');
-    this.part(g, name, shape.toString(), color, () => this.spots(name === 'earFar' ? 4 : 5, [-8, -28, 14, 36], 3, 0.9)
-      + (earTips ? `<circle cx="${f(tip[0])}" cy="${f(tip[1])}" r="${f(11 * this.size('earTips'))}" fill="${earTips}"/>` : '')
-      + extras, far);
-  }
-
-  private drawTail(parent: SVGGElement) {
-    const s = this.spec.shape;
-    const T = s.tailLength;
-    const base = this.spec.colors.base;
-    let p: PathBuilder;
-    let tip: Vec;
-    let fluffSegments: number[] = [];
-    switch (s.tail) {
-      case 'whip':
-        p = new PathBuilder().M(2.5, -3).C(-6, -6, -13 * T, -16 * T, -15 * T, -30 * T)
-          .C(-15.5 * T, -33 * T, -12.5 * T, -33 * T, -12 * T, -30 * T).C(-10 * T, -18 * T, -3, -6, 2.5, 3).Z();
-        tip = [-14 * T, -31 * T];
-        break;
-      case 'curl':
-        p = new PathBuilder().M(2, -3).C(-4, -14 * T, -2, -28 * T, 10, -31 * T).C(18, -33 * T, 24, -26 * T, 21, -20 * T)
-          .C(18, -15 * T, 12, -20 * T, 9, -21 * T).C(4, -21 * T, 5, -12, 5, 0).Z();
-        tip = [19, -24 * T];
-        fluffSegments = [0, 1];
-        break;
-      case 'stub':
-        p = new PathBuilder().M(3, -4).C(-2, -8, -8, -7, -9, -3).C(-10, 1, -5, 3, 3, 3).Z();
-        tip = [-8, -3];
-        fluffSegments = [0, 1];
-        break;
-      case 'saber':
-        p = new PathBuilder().M(3, -4).C(-6, 0, -11 * T, 10 * T, -15 * T, 24 * T).C(-17 * T, 30 * T, -11 * T, 33 * T, -8 * T, 29 * T)
-          .C(-3 * T, 19 * T, 2, 8, 4, 3).Z();
-        tip = [-13 * T, 30 * T];
-        fluffSegments = [0, 1];
-        break;
-      case 'pompom':
-        p = new PathBuilder().M(2, -2).C(-3, -8, -6 * T, -16 * T, -7 * T, -26 * T).L(-4.5 * T, -26 * T)
-          .C(-3.5 * T, -16 * T, -0.5, -8, 3, 2).Z();
-        tip = [-6 * T, -30 * T];
-        break;
-      default:
-        // Otter tail (Labrador); a plume is the same tail with long feathering underneath.
-        p = new PathBuilder().M(3, -4.5).C(-8, -6, -22 * T, -4, -34 * T, 2).C(-37 * T, 4, -36 * T, 7, -33 * T, 6.5)
-          .C(-22 * T, 3, -10 * T, 5, 3, 4.5).Z();
-        tip = [-35 * T, 4];
-        fluffSegments = s.tail === 'plume' ? [2] : [];
-    }
-    const tipColor = this.marking('tailTip');
-    const tailColor = this.marking('tail') ?? base;
-    const tipSize = this.size('tailTip');
-    const fluffLen = this.fluffLength(s.tail === 'plume' ? 1.5 : 1.1);
-    if (fluffSegments.length && fluffLen > 0) {
-      parent.insertAdjacentHTML('beforeend', this.fur(p, fluffSegments, s.tail === 'plume' ? 7 : 4, fluffLen, tailColor));
-    }
-    if (s.tail === 'pompom') {
-      parent.insertAdjacentHTML('beforeend', this.fur(new PathBuilder().M(tip[0] - 6, tip[1]).C(tip[0] - 6, tip[1] - 8, tip[0] + 6, tip[1] - 8, tip[0] + 6, tip[1])
-        .C(tip[0] + 6, tip[1] + 8, tip[0] - 6, tip[1] + 8, tip[0] - 6, tip[1]).Z(), [0, 1], 5, 4, tipColor ?? tailColor)
-        + `<circle cx="${f(tip[0])}" cy="${f(tip[1])}" r="6.5" fill="${tipColor ?? tailColor}"/>`);
-    }
-    this.part(parent, 'tail', p.toString(), tailColor, () =>
-      this.spots(6, [-36 * T, -34 * T, 22, 30 * T], 3, 0.7)
-      + (tipColor ? `<circle cx="${f(tip[0])}" cy="${f(tip[1])}" r="${f(9 * T * tipSize)}" fill="${tipColor}"/>` : '')
-      + `<path d="M4 2C-10 4 -24 6 -40 8L-40 20L4 20Z" fill="${this.shadowFill}"/>`);
-  }
-
-  private leg(body: Bone, id: LegId, far: boolean) {
-    const m = this.metrics;
-    const s = this.spec.shape;
-    const CD = s.chestDepth, LT = s.legThickness;
-    const hind = id.startsWith('hind');
-    const offset: Vec = far ? m.farOffset : [0, 0];
-    const pivot: Vec = hind ? [offset[0], offset[1]] : [m.shoulder[0] + offset[0], m.shoulder[1] + offset[1]];
-    const a = hind ? m.hindUpper : m.frontUpper;
-    const b = hind ? m.hindLower : m.frontLower;
-    const upper = this.bone(`${id}Upper`, body, pivot);
-    const lower = this.bone(`${id}Lower`, upper, [0, a]);
-    const paw = this.bone(`${id}Paw`, lower, [0, b]);
-    const base = this.spec.colors.base;
-    const socks = this.marking('socks');
-    const chest = this.marking('chest');
-    const hw = CD * (hind ? 0.12 : 0.105) * LT;
-    const fluffLen = this.fluffLength(0.9);
-
-    // Upper segment: a big haunch for the hind leg, a shoulder for the front one.
-    let up: PathBuilder;
-    if (hind) {
-      const wt = CD * 0.36 * LT;
-      up = new PathBuilder()
-        .M(-wt * 0.9, -CD * 0.12)
-        .C(-wt * 1.18, a * 0.35, -hw * 1.7, a * 0.8, -hw, a)
-        .C(-hw, a + hw * 1.15, hw, a + hw * 1.15, hw, a)
-        .C(hw * 1.4, a * 0.6, wt * 0.95, a * 0.2, wt * 0.72, -CD * 0.12)
-        .C(wt * 0.3, -CD * 0.32, -wt * 0.5, -CD * 0.32, -wt * 0.9, -CD * 0.12)
-        .Z();
-    } else {
-      const wt = CD * 0.21 * LT;
-      up = new PathBuilder()
-        .M(-wt, -CD * 0.06)
-        .C(-wt * 1.1, a * 0.4, -hw * 1.2, a * 0.8, -hw, a)
-        .C(-hw, a + hw * 1.15, hw, a + hw * 1.15, hw, a)
-        .C(hw * 1.15, a * 0.6, wt * 1.05, a * 0.25, wt, -CD * 0.06)
-        .C(wt * 0.5, -CD * 0.24, -wt * 0.5, -CD * 0.24, -wt, -CD * 0.06)
-        .Z();
-    }
-    if (fluffLen > 0 && s.coat !== 'short') {
-      // Feathering on the back of the legs ("trousers" on the hind legs).
-      upper.el.insertAdjacentHTML('beforeend', this.fur(up, hind ? [0] : [0], hind ? 4 : 3, fluffLen * (hind ? 0.9 : 0.8), base));
-    }
-    const highSocks = socks && this.size('socks') > 1.15
-      ? `<rect x="${f(-CD)}" y="${f(a * (1 - (this.size('socks') - 1.15) * 1.6))}" width="${f(CD * 2)}" height="${f(a + CD)}" fill="${socks}"/>` : '';
-    this.part(upper.el, `${id}Upper`, up.toString(), base, () => highSocks +
-      (!hind && chest ? `<ellipse cx="${f(hw * 1.4)}" cy="${f(-CD * 0.1)}" rx="${f(hw * 1.1)}" ry="${f(CD * 0.2)}" fill="${chest}"/>` : '')
-      + this.spots(hind ? 7 : 8, [-CD * 0.4, -CD * 0.3, CD * 0.4, a], 3, 0.9)
-      + `<path d="M${f(-CD)} ${f(a * 0.2)}C${f(-hw)} ${f(a * 0.4)} ${f(-hw * 0.3)} ${f(a * 0.9)} 0 ${f(a + hw * 2)}L${f(-CD)} ${f(a + hw * 2)}Z" fill="${this.shadowFill}"/>`
-      + (hind ? `<path d="M${f(CD * 0.08)} ${f(-CD * 0.05)}C${f(CD * 0.2)} ${f(a * 0.25)} ${f(CD * 0.14)} ${f(a * 0.55)} ${f(hw * 0.6)} ${f(a * 0.8)}" fill="none" stroke="${this.lineColor}" stroke-opacity=".38" stroke-width="1.3" stroke-linecap="round"/>` : ''),
-      far);
-
-    const lw = hw * 0.86;
-    const low = new PathBuilder()
-      .M(-hw, 0)
-      .C(-hw, b * 0.4, -lw, b * 0.8, -lw, b)
-      .C(-lw, b + lw * 1.1, lw, b + lw * 1.1, lw, b)
-      .C(lw, b * 0.8, hw, b * 0.4, hw, 0)
-      .C(hw, -hw * 1.1, -hw, -hw * 1.1, -hw, 0)
-      .Z();
-    if (fluffLen > 0 && ((s.coat === 'feathered' && !hind) || s.coat === 'long')) {
-      lower.el.insertAdjacentHTML('beforeend', this.fur(low, s.coat === 'long' ? [0, 2] : [0], 3, fluffLen * 0.8, base));
-    }
-    if (s.coat === 'curly') {
-      lower.el.insertAdjacentHTML('beforeend', this.fur(low, [1, 2], 3, fluffLen * 0.9, base));
-    }
-    this.part(lower.el, `${id}Lower`, low.toString(), base, () =>
-      (socks ? `<rect x="${f(-CD)}" y="${f(b * (1 - (hind ? 0.85 : 0.65) * this.size('socks')))}" width="${f(CD * 2)}" height="${f(b * 2 + CD)}" fill="${socks}"/>` : '')
-      + this.spots(hind ? 9 : 10, [-hw, 0, hw, b], 2, 0.6)
-      + `<path d="M${f(-CD)} 0L${f(-hw * 0.3)} 0C${f(-hw * 0.5)} ${f(b * 0.5)} ${f(-lw * 0.4)} ${f(b)} ${f(-lw * 0.2)} ${f(b + lw * 2)}L${f(-CD)} ${f(b + lw * 2)}Z" fill="${this.shadowFill}"/>`,
-      far);
-
-    // Paw: the ankle is its pivot; the pad rests on the ground below it.
-    const ph = m.pawHeight;
-    const pw = CD * 0.3 * Math.max(0.85, LT);
-    const pawPath = new PathBuilder()
-      .M(-lw * 1.05, -ph * 0.4)
-      .C(-lw * 1.3, ph * 0.5, -lw * 0.9, ph, -lw * 0.2, ph)
-      .L(pw * 0.62, ph)
-      .C(pw * 0.95, ph, pw, ph * 0.3, pw * 0.75, -ph * 0.05)
-      .C(pw * 0.5, -ph * 0.45, lw * 0.6, -ph * 0.6, lw * 0.4, -ph * 0.9)
-      .C(0, -ph * 1.2, -lw * 0.8, -ph * 1.1, -lw * 1.05, -ph * 0.4)
-      .Z();
-    this.part(paw.el, `${id}Paw`, pawPath.toString(), socks ?? base, () =>
-      `<path d="M${f(pw * 0.3)} ${f(ph * 0.1)}L${f(pw * 0.36)} ${f(ph * 0.8)}M${f(pw * 0.56)} ${f(ph * 0.1)}L${f(pw * 0.62)} ${f(ph * 0.8)}" `
-      + `stroke="${this.lineColor}" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/>`
-      + `<path d="M${f(-pw)} ${f(ph * 0.55)}L${f(pw * 1.2)} ${f(ph * 0.55)}L${f(pw * 1.2)} ${f(ph * 2)}L${f(-pw)} ${f(ph * 2)}Z" fill="${this.shadowFill}"/>`,
-      far);
+    this.earErect = !!inner;
+    this.earOutline = outline.points(5).map(([x, y]) => [x * k, y * k] as Vec);
+    this.earInner = inner ? inner.points(4).map(([x, y]) => [x * k, y * k] as Vec) : [];
+    this.earTip = [this.earTip[0] * k, this.earTip[1] * k];
   }
 
   /* ------------------------------------------------------------------ posing ------------------------------------ */
 
-  /** Applies a frame: sets every transform and works out where each bone ended up. */
+  /** Applies a frame: poses the skeleton, turns it to the viewer, redraws every part and restacks them. */
   render(state: RigState) {
-    const set = (name: string, rot: number, tx = 0, ty = 0, sx?: number, sy?: number) => {
-      const bone = this.bones.get(name)!;
-      bone.rot = rot;
-      bone.tx = tx;
-      bone.ty = ty;
-      if (sx !== undefined) bone.sx = sx;
-      if (sy !== undefined) bone.sy = sy;
+    const m = this.metrics, s = this.spec.shape, cam = this.cam;
+    const CD = s.chestDepth, BL = s.bodyLength;
+    const angle = state.yaw ?? Math.acos(clamp(state.facing, -1, 1));
+    cam.set(angle, ELEVATION);
+
+    // Time since the last frame, for the things that lag and settle. A long gap (or the first frame) snaps.
+    const now = performance.now();
+    const dt = this.lastTime && now - this.lastTime < 120 ? Math.max(0.001, (now - this.lastTime) / 1000) : 0;
+    this.lastTime = now;
+    this.settle(state, state.spin ?? angle, dt);
+
+    // Skeleton.
+    const body: Frame = {t: [-m.centerX + state.bodyX, -m.hipHeight + state.bodyY - state.lift, 0], b: pitch(state.bodyRot * DEG), s: 1};
+    const neck = child(body, [BL - CD * 0.04, -CD * 0.42, 0], pitch((NECK_REST + state.neck) * DEG));
+    // "Towards the viewer" is to the dog's left in one profile and to its right in the other.
+    const side = cam.cos >= 0 ? 1 : -1;
+    const head = child(neck, [0, -s.neckLength, 0],
+      mul3(mul3(pitch((state.head - NECK_REST) * DEG), yaw((state.headYaw || 0) * DEG * side + this.headLead)), roll((state.headRoll || 0) * DEG * side)),
+      m.headScale);
+    this.bodyFrame = body;
+    this.headFrame = head;
+    this.headPitch = state.bodyRot + state.neck + state.head;
+    const ref = cam.depth(at(body, [BL * 0.5, 0, 0]));
+    const key = (name: string, w: V3, bias = 0) => {
+      this.layerOf.get(name)!.key = cam.depth(w) - ref + bias;
     };
-    const root = this.bones.get('root')!;
-    root.px = state.x;
-    root.py = state.y;
-    root.ty = -state.lift * state.scale;
-    // Turning round is a continuous yaw: from the profile through three-quarter views to facing the viewer and on
-    // to the other profile. `facing` is the cosine of the angle away from the profile. The side drawing shortens
-    // with it, its near and far legs spread apart with their depth and the other eye appears; past about 60° the
-    // front drawing takes over, its face turned towards where the dog is heading.
-    const turn = Math.abs(state.facing);
-    const sign = Math.sign(state.facing) || 1;
-    const side = Math.sqrt(Math.max(0, 1 - turn * turn));
-    const width = Math.max(turn, 0.34);
-    const sideAmount = turn > 0.34 ? 1 : 0;
-    const frontAmount = clamp((0.5 - turn) / 0.09, 0, 1);
-    root.sx = state.scale * sign * width * state.squashX;
-    root.sy = state.scale * state.squashY;
-    root.el.setAttribute('opacity', String(sideAmount));
-    root.el.style.display = sideAmount ? '' : 'none';
-    this.depth = side / width;
-    this.farEye.setAttribute('opacity', clamp((side - 0.25) * 2.2, 0, 1).toFixed(3));
-    const head = this.bones.get('head')!;
-    head.sx = this.metrics.headScale * (1 + (1 / width - 1) * 0.5);
-    if (frontAmount > 0.001) {
-      const frontWidth = state.scale * state.squashX * (0.62 + 0.38 * side);
-      this.front.setAttribute('display', 'inline');
-      this.front.setAttribute('opacity', frontAmount.toFixed(3));
-      this.front.setAttribute('transform', `translate(${f(state.x)} ${f(state.y - state.lift * state.scale + state.bodyY * state.scale * 0.5)}) scale(${(frontWidth * sign).toFixed(4)} ${(state.scale * state.squashY).toFixed(4)})`);
-      const headScale = this.metrics.headScale;
-      const headY = -(this.metrics.hipHeight + this.spec.shape.chestDepth * 0.42 + this.spec.shape.neckLength * 0.7 + 8 * headScale);
-      // Three-quarter front: head and face turned towards the way it is heading, the body behind showing on the
-      // other side.
-      this.frontHead.setAttribute('transform', `translate(${f(turn * 6)} ${f(headY + state.head * 0.08)}) rotate(${f(state.head * 0.25)}) scale(${f(headScale)})`);
-      this.frontFace.setAttribute('transform', `translate(${f(turn * 6)} ${f(turn * 0.5)}) scale(${f(1 - turn * 0.25)} 1)`);
-      this.frontRear.setAttribute('transform', `translate(${f(-turn * this.spec.shape.chestDepth * 0.9)} 0) scale(${f(1 + turn * 0.6)} 1)`);
-      const eyes = clamp(state.eyes, 0.06, 1).toFixed(3);
-      this.frontEyes.forEach(e => {
-        e.setAttribute('transform', `scale(1 ${eyes})`);
-        e.setAttribute('opacity', (1 - state.happy).toFixed(3));
-      });
-      this.frontHappy.forEach(e => e.setAttribute('opacity', state.happy.toFixed(3)));
-      this.frontMouth.setAttribute('ry', f(state.jaw * 4.5));
-      this.frontTongue.setAttribute('transform', `${this.frontTongue.getAttribute('transform')!.split(' scale')[0]} scale(1 ${Math.max(0.001, state.tongue).toFixed(3)})`);
-    } else {
-      this.front.setAttribute('display', 'none');
-    }
-    set('body', state.bodyRot, state.bodyX, state.bodyY);
-    set('tail', state.tail);
-    set('neck', state.neck);
-    set('head', state.head);
-    set('jaw', state.jaw * 26);
-    const tongue = this.bones.get('tongue')!;
-    tongue.sy = Math.max(0.001, state.tongue);
-    tongue.sx = 0.75 + state.tongue * 0.25;
-    set('earFar', state.earFar);
-    set('earNear', state.earNear);
-    for (const leg of Object.keys(state.legs) as LegId[]) {
-      const angles = state.legs[leg];
-      // Near legs come towards the viewer as the dog turns (they slide back on screen), far legs go the other way.
-      const near = leg.endsWith('Near') ? 1 : -1;
-      const spread = this.spec.shape.chestDepth * 0.24 * this.depth;
-      set(`${leg}Upper`, angles.upper, -near * spread, near * spread * 0.12);
-      set(`${leg}Lower`, angles.lower);
-      set(`${leg}Paw`, angles.paw);
-    }
 
-    for (const bone of this.order) {
-      const local = boneMatrix(bone.px + bone.tx, bone.py + bone.ty, bone.restRot + bone.rot, bone.sx, bone.sy);
-      bone.world = bone.parent ? multiply(bone.parent.world, local) : local;
-      bone.el.setAttribute('transform',
-        `translate(${f(bone.px + bone.tx)} ${f(bone.py + bone.ty)}) rotate(${f(bone.restRot + bone.rot)}) scale(${bone.sx.toFixed(4)} ${bone.sy.toFixed(4)})`);
-    }
+    this.drawTorso(body);
+    this.layerOf.get('torso')!.key = 0;
+    this.drawTail(body, state);
+    key('tail', at(body, [this.tailRoot[0] - 6, this.tailRoot[1], 0]));
+    for (const id of LEGS) this.drawLeg(id, body, state.legs[id]);
+    this.drawNeck(neck);
+    key('neck', at(neck, [0, -s.neckLength * 0.5, 0]), 9);
+    this.layerOf.get('neckwear')!.key = this.layerOf.get('neck')!.key + 0.05;
+    key('skull', at(head, [4, -11, 0]), 13);
+    const skullKey = this.layerOf.get('skull')!.key;
+    this.drawHead(head, state, skullKey);
+    this.layerOf.get('jaw')!.key = skullKey - 0.6;
+    this.layerOf.get('hat')!.key = skullKey + 0.95;
+    this.gear.draw({cam, neck, head, skull: this.skull, time: now / 1000});
 
-    // The mouth opening follows the jaw.
-    const angle = state.jaw * 26 * DEG;
-    const [jx, jy] = this.jawPivot;
-    const rotate = ([x, y]: Vec): Vec => [jx + (x - jx) * Math.cos(angle) - (y - jy) * Math.sin(angle),
-      jy + (x - jx) * Math.sin(angle) + (y - jy) * Math.cos(angle)];
-    const front = rotate(this.jawFront);
-    const corner = this.lipCorner;
-    this.mouthInside.setAttribute('d', state.jaw < 0.02 ? '' :
-      `M${f(corner[0])} ${f(corner[1] - 0.5)}L${f(this.lipFront[0])} ${f(this.lipFront[1] - 0.5)}`
-      + `Q${f(this.lipFront[0] + 1)} ${f((this.lipFront[1] + front[1]) / 2)} ${f(front[0] + 1)} ${f(front[1])}L${f(jx - 1)} ${f(jy + 2)}Z`);
-
-    this.eyeOpen.setAttribute('transform', `scale(1 ${clamp(state.eyes, 0.06, 1).toFixed(3)})`);
-    this.eyeOpen.setAttribute('opacity', (1 - state.happy).toFixed(3));
-    this.eyeHappy.setAttribute('opacity', state.happy.toFixed(3));
-  }
-
-  /** Where the mouth is, in stage pixels (after the last render). */
-  mouthPoint(): Vec {
-    return apply(this.bones.get('head')!.world, this.metrics.mouth);
+    this.restack();
+    this.stageX = state.x;
+    this.stageY = state.y;
+    this.stageSx = state.scale * state.squashX;
+    this.stageSy = state.scale * state.squashY;
+    this.root.setAttribute('transform', `translate(${state.x.toFixed(2)} ${state.y.toFixed(2)}) scale(${this.stageSx.toFixed(4)} ${this.stageSy.toFixed(4)})`);
   }
 
   /**
-   * The tilt of the head on the stage, in degrees, as seen by the dog: 0 is level whichever way it faces, so a
-   * mirrored drawing turned by this angle lines up with the head.
+   * Follow-through: the head leads a turn, the tail swings sideways as it wags and trails behind, the ears lag
+   * and bounce. All of it comes from how the pose changes between frames, so every animation gets it for free.
    */
+  private settle(state: RigState, angle: number, dt: number) {
+    const tailNow = state.tail;
+    const headPitch = state.bodyRot + state.neck + state.head;
+    if (!dt) {
+      this.lastYaw = angle;
+      this.headLead = 0;
+      this.tailSlow = tailNow;
+      this.tailSwing = this.tailSwingV = 0;
+      this.earSwing = [0, 0];
+      this.earSwingV = [0, 0];
+      this.lastHeadPitch = headPitch;
+      this.lastLift = state.lift;
+      return;
+    }
+    let turn = angle - this.lastYaw;
+    if (turn > Math.PI) turn -= Math.PI * 2;
+    if (turn < -Math.PI) turn += Math.PI * 2;
+    this.lastYaw = angle;
+    // The head looks where the dog is turning before the body gets there.
+    const lead = clamp(turn / dt * 0.12, -0.6, 0.6);
+    this.headLead += (lead - this.headLead) * (1 - Math.exp(-9 * dt));
+
+    // The quick part of the tail's motion is the wag: it also goes side to side, a little late.
+    this.tailSlow += (tailNow - this.tailSlow) * (1 - Math.exp(-2.2 * dt));
+    const wag = clamp((tailNow - this.tailSlow) * DEG * 1.6, -0.9, 0.9);
+    this.tailSwingV += ((wag - this.tailSwing) * 240 - this.tailSwingV * 17) * dt;
+    this.tailSwing += this.tailSwingV * dt;
+
+    // Ears: springs driven by how fast the head tips and how fast the dog rises or falls.
+    const floppy = !this.earErect;
+    const stiffness = floppy ? 130 : 420, damping = floppy ? 9 : 22;
+    const headSpeed = clamp((headPitch - this.lastHeadPitch) / dt, -400, 400);
+    const liftSpeed = clamp((state.lift - this.lastLift) / dt, -300, 300);
+    this.lastHeadPitch = headPitch;
+    this.lastLift = state.lift;
+    const push = (-headSpeed * 0.9 + liftSpeed * (floppy ? 1.4 : 0.3)) * (floppy ? 1 : 0.35);
+    for (let i = 0; i < 2; i++) {
+      this.earSwingV[i] += ((0 - this.earSwing[i]) * stiffness - this.earSwingV[i] * damping + push * (i ? 52 : 60)) * dt;
+      this.earSwing[i] = clamp(this.earSwing[i] + this.earSwingV[i] * dt, -55, 55);
+    }
+  }
+
+  private drawTorso(body: Frame) {
+    const torso = this.torso, k = this.kTorso, cam = this.cam;
+    torso.begin(cam, body.b, k);
+    const centers = this.spine.map(n => at(body, [n.x, n.y, 0]));
+    const radii = this.spine.map(n => n.r);
+    for (const n of this.skirt) {
+      centers.push(at(body, [n.x, n.y, 0]));
+      radii.push(n.r);
+    }
+    torso.setNodes(centers, radii);
+    const count = this.spine.length;
+    const pairs: [number, number][] = this.spine.slice(1).map((_, i) => [i, i + 1] as [number, number]);
+    this.skirt.forEach((_, i) => {
+      pairs.push([i + 1, count + i]);
+      if (i) pairs.push([count + i - 1, count + i]);
+    });
+    torso.draw(torso.silhouette(pairs));
+
+    // Saddle: everything above a line along the back; belly: everything below a line along the underside. Seen
+    // from the front or the back those lines close up on the top and the bottom of the body.
+    const endOn = Math.pow(Math.abs(cam.sin), 4), ahead = cam.cos >= 0 ? 1 : -1;
+    const band = (name: string, sign: number, cos: number, tight: number) => {
+      const path = this.paint.get(name);
+      if (!path) return;
+      const c = cos + (tight - cos) * endOn;
+      // End on only the nearest sphere shows, so its line holds for the whole body.
+      const near = cam.sin >= 0 ? count - 1 : 0, nearY = torso.qy[near] + sign * torso.radii[near] * c;
+      const y = (i: number) => r1(torso.qy[i] + sign * torso.radii[i] * c + (nearY - torso.qy[i] - sign * torso.radii[i] * c) * endOn);
+      let d = `M${r1(torso.qx[0] - ahead * torso.radii[0] * 3)} ${y(0)}`;
+      for (let i = 0; i < count; i++) d += `L${r1(torso.qx[i])} ${y(i)}`;
+      const last = count - 1, far = sign * 400;
+      d += `L${r1(torso.qx[last] + ahead * torso.radii[last] * 3)} ${y(last)}`;
+      path.setAttribute('d', `${d}L${r1(torso.qx[last] + ahead * 200)} ${far}L${r1(torso.qx[0] - ahead * 200)} ${far}Z`);
+    };
+    band('saddle', -1, clamp(1 - 0.84 * this.size('saddle'), -0.9, 0.95), 0.86);
+    band('belly', 1, clamp(1 - 0.5 * this.size('belly'), -0.5, 0.95), 0.7);
+    this.set('chest', () => torso.cap(count - 1, norm3([0.8, 0.5, 0]), Math.min(1.5, this.size('chest')), 14));
+
+    this.coats.get(torso)?.draw(torso);
+    this.drawFur(torso, body.b, k);
+    this.bellyFur.setAttribute('d', this.furPath(torso, this.bellyTufts, body.b, k));
+    this.updateDress(torso);
+  }
+
+  private drawTail(body: Frame, state: RigState) {
+    const tail = this.tail, line = this.tailLine;
+    const frame = child(body, this.tailRoot, mul3(pitch((this.tailRest + state.tail) * DEG), yaw(this.tailSwing * 0.5)));
+    tail.begin(this.cam, frame.b, 1);
+    const last = line.length - 1;
+    const centers = line.map((n, i) => {
+      // The tip trails the root: more sideways swing the further along.
+      const t = i / last;
+      return at(frame, [n.p[0], n.p[1], n.p[2] + this.tailSwing * t * t * 9]);
+    });
+    tail.setNodes(centers, line.map(n => n.r));
+    const pom = this.spec.shape.tail === 'pompom';
+    const pairs: [number, number][] = [];
+    for (let i = 0; i < last; i++) if (!(pom && i === last - 1)) pairs.push([i, i + 1]);
+    if (pom) pairs.push([last, last]);
+    tail.draw(tail.silhouette(pairs));
+    this.set('tailTip', () => {
+      if (pom) return tail.hull(last, last, 0.3);
+      // The last part of the tail, as long as the marking's size says.
+      const from = clamp(last - Math.max(0.6, last * 0.36 * this.size('tailTip')), 0, last - 0.2);
+      const i = Math.floor(from), f = from - i;
+      const x = tail.qx[i] + (tail.qx[i + 1] - tail.qx[i]) * f, y = tail.qy[i] + (tail.qy[i + 1] - tail.qy[i]) * f;
+      const r = tail.radii[i] + (tail.radii[i + 1] - tail.radii[i]) * f;
+      let d = hullPath(x, y, r + 0.3, tail.qx[i + 1], tail.qy[i + 1], tail.radii[i + 1] + 0.3);
+      for (let j = i + 1; j < last; j++) d += tail.hull(j, j + 1, 0.3);
+      return d;
+    });
+    this.coats.get(tail)?.draw(tail);
+    this.drawFur(tail, frame.b);
+    this.updateDress(tail);
+    // Pointing straight at the viewer a tail is a ring on the rump; without its contour it is just the rump.
+    const endOn = (1 - smoothstep(0.55, 0.9, Math.abs(this.cam.sin))).toFixed(2);
+    if (endOn !== this.tailEndOn) {
+      this.tailEndOn = endOn;
+      for (const el of this.tailUnder) el.setAttribute('opacity', endOn);
+    }
+  }
+
+  private drawLeg(id: LegId, body: Frame, angles: LegAngles) {
+    const m = this.metrics, s = this.spec.shape, cam = this.cam;
+    const CD = s.chestDepth, LT = s.legThickness;
+    const hind = id.startsWith('hind');
+    // "Near" is the dog's left side: the one towards the viewer when it faces right.
+    const side = id.endsWith('Near') ? 1 : -1;
+    const z = (hind ? this.hipZ : this.shoulderZ) * side;
+    const a = hind ? m.hindUpper : m.frontUpper, b = hind ? m.hindLower : m.frontLower;
+    const upper = child(body, hind ? [0, 0, z] : [m.shoulder[0], m.shoulder[1], z], pitch(angles.upper * DEG));
+    const lower = child(upper, [0, a, 0], pitch(angles.lower * DEG));
+    const paw = child(lower, [0, b, 0], pitch(angles.paw * DEG));
+    const leg = this.legs[id];
+    leg.begin(cam, upper.b, 1);
+    const rTop = CD * (hind ? 0.3 : 0.21) * LT, rKnee = CD * (hind ? 0.14 : 0.13) * LT, rAnkle = CD * 0.115 * LT, rToe = CD * 0.105 * LT;
+    // The haunch and shoulder sit a little inside the body, so they blend into it.
+    const top = at(upper, [0, hind ? -CD * 0.02 : 0, -side * rTop * 0.25]);
+    leg.setNodes(
+      [top, lower.t, at(paw, [0, m.pawHeight - rAnkle, 0]), at(paw, [CD * 0.16 * Math.max(0.85, LT), m.pawHeight - rToe, 0])],
+      [rTop, rKnee, rAnkle, rToe],
+    );
+    leg.draw(leg.silhouette([[0, 1], [1, 2], [2, 3]]));
+
+    this.set(`${id}-socks`, () => {
+      const size = this.size('socks');
+      const f = clamp(1 - (hind ? 0.85 : 0.65) * size, 0, 1);
+      const lerp = (i: number, j: number, t: number): [number, number, number] =>
+        [leg.qx[i] + (leg.qx[j] - leg.qx[i]) * t, leg.qy[i] + (leg.qy[j] - leg.qy[i]) * t, leg.radii[i] + (leg.radii[j] - leg.radii[i]) * t + 0.3];
+      const start = lerp(1, 2, f);
+      let d = hullPath(start[0], start[1], start[2], leg.qx[2], leg.qy[2], leg.radii[2] + 0.3) + leg.hull(2, 3, 0.3);
+      if (size > 1.15) {
+        // High socks carry on up the thigh.
+        const up = lerp(0, 1, clamp(1 - (size - 1.15) * 1.6, 0, 1));
+        d += hullPath(up[0], up[1], up[2], leg.qx[1], leg.qy[1], leg.radii[1] + 0.3) + hullPath(leg.qx[1], leg.qy[1], leg.radii[1] + 0.3, start[0], start[1], start[2]);
+      }
+      return d;
+    });
+    this.coats.get(leg)?.draw(leg);
+    // A bristly edge would show the coat's colour round white socks: keep it to the upper leg there.
+    this.drawFur(leg, upper.b, 1, this.mk.socks ? 2 : 4);
+
+    // Stacking: a leg is in front of the body when its side faces the viewer. Seen from the front or the back
+    // the chest or the rump comes first, and the legs nearer the viewer before the others.
+    const sideDepth = z * cam.cos;
+    this.layerOf.get(id)!.key = sideDepth + (hind ? -2 : 2) * cam.sin - 3 * Math.abs(cam.sin);
+    this.updateDress(leg, -sideDepth / Math.abs(z));
+  }
+
+  private drawNeck(neck: Frame) {
+    const s = this.spec.shape, CD = s.chestDepth;
+    const solid = this.neck;
+    solid.begin(this.cam, neck.b, this.kNeck);
+    solid.setNodes([at(neck, [0, CD * 0.1, 0]), at(neck, [0, -s.neckLength, 0])], [CD * 0.36, CD * 0.29 * Math.sqrt(s.headSize)]);
+    solid.draw(solid.hull(0, 1));
+    const band = (name: string, n: V3, angle: number) => this.set(name, () => {
+      if (solid.facing(0, n) < -0.75) return '';
+      const points = solid.patch(0, n, angle, 10);
+      solid.patch(1, n, angle, 10, undefined, points);
+      return convexPath(points);
+    });
+    if (this.size('saddle') >= 1.2) band('neck-saddle', norm3([-1, 0.1, 0]), 1.15);
+    else this.set('neck-saddle', () => '');
+    band('neck-front', norm3([1, 0.25, 0]), 0.95 * Math.min(1.3, this.mk.chest ? this.size('chest') : 1));
+    this.coats.get(solid)?.draw(solid);
+    this.drawFur(solid, neck.b, this.kNeck);
+    this.updateDress(solid);
+  }
+
+  private drawHead(head: Frame, state: RigState, skullKey: number) {
+    const s = this.spec.shape, cam = this.cam;
+    const nx = this.nx, mb = this.mb, hs = head.s;
+    const skull = this.skull;
+    skull.begin(cam, head.b, this.kHead);
+    // A round skull with a blunt muzzle standing out of it: the step between them is the dog's "stop".
+    const baseR = (mb + 18.4) / 2, tipR = baseR * 0.9;
+    const baseY = mb + 2 - baseR, tipY = mb + 2 - tipR;
+    const tipX = nx + 0.5 - tipR;
+    skull.setNodes(
+      [at(head, [4, -11, 0]), at(head, [Math.min(13, tipX - 1), baseY, 0]), at(head, [tipX, tipY, 0])],
+      [16.5 * hs, baseR * hs, tipR * hs],
+    );
+    skull.draw(skull.silhouette([[0, 0], [1, 2]]));
+    // How squarely the nose points at the viewer: 1 straight at them, 0 in profile, negative away.
+    const toward = cam.depth(rotate(head.b, [1, 0, 0]));
+
+    // Markings on the face.
+    this.set('back-of-head', () => skull.hull(0, 0, 0.4));
+    this.set('face', () => skull.cap(0, norm3([0.72, 0.69, 0]), 1.26, 16));
+    this.set('mask', () => {
+      const k = this.size('mask');
+      let d = skull.cap(0, norm3([0.93, 0.36, 0]), 0.5 + 0.22 * k, 12);
+      for (const side of [1, -1]) d += skull.cap(0, [EYE_DIR[0], EYE_DIR[1], EYE_DIR[2] * side], 0.42 * k, 12);
+      return d;
+    });
+    this.set('eyePatch', () => skull.cap(0, EYE_DIR, 0.5 * this.size('eyePatch'), 9, PATCH_WOBBLE));
+    this.set('blaze', () => {
+      const k = this.size('blaze');
+      const a = norm3([0.94, -0.34, 0]), b = norm3([0.45, -0.89, 0]);
+      if (skull.facing(0, a) < -0.2 && skull.facing(0, b) < -0.2) return '';
+      const points = skull.patch(0, a, 0.17 * k, 8);
+      skull.patch(0, b, 0.2 * k, 8, undefined, points);
+      return convexPath(points);
+    });
+    this.set('brows', () => {
+      let d = '';
+      for (const side of [1, -1]) d += skull.cap(0, norm3([0.66, -0.52, 0.54 * side]), 0.16, 8);
+      return d;
+    });
+
+    // The muzzle's own paint goes over the face when it points our way and under the skull when it points away.
+    const front = toward >= -0.05;
+    if (front !== this.muzzleFront) {
+      this.muzzleFront = front;
+      if (front) skull.over.appendChild(this.muzzlePaint);
+      else skull.over.insertBefore(this.muzzlePaint, skull.over.firstChild);
+    }
+    const hull = skull.hull(1, 2);
+    const stand = smoothstep(0.3, 0.75, toward);
+    for (const el of this.muzzleFade) el.setAttribute('opacity', stand.toFixed(2));
+    this.paint.get('muzzle-base')!.setAttribute('opacity', (front ? Math.max(stand, this.mk.mask || this.mk.muzzle || this.mk.face ? 1 : 0) : 1).toFixed(2));
+    this.set('muzzle-base', () => skull.hull(1, 2, this.mk.mask ? 1.2 * this.size('mask') : this.mk.face ? 0.6 : 0));
+    this.set('muzzle-shade', () => stand > 0.01 ? hull : '');
+    this.set('muzzle-line', () => stand > 0.01 ? skull.hull(2, 2) : '');
+    this.set('muzzle', () => {
+      const size = this.size('muzzle');
+      if (size >= 0.9) return skull.hull(1, 2, (size - 1) * 4);
+      // A small marking covers only the front of the muzzle.
+      const f = clamp(1.1 - size, 0, 0.9);
+      return hullPath(skull.qx[1] + (skull.qx[2] - skull.qx[1]) * f, skull.qy[1] + (skull.qy[2] - skull.qy[1]) * f,
+        skull.radii[1] + (skull.radii[2] - skull.radii[1]) * f + 0.3, skull.qx[2], skull.qy[2], skull.radii[2] + 0.3);
+    });
+    this.set('bridge', () => {
+      const k = this.size('blaze');
+      const points = skull.patch(1, norm3([0.1, -1, 0]), 0.6 * k, 8);
+      skull.patch(2, norm3([0.35, -1, 0]), 0.65 * k, 8, undefined, points);
+      skull.patch(0, norm3([0.94, -0.34, 0]), 0.17 * k, 6, undefined, points);
+      return convexPath(points);
+    });
+    this.coats.get(skull)?.draw(skull);
+    this.drawFur(skull, head.b, this.kHead);
+    this.updateDress(skull);
+
+    // Lips: a line along each side of the muzzle, meeting under the nose.
+    let lips = '';
+    for (const side of [1, -1]) {
+      const line: [number, V3][] = [
+        [1, norm3([0.1, 0.66, 0.75 * side])], [2, norm3([0.15, 0.74, 0.66 * side])], [2, norm3([0.7, 0.66, 0.28 * side])], [2, norm3([0.9, 0.42, 0])],
+      ];
+      let pen = false;
+      for (const [node, n] of line) {
+        const p = skull.surface(node, n);
+        if (p[2] > -0.05) {
+          lips += `${pen ? 'L' : 'M'}${r1(p[0])} ${r1(p[1])}`;
+          pen = true;
+        } else {
+          pen = false;
+        }
+      }
+    }
+    this.lips.setAttribute('d', lips);
+
+    this.drawEyes(state);
+    this.drawJaw(head, state, toward);
+    this.drawEars(head, state, skullKey);
+
+    // Nose: a glossy ball on the tip of the muzzle.
+    const noseCenter = at(head, [nx - 1.2, tipY - tipR * 0.5, 0]);
+    const r = 3.7 * s.noseSize * hs;
+    const x = cam.x(noseCenter), y = cam.y(noseCenter);
+    const {body, shine, nostrils, whiskers} = this.nose;
+    body.setAttribute('cx', x.toFixed(2));
+    body.setAttribute('cy', y.toFixed(2));
+    body.setAttribute('r', r.toFixed(2));
+    shine.setAttribute('cx', (x - r * 0.3).toFixed(2));
+    shine.setAttribute('cy', (y - r * 0.42).toFixed(2));
+    shine.setAttribute('rx', (r * 0.36).toFixed(2));
+    shine.setAttribute('ry', (r * 0.2).toFixed(2));
+    // Nostrils show when the nose points at the viewer.
+    nostrils.setAttribute('d', toward > 0.45
+      ? `M${r1(x - r * 0.42)} ${r1(y + r * 0.2)}h.01M${r1(x + r * 0.42)} ${r1(y + r * 0.2)}h.01` : '');
+    this.layerOf.get('nose')!.key = skullKey + (front ? 0.9 : -0.9);
+    if (whiskers) {
+      let d = '';
+      for (const side of [1, -1]) {
+        for (const [dy, len] of [[-0.25, 8], [0.05, 9.5], [0.35, 7.5]]) {
+          const n = norm3([0.25, dy, side]);
+          if (skull.facing(2, n) < -0.25) continue;
+          const from = skull.world(2, [n[0] * skull.radii[2], n[1] * skull.radii[2], n[2] * skull.radii[2] * this.kHead]);
+          const out = rotate(head.b, norm3([-0.25, dy * 0.6 + 0.12, side]));
+          d += `M${r1(cam.x(from))} ${r1(cam.y(from))}l${r1(cam.x(out) * len * hs)} ${r1(cam.y(out) * len * hs)}`;
+        }
+      }
+      whiskers.setAttribute('d', d);
+    }
+  }
+
+  private drawEyes(state: RigState) {
+    const s = this.spec.shape, skull = this.skull;
+    const hs = this.headFrame.s;
+    const open = clamp(state.eyes, 0.06, 1);
+    const size = 3.9 * s.eyeSize / 16.5;
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? 1 : -1;
+      const n: V3 = [EYE_DIR[0], EYE_DIR[1], EYE_DIR[2] * side];
+      const eye = this.eyes[i];
+      const facing = skull.facing(0, n);
+      const centre = skull.surface(0, n);
+      if (facing < 0.04) {
+        for (const el of [eye.ring, eye.iris, eye.glow, eye.pupil, eye.happy, eye.lid, eye.brow]) el?.setAttribute('d', '');
+        eye.shine.setAttribute('r', '0');
+        eye.glint.setAttribute('r', '0');
+        continue;
+      }
+      // Blinking squeezes the eye towards its middle line.
+      const lid = (points: number[]) => {
+        for (let p = 1; p < points.length; p += 2) points[p] = centre[1] + (points[p] - centre[1]) * open;
+        return skull.blob(points);
+      };
+      const show = state.happy < 0.98;
+      const iris = show ? lid(skull.patch(0, n, size * 0.92, 14)) : '';
+      eye.ring.setAttribute('d', show ? lid(skull.patch(0, n, size * 1.16, 14)) : '');
+      eye.iris.setAttribute('d', iris);
+      eye.glow?.setAttribute('d', iris);
+      eye.pupil?.setAttribute('d', show ? lid(skull.patch(0, n, size * 0.5, 10)) : '');
+      const fade = (1 - state.happy).toFixed(2);
+      for (const el of [eye.ring, eye.iris, eye.glow, eye.pupil, eye.shine, eye.glint, eye.lid]) el?.setAttribute('opacity', fade);
+      const r = 3.9 * s.eyeSize * hs, squeeze = clamp(facing * 1.25, 0.2, 1);
+      const lit = show && open > 0.5 ? 1 : 0;
+      eye.shine.setAttribute('cx', (centre[0] - r * 0.3 * squeeze).toFixed(2));
+      eye.shine.setAttribute('cy', (centre[1] - r * 0.36).toFixed(2));
+      eye.shine.setAttribute('r', (r * 0.33 * squeeze * lit).toFixed(2));
+      eye.glint.setAttribute('cx', (centre[0] + r * 0.32 * squeeze).toFixed(2));
+      eye.glint.setAttribute('cy', (centre[1] + r * 0.38).toFixed(2));
+      eye.glint.setAttribute('r', (r * 0.15 * squeeze * lit).toFixed(2));
+      const w = r * 1.05 * squeeze;
+      eye.happy.setAttribute('d', `M${r1(centre[0] - w)} ${r1(centre[1] + r * 0.25)}Q${r1(centre[0])} ${r1(centre[1] - r * 1.05)} ${r1(centre[0] + w)} ${r1(centre[1] + r * 0.25)}`);
+      eye.happy.setAttribute('opacity', state.happy.toFixed(2));
+      // An upper lid line gives the eye its expression in the richer styles.
+      eye.lid?.setAttribute('d', show
+        ? `M${r1(centre[0] - w * 1.15)} ${r1(centre[1] - r * 0.2 * open)}Q${r1(centre[0])} ${r1(centre[1] - r * 1.5 * open)} ${r1(centre[0] + w * 1.15)} ${r1(centre[1] - r * 0.2 * open)}` : '');
+      // A bushy brow: a tufted patch over the eye.
+      eye.brow?.setAttribute('d', skull.cap(0, norm3([0.7, -0.56, 0.48 * side]), 0.13 + 0.1 * s.brows, 9, BROW_WOBBLE));
+    }
+  }
+
+  private drawJaw(head: Frame, state: RigState, toward: number) {
+    const s = this.spec.shape, cam = this.cam;
+    const nx = this.nx, mb = this.mb, hs = head.s;
+    const frame = child(head, [13, mb + 0.6, 0], pitch(state.jaw * 26 * DEG));
+    const jaw = this.jaw;
+    jaw.begin(cam, frame.b, 0.95);
+    const reach = nx - 9.5 - 13;
+    const back = at(frame, [0.5, 3.4, 0]), front = at(frame, [reach, 3, 0]);
+    const centers = [back, front], radii = [3.8 * hs, 3 * hs];
+    const bearded = s.beard > 0.05;
+    if (bearded) {
+      centers.push(at(frame, [reach - 2, 4.4 + 2.5 * s.beard, 0]));
+      radii.push((3 + 1.6 * s.beard) * hs);
+    }
+    jaw.setNodes(centers, radii);
+    jaw.draw(jaw.silhouette(bearded ? [[0, 1], [1, 2]] : [[0, 1]]));
+    this.drawFur(jaw, frame.b, 0.9);
+    this.updateDress(jaw);
+
+    const screen = (w: V3): [number, number] => [cam.x(w), cam.y(w)];
+    const openness = state.jaw;
+    const frontOn = smoothstep(0.3, 0.7, toward);
+    if (openness > 0.03) {
+      // In profile the inside of the mouth fills the gap between the upper lip and the jaw.
+      const inner = screen(at(head, [14.5, mb + 1.8, 0])), lip = at(head, [nx - 6.5, mb + 1, 0]);
+      const mid = screen([(lip[0] + front[0]) / 2, (lip[1] + front[1]) / 2, (lip[2] + front[2]) / 2]);
+      const gap = Math.hypot(lip[0] - front[0], lip[1] - front[1], lip[2] - front[2]);
+      this.mouth.setAttribute('d', hullPath(inner[0], inner[1], 2.6 * hs, mid[0], mid[1], gap / 2 + 1.2 * hs));
+    } else {
+      this.mouth.setAttribute('d', '');
+    }
+    if (openness > 0.03 && frontOn > 0.01) {
+      // Seen from the front we look into the mouth: dark above the rim of the jaw, the chin in front of it.
+      const a = screen(at(head, [nx - 9, mb + 1.4, 0])), b = screen(front);
+      this.mouthFront.setAttribute('d', hullPath(a[0], a[1], 4.4 * hs, b[0], b[1], 3.4 * hs));
+      this.mouthFront.setAttribute('opacity', frontOn.toFixed(2));
+      const c = screen(at(frame, [reach, 3.4, 0]));
+      this.chin.setAttribute('d', circlePath(c[0], c[1] + 1.2 * hs, 3 * hs));
+      this.chin.setAttribute('opacity', frontOn.toFixed(2));
+    } else {
+      this.mouthFront.setAttribute('d', '');
+      this.chin.setAttribute('d', '');
+    }
+    // Tongue: lies on the jaw and hangs over its front edge.
+    if (state.tongue > 0.03) {
+      const t = state.tongue;
+      const root = screen(at(frame, [reach - 4.5, 0.4, 0])), edge = screen(at(frame, [reach + 1, 0.6, 0]));
+      const tip = screen(at(frame, [reach + 2.2 + t, 1.2 + 9 * t, 0]));
+      this.tongue.setAttribute('d', hullPath(root[0], root[1], 2.4 * hs, edge[0], edge[1], 2.6 * hs)
+        + hullPath(edge[0], edge[1], 2.6 * hs, tip[0], tip[1], 2.4 * hs * (0.6 + 0.4 * t)));
+    } else {
+      this.tongue.setAttribute('d', '');
+    }
+  }
+
+  private drawEars(head: Frame, state: RigState, skullKey: number) {
+    const s = this.spec.shape, cam = this.cam;
+    const hanging = s.ears === 'floppy' || s.ears === 'long' || s.ears === 'curly';
+    const hs = head.s;
+    const skullCentre = at(head, [4, -11, 0]);
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? 1 : -1;
+      // Where the ear grows from the skull, and the plane its flap lies in.
+      let rootLocal: V3, eu: V3, ev: V3, normal: V3;
+      if (hanging) {
+        rootLocal = [-4, -20.5, side * 12.4];
+        // The flap lies along the side of the head, its front edge turned out a little so it shows from the front.
+        const a = 24 * DEG, lean = 20 * DEG;
+        eu = [Math.cos(a), 0, side * Math.sin(a)];
+        ev = [0, Math.cos(lean), side * Math.sin(lean)];
+        normal = [-Math.sin(a), 0, side * Math.cos(a)];
+      } else if (s.ears === 'rose') {
+        rootLocal = [-1, -23, side * 9.6];
+        eu = [0.96, 0, -side * 0.28];
+        ev = [0, 1, 0];
+        normal = [0.28, 0, side * 0.96];
+      } else {
+        rootLocal = [0.5, -24.5, side * 7.6];
+        const a = 34 * DEG, lean = 14 * DEG;
+        eu = [Math.sin(a), 0, -side * Math.cos(a)];
+        ev = [0.08, Math.cos(lean), -side * Math.sin(lean)];
+        normal = [Math.cos(a), 0, side * Math.sin(a)];
+      }
+      const basis = mul3(head.b, pitch(((i === 0 ? state.earNear : state.earFar) + this.earSwing[i]) * DEG));
+      const root = at(head, rootLocal);
+      const u = rotate(basis, eu), v = rotate(basis, ev);
+      const place = (pu: number, pv: number): V3 =>
+        [root[0] + (u[0] * pu + v[0] * pv) * hs, root[1] + (u[1] * pu + v[1] * pv) * hs, root[2] + (u[2] * pu + v[2] * pv) * hs];
+      const project = (points: Vec[]) => {
+        const out: number[] = [];
+        for (const [pu, pv] of points) {
+          const w = place(pu, pv);
+          out.push(cam.x(w), cam.y(w));
+        }
+        return out;
+      };
+      const ear = this.ears[i];
+      const flat = project(this.earOutline);
+      let d = this.skull.blob(flat);
+      if (s.coat === 'curly' || s.ears === 'curly') {
+        for (let p = 0; p < flat.length; p += 6) d += circlePath(flat[p], flat[p + 1], 3.6 * hs);
+      } else if ((s.coat === 'feathered' || s.coat === 'long') && hanging) {
+        // Feathered ears: a fringe along the lower edge.
+        const self = {local: (w: V3): [number, number] => [cam.x(w), cam.y(w)]};
+        const length = (s.coat === 'long' ? 5 : 3) * Math.max(0.5, s.fluff) * hs;
+        for (let p = 0; p < this.earOutline.length; p += 2) {
+          const [pu, pv] = this.earOutline[p];
+          if (pv > this.earTip[1] * 0.5) d += tuftPath(self, place(pu, pv), v, length, length * 0.4);
+        }
+      }
+      ear.path.setAttribute('d', d);
+      ear.clip.setAttribute('d', d);
+      if (ear.inner) ear.inner.setAttribute('d', cam.depth(rotate(basis, normal)) > 0.08 ? this.skull.blob(project(this.earInner)) : '');
+      if (ear.tip) {
+        const [tx, ty] = project([this.earTip]);
+        ear.tip.setAttribute('d', circlePath(tx, ty, 11 * this.size('earTips') * hs * s.earSize));
+      }
+      // Stacking and shade. A hanging ear lies on the side of the head, so it is in front of it unless it is on
+      // the far side; an upright one is in front or behind as its root is.
+      const sideways = cam.depth(rotate(head.b, [0, 0, side]));
+      const ahead = hanging ? sideways * 10 - 4 : cam.depth(root) - cam.depth(skullCentre) + 0.5;
+      this.layerOf.get(`ear${i}`)!.key = skullKey + (ahead > 0 ? 0.8 : -0.8) + i * 0.01;
+      ear.far.setAttribute('d', d);
+      ear.far.setAttribute('opacity', (clamp(-sideways, 0, 1) * this.look.far).toFixed(2));
+    }
+  }
+
+  /** Puts the layers in order, furthest first; only touches the DOM when the order changes. */
+  private restack() {
+    const sorted = [...this.layers].sort((a, b) => a.key - b.key || a.prio - b.prio);
+    const order = sorted.map(layer => layer.prio + ':' + this.layers.indexOf(layer)).join(',');
+    if (order === this.order) return;
+    this.order = order;
+    for (const layer of sorted) this.stack.appendChild(layer.el);
+  }
+
+  /* ------------------------------------------------------------------ queries ------------------------------------ */
+
+  private toStage(w: V3): Vec {
+    return [this.stageX + this.cam.x(w) * this.stageSx, this.stageY + this.cam.y(w) * this.stageSy];
+  }
+
+  mouthPoint(): Vec {
+    return this.toStage(at(this.headFrame, [this.metrics.mouth[0], this.metrics.mouth[1], 0]));
+  }
+
   headAngle(): number {
-    const m = this.bones.get('head')!.world;
-    const sign = Math.sign(m[0] * m[3] - m[1] * m[2]) || 1;
-    return sign < 0 ? matAngle([-m[0], -m[1], m[2], m[3], m[4], m[5]]) : matAngle(m);
+    return this.headPitch;
   }
 
-  /** A point in the body frame, in stage pixels. */
   bodyPoint(p: Vec): Vec {
-    return apply(this.bones.get('body')!.world, p);
+    return this.toStage(at(this.bodyFrame, [p[0], p[1], 0]));
+  }
+
+  groundSpan(): number {
+    const m = this.metrics;
+    return (Math.abs(this.cam.cos) * m.length * 0.42 + Math.abs(this.cam.sin) * m.chestDepth * 0.6) * Math.abs(this.stageSx);
   }
 }
 
-function tailRest(style: string): number {
+/** The tail's centre line and thickness for a style, from its root backwards (x back is negative, y up negative). */
+function tailShape(style: string, T: number): {p: V3; r: number}[] {
+  const n = (x: number, y: number, r: number, z = 0) => ({p: [x, y, z] as V3, r});
   switch (style) {
-    case 'otter': return 22;
-    case 'plume': return 14;
-    case 'stub': return 10;
-    default: return 0;
+    case 'whip':
+      return [n(2, 0, 3.1), n(-6, -7 * T, 2.7), n(-12 * T, -18 * T, 2.1), n(-14.5 * T, -31 * T, 1.3)];
+    case 'curl':
+      return [n(2, -1, 4.2), n(-4, -10 * T, 4.2), n(-3, -22 * T, 4.1, 1), n(5, -29.5 * T, 4, 2.5), n(14, -30 * T, 3.8, 4.5),
+        n(20, -25 * T, 3.4, 6), n(19, -19 * T, 2.8, 6.5)];
+    case 'stub':
+      return [n(2, -1, 4.2), n(-6, -3.5, 3.6)];
+    case 'saber':
+      return [n(2, 0, 4.4), n(-6, 3, 4.6), n(-11.5 * T, 13 * T, 4.2), n(-14.5 * T, 27 * T, 2.8)];
+    case 'pompom':
+      return [n(2, 0, 1.9), n(-3, -9, 1.7), n(-6 * T, -22 * T, 1.6), n(-6 * T, -30 * T, 6.6)];
+    case 'plume':
+      return [n(2, 0, 4.6), n(-9 * T, -1.5, 4.6), n(-21 * T, 0.2, 4.2), n(-33 * T, 4.4, 2.6)];
+    default:
+      return [n(2, 0, 4.8), n(-9 * T, -1.5, 4.6), n(-21 * T, 0.2, 3.5), n(-33 * T, 4.4, 1.7)];
   }
-}
-
-function earRest(style: string): number {
-  switch (style) {
-    case 'pointy': return -10;
-    case 'bat': return -6;
-    case 'folded': return -6;
-    default: return 8;
-  }
-}
-
-function normalizeVec([x, y]: Vec): Vec {
-  const l = Math.hypot(x, y) || 1;
-  return [x / l, y / l];
-}
-
-/** A wobbly round patch, for pied patches and merle. */
-function blob(cx: number, cy: number, r: number, random: () => number, points: number, wobble: number): string {
-  const pts: Vec[] = [];
-  for (let i = 0; i < points; i++) {
-    const a = (i / points) * Math.PI * 2;
-    const rr = r * (1 - wobble / 2 + random() * wobble);
-    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.85]);
-  }
-  let d = '';
-  for (let i = 0; i < points; i++) {
-    const p0 = pts[i], p1 = pts[(i + 1) % points];
-    const mid: Vec = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
-    d += i === 0 ? `M${f(mid[0])} ${f(mid[1])}` : '';
-    const next = pts[(i + 1) % points], after = pts[(i + 2) % points];
-    const m2: Vec = [(next[0] + after[0]) / 2, (next[1] + after[1]) / 2];
-    d += `Q${f(next[0])} ${f(next[1])} ${f(m2[0])} ${f(m2[1])}`;
-  }
-  return d + 'Z';
 }

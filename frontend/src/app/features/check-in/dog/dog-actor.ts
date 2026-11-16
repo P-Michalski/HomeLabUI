@@ -36,6 +36,8 @@ export interface Action {
 type Gait = 'walk' | 'trot' | 'gallop';
 
 const GRAVITY = 1500; // units / s²
+/** How far from a strict profile the dog stands, in radians. */
+const QUARTER_TURN = 0.3;
 
 export class DogActor {
   x = 0;
@@ -106,7 +108,7 @@ export class DogActor {
     this.y = y;
     this.facing = facing;
     this.facingValue = facing;
-    this.yaw = facing > 0 ? 0 : Math.PI;
+    this.yaw = this.restYaw(facing);
   }
 
   private queue: Action[] = [];
@@ -145,7 +147,7 @@ export class DogActor {
         this.action = this.queue.shift() ?? null;
         this.nextIdle = 1.5 + this.random() * 3.5;
       }
-    } else {
+    } else if (this.autoIdle) {
       this.idleFor += dt;
       if (this.boredFor > 70) {
         this.boredFor = 0;
@@ -175,8 +177,12 @@ export class DogActor {
     pose.neck += breath * 0.8;
     const wagSpeed = 7 + this.excitement * 14;
     pose.tail += Math.sin(this.time * wagSpeed) * (6 + this.excitement * 22) + this.excitement * 12;
+    // The head is never quite still: it drifts a little towards the viewer, less so when the dog is going somewhere.
+    const attention = this.moving > 0 ? 0.25 : 1;
+    pose.headYaw += (9 + Math.sin(this.time * 0.7) * 7) * attention;
+    pose.headRoll += Math.sin(this.time * 0.9 + 1) * 2.5 * attention;
     if (this.moving > 0) this.applyGait(pose);
-    else if (Math.abs(this.yaw - (this.facing > 0 ? 0 : Math.PI)) > 0.12 && !this.faceViewer) this.stepInPlace(pose);
+    else if (Math.abs(this.yaw - this.restYaw(this.facing)) > 0.12 && !this.faceViewer) this.stepInPlace(pose);
     this.action?.pose(this, pose);
     if (this.airborne || this.lift > 0) this.applyAirborne(pose);
 
@@ -189,7 +195,7 @@ export class DogActor {
     // also hold the dog facing the viewer.
     // The turn is an angle (0 = facing right, 90° = facing the viewer, 180° = facing left) moved at a steady
     // speed with soft ends, so every in-between pose gets its share of frames.
-    const wantedYaw = this.faceViewer ? Math.PI / 2 : this.facing > 0 ? 0 : Math.PI;
+    const wantedYaw = this.faceViewer ? Math.PI / 2 : this.restYaw(this.facing);
     const gap = wantedYaw - this.yaw;
     const speed = (this.moving > 120 ? 6.5 : 3.6) * Math.min(1, 0.35 + Math.abs(gap) * 1.4);
     this.yaw += Math.sign(gap) * Math.min(Math.abs(gap), speed * dt);
@@ -200,17 +206,33 @@ export class DogActor {
     this.state.y = this.y;
     this.state.scale = this.scale;
     this.state.facing = facing;
+    this.state.yaw = this.yaw + this.twirl + this.viewYaw;
+    this.state.spin = this.yaw + this.twirl;
     this.state.lift = this.lift;
     this.rig.render(this.state);
   }
 
   /** Set by an action to turn the dog towards the viewer (front view). */
   faceViewer = false;
+  /** Turns the view round the dog, in radians (the editor's turntable); the dog itself does not notice. */
+  viewYaw = 0;
+  /** Extra turning on the spot, in radians: an action spins the dog all the way round with it. */
+  twirl = 0;
+  /** Off for a dog that should stand still until told what to do (the editor's preview). */
+  autoIdle = true;
+
+  /**
+   * The angle the dog is seen from when it faces a side. It is not a strict profile: turned a little towards the
+   * viewer it shows its chest, both far legs and a bit more of its face.
+   */
+  private restYaw(facing: number): number {
+    return facing > 0 ? QUARTER_TURN : Math.PI - QUARTER_TURN;
+  }
   /** How far the dog has turned from facing right, in radians. */
   private yaw = 0;
 
   /** Little steps while turning on the spot. */
-  private stepInPlace(pose: Pose) {
+  stepInPlace(pose: Pose) {
     const lift = this.metrics.hipHeight * 0.12 + 1;
     const phase = this.time * 18;
     for (const [leg, offset] of [['hindFar', 0], ['frontNear', 0], ['hindNear', Math.PI], ['frontFar', Math.PI]] as [LegId, number][]) {
@@ -288,6 +310,8 @@ export class DogActor {
     s.tail = approach(s.tail, t.tail, Math.max(rate, 22), dt);
     s.neck = approach(s.neck, t.neck, rate, dt);
     s.head = approach(s.head, t.head, rate, dt);
+    s.headYaw = approach(s.headYaw, t.headYaw, Math.min(rate, 9), dt);
+    s.headRoll = approach(s.headRoll, t.headRoll, Math.min(rate, 10), dt);
     s.jaw = approach(s.jaw, t.jaw, Math.max(rate, 30), dt);
     s.tongue = approach(s.tongue, t.tongue, Math.max(rate, 16), dt);
     s.earNear = approach(s.earNear, t.earNear, Math.max(rate, 14), dt);
@@ -328,6 +352,14 @@ export class DogActor {
     const stride = this.metrics.hipHeight * (this.gait === 'gallop' ? 2.2 : 1.5) + 10;
     this.gaitPhase += (unitsMoved / stride) * Math.PI * 2;
     return dist - step < 0.5;
+  }
+
+  /** Moves the legs as if going at `speed` units a second while staying on the spot (previews). */
+  stride(speed: number, dt: number) {
+    this.moving = speed;
+    this.gait = speed > 150 ? 'gallop' : speed > 75 ? 'trot' : 'walk';
+    const stride = this.metrics.hipHeight * (this.gait === 'gallop' ? 2.2 : 1.5) + 10;
+    this.gaitPhase += ((speed * dt) / stride) * Math.PI * 2;
   }
 
   /** Jumps so that the lift tops out at `height` units. */
@@ -473,7 +505,16 @@ export function sit(duration: number): Action {
   return timed('sit', duration, (dog, p, t) => {
     sitPose(dog, p, 1);
     p.tail += Math.sin(t * 9) * 8;
+    // After a moment it looks up at the viewer, head a little to one side.
+    const look = smooth01((t - 0.9) / 0.6) * (1 - smooth01((t - (duration - 0.9)) / 0.6));
+    p.headYaw += 42 * look;
+    p.headRoll += Math.sin(t * 0.8) * 9 * look;
   });
+}
+
+function smooth01(v: number): number {
+  const t = clamp(v, 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 export function lieDown(duration: number, sleepy: boolean): Action {
@@ -639,7 +680,10 @@ export function eatFrom(kind: 'food' | 'water', bowlX: () => number, hasSome: bo
 /** Turns to look at the viewer, tilts its head and wags. */
 export function lookAtYou(): Action {
   return timed('lookAtYou', 3.2, (_d, p, t) => {
-    p.head += t > 1 && t < 2.4 ? Math.sin((t - 1) * 4) * 18 : 0;
+    // Head to one side, then the other: the classic "what did you say?".
+    const tilt = smooth01((t - 0.9) / 0.35) * (1 - smooth01((t - 2.4) / 0.3));
+    p.headRoll += Math.sin((t - 0.9) * 2.3) * 22 * tilt;
+    p.head -= 4 * tilt;
     p.ears -= 0.5;
     p.happy = t > 2.2 ? 0.8 : 0;
     p.tongue = t > 2.2 ? 0.5 : 0;
@@ -704,7 +748,10 @@ function headTilt(): Action {
   const side = Math.random() < 0.5 ? -1 : 1;
   return timed('tilt', 1.8, (_d, p, t) => {
     const k = Math.sin(clamp(t / 1.8, 0, 1) * Math.PI);
-    p.head += side * 16 * k + (t > 0.9 ? -side * 8 * k : 0);
+    // It turns its face to the viewer and lays its head on one side.
+    p.headYaw += 48 * k;
+    p.headRoll += side * 24 * k;
+    p.head -= 5 * k;
     p.ears -= 0.7 * k;
     p.earNear += side * 10 * k;
     p.neck -= 5 * k;
@@ -713,8 +760,10 @@ function headTilt(): Action {
 
 function lookAround(): Action {
   return timed('look', 2.6, (_d, p, t) => {
-    p.neck -= 8 + Math.sin(t * 2.4) * 10;
-    p.head += Math.sin(t * 2.4 + 1) * 8;
+    p.neck -= 8 + Math.sin(t * 2.4) * 6;
+    p.head += Math.sin(t * 2.4 + 1) * 5;
+    // Looks towards the viewer, then away over its shoulder.
+    p.headYaw += Math.sin(t * 2.4) * 46;
     p.ears -= 0.4 + (t > 1.2 && t < 1.5 ? 0.6 : 0);
     p.earFar += t > 1.9 && t < 2.1 ? 22 : 0;
   }, {
@@ -797,10 +846,14 @@ function shake(): Action {
 }
 
 function chaseTail(turns: number): Action {
-  const each = 0.42;
-  return timed('chaseTail', turns * each + 0.2, (_d, p, t) => {
+  const duration = turns * 0.62 + 0.25;
+  // Away from the viewer first or towards them: either way it comes all the way round.
+  const way = Math.random() < 0.5 ? -1 : 1;
+  return timed('chaseTail', duration, (d, p, t) => {
+    d.stepInPlace(p);
     p.neck -= 10;
     p.head -= 8;
+    p.bodyRot += Math.sin(t * 9) * 2;
     p.tail += 30;
     p.ears += 0.6;
     p.happy = 0.7;
@@ -811,18 +864,16 @@ function chaseTail(turns: number): Action {
     onStart: d => {
       d.excitement = 1;
     },
-    onTick: (d, t, dt) => {
-      const turn = Math.floor(t / each);
-      const before = Math.floor((t - dt) / each);
-      if (turn !== before && turn <= turns) {
-        d.facing = -d.facing;
-        if (!d.airborne) d.jump(10);
-      }
+    onTick: (d, t) => {
+      // A real spin: the dog turns through every angle, quick in the middle and soft at both ends.
+      d.twirl = way * smooth01(t / duration) * turns * Math.PI * 2;
+      if (!d.airborne && t > 0.15 && t < duration - 0.3) d.jump(5);
+    },
+    end: d => {
+      d.twirl = 0;
     },
   });
 }
-
-/* ------------------------------------------------------------------ reactions to a click -------------------------- */
 
 export function bark(times = 2): Action {
   const gap = 0.42;
@@ -907,6 +958,8 @@ export function pet(): Action {
   let hearts = 0;
   return timed('pet', 2.2, (_d, p, t) => {
     p.happy = 1;
+    p.headYaw += 30;
+    p.headRoll += Math.sin(t * 4) * 9;
     p.head -= 14 + Math.sin(t * 6) * 4;
     p.neck -= 4;
     p.ears += 0.9;
@@ -937,6 +990,7 @@ export function givePaw(): Action {
     if (t > 0.5 && t < 2.1) {
       p.legs.frontNear = {angles: {upper: -62 + Math.sin(t * 7) * 8, lower: -10 + Math.sin(t * 7) * 10, paw: 20}};
       p.head -= 6;
+      p.headYaw += 34;
       p.happy = 0.6;
       p.ears -= 0.4;
     }
@@ -1243,3 +1297,39 @@ export function fetch(toy: FetchToy, home: () => Vec, onPhase: (phase: FetchPhas
     },
   };
 }
+
+/** Runs on the spot for a while: the gait without the travelling. */
+export function onTheSpot(speed: number, duration: number): Action {
+  return timed('onTheSpot', duration, (_d, p) => {
+    p.neck += speed > 150 ? 0 : 3;
+  }, {
+    onTick: (d, _t, dt) => d.stride(speed, dt),
+  });
+}
+
+/**
+ * The animations that can be shown on the spot, by name: the editor's preview plays them on request. None of
+ * them moves the dog from where it stands.
+ */
+export const SHOWCASE: {id: string; make: () => Action}[] = [
+  {id: 'sit', make: () => sit(4.5)},
+  {id: 'lie', make: () => lieDown(4.5, false)},
+  {id: 'sleep', make: () => sleep(7)},
+  {id: 'walk', make: () => onTheSpot(46, 4)},
+  {id: 'run', make: () => onTheSpot(235, 3.2)},
+  {id: 'bark', make: () => bark(3)},
+  {id: 'hop', make: () => happyHop(3)},
+  {id: 'bow', make: () => playBow()},
+  {id: 'spin', make: () => spin()},
+  {id: 'paw', make: () => givePaw()},
+  {id: 'tilt', make: () => headTilt()},
+  {id: 'look', make: () => lookAround()},
+  {id: 'shake', make: () => shake()},
+  {id: 'scratch', make: () => scratch()},
+  {id: 'yawn', make: () => yawn()},
+  {id: 'stretch', make: () => stretch()},
+  {id: 'sneeze', make: () => sneeze()},
+  {id: 'lick', make: () => lick()},
+  {id: 'pet', make: () => pet()},
+  {id: 'celebrate', make: () => celebrate()},
+];

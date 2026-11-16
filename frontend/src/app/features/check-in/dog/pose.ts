@@ -29,6 +29,10 @@ export interface Pose {
   neck: number;
   /** Positive tips the nose down. */
   head: number;
+  /** Turns the head towards the viewer (positive) or away, in degrees. */
+  headYaw: number;
+  /** Tilts the head to one side, in degrees. */
+  headRoll: number;
   jaw: number;
   tongue: number;
   /** Positive lowers the ears (droop or flatten), negative perks them up. */
@@ -44,7 +48,8 @@ export interface Pose {
 export function standingPose(): Pose {
   const foot = (): LegPose => ({foot: {dx: 0, dy: 0}});
   return {
-    lift: 0, squashX: 1, squashY: 1, bodyX: 0, bodyY: 0, bodyRot: 0, tail: 0, neck: 0, head: 0, jaw: 0, tongue: 0,
+    lift: 0, squashX: 1, squashY: 1, bodyX: 0, bodyY: 0, bodyRot: 0, tail: 0, neck: 0, head: 0, headYaw: 0, headRoll: 0,
+    jaw: 0, tongue: 0,
     ears: 0, earNear: 0, earFar: 0, eyes: 1, happy: 0,
     legs: {hindFar: foot(), frontFar: foot(), hindNear: foot(), frontNear: foot()},
   };
@@ -69,6 +74,8 @@ export function solvePose(pose: Pose, metrics: RigMetrics, out: RigState): RigSt
   out.tail = pose.tail;
   out.neck = pose.neck;
   out.head = pose.head;
+  out.headYaw = pose.headYaw;
+  out.headRoll = pose.headRoll;
   out.jaw = pose.jaw;
   out.tongue = pose.tongue;
   const earSign = metrics.earStyle === 'pointy' || metrics.earStyle === 'bat' || metrics.earStyle === 'folded' ? -1 : 1;
@@ -93,13 +100,9 @@ export function solvePose(pose: Pose, metrics: RigMetrics, out: RigState): RigSt
       continue;
     }
     const hind = leg.startsWith('hind');
-    const far = leg.endsWith('Far');
-    const local: Vec = hind ? [0, 0] : [metrics.shoulder[0], metrics.shoulder[1]];
-    if (far) {
-      local[0] += metrics.farOffset[0];
-      local[1] += metrics.farOffset[1];
-    }
-    const pivot = toRoot(local);
+    // Left and right legs share their joints in the side view (they differ in depth); only the feet of the far
+    // side stand a little ahead at rest.
+    const pivot = toRoot(hind ? [0, 0] : [metrics.shoulder[0], metrics.shoulder[1]]);
     const rest = restFoot(metrics, leg);
     const ankle: Vec = [rest[0] + legPose.foot.dx, legPose.foot.dy - metrics.pawHeight];
     const a = hind ? metrics.hindUpper : metrics.frontUpper;

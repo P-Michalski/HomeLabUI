@@ -1,47 +1,21 @@
 import {Label} from './breeds';
-import {Vec} from './geometry';
 
 export type GearSlot = 'head' | 'eyes' | 'neck';
 export type AccessoryId = 'partyHat' | 'beanie' | 'cowboyHat' | 'wizardHat' | 'crown' | 'propellerCap' | 'headphones'
   | 'sunglasses' | 'roundGlasses' | 'starBandana' | 'scarf' | 'goldChain';
 
-/** Where things sit on the side-view head (head units) and neck (neck units). */
-export interface SideAnchors {
-  eye: Vec;
-  /** Top of the skull. */
-  crown: Vec;
-  /** Where the ears join the head. */
-  ear: Vec;
-  /** Neck: half widths at the collar and the collar's height (negative is up). */
-  neckHalf: number;
-  collarY: number;
-}
-
-/**
- * Front view: head centred on 0,0 with eyes at ±eyeX, the top of the head at -top; the neck/chest line at chestY.
- */
-export interface FrontAnchors {
-  eyeX: number;
-  eyeY: number;
-  top: number;
-  halfWidth: number;
-  chestY: number;
-  chestHalf: number;
-}
-
 export interface Accessory {
   id: AccessoryId;
   slot: GearSlot;
   label: Label;
-  side(a: SideAnchors): string;
-  front(a: FrontAnchors): string;
+  /**
+   * A hat's drawing, standing on the origin (the top of the head) and about 20 units wide. Hats are round, so the
+   * same drawing serves from every side; everything else is shaped on the dog by the rig (see gear-art.ts).
+   */
+  hat?: string;
 }
 
 const OUT = 'stroke="#2a1a12" stroke-width="0.8" stroke-linejoin="round"';
-
-function at([x, y]: Vec, rotate: number, body: string): string {
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rotate})">${body}</g>`;
-}
 
 const partyHat = (stripes = true) => `<path d="M-7 0L0 -20L7 0Z" fill="#8b5cf6" ${OUT}/>
   ${stripes ? '<path d="M-4.6 -6.5L4.6 -6.5L3.4 -10L-3.4 -10ZM-2.3 -13.3L2.3 -13.3L1.2 -16.4L-1.2 -16.4Z" fill="#ffd166"/>' : ''}
@@ -68,85 +42,18 @@ const propeller = `<path d="M-10 0C-10 -11 10 -11 10 0Z" fill="#3b82f6" ${OUT}/>
   <path d="M-8 -13C-4 -14.5 -1 -13 0 -12.5C1 -13 4 -14.5 8 -13C4 -11 1 -12 0 -12.2C-1 -12 -4 -11 -8 -13Z" fill="#ef4444" ${OUT}/>`;
 
 export const ACCESSORIES: Accessory[] = [
-  {
-    id: 'partyHat', slot: 'head', label: {en: 'Party hat', pl: 'Czapeczka imprezowa'},
-    side: a => at([a.crown[0] + 1, a.crown[1] + 3], -14, partyHat()),
-    front: a => at([0, -a.top + 2], 0, partyHat()),
-  },
-  {
-    id: 'beanie', slot: 'head', label: {en: 'Beanie', pl: 'Czapka zimowa'},
-    side: a => at([a.crown[0], a.crown[1] + 6], -12, beanie),
-    front: a => at([0, -a.top + 5], 0, beanie),
-  },
-  {
-    id: 'cowboyHat', slot: 'head', label: {en: 'Cowboy hat', pl: 'Kapelusz kowbojski'},
-    side: a => at([a.crown[0] + 1, a.crown[1] + 3], -10, cowboy),
-    front: a => at([0, -a.top + 3], 0, cowboy),
-  },
-  {
-    id: 'wizardHat', slot: 'head', label: {en: 'Wizard hat', pl: 'Kapelusz czarodzieja'},
-    side: a => at([a.crown[0], a.crown[1] + 3], -12, wizard),
-    front: a => at([0, -a.top + 3], 0, wizard),
-  },
-  {
-    id: 'crown', slot: 'head', label: {en: 'Crown', pl: 'Korona'},
-    side: a => at([a.crown[0] + 1, a.crown[1] + 3], -10, crown),
-    front: a => at([0, -a.top + 3], 0, crown),
-  },
-  {
-    id: 'propellerCap', slot: 'head', label: {en: 'Propeller cap', pl: 'Czapka z wiatraczkiem'},
-    side: a => at([a.crown[0], a.crown[1] + 5], -12, propeller),
-    front: a => at([0, -a.top + 5], 0, propeller),
-  },
-  {
-    id: 'headphones', slot: 'head', label: {en: 'Headphones', pl: 'Słuchawki'},
-    side: a => `<path d="M${a.ear[0] - 1} ${a.ear[1] + 4}C${a.ear[0] - 2} ${a.crown[1] - 6} ${a.crown[0] + 12} ${a.crown[1] - 6} ${a.crown[0] + 12} ${a.crown[1] + 4}"
-        fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round"/>`
-      + at([a.ear[0] - 1, a.ear[1] + 7], 0, `<rect x="-4.5" y="-5.5" width="9" height="11" rx="4" fill="#111827" ${OUT}/>
-        <rect x="-2.5" y="-3.5" width="5" height="7" rx="2.4" fill="#8b5cf6"/>`),
-    front: a => `<path d="M${-a.halfWidth} 0C${-a.halfWidth} ${-a.top - 6} ${a.halfWidth} ${-a.top - 6} ${a.halfWidth} 0" fill="none" stroke="#1f2937" stroke-width="2.6"/>`
-      + [-1, 1].map(side => `<rect x="${side * a.halfWidth - 4}" y="-5" width="8" height="11" rx="3.5" fill="#111827" ${OUT}/>`).join(''),
-  },
-  {
-    id: 'sunglasses', slot: 'eyes', label: {en: 'Sunglasses', pl: 'Okulary przeciwsłoneczne'},
-    side: a => `<path d="M${a.eye[0] - 3} ${a.eye[1] - 2.4}L${a.ear[0] + 4} ${a.ear[1] + 6}" stroke="#111827" stroke-width="1.4"/>`
-      + at(a.eye, 0, `<path d="M-4.5 -3.4L5 -3.4L4.4 1.4C4 3.6 -3 4 -4 1.6Z" fill="#111827" ${OUT}/>
-        <path d="M-3 -2L0 -2" stroke="#fff" stroke-opacity=".7" stroke-width="1" stroke-linecap="round"/>`),
-    front: a => `<path d="M${-a.eyeX - 5} ${a.eyeY - 3}L${a.eyeX + 5} ${a.eyeY - 3}" stroke="#111827" stroke-width="1.6"/>`
-      + [-1, 1].map(side => at([side * a.eyeX, a.eyeY], 0, `<path d="M-4.6 -3.4L4.6 -3.4L4 1.4C3.6 3.4 -3.6 3.4 -4 1.4Z" fill="#111827" ${OUT}/>`)).join(''),
-  },
-  {
-    id: 'roundGlasses', slot: 'eyes', label: {en: 'Round glasses', pl: 'Okrągłe okulary'},
-    side: a => `<path d="M${a.eye[0] - 4.4} ${a.eye[1] - 1}L${a.ear[0] + 4} ${a.ear[1] + 6}" stroke="#b45309" stroke-width="1.1"/>`
-      + at(a.eye, 0, `<circle r="4.6" fill="#bfdbfe" fill-opacity=".35" stroke="#b45309" stroke-width="1.3"/>`),
-    front: a => `<path d="M${-a.eyeX + 4} ${a.eyeY}Q0 ${a.eyeY - 2.5} ${a.eyeX - 4} ${a.eyeY}" fill="none" stroke="#b45309" stroke-width="1.2"/>`
-      + [-1, 1].map(side => at([side * a.eyeX, a.eyeY], 0, `<circle r="4.4" fill="#bfdbfe" fill-opacity=".35" stroke="#b45309" stroke-width="1.3"/>`)).join(''),
-  },
-  {
-    id: 'starBandana', slot: 'neck', label: {en: 'Star bandana', pl: 'Bandana w gwiazdki'},
-    side: a => `<path d="M${-a.neckHalf} ${a.collarY - 3}L${a.neckHalf + 1} ${a.collarY - 1}L${a.neckHalf * 0.75} ${a.collarY + 13}Z" fill="#2563eb" ${OUT}/>
-      <path d="M${a.neckHalf * 0.3} ${a.collarY + 3}l.9 -2l.9 2l2.1 .2l-1.6 1.3l.5 2.1l-1.9 -1.2l-1.9 1.2l.5 -2.1l-1.6 -1.3z" fill="#fde047"/>`,
-    front: a => `<path d="M${-a.chestHalf} ${a.chestY - 2}L${a.chestHalf} ${a.chestY - 2}L0 ${a.chestY + 15}Z" fill="#2563eb" ${OUT}/>
-      <path d="M0 ${a.chestY + 3}l1.2 -2.6l1.2 2.6l2.8 .3l-2.1 1.8l.6 2.8l-2.5 -1.6l-2.5 1.6l.6 -2.8l-2.1 -1.8z" fill="#fde047"/>`,
-  },
-  {
-    id: 'scarf', slot: 'neck', label: {en: 'Striped scarf', pl: 'Szalik w paski'},
-    side: a => `<path d="M${-a.neckHalf - 1} ${a.collarY - 4}L${a.neckHalf + 1} ${a.collarY - 2}L${a.neckHalf + 1} ${a.collarY + 4}L${-a.neckHalf - 1} ${a.collarY + 2}Z" fill="#ef4444" ${OUT}/>
-      <path d="M${-a.neckHalf * 0.3} ${a.collarY - 3}L${-a.neckHalf * 0.3} ${a.collarY + 3}M${a.neckHalf * 0.4} ${a.collarY - 2.4}L${a.neckHalf * 0.4} ${a.collarY + 3.6}" stroke="#fff" stroke-width="1.6"/>
-      <path d="M${-a.neckHalf * 0.6} ${a.collarY + 2}L${-a.neckHalf * 0.9} ${a.collarY + 16}L${-a.neckHalf * 0.2} ${a.collarY + 16}L${-a.neckHalf * 0.1} ${a.collarY + 3}Z" fill="#ef4444" ${OUT}/>
-      <path d="M${-a.neckHalf * 0.85} ${a.collarY + 10}L${-a.neckHalf * 0.2} ${a.collarY + 10}" stroke="#fff" stroke-width="1.6"/>`,
-    front: a => `<rect x="${-a.chestHalf - 1}" y="${a.chestY - 5}" width="${a.chestHalf * 2 + 2}" height="6" rx="2" fill="#ef4444" ${OUT}/>
-      <path d="M${a.chestHalf * 0.2} ${a.chestY}L${a.chestHalf * 0.1} ${a.chestY + 15}L${a.chestHalf * 0.7} ${a.chestY + 15}L${a.chestHalf * 0.7} ${a.chestY}Z" fill="#ef4444" ${OUT}/>
-      <path d="M${a.chestHalf * 0.12} ${a.chestY + 9}L${a.chestHalf * 0.7} ${a.chestY + 9}" stroke="#fff" stroke-width="1.6"/>`,
-  },
-  {
-    id: 'goldChain', slot: 'neck', label: {en: 'Gold chain', pl: 'Złoty łańcuch'},
-    side: a => `<path d="M${-a.neckHalf} ${a.collarY - 1}Q${a.neckHalf * 0.2} ${a.collarY + 7} ${a.neckHalf + 1} ${a.collarY + 2}" fill="none"
-        stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="1.6 0.9"/>
-      <path d="M${a.neckHalf * 0.55} ${a.collarY + 6}l3.4 3.4l-3.4 3.4l-3.4 -3.4z" fill="#fbbf24" ${OUT}/>`,
-    front: a => `<path d="M${-a.chestHalf} ${a.chestY - 3}Q0 ${a.chestY + 9} ${a.chestHalf} ${a.chestY - 3}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="1.6 0.9"/>
-      <path d="M0 ${a.chestY + 3}l4 4l-4 4l-4 -4z" fill="#fbbf24" ${OUT}/>`,
-  },
+  {id: 'partyHat', slot: 'head', label: {en: 'Party hat', pl: 'Czapeczka imprezowa'}, hat: partyHat()},
+  {id: 'beanie', slot: 'head', label: {en: 'Beanie', pl: 'Czapka zimowa'}, hat: `<g transform="translate(0 3)">${beanie}</g>`},
+  {id: 'cowboyHat', slot: 'head', label: {en: 'Cowboy hat', pl: 'Kapelusz kowbojski'}, hat: cowboy},
+  {id: 'wizardHat', slot: 'head', label: {en: 'Wizard hat', pl: 'Kapelusz czarodzieja'}, hat: wizard},
+  {id: 'crown', slot: 'head', label: {en: 'Crown', pl: 'Korona'}, hat: crown},
+  {id: 'propellerCap', slot: 'head', label: {en: 'Propeller cap', pl: 'Czapka z wiatraczkiem'}, hat: `<g transform="translate(0 2)">${propeller}</g>`},
+  {id: 'headphones', slot: 'head', label: {en: 'Headphones', pl: 'Słuchawki'}},
+  {id: 'sunglasses', slot: 'eyes', label: {en: 'Sunglasses', pl: 'Okulary przeciwsłoneczne'}},
+  {id: 'roundGlasses', slot: 'eyes', label: {en: 'Round glasses', pl: 'Okrągłe okulary'}},
+  {id: 'starBandana', slot: 'neck', label: {en: 'Star bandana', pl: 'Bandana w gwiazdki'}},
+  {id: 'scarf', slot: 'neck', label: {en: 'Striped scarf', pl: 'Szalik w paski'}},
+  {id: 'goldChain', slot: 'neck', label: {en: 'Gold chain', pl: 'Złoty łańcuch'}},
 ];
 
 export function findAccessory(id: string | undefined): Accessory | undefined {

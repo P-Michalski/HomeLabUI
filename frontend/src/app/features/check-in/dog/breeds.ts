@@ -80,6 +80,8 @@ export interface BreedShape {
   backSlope: number;
   /** How far the belly tucks up behind the chest: 0 is straight, 1 is a sighthound. */
   tuck: number;
+  /** How wide the body is for its depth: 0.8 is a typical dog, a Bulldog is wider, a Greyhound narrower. */
+  width?: number;
   /** A beard and moustache under the muzzle (Shih Tzu, Schnauzer look). */
   beard?: number;
   /** Bushy eyebrows over the eyes. */
@@ -145,7 +147,7 @@ export const BREEDS: Breed[] = [
   },
   {
     id: 'corgi', label: {en: 'Corgi', pl: 'Corgi'},
-    shape: {...base, size: 0.74, bodyLength: 64, chestDepth: 37, legLength: 17, legThickness: 1.15, neckLength: 15,
+    shape: {...base, width: 0.9, size: 0.74, bodyLength: 64, chestDepth: 37, legLength: 17, legThickness: 1.15, neckLength: 15,
       muzzleLength: 0.85, ears: 'pointy', earSize: 1.3, tail: 'stub', coat: 'plush', fluff: 0.45, tuck: 0.1},
     coats: [
       coat('red', 'Red', 'Rudy', '#d47a35', {chest: WHITE, muzzle: WHITE, socks: WHITE, blaze: WHITE, belly: WHITE}),
@@ -175,7 +177,7 @@ export const BREEDS: Breed[] = [
   },
   {
     id: 'dachshund', label: {en: 'Dachshund', pl: 'Jamnik'},
-    shape: {...base, size: 0.62, bodyLength: 84, chestDepth: 34, legLength: 14, legThickness: 1.05, neckLength: 15,
+    shape: {...base, width: 0.86, size: 0.62, bodyLength: 84, chestDepth: 34, legLength: 14, legThickness: 1.05, neckLength: 15,
       muzzleLength: 1.2, muzzleDepth: 0.9, ears: 'long', earSize: 1, tail: 'whip', tailLength: 0.9, tuck: 0.15},
     coats: [
       coat('red', 'Red', 'Rudy', '#b9592b'),
@@ -195,7 +197,7 @@ export const BREEDS: Breed[] = [
   },
   {
     id: 'frenchie', label: {en: 'French Bulldog', pl: 'Buldog francuski'},
-    shape: {...base, size: 0.6, bodyLength: 46, chestDepth: 42, legLength: 22, legThickness: 1.3, neckLength: 14,
+    shape: {...base, width: 0.98, size: 0.6, bodyLength: 46, chestDepth: 42, legLength: 22, legThickness: 1.3, neckLength: 14,
       headSize: 1.1, muzzleLength: 0.32, muzzleDepth: 1.15, ears: 'bat', earSize: 1.15, tail: 'stub', tuck: 0.35},
     coats: [
       coat('fawn', 'Fawn', 'Płowy', '#d9b07c', {mask: '#3b302a'}),
@@ -241,7 +243,7 @@ const TAN = '#c27a3a';
 BREEDS.push(
   {
     id: 'pug', label: {en: 'Pug', pl: 'Mops'},
-    shape: {...base, size: 0.56, bodyLength: 44, chestDepth: 40, legLength: 21, legThickness: 1.2, neckLength: 11,
+    shape: {...base, width: 0.98, size: 0.56, bodyLength: 44, chestDepth: 40, legLength: 21, legThickness: 1.2, neckLength: 11,
       headSize: 1.15, muzzleLength: 0.28, muzzleDepth: 1.1, ears: 'rose', earSize: 1.1, tail: 'curl', tailLength: 0.7, tuck: 0.2},
     coats: [
       coat('fawn', 'Fawn', 'Płowy', '#dcbb8a', {mask: '#2d2522', ears: '#2d2522'}),
@@ -262,7 +264,7 @@ BREEDS.push(
   },
   {
     id: 'chihuahua', label: {en: 'Chihuahua', pl: 'Chihuahua'},
-    shape: {...base, size: 0.46, bodyLength: 42, chestDepth: 30, legLength: 25, legThickness: 0.8, neckLength: 12,
+    shape: {...base, width: 0.82, size: 0.46, bodyLength: 42, chestDepth: 30, legLength: 25, legThickness: 0.8, neckLength: 12,
       headSize: 1.28, muzzleLength: 0.55, muzzleDepth: 0.85, ears: 'pointy', earSize: 1.55, tail: 'whip', tailLength: 0.75, tuck: 0.45},
     coats: [
       coat('fawn', 'Fawn', 'Płowy', '#e2b77e', {chest: '#f3dfbf'}),
@@ -273,7 +275,7 @@ BREEDS.push(
   },
   {
     id: 'rottweiler', label: {en: 'Rottweiler', pl: 'Rottweiler'},
-    shape: {...base, size: 1.1, bodyLength: 62, chestDepth: 46, legLength: 37, legThickness: 1.25, neckLength: 15,
+    shape: {...base, width: 0.92, size: 1.1, bodyLength: 62, chestDepth: 46, legLength: 37, legThickness: 1.25, neckLength: 15,
       headSize: 1.12, muzzleLength: 0.85, muzzleDepth: 1.12, ears: 'floppy', earSize: 0.72, tail: 'stub', tuck: 0.25},
     coats: [
       coat('blacktan', 'Black & mahogany', 'Czarny podpalany', '#24201f', {brows: '#a8582a', muzzle: '#a8582a', chest: '#a8582a', socks: '#a8582a'}),
@@ -281,7 +283,7 @@ BREEDS.push(
   },
   {
     id: 'doberman', label: {en: 'Dobermann', pl: 'Doberman'},
-    shape: {...base, size: 1.05, bodyLength: 58, chestDepth: 40, legLength: 46, legThickness: 0.9, neckLength: 24,
+    shape: {...base, width: 0.72, size: 1.05, bodyLength: 58, chestDepth: 40, legLength: 46, legThickness: 0.9, neckLength: 24,
       headSize: 0.95, muzzleLength: 1.3, muzzleDepth: 0.85, ears: 'pointy', earSize: 1.25, tail: 'stub', tuck: 0.65},
     coats: [
       coat('blacktan', 'Black & rust', 'Czarny podpalany', '#221e1e', {brows: '#b0602f', muzzle: '#b0602f', chest: '#b0602f', socks: '#b0602f'}),
@@ -291,7 +293,7 @@ BREEDS.push(
   },
   {
     id: 'bernard', label: {en: 'St. Bernard', pl: 'Bernardyn'},
-    shape: {...base, size: 1.25, bodyLength: 64, chestDepth: 48, legLength: 37, legThickness: 1.35, neckLength: 14,
+    shape: {...base, width: 0.92, size: 1.25, bodyLength: 64, chestDepth: 48, legLength: 37, legThickness: 1.35, neckLength: 14,
       headSize: 1.2, muzzleLength: 0.8, muzzleDepth: 1.3, ears: 'floppy', earSize: 1, tail: 'saber', tailLength: 1,
       coat: 'feathered', fluff: 0.55, tuck: 0.15},
     coats: [
@@ -301,7 +303,7 @@ BREEDS.push(
   },
   {
     id: 'samoyed', label: {en: 'Samoyed', pl: 'Samojed'},
-    shape: {...base, size: 0.95, bodyLength: 56, chestDepth: 40, legLength: 35, legThickness: 1.05, neckLength: 15,
+    shape: {...base, width: 0.9, size: 0.95, bodyLength: 56, chestDepth: 40, legLength: 35, legThickness: 1.05, neckLength: 15,
       muzzleLength: 0.85, ears: 'pointy', earSize: 0.85, tail: 'curl', tailLength: 1.1, coat: 'plush', fluff: 1.4, tuck: 0.2},
     coats: [
       coat('white', 'White', 'Biały', '#f8f6f1'),
@@ -311,7 +313,7 @@ BREEDS.push(
   },
   {
     id: 'akita', label: {en: 'Akita', pl: 'Akita'},
-    shape: {...base, size: 1.1, bodyLength: 60, chestDepth: 44, legLength: 37, legThickness: 1.15, neckLength: 15,
+    shape: {...base, width: 0.88, size: 1.1, bodyLength: 60, chestDepth: 44, legLength: 37, legThickness: 1.15, neckLength: 15,
       headSize: 1.08, muzzleLength: 0.82, muzzleDepth: 1.05, ears: 'pointy', earSize: 0.7, tail: 'curl', tailLength: 1.15,
       coat: 'plush', fluff: 0.6, tuck: 0.25},
     coats: [
@@ -334,7 +336,7 @@ BREEDS.push(
   },
   {
     id: 'bernese', label: {en: 'Bernese Mountain Dog', pl: 'Berneński pies pasterski'},
-    shape: {...base, size: 1.15, bodyLength: 60, chestDepth: 46, legLength: 35, legThickness: 1.2, neckLength: 15,
+    shape: {...base, width: 0.9, size: 1.15, bodyLength: 60, chestDepth: 46, legLength: 35, legThickness: 1.2, neckLength: 15,
       headSize: 1.08, muzzleLength: 0.9, ears: 'floppy', earSize: 0.9, tail: 'plume', tailLength: 1.05, coat: 'feathered',
       fluff: 0.9, tuck: 0.2},
     coats: [
@@ -343,7 +345,7 @@ BREEDS.push(
   },
   {
     id: 'greyhound', label: {en: 'Greyhound', pl: 'Chart angielski'},
-    shape: {...base, size: 1, bodyLength: 64, chestDepth: 42, legLength: 50, legThickness: 0.72, neckLength: 26,
+    shape: {...base, width: 0.66, size: 1, bodyLength: 64, chestDepth: 42, legLength: 50, legThickness: 0.72, neckLength: 26,
       headSize: 0.88, muzzleLength: 1.4, muzzleDepth: 0.8, ears: 'rose', earSize: 0.9, tail: 'whip', tailLength: 1.3, tuck: 1},
     coats: [
       patterned(coat('brindle', 'Brindle', 'Pręgowany', '#9a7652'), 'brindle', '#3a2a1f', 1, 1.1),
