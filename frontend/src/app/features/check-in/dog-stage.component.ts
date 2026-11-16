@@ -158,8 +158,10 @@ export class DogStageComponent implements OnDestroy {
     const scale = Math.min(fit, Math.min((GROUND - 16) / 132, (W - 52) / 160) * spec.shape.size);
     const previous = this.actor;
     this.effects.attach(fx);
-    this.effects.scale = scale;
-    const actor = new DogActor(rig, this.effects);
+    this.effects.scale = turntable ? scale * 0.8 : scale;
+    // Bubbles and puffs go the way the dog is seen to face, which on the turntable is not the way it thinks it faces.
+    const seenFacing = () => rig.bodyPoint([m.bodyLength, 0])[0] >= rig.bodyPoint([0, 0])[0] ? 1 : -1;
+    const actor = new DogActor(rig, turntable ? {emit: (kind, at) => this.effects.emit(kind, at, seenFacing())} : this.effects);
     actor.scale = scale;
 
     if (turntable) {
