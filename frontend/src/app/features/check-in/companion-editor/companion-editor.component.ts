@@ -22,6 +22,7 @@ import {CheckInStore} from '../check-in.service';
 import {RewardArtComponent} from '../reward-art.component';
 import {DOG_STYLES, DogStyleId} from '../dog/styles';
 import {DogStageComponent} from '../dog-stage.component';
+import {SHOWCASE} from '../dog/dog-actor';
 import {ToySvgPipe} from '../toy-svg.pipe';
 import {LanguageService} from '../../../core/services/language.service';
 
@@ -58,6 +59,16 @@ export class CompanionEditorComponent {
 
   readonly draft = signal<CompanionConfig>(defaultCompanion());
   readonly tab = signal<Tab>('breed');
+  /** The preview: the animations it can show, the one playing, the views to jump to and whether it turns by itself. */
+  readonly animations = SHOWCASE.map(item => item.id);
+  readonly playing = signal<string | null>(null);
+  readonly rotating = signal(false);
+  readonly views = [
+    {id: 'SIDE', angle: -0.3},
+    {id: 'QUARTER', angle: 0.55},
+    {id: 'FRONT', angle: Math.PI / 2 - 0.3},
+    {id: 'BACK', angle: Math.PI * 1.5 - 0.3},
+  ];
   readonly breeds = BREEDS;
   readonly toys = TOYS;
   readonly sliders = LOOK_SLIDERS;
@@ -71,9 +82,13 @@ export class CompanionEditorComponent {
   readonly currentStyle = computed(() => this.draft().style ?? 'sticker');
   /** The dog as drawn, so pickers can show the colours in use. */
   readonly resolved = computed(() => resolveDog(this.draft()));
+  /** Every breed as it would look in the style now chosen. */
   readonly breedThumbs = computed(() => BREEDS.map(breed => ({
     breed,
-    config: {...defaultCompanion(), breed: breed.id, coat: breed.coats[0].id, collar: this.draft().collar} as CompanionConfig,
+    config: {
+      ...defaultCompanion(), breed: breed.id, coat: breed.coats[0].id, collar: this.draft().collar, neckwear: this.draft().neckwear,
+      style: this.currentStyle(),
+    } as CompanionConfig,
   })));
   readonly coatThumbs = computed(() => this.breed().coats.map(coat => ({
     coat,
@@ -92,6 +107,7 @@ export class CompanionEditorComponent {
         untracked(() => {
           this.draft.set(structuredClone(saved));
           this.tab.set('style');
+          this.rotating.set(false);
         });
       }
     });

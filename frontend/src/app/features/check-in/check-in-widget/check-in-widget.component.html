@@ -37,6 +37,16 @@
     </div>
   </div>
 
+  @if (nextReward(); as next) {
+    <div class="ci-next" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="next.need" [attr.aria-valuenow]="next.have"
+         [attr.aria-label]="'APP.CHECK_IN.NEXT_' + next.kind.toUpperCase() | translate: {have: next.have, need: next.need}"
+         [pTooltip]="'APP.CHECK_IN.NEXT_' + next.kind.toUpperCase() | translate: {have: next.have, need: next.need}" tooltipPosition="bottom">
+      <span class="ci-next-track"><span class="ci-next-fill" [style.width.%]="next.percent"></span></span>
+      <span class="ci-next-count">{{ next.have }}/{{ next.need }}</span>
+      <i class="pi pi-gift" aria-hidden="true"></i>
+    </div>
+  }
+
   <div #scene class="ci-scene relative min-h-0 flex-1 select-none overflow-hidden rounded-xl"
        (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
        (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)">

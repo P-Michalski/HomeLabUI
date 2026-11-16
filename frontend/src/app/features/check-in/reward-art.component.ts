@@ -10,7 +10,7 @@ import {bowlArt, decorationArt, defaultRoom, FLOORS, renderSurfaces, WALLS} from
 
 /**
  * Shows a reward: a 3D toy turning slowly on the spot (or still, in long lists), a drawn toy, or the user's dog
- * wearing an accessory.
+ * wearing an accessory (turning slowly too, so the accessory is seen from every side).
  */
 @Component({
   selector: 'app-reward-art',
@@ -18,7 +18,7 @@ import {bowlArt, decorationArt, defaultRoom, FLOORS, renderSurfaces, WALLS} from
   imports: [DogStageComponent, ToySvgPipe],
   template: `
     @if (accessoryConfig(); as config) {
-      <app-dog-stage class="block h-full w-full" [config]="config" [animated]="spin()"></app-dog-stage>
+      <app-dog-stage class="block h-full w-full" [config]="config" [animated]="spin()" [turntable]="true" [autoRotate]="true"></app-dog-stage>
     } @else if (toy(); as item) {
       <svg #svg class="block h-full w-full" viewBox="-21 -21 42 42" [innerHTML]="item.mesh ? '' : (item.svg | toySvg)"></svg>
     } @else if (roomArt(); as art) {

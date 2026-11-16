@@ -3,7 +3,31 @@
   <div class="ce-layout">
     <aside class="ce-preview">
       <div class="ce-stage">
-        <app-dog-stage [config]="draft()" [animated]="visible()" [bark]="'APP.CHECK_IN.BARK' | translate"></app-dog-stage>
+        <app-dog-stage #stage [config]="draft()" [animated]="visible()" [turntable]="true" [autoRotate]="rotating()"
+                       [bark]="'APP.CHECK_IN.BARK' | translate" (playing)="playing.set($event)"></app-dog-stage>
+        <span class="ce-stage-hint"><i class="pi pi-arrows-h"></i> {{ 'APP.CHECK_IN.EDITOR.TURN_TIP' | translate }}</span>
+      </div>
+      <div class="ce-views" role="group" [attr.aria-label]="'APP.CHECK_IN.EDITOR.VIEW' | translate">
+        @for (view of views; track view.id) {
+          <button type="button" class="ce-chip" (click)="rotating.set(false); stage.lookFrom(view.angle)">
+            {{ 'APP.CHECK_IN.EDITOR.VIEW_' + view.id | translate }}
+          </button>
+        }
+        <button type="button" class="ce-chip ce-chip-icon" [class.ce-chip-on]="rotating()" [attr.aria-pressed]="rotating()"
+                [pTooltip]="'APP.CHECK_IN.EDITOR.ROTATE' | translate" tooltipPosition="top" (click)="rotating.set(!rotating())">
+          <i class="pi pi-sync" [class.pi-spin]="rotating()"></i>
+        </button>
+      </div>
+      <div class="ce-anims">
+        <span class="ce-label">{{ 'APP.CHECK_IN.EDITOR.ANIMATIONS' | translate }}</span>
+        <div class="ce-anim-list">
+          @for (item of animations; track item) {
+            <button type="button" class="ce-chip" [class.ce-chip-on]="playing() === item"
+                    (click)="playing() === item ? stage.stop() : stage.play(item)">
+              {{ 'APP.CHECK_IN.EDITOR.ANIM.' + item.toUpperCase() | translate }}
+            </button>
+          }
+        </div>
       </div>
       <label class="ce-label" for="dog-name">{{ 'APP.CHECK_IN.EDITOR.NAME' | translate }}</label>
       <input pInputText id="dog-name" class="w-full" maxlength="24" [ngModel]="draft().name" (ngModelChange)="setName($event)"/>
@@ -33,7 +57,7 @@
                 <button type="button" class="ce-tile ce-style-tile" [class.ce-selected]="item.style.id === currentStyle()" (click)="chooseStyle(item.style.id)">
                   <app-dog-stage class="ce-thumb" [config]="item.config"></app-dog-stage>
                   <span>{{ label(item.style) }}
-                    @if (item.style.depth) { <em class="ce-badge">3D look</em> }
+                    @if (item.style.depth) { <em class="ce-badge">{{ 'APP.CHECK_IN.EDITOR.DEPTH_BADGE' | translate }}</em> }
                   </span>
                   <small>{{ label({label: item.style.description}) }}</small>
                 </button>

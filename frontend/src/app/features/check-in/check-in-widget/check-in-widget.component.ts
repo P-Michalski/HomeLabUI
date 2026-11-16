@@ -22,7 +22,7 @@ import {LanguageService} from '../../../core/services/language.service';
 import {labelIn} from '../dog/breeds';
 import {ToySvgPipe} from '../toy-svg.pipe';
 import {UnlockScreenComponent} from '../unlock-screen/unlock-screen.component';
-import {Achievement, achievementFor} from '../dog/achievements';
+import {Achievement, achievementFor, ACHIEVEMENTS, progressOf} from '../dog/achievements';
 import {RoomHit, RoomSize, RoomView} from '../dog/room-view';
 import {
   BOWL_STYLES, BowlStyle, DECORATIONS, DecorationId, defaultPlacement, FloorId, FLOORS, RoomConfig, RoomItem, WallId, WALLS
@@ -93,6 +93,19 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     return this.i18n.instant(`APP.CHECK_IN.DAYS_${pluralForm(this.streak(), this.language.currentLanguage())}`);
   });
   readonly currentToy = computed(() => findToy(this.companion().toy));
+  /** The reward nearest to being earned, for the progress line under the counter. */
+  readonly nextReward = computed(() => {
+    const progress = this.store.progress();
+    let best: {kind: 'total' | 'streak'; have: number; need: number; percent: number} | null = null;
+    for (const achievement of ACHIEVEMENTS) {
+      const have = progressOf(achievement, progress);
+      if (have >= achievement.threshold) continue;
+      if (!best || achievement.threshold - have < best.need - best.have) {
+        best = {kind: achievement.kind, have, need: achievement.threshold, percent: Math.round((have / achievement.threshold) * 100)};
+      }
+    }
+    return best;
+  });
   readonly away = signal(false);
   readonly caught = signal<number | null>(null);
   readonly bump = signal(false);
@@ -159,7 +172,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     const stage = this.stage().nativeElement;
-    stage.insertAdjacentHTML('afterbegin', `<defs>${STYLE_FILTERS}</defs>`);
+    stage.insertAdjacentHTML('afterbegin', `<defs>${STYLE_FILTERS}${SHADOW_PAINT}</defs>`);
     this.layers = makeLayers(stage);
     this.roomView = new RoomView(stage, this.layers.shadow, this.layers.held);
     this.viewReady = true;
@@ -550,11 +563,14 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   private updateShadow(actor: DogActor, rig: DogView, layers: StageLayers) {
     const m = rig.metrics;
     const [cx] = rig.bodyPoint([m.bodyLength * 0.45, 0]);
-    const rx = m.length * 0.42 * actor.scale * Math.max(0.45, 1 - actor.lift / 120);
+    // The shadow follows the dog's footprint as it turns, and shrinks and fades as it leaves the ground.
+    const height = Math.max(0.45, 1 - actor.lift / 120);
+    const rx = Math.max(6, rig.groundSpan() * 1.12 * height);
     layers.shadow.setAttribute('cx', cx.toFixed(1));
-    layers.shadow.setAttribute('cy', (actor.y + 1).toFixed(1));
+    layers.shadow.setAttribute('cy', (actor.y + 1.5).toFixed(1));
     layers.shadow.setAttribute('rx', rx.toFixed(1));
-    layers.shadow.setAttribute('ry', (rx * 0.13).toFixed(1));
+    layers.shadow.setAttribute('ry', Math.max(3, rx * 0.2).toFixed(1));
+    layers.shadow.setAttribute('opacity', (0.45 + 0.55 * height).toFixed(2));
   }
 
   /* ------------------------------------------------------------------ clicks ---------------------------------------- */
@@ -650,7 +666,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     chip.style.display = 'none';
     root.appendChild(chip);
     document.body.appendChild(root);
-    svg.insertAdjacentHTML('afterbegin', `<defs>${STYLE_FILTERS}</defs>`);
+    svg.insertAdjacentHTML('afterbegin', `<defs>${STYLE_FILTERS}${SHADOW_PAINT}</defs>`);
     this.overlay = {root, svg, chip, ...makeLayers(svg)};
   }
 
@@ -791,10 +807,14 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 }
 
+/** A soft contact shadow: dark under the dog, fading out to nothing. */
+const SHADOW_PAINT = `<radialGradient id="ci-shadow"><stop offset="0" stop-color="#140a00" stop-opacity=".34"/>
+  <stop offset=".55" stop-color="#140a00" stop-opacity=".2"/><stop offset="1" stop-color="#140a00" stop-opacity="0"/></radialGradient>`;
+
 function makeLayers(svg: SVGSVGElement): StageLayers {
   const g = () => document.createElementNS(SVG_NS, 'g') as SVGGElement;
   const shadow = document.createElementNS(SVG_NS, 'ellipse') as SVGEllipseElement;
-  shadow.setAttribute('fill', 'rgba(20,10,0,0.16)');
+  shadow.setAttribute('fill', 'url(#ci-shadow)');
   const toy = g(), dog = g(), held = g(), fx = g();
   svg.append(shadow, toy, dog, held, fx);
   return {shadow, dog, toy, held, fx};

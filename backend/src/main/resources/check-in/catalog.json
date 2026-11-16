@@ -182,11 +182,14 @@
   "styles": [
     "sticker",
     "detailed",
-    "sketch",
-    "watercolor",
+    "realistic",
+    "toon",
+    "comic",
     "clay",
     "lowpoly",
-    "toon",
+    "papercut",
+    "watercolor",
+    "sketch",
     "pixel"
   ],
   "sliders": {
