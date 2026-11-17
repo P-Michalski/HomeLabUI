@@ -47,6 +47,8 @@ const SECTIONS = {
   'UniFi Network': ['UNIFI'],
   'NUT (Network UPS Tools)': ['NUT'],
   'Healthchecks': ['HEALTHCHECKS'],
+  'Paperless-ngx': ['PAPERLESS'],
+  'Jellyseerr / Seerr': ['JELLYSEERR'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],

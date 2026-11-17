@@ -43,5 +43,7 @@ public enum IntegrationType {
     HOME_ASSISTANT,
     NUT,
     HEALTHCHECKS,
+    PAPERLESS,
+    JELLYSEERR,
     CUSTOM
 }

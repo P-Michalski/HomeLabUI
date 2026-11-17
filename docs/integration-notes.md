@@ -344,6 +344,25 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - The problem log shows late checks as warnings and checks that are down as errors.
 - Developed and tested against Healthchecks 3 (official Docker image `healthchecks/healthchecks`) in the test lab, with both kinds of key and checks that are up, late, down, new and paused.
 
+## Paperless-ngx
+
+- Create an API token in Paperless under **My Profile → API Auth Token** (or the admin page under **Auth Token**) and choose **API Token** as the login method. Paste only the token; the integration sends it as `Authorization: Token ...`.
+- Use the address of Paperless, such as `http://paperless.lan:8000`. The integration does not ask for an API version: Paperless 3 only accepts its newest ones, and the fields the widgets use are the same in every version.
+- **Inbox** lists the documents that still carry an inbox tag. **Done** removes every inbox tag from the document and needs the right to change documents. **Consumption** lists the files Paperless is adding or could not add; **Dismiss** removes a task from the list, as in Paperless itself.
+- Document contents are never read: the lists ask Paperless for shortened content and drop it.
+- The problem log shows files that could not be added until they are dismissed.
+- Developed and tested against Paperless-ngx 3.4.2 (API version 10, official Docker image with Redis and SQLite) in the test lab, with text documents, tags, correspondents and a broken PDF.
+
+## Jellyseerr / Seerr
+
+- Works with Jellyseerr, with Seerr (the project that replaced Jellyseerr and Overseerr in 2025) and with Overseerr, which share the API.
+- Copy the API key from **Settings → General → API Key** and choose **API Key** as the login method. The key acts as the administrator, so the **Approve** and **Decline** buttons work with it.
+- Use the address of the server, such as `http://jellyseerr.lan:5055`.
+- Requests name their title only by its TMDB number, so the integration looks titles up once and remembers them.
+- The e-mail addresses of the people who asked are never passed on, only their display names.
+- The problem log shows requests that were approved but could not be sent to Radarr or Sonarr.
+- Developed and tested against Seerr 3.5.2 (`ghcr.io/seerr-team/seerr`) connected to Jellyfin in the test lab, with requests from the administrator and from a user whose requests need approval. The old `fallenbagel/jellyseerr` image reports itself as deprecated (2.7.3).
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

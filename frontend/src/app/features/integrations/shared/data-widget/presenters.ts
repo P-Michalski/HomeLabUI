@@ -9,6 +9,8 @@ import {presentPbs} from '../../pbs/pbs.presenter';
 import {presentUnifi} from '../../unifi/unifi.presenter';
 import {presentNut} from '../../nut/nut.presenter';
 import {presentHealthchecks} from '../../healthchecks/healthchecks.presenter';
+import {presentPaperless} from '../../paperless/paperless.presenter';
+import {presentSeerr} from '../../seerr/seerr.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
@@ -48,6 +50,8 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.UNIFI]: presentUnifi,
   [IntegrationType.NUT]: presentNut,
   [IntegrationType.HEALTHCHECKS]: presentHealthchecks,
+  [IntegrationType.PAPERLESS]: presentPaperless,
+  [IntegrationType.JELLYSEERR]: presentSeerr,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,
