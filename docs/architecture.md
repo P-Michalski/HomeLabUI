@@ -1,0 +1,265 @@
+# HomeLabUI architecture
+
+HomeLabUI is a dashboard for a homelab: one place that shows the state of the services running at home (Proxmox, TrueNAS, Docker, DNS filters, media servers and about 40 others), keeps a log of their problems, sends notifications and can act on the services. This document describes how it is built, for the engineering thesis and for anyone who works on the code.
+
+The diagrams use Mermaid, which GitHub renders directly.
+
+## 1. Context
+
+```mermaid
+flowchart LR
+    user([Homelab owner and family<br/>web browser, phone])
+    app[HomeLabUI]
+    services[(Homelab services<br/>Proxmox, TrueNAS, Portainer, Pi-hole,<br/>Jellyfin, Home Assistant, ... 40 types)]
+    notify[(Notification services<br/>ntfy, Gotify, Discord, Telegram,<br/>webhooks, e-mail)]
+    oauth[(GitHub, Google<br/>sign-in)]
+    user -- HTTPS --> app
+    app -- REST / JSON-RPC / WebSocket APIs --> services
+    app -- HTTPS, SMTP --> notify
+    app -- OAuth 2.0 --> oauth
+```
+
+HomeLabUI never runs code on the services' hosts. Everything goes through each service's own API, with credentials the owner enters once and that are stored encrypted.
+
+## 2. Containers
+
+```mermaid
+flowchart LR
+    browser[Angular 21 single-page app<br/>PrimeNG, Tailwind, ngx-translate]
+    proxy[Reverse proxy<br/>nginx: / and /api]
+    api[Spring Boot 4 API<br/>Java 17]
+    db[(PostgreSQL<br/>Flyway migrations V1-V16)]
+    browser -- "HTTPS: REST + Server-Sent Events (/api/live)" --> proxy
+    proxy --> api
+    api -- JDBC / JPA --> db
+    api -- HTTP clients per integration --> services[(Homelab services)]
+```
+
+- **Frontend**: a single-page app. Dashboards are grids of widgets (angular-gridster2). Most widgets are drawn by one generic data widget from "presenters", small functions that turn an integration's data into tiles, rows, messages or a chart.
+- **Backend**: a REST API, a Server-Sent Events stream for live updates, and background jobs (integration checks every minute, notifications, automations, metric history, clean-up).
+- **Database**: users and sessions, integrations (with encrypted credentials), dashboards and widgets, the problem log, uptime history, metric samples, notification channels, automations and the audit log.
+
+## 3. Backend components
+
+The backend is split into four layers, as packages under `com.example.backend`:
+
+```mermaid
+flowchart TB
+    subgraph api [api: REST controllers]
+        auth[Auth, User, AccountSecurity]
+        dash[Dashboard, WidgetData, Live]
+        ops[Problem, Uptime, Notification, Automation, Audit, Integration]
+    end
+    subgraph application [application: services]
+        adapters[Integration adapters<br/>one per service type]
+        fetcher[WidgetDataFetcher<br/>shared cache, single flight]
+        hub[LiveHub<br/>SSE streams]
+        watcher[IntegrationWatcher<br/>checks every minute]
+        problems[ProblemLogService<br/>ProblemNotifier]
+        automations[AutomationEngine<br/>AutomationActions]
+        security[AuthService, MfaService,<br/>RefreshTokenService, AuditService]
+    end
+    subgraph domain [domain: JPA entities and repositories]
+        entities[User, RefreshToken, Integration, DashboardWidget,<br/>Problem, Automation, AuditEvent, ...]
+    end
+    subgraph infrastructure [infrastructure: security, configuration, errors]
+        jwt[JWT filter, OAuth handler, rate limit]
+        crypto[AttributeEncryptor AES-GCM]
+        errors[GlobalExceptionHandler]
+    end
+    api --> application --> domain
+    application --> infrastructure
+    dash --> fetcher --> adapters
+    hub --> fetcher
+    watcher --> adapters
+    watcher --> problems
+    watcher --> automations
+    watcher --> hub
+```
+
+### Integration adapters
+
+Every service type has an `IntegrationAdapter` (`getWidgetData`, `executeAction`, `testConnection`, optional `getWidgetOptions` and `collectMetrics`) and a service class that talks to the service's API and turns its answers into small records (DTOs). Adapters are Spring beans found by type, so adding a service type does not touch the core. Shared pieces: `IntegrationHttpClientFactory` (timeouts, TLS, the login header), `ApiResponses` (reading JSON and turning HTTP errors into messages a user can act on), and `SessionCache` for services without API keys.
+
+### Problems, notifications and automations
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W as IntegrationWatcher (every minute)
+    participant S as Homelab services
+    participant P as ProblemLogService
+    participant N as ProblemNotifier
+    participant A as AutomationEngine
+    participant H as LiveHub
+    W->>S: read each integration's problem sources (8 in parallel)
+    S-->>W: alerts, down monitors, failed tasks, ...
+    W->>P: sync each user's problem log (open new, resolve gone)
+    W->>N: after the round: send due notifications
+    W->>A: after the round: run automations for problems opened or resolved since the last round
+    W->>H: after the round: push changed open problems to open tabs
+```
+
+A problem is identified by a fingerprint (integration, source and a title with the numbers taken out), so "memory at 89.0%" and "memory at 89.1%" stay one problem. The same rules (`ProblemSources`) are used for every user, filtered by the integrations the user may read.
+
+### Live updates
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser tab
+    participant L as LiveHub
+    participant F as WidgetDataFetcher
+    participant S as Service
+    B->>L: GET /api/live (text/event-stream)
+    L-->>B: hello {streamId}
+    B->>L: PUT /api/live/{streamId}/widgets [ids]
+    loop every 2 s
+        L->>F: sources older than 30 s?
+        F->>S: one call per source, shared by all tabs and users
+        S-->>F: data
+        F-->>L: data and its hash
+        L-->>B: event "widget" only if the hash changed
+    end
+```
+
+Widgets that show the same integration, type and settings form one *source*. One call refreshes it for every tab and every user; a GET from a widget within 10 seconds of a refresh is answered from memory, and requests arriving together for a stale source wait for one call ("single flight"). The measurements are in `performance.md`.
+
+### Sign-in and sessions
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant A as AuthController
+    participant M as MfaService
+    participant R as RefreshTokenService
+    B->>A: POST /api/auth/login {login, password}
+    A-->>B: {mfaRequired: true} (account has two-step login)
+    B->>A: POST /api/auth/login {..., mfaCode}
+    A->>M: check TOTP (once per time step) or backup code
+    A->>R: create session (refresh token hash, address, browser)
+    A-->>B: access token (15 min, carries the session ID) + HttpOnly refresh cookie
+    Note over B,A: every request: JWT filter checks the signature and that the session still exists
+    B->>A: POST /api/auth/refresh (cookie)
+    A->>R: rotate the token, keep the session
+    A-->>B: new access token + new refresh cookie
+```
+
+GitHub and Google sign-ins end with a one-time code in the redirect, exchanged by a POST that also asks for the two-step code.
+
+## 4. Data model (main tables)
+
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : "signed in as"
+    users ||--o{ mfa_backup_codes : has
+    users ||--o{ dashboards : owns
+    dashboards ||--o{ dashboard_widgets : contains
+    integrations ||--o{ dashboard_widgets : "shown by"
+    users ||--o{ integration_permissions : "may read / execute"
+    integrations ||--o{ integration_permissions : ""
+    users ||--o{ problems : "problem log"
+    integrations ||--o{ availability_hourly : "uptime per hour"
+    integrations ||--o{ metric_samples : "history"
+    users ||--o{ notification_channels : has
+    users ||--|| notification_settings : has
+    users ||--o{ automations : owns
+    automations ||--o{ automation_runs : ran
+    users ||--o{ audit_events : "did"
+    users ||--o{ user_dashboard_templates : saved
+
+    users {
+        uuid id
+        string username
+        string email
+        string password_hash
+        bool mfa_enabled
+        string mfa_secret_enc
+        long mfa_last_step
+        string role
+    }
+    refresh_tokens {
+        uuid id
+        string token_sha256
+        timestamp last_used_at
+        string ip_address
+        string user_agent
+    }
+    integrations {
+        uuid id
+        string type
+        string url
+        string auth_type
+        string auth_credentials_enc
+        jsonb settings
+        bool is_active
+    }
+    dashboard_widgets {
+        uuid id
+        uuid dashboard_id
+        uuid integration_id
+        string type
+        int x
+        int y
+        int w
+        int h
+        jsonb settings
+    }
+    problems {
+        long id
+        string fingerprint
+        string severity
+        string title
+        timestamp first_seen
+        timestamp resolved_at
+        timestamp acknowledged_at
+    }
+    automations {
+        uuid id
+        string trigger_type
+        jsonb trigger_config
+        jsonb actions
+        int cooldown_minutes
+    }
+    audit_events {
+        uuid id
+        timestamp created_at
+        string category
+        string action
+        bool success
+        string target
+        string ip_address
+    }
+```
+
+Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` before they reach the database.
+
+## 5. Design decisions
+
+| # | Decision | Why | Trade-off |
+|---|---|---|---|
+| 1 | **One adapter per service type**, found by Spring | 40 very different APIs (REST, JSON-RPC over WebSocket for TrueNAS, PocketBase, Subsonic, ...) stay independent; a new type is a new package. | Some repetition between adapters. |
+| 2 | **Generic data widget + presenters** in the frontend | Most widgets are tiles, rows or a chart; a presenter per integration is a short pure function that is easy to test. Only Proxmox, TrueNAS, AdGuard and Uptime Kuma have their own components. | Unusual layouts need a dedicated component. |
+| 3 | **Stateless access tokens (JWT, 15 min) + rotating refresh tokens as sessions** | Scales without server sessions; refresh tokens give a list of devices that can be signed out. The session ID in the JWT lets a signed-out device lose access at once. | One primary-key lookup per request. |
+| 4 | **Server-Sent Events instead of WebSockets** for live updates | Traffic is one-way (server to browser); SSE works over plain HTTP through reverse proxies and reconnects simply. The few browser-to-server messages (which widgets a tab shows) are ordinary REST calls. | `EventSource` cannot send headers, so the stream is read with `fetch`. |
+| 5 | **Shared cache keyed by source** with single flight | The same widget in many tabs and for many users is one call to the service; services in a homelab are small and should not be hammered. | Data can be up to 10 s old on a plain GET (the retry button asks fresh). |
+| 6 | **Background checks on the server** (not in the browser) | Problems are found and notifications sent while no browser is open; one check serves all users. | Checks run even when nobody looks; at 40 integrations every minute this is light. |
+| 7 | **Problem fingerprints with numbers removed** | A changing value in an alert title does not open a new problem every minute. | Two genuinely different problems differing only in numbers would merge. |
+| 8 | **Secrets encrypted in the database (AES-GCM)** and never sent back to the browser | A copy of the database or an API response does not reveal service passwords and tokens. | The key (`ENCRYPTION_KEY`) must be kept and backed up separately. |
+| 9 | **Flyway migrations** | The schema evolves in reviewed, numbered steps that run on start. | Migrations must stay compatible with data already in the field. |
+| 10 | **English texts as translation keys for widget content** | Presenters stay readable and the Polish translation is a dictionary plus a few rules for plurals and numbers. | A changed English text needs its Polish entry changed too. |
+| 11 | **Actions go through the widget's adapter, with an allow-list** | Widget buttons and automations use the same checked code: only listed commands, validated IDs, the execute permission. | Each new action needs adapter code. |
+
+## 6. Adding an integration
+
+1. Backend: add the type to `IntegrationType` and its widgets to `WidgetType`; write `XxxService` (API calls, DTO mapping as static methods for tests) and `XxxAdapter`; add problem sources to `ProblemSources` if the service reports problems; add a unit test with real answer shapes.
+2. Frontend: add the types to `integration.model.ts` and `widget.model.ts`, the widgets to `widget-catalog.ts`, the login methods to the add-integration form, a presenter and its spec, and Polish texts to `widget-text.ts`.
+3. Write setup notes in `integration-notes.md` and run `npm run integration-help` so the form shows them.
+4. Test against a real instance (the test lab) and describe the test in the notes.
+
+## 7. Quality
+
+- **Tests**: about 300 backend unit tests (JUnit, Mockito) and 84 frontend tests (Vitest) run on every change; integrations are tested against real services in a three-node Proxmox test lab.
+- **Security**: see `security-audit.md` (OWASP Top 10 review).
+- **Performance**: see `performance.md`.
