@@ -36,7 +36,8 @@ class UserServiceUpdateTest {
         userRepository = mock(UserRepository.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
         service = new UserService(userRepository, mock(PasswordEncoder.class), refreshTokenRepository,
-                mock(PasswordResetTokenRepository.class), mock(EmailService.class));
+                mock(PasswordResetTokenRepository.class), mock(EmailService.class),
+                mock(com.example.backend.application.service.audit.AuditService.class));
 
         member = User.builder().id(UUID.randomUUID()).username("member").email("member@example.com")
                 .firstName("Ada").lastName("Nowak").avatarUrl("https://example.com/a.png").locale("pl")

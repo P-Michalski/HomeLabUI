@@ -62,6 +62,10 @@ public class User implements UserDetails {
     @ToString.Exclude
     private String mfaSecret;
 
+    /** The TOTP time step of the last accepted code. A code is valid once: later logins need a later step. */
+    @Column(name = "mfa_last_step")
+    private Long mfaLastStep;
+
     @Column(name = "avatar_url")
     private String avatarUrl;
 

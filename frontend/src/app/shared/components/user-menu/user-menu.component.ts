@@ -4,7 +4,6 @@ import {Router} from '@angular/router';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
 import {UserProfileComponent} from '../user-profile/user-profile.component';
-import {UserSecurityComponent} from '../user-security/user-security.component';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {PopoverModule} from 'primeng/popover';
 import {AvatarModule} from 'primeng/avatar';
@@ -25,7 +24,6 @@ import {LanguageService} from '../../../core/services/language.service';
     AvatarModule,
     DividerModule,
     UserProfileComponent,
-    UserSecurityComponent,
     HapticDirective
   ],
   templateUrl: './user-menu.component.html',
@@ -73,6 +71,11 @@ export class UserMenuComponent {
     this.isMenuOpen.set(false);
     popover.hide();
     this.router.navigate(['/options']);
+  }
+
+  openSecurityPage() {
+    this.settingsVisible.set(false);
+    this.router.navigate(['/security']);
   }
 
   openPage(popover: any, path: string) {

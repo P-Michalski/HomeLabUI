@@ -13,11 +13,14 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
 public class JwtTokenService {
+    private static final String SESSION_CLAIM = "sid";
+
     private final JwtProperties jwtProperties;
 
     public String extractUsername(String token) {
@@ -31,6 +34,23 @@ public class JwtTokenService {
 
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
+    }
+
+    /** An access token tied to a session, so ending the session also stops its access tokens. */
+    public String generateToken(UserDetails userDetails, UUID sessionId) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(SESSION_CLAIM, sessionId.toString());
+        return generateToken(claims, userDetails);
+    }
+
+    /** The session the token belongs to, or null for tokens issued without one. */
+    public UUID extractSessionId(String token) {
+        String sessionId = extractClaim(token, claims -> claims.get(SESSION_CLAIM, String.class));
+        try {
+            return sessionId == null ? null : UUID.fromString(sessionId);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {

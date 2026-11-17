@@ -1,7 +1,9 @@
 package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.user.*;
+import com.example.backend.application.dto.user.mfa.BackupCodesResponse;
 import com.example.backend.application.dto.user.mfa.MfaEnableRequest;
+import com.example.backend.application.dto.user.mfa.MfaStatusResponse;
 import com.example.backend.application.dto.user.mfa.MfaSetupResponse;
 import com.example.backend.application.dto.user.password.ChangePasswordRequest;
 import com.example.backend.application.dto.user.password.PasswordResetResponse;
@@ -65,12 +67,24 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/me/mfa")
+    public ResponseEntity<MfaStatusResponse> mfaStatus(Authentication authentication) {
+        return ResponseEntity.ok(mfaService.status(authentication.getName()));
+    }
+
+    /** Turns two-step login on and returns the backup codes, which are shown only this once. */
     @PostMapping("/me/mfa/enable")
-    public ResponseEntity<Void> enableMfa(
+    public ResponseEntity<BackupCodesResponse> enableMfa(
             Authentication authentication,
             @Valid @RequestBody MfaEnableRequest request) {
-        mfaService.enableMfa(authentication.getName(), request.getCode());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(new BackupCodesResponse(mfaService.enableMfa(authentication.getName(), request.getCode())));
+    }
+
+    @PostMapping("/me/mfa/backup-codes")
+    public ResponseEntity<BackupCodesResponse> regenerateBackupCodes(
+            Authentication authentication,
+            @Valid @RequestBody MfaEnableRequest request) {
+        return ResponseEntity.ok(new BackupCodesResponse(mfaService.regenerateBackupCodes(authentication.getName(), request.getCode())));
     }
 
     @PostMapping("/me/mfa/disable")

@@ -43,6 +43,17 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'security',
+    loadComponent: () => import('./features/security/security-page.component').then(m => m.SecurityPageComponent),
+    canActivate: [authGuard],
+  },
+  {
+    // The server lets only administrators read the log; the menu shows the link only to them.
+    path: 'audit',
+    loadComponent: () => import('./features/audit/audit-page.component').then(m => m.AuditPageComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'uptime',
     loadComponent: () => import('./features/uptime/uptime-page.component').then(m => m.UptimePageComponent),
     canActivate: [authGuard],

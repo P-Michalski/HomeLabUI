@@ -107,10 +107,18 @@
     @if (currentStep() === 'MFA') {
       <form [formGroup]="mfaForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4 items-center text-center mt-2">
         <p class="text-surface-600 dark:text-surface-400 text-sm mb-2">{{ 'AUTH.MFA.DESC' | translate }}</p>
-        <p-inputOtp formControlName="mfaCode" [length]="6" styleClass="mb-4" autofocus></p-inputOtp>
+        @if (useBackupCode()) {
+          <input pInputText formControlName="backupCode" autocomplete="one-time-code" class="w-full text-center font-mono"
+                 [attr.aria-label]="'AUTH.MFA.BACKUP_LABEL' | translate" [placeholder]="'AUTH.MFA.BACKUP_PLACEHOLDER' | translate"/>
+        } @else {
+          <p-inputOtp formControlName="mfaCode" [length]="6" styleClass="mb-4" autofocus></p-inputOtp>
+        }
         <p-button type="submit" [label]="('AUTH.MFA.BTN_VERIFY' | translate)" [loading]="isLoading()"
-                  [disabled]="mfaForm.invalid"
+                  [disabled]="useBackupCode() ? !mfaForm.value.backupCode : mfaForm.controls.mfaCode.invalid"
                   styleClass="w-full"></p-button>
+        <button type="button" class="cursor-pointer border-0 bg-transparent text-sm text-primary hover:underline" (click)="toggleBackupCode()">
+          {{ (useBackupCode() ? 'AUTH.MFA.USE_APP' : 'AUTH.MFA.USE_BACKUP') | translate }}
+        </button>
         <p-button [label]="('AUTH.MFA.BTN_BACK' | translate)" icon="pi pi-arrow-left" severity="secondary"
                   [text]="true"
                   haptic="soft"

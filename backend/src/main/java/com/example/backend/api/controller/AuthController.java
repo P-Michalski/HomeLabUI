@@ -3,9 +3,8 @@ package com.example.backend.api.controller;
 import com.example.backend.api.utils.CookieService;
 import com.example.backend.application.dto.auth.*;
 import com.example.backend.application.service.AuthService;
-import com.example.backend.application.service.RefreshTokenService;
 import com.example.backend.application.service.UserService;
-import com.example.backend.infrastructure.security.service.LoginRateLimitService;
+import com.example.backend.infrastructure.security.service.ClientInfoProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
-    private final RefreshTokenService refreshTokenService;
+    private final ClientInfoProvider clientInfo;
     private final UserService userService;
     private final CookieService cookieService;
 
@@ -29,14 +28,14 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.register(request);
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        AuthResponse response = authService.register(request, clientInfo.of(http));
         return buildResponseWithCookie(response);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.login(request);
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        AuthResponse response = authService.login(request, clientInfo.of(http));
 
         if (response.isMfaRequired()) {
             return ResponseEntity.ok(response);
@@ -48,7 +47,7 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@CookieValue(name = "refresh_token", required = false) String refreshToken) {
         if (refreshToken != null && !refreshToken.isEmpty()) {
-            refreshTokenService.deleteRefreshToken(refreshToken);
+            authService.logout(refreshToken);
         }
 
         return ResponseEntity.ok()
@@ -57,8 +56,8 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponse> refreshToken(@CookieValue(name = "refresh_token") String refreshToken) {
-        AuthResponse response = authService.refreshToken(new RefreshTokenRequest(refreshToken));
+    public ResponseEntity<AuthResponse> refreshToken(@CookieValue(name = "refresh_token") String refreshToken, HttpServletRequest http) {
+        AuthResponse response = authService.refreshToken(refreshToken, clientInfo.of(http));
         return buildResponseWithCookie(response);
     }
 

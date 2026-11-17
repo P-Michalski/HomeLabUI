@@ -3,7 +3,9 @@ package com.example.backend.application.service.integrations;
 import com.example.backend.application.dto.integrations.IntegrationDetailsResponse;
 import com.example.backend.application.dto.integrations.IntegrationRequest;
 import com.example.backend.application.dto.integrations.IntegrationResponse;
+import com.example.backend.application.service.audit.AuditService;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
+import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.domain.integrations.integration.Integration;
 import com.example.backend.domain.integrations.integration.IntegrationRepository;
 import com.example.backend.domain.user.User;
@@ -27,6 +29,7 @@ public class IntegrationService {
     private final List<IntegrationAdapter> adapters;
 
     private final JsonMapper jsonMapper;
+    private final AuditService audit;
 
     private static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue");
 
@@ -178,11 +181,13 @@ public class IntegrationService {
                 .build();
 
         Integration saved = integrationRepository.save(integration);
+        audit.record(AuditAction.INTEGRATION_CREATED, true, saved.getName(), saved.getType() + " " + saved.getUrl());
         return mapToResponse(saved);
     }
 
     public IntegrationResponse updateIntegration(UUID id, IntegrationRequest request) {
         Integration existing = getIntegrationEntityById(id);
+        String changes = describeChanges(existing, request);
 
         existing.setName(request.name());
         existing.setType(request.type());
@@ -197,10 +202,25 @@ public class IntegrationService {
         existing.setActive(request.isActive());
 
         Integration updated = integrationRepository.save(existing);
+        audit.record(AuditAction.INTEGRATION_UPDATED, true, updated.getName(), changes);
         return mapToResponse(updated);
     }
 
+    /** What an update changes, for the audit log. Secrets are only reported as changed, never written down. */
+    private String describeChanges(Integration existing, IntegrationRequest request) {
+        List<String> changes = new java.util.ArrayList<>();
+        if (!java.util.Objects.equals(existing.getName(), request.name())) changes.add("name " + existing.getName() + " -> " + request.name());
+        if (!java.util.Objects.equals(existing.getUrl(), request.url())) changes.add("address " + existing.getUrl() + " -> " + request.url());
+        if (existing.getAuthType() != request.authType()) changes.add("login method " + existing.getAuthType() + " -> " + request.authType());
+        if (!java.util.Objects.equals(existing.getAuthCredentials(), serializeCredentials(mergeWithStoredSecrets(existing, request)))) changes.add("login details");
+        if (existing.isActive() != request.isActive()) changes.add(request.isActive() ? "turned on" : "turned off");
+        if (request.settings() != null && !request.settings().equals(existing.getSettings())) changes.add("settings");
+        return changes.isEmpty() ? "no changes" : String.join(", ", changes);
+    }
+
     public void deleteIntegration(UUID id) {
+        String name = integrationRepository.findById(id).map(Integration::getName).orElse(id.toString());
         integrationRepository.deleteById(id);
+        audit.record(AuditAction.INTEGRATION_DELETED, true, name, null);
     }
 }
