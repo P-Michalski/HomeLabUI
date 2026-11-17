@@ -37,6 +37,8 @@ public enum IntegrationType {
     NAVIDROME,
     N8N,
     UPSNAP,
+    SPEEDTEST_TRACKER,
+    SCRUTINY,
     HOME_ASSISTANT,
     CUSTOM
 }

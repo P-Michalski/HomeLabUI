@@ -468,7 +468,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   targetFieldLabel(item: DashboardGridsterItem): string {
-    const labels = {node: 'APP.WIDGET.TARGET_NODE', guest: 'APP.WIDGET.TARGET_GUEST', pool: 'APP.WIDGET.TARGET_POOL', device: 'APP.WIDGET.TARGET_DEVICE'};
+    const labels = {node: 'APP.WIDGET.TARGET_NODE', guest: 'APP.WIDGET.TARGET_GUEST', pool: 'APP.WIDGET.TARGET_POOL', device: 'APP.WIDGET.TARGET_DEVICE', disk: 'APP.WIDGET.TARGET_DISK'};
     const target = this.widgetDefinition(item)?.target;
     return target ? labels[target] : '';
   }

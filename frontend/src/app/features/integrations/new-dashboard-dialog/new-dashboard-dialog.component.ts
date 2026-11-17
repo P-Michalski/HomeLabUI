@@ -43,6 +43,8 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   NAVIDROME: 'Navidrome',
   N8N: 'n8n',
   UPSNAP: 'UpSnap',
+  SPEEDTEST_TRACKER: 'Speedtest Tracker',
+  SCRUTINY: 'Scrutiny',
   HOME_ASSISTANT: 'Home Assistant',
   CUSTOM: 'Custom REST API',
 };

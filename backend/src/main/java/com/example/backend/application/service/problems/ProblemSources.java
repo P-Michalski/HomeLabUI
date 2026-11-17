@@ -86,6 +86,19 @@ public final class ProblemSources {
                 .map(container -> new Found(containerFailed(container) ? "bad" : "warning", text(container, "name"),
                         detail(text(container, "environment"), firstOf(text(container, "status"), text(container, "state")))))
                 .toList())));
+        // Only the newest test counts: an old failure is history, not an ongoing problem.
+        SOURCES.put(IntegrationType.SPEEDTEST_TRACKER, List.of(new Source(WidgetType.SPEEDTEST_RESULTS, data -> items(data).limit(1)
+                .filter(result -> "failed".equals(text(result, "status")) || Boolean.FALSE.equals(result.get("healthy")))
+                .map(result -> "failed".equals(text(result, "status"))
+                        ? new Found("bad", "Speed test failed", text(result, "server"))
+                        : new Found("warning", "Speed below the thresholds", detail(megabits(result.get("downloadBits")) + " down",
+                        megabits(result.get("uploadBits")) + " up")))
+                .toList())));
+        SOURCES.put(IntegrationType.SCRUTINY, List.of(new Source(WidgetType.SCRUTINY_DISKS, data -> items(data)
+                .filter(disk -> disk.get("status") instanceof Number status && status.intValue() != 0)
+                .map(disk -> new Found("bad", text(disk, "host") + " " + text(disk, "device") + " (" + text(disk, "model") + ")",
+                        ((Number) disk.get("status")).intValue() == 2 ? "Failed Scrutiny's thresholds" : "Failed its SMART check"))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -110,6 +123,10 @@ public final class ProblemSources {
         if ("unhealthy".equals(text(container, "health"))) return true;
         Matcher exit = EXIT_CODE.matcher(String.valueOf(text(container, "status")));
         return exit.find() && !"0".equals(exit.group(1));
+    }
+
+    private static String megabits(Object bits) {
+        return bits instanceof Number number ? Math.round(number.doubleValue() / 1_000_000) + " Mb/s" : "?";
     }
 
     private static List<Found> torrents(Object data) {

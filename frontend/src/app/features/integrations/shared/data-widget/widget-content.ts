@@ -36,7 +36,7 @@ export interface ChartLine {
 }
 
 export type WidgetContent =
-  | {kind: 'tiles'; heading?: string; tiles: Tile[]; minTileWidth?: number}
+  | {kind: 'tiles'; heading?: string; tiles: Tile[]; minTileWidth?: number; actions?: WidgetAction[]}
   | {kind: 'rows'; summary?: string; rows: Row[]; emptyText: string}
   | {kind: 'chart'; title: string; times: number[]; series: ChartLine[]; format: (value: number) => string; maxValue: number | null}
   | {kind: 'message'; icon: string; tone: MessageTone; text: string; detail?: string; actions?: WidgetAction[]};

@@ -352,7 +352,8 @@ export default {
     TITLE: "Tytuł",
     UNREACHABLE: "Brak połączenia z usługą",
     EDIT_IN_STUDIO: "Edytuj w Widget Studio",
-    TARGET_DEVICE: "Urządzenie"
+    TARGET_DEVICE: "Urządzenie",
+    TARGET_DISK: "Dysk"
   },
   WIDGET_ERROR: {
     THE_SERVICE: "usługa",

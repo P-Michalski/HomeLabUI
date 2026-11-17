@@ -9,7 +9,7 @@ export interface WidgetDefinition {
   defaultWidth: number;
   defaultHeight: number;
   /** Set for widgets that show one item chosen in their settings. */
-  target?: 'node' | 'guest' | 'pool' | 'device';
+  target?: 'node' | 'guest' | 'pool' | 'device' | 'disk';
   /** Set for widgets that can show several of the chosen items at once. */
   multiTarget?: boolean;
   /** Set for widgets whose charts can show different time ranges. */
@@ -2174,6 +2174,79 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     target: 'device',
     dataView: 'device',
     description: 'One chosen device, with a button to wake or shut it down.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_LATEST,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Latest Test',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'latest',
+    description: 'Download, upload, ping and jitter of the newest test, with a button to run one.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_HISTORY,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Speed History',
+    category: 'History',
+    defaultWidth: 10,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Download and upload of each test over a chosen period.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_STATS,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Averages',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    hasHistory: true,
+    dataView: 'stats',
+    description: 'Average, lowest and highest speeds and ping over a chosen period.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_RESULTS,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Recent Tests',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'results',
+    description: 'The latest tests, failed ones marked.'
+  },
+  {
+    type: WidgetType.SCRUTINY_OVERVIEW,
+    integrationType: IntegrationType.SCRUTINY,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'How many disks are healthy or failing, and the hottest one.'
+  },
+  {
+    type: WidgetType.SCRUTINY_DISKS,
+    integrationType: IntegrationType.SCRUTINY,
+    name: 'Disks',
+    category: 'Disks',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'disks',
+    description: 'Every disk with its SMART result and temperature, failing ones first.'
+  },
+  {
+    type: WidgetType.SCRUTINY_DISK_DETAILS,
+    integrationType: IntegrationType.SCRUTINY,
+    name: 'Disk Details',
+    category: 'Disks',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    target: 'disk',
+    dataView: 'details',
+    description: 'Failing and critical SMART attributes of a chosen disk.'
   },
   {
     type: WidgetType.GLANCES_HISTORY,
