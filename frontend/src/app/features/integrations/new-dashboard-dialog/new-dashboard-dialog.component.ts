@@ -54,6 +54,8 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   JELLYSEERR: 'Jellyseerr',
   DOCKER: 'Docker',
   AUTHENTIK: 'authentik',
+  GRAFANA: 'Grafana',
+  VAULTWARDEN: 'Vaultwarden',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';

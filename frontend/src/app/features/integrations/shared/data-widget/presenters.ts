@@ -13,6 +13,8 @@ import {presentPaperless} from '../../paperless/paperless.presenter';
 import {presentSeerr} from '../../seerr/seerr.presenter';
 import {presentDocker} from '../../docker/docker.presenter';
 import {presentAuthentik} from '../../authentik/authentik.presenter';
+import {presentGrafana} from '../../grafana/grafana.presenter';
+import {presentVaultwarden} from '../../vaultwarden/vaultwarden.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
@@ -56,6 +58,8 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.JELLYSEERR]: presentSeerr,
   [IntegrationType.DOCKER]: presentDocker,
   [IntegrationType.AUTHENTIK]: presentAuthentik,
+  [IntegrationType.GRAFANA]: presentGrafana,
+  [IntegrationType.VAULTWARDEN]: presentVaultwarden,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,

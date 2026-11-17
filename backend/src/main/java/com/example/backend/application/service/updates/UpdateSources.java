@@ -164,6 +164,8 @@ public final class UpdateSources {
                 "updateAvailable", "version", null, null))));
         SOURCES.put(IntegrationType.AUTHENTIK, List.of(new Source(WidgetType.AUTHENTIK_OVERVIEW, data -> self(data, "authentik",
                 "outdated", "version", "latestVersion", null))));
+        SOURCES.put(IntegrationType.GRAFANA, List.of(new Source(WidgetType.GRAFANA_OVERVIEW, data -> self(data, "Grafana",
+                "updateAvailable", "version", "latestVersion", null))));
         SOURCES.put(IntegrationType.UNIFI, List.of(
                 new Source(WidgetType.UNIFI_OVERVIEW, data -> self(data, "UniFi Network", "updateAvailable", "version", null, null).stream()
                         .map(found -> found.howTo("UNIFI_CONTROLLER")).toList()),

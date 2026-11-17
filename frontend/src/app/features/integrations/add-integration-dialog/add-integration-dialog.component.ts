@@ -210,6 +210,14 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.AUTHENTIK]: [
     {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
+  // A service account token with the Viewer role.
+  [IntegrationType.GRAFANA]: [
+    {label: 'Service Account Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // Vaultwarden has no API keys for its admin panel: the integration signs in with the admin token, as the panel does.
+  [IntegrationType.VAULTWARDEN]: [
+    {label: 'Admin Token', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -342,6 +350,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Jellyseerr / Seerr', value: IntegrationType.JELLYSEERR},
     {label: 'Docker Engine', value: IntegrationType.DOCKER},
     {label: 'authentik', value: IntegrationType.AUTHENTIK},
+    {label: 'Grafana', value: IntegrationType.GRAFANA},
+    {label: 'Vaultwarden', value: IntegrationType.VAULTWARDEN},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
@@ -412,7 +422,8 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get usesSingleSecret(): boolean {
     const type = this.form.get('type')?.value;
-    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS || type === IntegrationType.PIHOLE;
+    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS || type === IntegrationType.PIHOLE
+      || type === IntegrationType.VAULTWARDEN;
   }
 
   /** Setup notes for the chosen type, so users can see where to find the key without leaving the form. */
@@ -481,7 +492,9 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get secretLabel(): string {
     if (this.usesSingleSecret) {
-      return this.form.get('type')?.value === IntegrationType.PIHOLE ? 'APP.INTEGRATION_FORM.PASSWORD' : 'APP.INTEGRATION_FORM.API_KEY';
+      const type = this.form.get('type')?.value;
+      if (type === IntegrationType.VAULTWARDEN) return 'APP.INTEGRATION_FORM.ADMIN_TOKEN';
+      return type === IntegrationType.PIHOLE ? 'APP.INTEGRATION_FORM.PASSWORD' : 'APP.INTEGRATION_FORM.API_KEY';
     }
     return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Secret' : 'APP.INTEGRATION_FORM.PASSWORD';
   }

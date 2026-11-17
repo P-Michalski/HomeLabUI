@@ -47,5 +47,7 @@ public enum IntegrationType {
     JELLYSEERR,
     DOCKER,
     AUTHENTIK,
+    GRAFANA,
+    VAULTWARDEN,
     CUSTOM
 }

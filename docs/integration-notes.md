@@ -384,6 +384,25 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Failed background tasks are counted on authentik 2025.8 and later; older versions have no task API and leave the tile out.
 - Developed and tested against authentik 2026.8.5 (official image with PostgreSQL) in the test lab, with users, applications, the embedded outpost and real successful and failed sign-ins through the default authentication flow.
 
+## Grafana
+
+- Create a service account under **Administration → Users and access → Service accounts** with the **Viewer** role, add a token to it, and choose **Service Account Token** as the login method.
+- Use the address of Grafana, such as `http://<host>:3000`.
+- **Alert Rules** lists the rules of Grafana's own alerting (not alerts of a separate Prometheus or Alertmanager). A firing rule goes to the problem log as an error when its `severity` label is `critical`, `high`, `error`, `page` or `p1`, and as a warning otherwise. A rule that cannot be evaluated is a warning too.
+- **Datasources** runs Grafana's health check of each datasource. A failing one is a warning in the problem log. Datasource addresses and credentials are never passed on; types without a health check are shown as such.
+- Grafana checks for its own new versions (the `check_for_updates` setting, on by default). The update center shows that version, with instructions to update the container image; it cannot install it.
+- Developed and tested against Grafana 13.0.2 (official image) in the test lab, with a Prometheus datasource, a broken Loki datasource, two dashboards and an alert rule that always fires.
+
+## Vaultwarden
+
+- Enter the **admin token** (`ADMIN_TOKEN` of the server) in the single **Admin token** field. The admin panel has no API keys; the integration signs in like the panel and keeps the session for 20 minutes, because Vaultwarden allows only a few admin sign-ins every five minutes. When the panel is turned off (no `ADMIN_TOKEN`), the integration cannot work.
+- With an Argon2 hash in `ADMIN_TOKEN`, enter the plain token, not the hash.
+- Use the address of Vaultwarden, such as `https://vault.lan`. Some setups block `/admin` from outside the local network; the integration needs to reach it.
+- The admin API also returns users' encrypted vault keys. Only the name, e-mail, status, two-step login, last activity and organization count are read; the keys and the diagnostics page (which shows the server configuration) are never read or passed on.
+- The problem log warns about active accounts without two-step login.
+- Vaultwarden does not report newer versions to the admin API without contacting GitHub from the diagnostics page, so the update center has no entry for it. A container watcher such as What's Up Docker shows a new image.
+- Developed and tested against Vaultwarden 1.37.5 (official image with SQLite) in the test lab, with one active user with two-step login, one without, and one invited user.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

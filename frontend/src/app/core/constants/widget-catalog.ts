@@ -2511,6 +2511,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Outposts, whether they are connected and whether their version is current.'
   },
   {
+    type: WidgetType.GRAFANA_OVERVIEW,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Firing and pending alert rules, working datasources, dashboards and the version.'
+  },
+  {
+    type: WidgetType.GRAFANA_ALERTS,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Alert Rules',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'alerts',
+    description: 'Grafana alert rules and their state, firing first.'
+  },
+  {
+    type: WidgetType.GRAFANA_DATASOURCES,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Datasources',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'datasources',
+    description: 'Datasources and whether Grafana can query them.'
+  },
+  {
+    type: WidgetType.GRAFANA_DASHBOARDS,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Dashboards',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'dashboards',
+    description: 'Dashboards by folder, with their tags.'
+  },
+  {
+    type: WidgetType.VAULTWARDEN_OVERVIEW,
+    integrationType: IntegrationType.VAULTWARDEN,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Users, invitations, two-step login and organizations.'
+  },
+  {
+    type: WidgetType.VAULTWARDEN_USERS,
+    integrationType: IntegrationType.VAULTWARDEN,
+    name: 'Users',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'users',
+    description: 'Accounts, their status and whether they use two-step login.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

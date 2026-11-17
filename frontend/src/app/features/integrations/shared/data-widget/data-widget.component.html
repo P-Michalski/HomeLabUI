@@ -7,7 +7,7 @@
       @case ('tiles') {
         <div class="flex h-full flex-col gap-2 overflow-auto [justify-content:safe_center]">
           @if (widget.heading) {
-            <div class="truncate text-center text-sm font-semibold text-gray-800">{{ widget.heading | wt }}</div>
+            <div class="shrink-0 truncate text-center text-sm font-semibold text-gray-800">{{ widget.heading | wt }}</div>
           }
           <div [hlFitGrid]="widget.tiles.length" [sizes]="{preferredWidth: widget.minTileWidth ?? 120}">
             @for (tile of widget.tiles; track tile.label) {
