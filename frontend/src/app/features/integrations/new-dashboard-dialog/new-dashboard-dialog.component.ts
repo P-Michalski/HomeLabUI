@@ -45,6 +45,7 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   UPSNAP: 'UpSnap',
   SPEEDTEST_TRACKER: 'Speedtest Tracker',
   SCRUTINY: 'Scrutiny',
+  PROXMOX_BACKUP_SERVER: 'Proxmox Backup Server',
   HOME_ASSISTANT: 'Home Assistant',
   CUSTOM: 'Custom REST API',
 };

@@ -111,4 +111,24 @@ class ProblemSourcesTest {
 
         assertEquals(List.of(new ProblemSources.Found("bad", "nas sdb (WD Red)", "Failed its SMART check")), found);
     }
+
+    @Test
+    void recentFailedBackupTasksFullDatastoresAndOldGroupsAreProblems() {
+        long now = System.currentTimeMillis() / 1000;
+        List<ProblemSources.Found> tasks = read(IntegrationType.PROXMOX_BACKUP_SERVER, 0, List.of(
+                Map.of("type", "backup", "target", "lab:host/web", "status", "connection error", "started", now - 3600),
+                Map.of("type", "verify", "target", "lab", "status", "WARNINGS: 1", "started", now - 3600),
+                Map.of("type", "backup", "target", "lab:host/old", "status", "failed", "started", now - 3 * 86_400)));
+        List<ProblemSources.Found> stores = read(IntegrationType.PROXMOX_BACKUP_SERVER, 1, List.of(
+                Map.of("name", "lab", "total", 100, "used", 95),
+                Map.of("name", "big", "total", 100, "used", 10)));
+        List<ProblemSources.Found> groups = read(IntegrationType.PROXMOX_BACKUP_SERVER, 2, List.of(
+                Map.of("datastore", "lab", "type", "host", "id", "old", "lastBackup", now - 8 * 86_400),
+                Map.of("datastore", "lab", "type", "host", "id", "new", "lastBackup", now - 3600)));
+
+        assertEquals(List.of(new ProblemSources.Found("bad", "backup lab:host/web", "connection error")), tasks);
+        assertEquals(List.of(new ProblemSources.Found("warning", "Datastore lab is almost full", "95% used")), stores);
+        assertEquals("No backup of host/old for a week", groups.get(0).title());
+        assertEquals(1, groups.size());
+    }
 }
