@@ -71,6 +71,12 @@ Each open tab keeps one Server-Sent Events stream (`/api/live`) and tells the ba
 
 Ordinary widget requests are also answered from memory when the same data was fetched in the last 10 seconds; the retry button skips that. Administrators can read the counters (service calls, answers from memory, events sent and skipped) at `GET /api/live/stats`.
 
+## Automations
+
+Each user can set up automations on the **Automations** page (account menu): when a problem appears or stops (optionally only for one integration, only errors, or only problems containing some text), or at a time of day on chosen weekdays, the backend runs a list of actions. An action can send a notification to the user's channels, power a Proxmox VM or container, wake or shut down an UpSnap device, start, stop or restart a Portainer container, pause Pi-hole blocking or run a Home Assistant automation. Integration actions use the same code as the widget buttons and need the execute permission for the integration, both when saved and every time they run.
+
+Problem automations run after the background check (every minute) that saw the change, at most once per their cooldown. Schedules use the server's time zone unless `homelab.automations.zone` (e.g. `Europe/Warsaw`) is set. Every run is kept in the automation's history (the last 50) and in the audit log.
+
 ## Notifications
 
 Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the same `MAIL_*` settings as password reset. Links in notifications point to `FRONTEND_URL`.

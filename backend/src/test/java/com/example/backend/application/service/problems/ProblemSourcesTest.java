@@ -77,4 +77,18 @@ class ProblemSourcesTest {
         assertEquals("-", ProblemSources.date(null));
         assertTrue(ProblemSources.date(1_700_000_000L).matches("\\d{2} \\w{3,4}, \\d{2}:\\d{2}"));
     }
+
+    @Test
+    void stoppedAndUnhealthyPortainerContainersAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.PORTAINER, 0, List.of(
+                Map.of("name", "web", "environment", "local", "state", "running", "status", "Up 3 days"),
+                Map.of("name", "db", "environment", "local", "state", "running", "status", "Up 3 days (unhealthy)", "health", "unhealthy"),
+                Map.of("name", "nginx", "environment", "local", "state", "exited", "status", "Exited (0) 2 minutes ago"),
+                Map.of("name", "worker", "environment", "local", "state", "exited", "status", "Exited (137) 5 seconds ago")));
+
+        assertEquals(3, found.size());
+        assertEquals(new ProblemSources.Found("bad", "db", "local · Up 3 days (unhealthy)"), found.get(0));
+        assertEquals("warning", found.get(1).severity());
+        assertEquals("bad", found.get(2).severity());
+    }
 }
