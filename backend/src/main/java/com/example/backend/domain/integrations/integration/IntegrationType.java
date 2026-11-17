@@ -41,5 +41,7 @@ public enum IntegrationType {
     SCRUTINY,
     PROXMOX_BACKUP_SERVER,
     HOME_ASSISTANT,
+    NUT,
+    HEALTHCHECKS,
     CUSTOM
 }

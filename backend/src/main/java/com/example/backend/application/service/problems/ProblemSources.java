@@ -123,10 +123,39 @@ public final class ProblemSources {
                 .map(device -> new Found("bad", firstOf(text(device, "name"), text(device, "mac"), "UniFi device") + " is offline",
                         firstOf(text(device, "model"), text(device, "ip"), "")))
                 .toList())));
+        SOURCES.put(IntegrationType.NUT, List.of(new Source(WidgetType.NUT_UPS_LIST, data -> items(data)
+                .flatMap(ups -> upsProblems(ups).stream()).toList())));
+        // Late checks are warnings; checks that missed their grace time too, or reported a failure, are down.
+        SOURCES.put(IntegrationType.HEALTHCHECKS, List.of(new Source(WidgetType.HEALTHCHECKS_CHECKS, data -> items(data)
+                .filter(check -> "down".equals(text(check, "status")) || "grace".equals(text(check, "status")))
+                .map(check -> "down".equals(text(check, "status"))
+                        ? new Found("bad", text(check, "name") + " is down", "Last ping " + date(check.get("lastPing")))
+                        : new Found("warning", text(check, "name") + " is late", "Last ping " + date(check.get("lastPing"))))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
                 .toList())));
+    }
+
+    /** NUT status flags that need attention: running on battery, a low or worn battery, overload and shutdown. */
+    static List<Found> upsProblems(Map<String, Object> ups) {
+        List<String> flags = ups.get("status") instanceof List<?> list ? list.stream().map(String::valueOf).toList() : List.of();
+        String name = text(ups, "name");
+        String charge = ups.get("charge") instanceof Number number ? Math.round(number.doubleValue()) + "% battery" : null;
+        String runtime = ups.get("runtime") instanceof Number number ? Math.round(number.doubleValue() / 60) + " min left" : null;
+        List<Found> found = new ArrayList<>();
+        if (flags.contains("FSD")) found.add(new Found("bad", name + " is shutting down the machines it powers", detail(charge, runtime)));
+        if (flags.contains("OB")) {
+            found.add(new Found(flags.contains("LB") ? "bad" : "warning", name + " is running on battery", detail(charge, runtime)));
+        } else if (flags.contains("LB")) {
+            found.add(new Found("bad", name + " battery is low", detail(charge, runtime)));
+        }
+        if (flags.contains("RB")) found.add(new Found("warning", name + " needs a new battery", text(ups, "model")));
+        if (flags.contains("OVER")) found.add(new Found("bad", name + " is overloaded", ups.get("load") instanceof Number load ? Math.round(load.doubleValue()) + "% load" : null));
+        if (flags.contains("OFF")) found.add(new Found("bad", name + " output is off", null));
+        if (flags.contains("BYPASS")) found.add(new Found("warning", name + " is on bypass", null));
+        return found;
     }
 
     /** The sources of one integration type; empty when it reports no alerts. */
