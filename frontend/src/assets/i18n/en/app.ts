@@ -108,7 +108,12 @@ export default {
     URL: "URL Address",
     URL_INVALID: "URL must start with http:// or https://",
     URL_REQUIRED: "URL is required.",
-    USERNAME: "Username"
+    USERNAME: "Username",
+    CA_CERTIFICATE: "CA certificate (ca.pem)",
+    CLIENT_CERTIFICATE: "Client certificate (cert.pem)",
+    CLIENT_KEY: "Client key (key.pem)",
+    CLIENT_KEY_PLACEHOLDER: "-----BEGIN PRIVATE KEY-----",
+    CERTIFICATE_HINT: "Paste the PEM files Docker uses for TLS. The CA may stay empty for a publicly signed server certificate. The key is stored encrypted and never shown again."
   },
   KIOSK: {
     CONTROLS: "Kiosk controls",

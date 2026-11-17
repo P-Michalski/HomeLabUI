@@ -1,6 +1,7 @@
 package com.example.backend.application.service.integrations.core;
 
 import com.example.backend.domain.integrations.integration.Integration;
+import com.example.backend.domain.integrations.integration.IntegrationAuthType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -83,38 +84,17 @@ public class IntegrationHttpClientFactory {
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(CONNECT_TIMEOUT);
 
-        if (ignoreTls) {
+        TrustManager[] trustAll = ignoreTls ? trustAllManagers() : null;
+        if (integration.getAuthType() == IntegrationAuthType.CLIENT_CERTIFICATE) {
+            // Mutual TLS (the Docker Engine API): the client certificate is always presented; "ignore TLS errors" only
+            // stops checking the server's certificate.
+            Map<String, String> credentials = getCredentials(integration);
+            httpClient.sslContext(ClientCertificates.context(credentials.get("caCertificate"), credentials.get("clientCertificate"),
+                    credentials.get("clientKey"), trustAll));
+        } else if (trustAll != null) {
             try {
-                // Wersja "Extended" jest konieczna: zwykły X509TrustManager nadal sprawdza nazwę hosta,
-                // przez co samopodpisane certyfikaty odrzucałyby połączenia po adresie IP.
-                TrustManager[] trustAllCerts = new TrustManager[]{
-                        new X509ExtendedTrustManager() {
-                            public X509Certificate[] getAcceptedIssuers() {
-                                return new X509Certificate[0];
-                            }
-
-                            public void checkClientTrusted(X509Certificate[] certs, String authType) {
-                            }
-
-                            public void checkServerTrusted(X509Certificate[] certs, String authType) {
-                            }
-
-                            public void checkClientTrusted(X509Certificate[] certs, String authType, Socket socket) {
-                            }
-
-                            public void checkServerTrusted(X509Certificate[] certs, String authType, Socket socket) {
-                            }
-
-                            public void checkClientTrusted(X509Certificate[] certs, String authType, SSLEngine engine) {
-                            }
-
-                            public void checkServerTrusted(X509Certificate[] certs, String authType, SSLEngine engine) {
-                            }
-                        }
-                };
                 SSLContext sslContext = SSLContext.getInstance("TLS");
-                sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
-
+                sslContext.init(null, trustAll, new java.security.SecureRandom());
                 httpClient.sslContext(sslContext);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to configure SSL bypass", e);
@@ -122,6 +102,38 @@ public class IntegrationHttpClientFactory {
         }
 
         return httpClient.build();
+    }
+
+    /**
+     * Trusts any server certificate. The "Extended" version is needed: a plain X509TrustManager still checks the host
+     * name, so self-signed certificates would be refused when the service is reached by IP address.
+     */
+    private static TrustManager[] trustAllManagers() {
+        return new TrustManager[]{
+                new X509ExtendedTrustManager() {
+                    public X509Certificate[] getAcceptedIssuers() {
+                        return new X509Certificate[0];
+                    }
+
+                    public void checkClientTrusted(X509Certificate[] certs, String authType) {
+                    }
+
+                    public void checkServerTrusted(X509Certificate[] certs, String authType) {
+                    }
+
+                    public void checkClientTrusted(X509Certificate[] certs, String authType, Socket socket) {
+                    }
+
+                    public void checkServerTrusted(X509Certificate[] certs, String authType, Socket socket) {
+                    }
+
+                    public void checkClientTrusted(X509Certificate[] certs, String authType, SSLEngine engine) {
+                    }
+
+                    public void checkServerTrusted(X509Certificate[] certs, String authType, SSLEngine engine) {
+                    }
+                }
+        };
     }
 
     private void applyHttpClient(RestClient.Builder builder, Integration integration) {
@@ -176,7 +188,7 @@ public class IntegrationHttpClientFactory {
                     return execution.execute(wrapper, body);
                 });
             }
-            case NONE, SESSION_COOKIE_FLOW, WEBSOCKET_AUTH -> {
+            case NONE, SESSION_COOKIE_FLOW, WEBSOCKET_AUTH, CLIENT_CERTIFICATE -> {
                 // SESSION_COOKIE_FLOW oraz WEBSOCKET_AUTH będą obsługiwane w dedykowanych
                 // klasach serwisowych, tu zostawiamy czystego Buildera.
             }

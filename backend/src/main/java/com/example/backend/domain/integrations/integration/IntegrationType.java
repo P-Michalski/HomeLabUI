@@ -45,5 +45,7 @@ public enum IntegrationType {
     HEALTHCHECKS,
     PAPERLESS,
     JELLYSEERR,
+    DOCKER,
+    AUTHENTIK,
     CUSTOM
 }

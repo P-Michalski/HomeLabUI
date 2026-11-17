@@ -64,8 +64,30 @@ public final class ApiResponses {
             throw new IntegrationCallException(service + " does not allow this account to read that data.",
                     IntegrationCallException.Reason.FORBIDDEN);
         } catch (ResourceAccessException e) {
+            String tls = tlsProblem(e);
+            if (tls != null) {
+                throw new IntegrationCallException("The TLS connection to " + service + " failed (" + tls + "). A self-signed server certificate needs "
+                        + "Ignore TLS errors or its CA; a client certificate must be signed by the CA the service trusts.",
+                        IntegrationCallException.Reason.UNREACHABLE);
+            }
             throw new IntegrationCallException("Cannot reach " + service + ".", IntegrationCallException.Reason.UNREACHABLE);
         }
+    }
+
+    /** The reason of a failed TLS handshake somewhere in the causes, or null when the failure was something else. */
+    static String tlsProblem(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof javax.net.ssl.SSLException) {
+                String message = String.valueOf(cause.getMessage());
+                if (message.contains("PKIX") || message.contains("certificate_unknown")) return "the server certificate is not trusted";
+                if (message.contains("bad_certificate") || message.contains("certificate_required") || message.contains("unknown_ca")) {
+                    return "the service refused the client certificate";
+                }
+                if (message.contains("No subject alternative") || message.contains("doesn't match")) return "the server certificate is for another address";
+                return message.length() > 120 ? message.substring(0, 120) + "…" : message;
+            }
+        }
+        return null;
     }
 
     public static String text(Map<String, Object> map, String key) {

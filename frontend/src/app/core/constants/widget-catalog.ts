@@ -2441,6 +2441,76 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Requests that wait for approval, with approve and decline buttons.'
   },
   {
+    type: WidgetType.DOCKER_OVERVIEW,
+    integrationType: IntegrationType.DOCKER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Containers running, stopped and unhealthy, images, CPUs and memory of the host.'
+  },
+  {
+    type: WidgetType.DOCKER_CONTAINERS,
+    integrationType: IntegrationType.DOCKER,
+    name: 'Containers',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Every container with its state, health, image and ports, with start, stop and restart buttons.'
+  },
+  {
+    type: WidgetType.DOCKER_STACKS,
+    integrationType: IntegrationType.DOCKER,
+    name: 'Compose Projects',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'stacks',
+    description: 'Docker Compose projects and how many of their containers run.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_OVERVIEW,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Users, applications, sessions, failed sign-ins of the last day and connected outposts.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_SIGN_INS,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Sign-ins',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'sign-ins',
+    description: 'Recent sign-ins and failed sign-ins with the address they came from.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_APPLICATIONS,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Applications',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'applications',
+    description: 'Applications behind authentik and their providers.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_OUTPOSTS,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Outposts',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'outposts',
+    description: 'Outposts, whether they are connected and whether their version is current.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',
