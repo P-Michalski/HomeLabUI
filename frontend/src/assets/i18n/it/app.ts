@@ -920,5 +920,16 @@ export default {
       DISK: "Disco"
     },
     HELP: "Ogni 30 minuti viene raccolto un campione, conservato per 90 giorni. La previsione è una retta tracciata sulle ultime due settimane; un archivio che sarà pieno entro due settimane compare anche nel registro dei problemi, così notifiche e automazioni lo vedono."
+  },
+  NAV: {
+    LABEL: "Navigazione principale",
+    MONITORING: "Monitoraggio",
+    AUTOMATION: "Automazione",
+    SYSTEM: "Sistema",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Comprimi il menu",
+    EXPAND: "Espandi il menu",
+    OPEN_MENU: "Apri il menu",
+    CLOSE_MENU: "Chiudi il menu"
   }
 };

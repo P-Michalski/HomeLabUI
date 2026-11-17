@@ -3,7 +3,7 @@ import {NgTemplateOutlet} from '@angular/common';
 import {interval, Subscription} from 'rxjs';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
 import {LiveService} from '../../../../core/services/live/live.service';
-import {HistoryChartComponent} from '../../shared/history-chart/history-chart.component';
+import {CHART_SIZES, HistoryChartComponent} from '../../shared/history-chart/history-chart.component';
 import {formatBytes, formatDuration, formatPercent, formatRate} from '../../shared/format';
 
 export type TrueNasView = 'system' | 'live' | 'history' | 'pools' | 'pool-details' | 'datasets' | 'disks' | 'disk-health'
@@ -53,6 +53,7 @@ export class TrueNasWidgetComponent {
   readonly percent = formatPercent;
   readonly duration = formatDuration;
   readonly rate = formatRate;
+  readonly CHART_SIZES = CHART_SIZES;
   readonly rawPercent = (value: number) => formatPercent(value);
   readonly celsius = (value: number) => `${Math.round(value)} °C`;
 

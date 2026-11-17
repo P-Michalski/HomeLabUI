@@ -920,5 +920,16 @@ export default {
       DISK: "Festplatte"
     },
     HELP: "Alle 30 Minuten wird ein Messwert erfasst und 90 Tage aufbewahrt. Die Prognose ist eine Gerade durch die letzten zwei Wochen; ein Speicher, der innerhalb von zwei Wochen voll ist, erscheint auch im Problemprotokoll, sodass Benachrichtigungen und Automatisierungen ihn sehen."
+  },
+  NAV: {
+    LABEL: "Hauptnavigation",
+    MONITORING: "Überwachung",
+    AUTOMATION: "Automatisierung",
+    SYSTEM: "System",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Menü einklappen",
+    EXPAND: "Menü ausklappen",
+    OPEN_MENU: "Menü öffnen",
+    CLOSE_MENU: "Menü schließen"
   }
 };

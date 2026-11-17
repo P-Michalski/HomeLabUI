@@ -1,12 +1,16 @@
 @if (user()) {
-  <button type="button" class="user-trigger" haptic="soft" aria-haspopup="menu"
+  <button type="button" class="user-trigger" [class.user-trigger--compact]="compact()" haptic="soft" aria-haspopup="menu"
           [attr.aria-expanded]="isMenuOpen()" [attr.aria-label]="'APP.MENU.ACCOUNT' | translate: {name: fullName()}"
-          (click)="toggleMenu($event, popover)">
+          [title]="fullName()" (click)="toggleMenu($event, popover)">
     <p-avatar [label]="userInitials()" shape="circle"
               styleClass="bg-primary text-primary-contrast font-bold text-xs shrink-0 !w-8 !h-8"></p-avatar>
-    <span class="hidden lg:block max-w-40 truncate text-sm font-semibold text-color">{{ fullName() }}</span>
-    <i class="pi pi-chevron-down text-xs text-color-secondary transition-transform duration-150"
-       [class.rotate-180]="isMenuOpen()"></i>
+    @if (!compact()) {
+      <span class="flex min-w-0 flex-1 flex-col text-left">
+        <span class="truncate text-sm font-semibold text-color">{{ fullName() }}</span>
+        <span class="truncate text-xs text-color-secondary">{{ user()?.email }}</span>
+      </span>
+      <i class="pi pi-ellipsis-v text-xs text-color-secondary" aria-hidden="true"></i>
+    }
   </button>
 
   <p-dialog [(visible)]="settingsVisible" [modal]="true" [header]="'APP.MENU.ACCOUNT_SETTINGS' | translate" [style]="{width: '800px'}"
@@ -27,6 +31,7 @@
   </p-dialog>
 }
 
+<!-- Account only: the pages are in the side navigation. -->
 <p-popover #popover styleClass="w-64" (onShow)="isMenuOpen.set(true)" (onHide)="isMenuOpen.set(false)">
   <div class="flex flex-col gap-1 w-full">
     <div class="flex items-center gap-3 px-2 pb-2 pt-1">
@@ -41,162 +46,16 @@
 
     <p-divider styleClass="!my-1"></p-divider>
 
-    <p-button
-      icon="pi pi-cog"
-      [label]="'APP.MENU.SETTINGS' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openSettings(popover)">
-    </p-button>
-
-    <p-button
-      icon="pi pi-palette"
-      [label]="'APP.MENU.APPEARANCE' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openAppearance(popover)">
-    </p-button>
-
-    <p-button
-      icon="pi pi-bell"
-      [label]="'APP.MENU.PROBLEM_LOG' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/problems')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-send"
-      [label]="'APP.MENU.NOTIFICATIONS' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/notifications')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-bolt"
-      [label]="'APP.MENU.AUTOMATIONS' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/automations')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-shield"
-      [label]="'APP.MENU.SECURITY_PAGE' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/security')">
-    </p-button>
-
-    @if (user()?.role === 'ADMIN') {
-      <p-button
-        icon="pi pi-list"
-        [label]="'APP.MENU.AUDIT' | translate"
-        [text]="true"
-        severity="secondary"
-        size="small"
-        styleClass="w-full justify-start py-1.5 px-3"
-        haptic
-        (onClick)="openPage(popover, '/audit')">
-      </p-button>
-    }
-
-    <p-button
-      icon="pi pi-database"
-      [label]="'APP.MENU.CAPACITY' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/capacity')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-history"
-      [label]="'APP.MENU.TIMELINE' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/timeline')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-download"
-      [label]="'APP.MENU.UPDATES' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/updates')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-share-alt"
-      [label]="'APP.MENU.MAP' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/map')">
-    </p-button>
-
-    <p-button
-      icon="pi pi-chart-bar"
-      [label]="'APP.MENU.UPTIME' | translate"
-      [text]="true"
-      severity="secondary"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      haptic
-      (onClick)="openPage(popover, '/uptime')">
-    </p-button>
-
-    <div class="flex flex-col gap-1.5 px-3 py-1.5" role="group" [attr.aria-label]="'APP.MENU.LANGUAGE' | translate">
-      <span class="flex items-center gap-2 text-sm text-color-secondary"><i class="pi pi-language"></i>{{ 'APP.MENU.LANGUAGE' | translate }}</span>
-      <!-- Four to a row: the menu stays narrow however many languages there are. -->
-      <span class="grid grid-cols-4 gap-1">
-        @for (lang of languageService.availableLanguages; track lang.code) {
-          <button type="button" class="lang-option" [class.lang-option--active]="lang.code === languageService.currentLanguage()"
-                  [attr.aria-pressed]="lang.code === languageService.currentLanguage()" [attr.lang]="lang.code" [title]="lang.name"
-                  (click)="languageService.setLanguage(lang.code)">{{ lang.code.toUpperCase() }}</button>
-        }
-      </span>
-    </div>
+    <p-button icon="pi pi-user" [label]="'APP.MENU.ACCOUNT_SETTINGS' | translate" [text]="true" severity="secondary" size="small"
+              styleClass="w-full justify-start py-1.5 px-3" haptic (onClick)="openSettings(popover)"></p-button>
+    <p-button icon="pi pi-palette" [label]="'APP.MENU.APPEARANCE' | translate" [text]="true" severity="secondary" size="small"
+              styleClass="w-full justify-start py-1.5 px-3" haptic (onClick)="openAppearance(popover)"></p-button>
+    <p-button icon="pi pi-shield" [label]="'APP.MENU.SECURITY_PAGE' | translate" [text]="true" severity="secondary" size="small"
+              styleClass="w-full justify-start py-1.5 px-3" haptic (onClick)="openPage(popover, '/security')"></p-button>
 
     <p-divider styleClass="!my-1"></p-divider>
 
-    <p-button
-      icon="pi pi-sign-out"
-      [label]="'APP.MENU.LOGOUT' | translate"
-      [text]="true"
-      severity="danger"
-      size="small"
-      styleClass="w-full justify-start py-1.5 px-3"
-      (onClick)="logout($event, popover)">
-    </p-button>
+    <p-button icon="pi pi-sign-out" [label]="'APP.MENU.LOGOUT' | translate" [text]="true" severity="danger" size="small"
+              styleClass="w-full justify-start py-1.5 px-3" (onClick)="logout($event, popover)"></p-button>
   </div>
 </p-popover>

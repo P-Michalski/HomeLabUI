@@ -5,6 +5,12 @@ export interface ChartSeries {
   values: number[];
 }
 
+/**
+ * Grid sizes for a group of history charts (hlFitGrid). A chart needs about 100 px for its title, legend, plot and
+ * time axis, so the grid never makes cells shorter than that; it picks fewer, taller rows instead, or scrolls.
+ */
+export const CHART_SIZES = {preferredWidth: 220, preferredHeight: 120, minWidth: 150, minHeight: 110, maxHeight: 400};
+
 const VIEW_WIDTH = 100;
 const VIEW_HEIGHT = 40;
 

@@ -920,5 +920,16 @@ export default {
       DISK: "Disco"
     },
     HELP: "Se toma una muestra cada 30 minutos y se guarda 90 días. La previsión es una recta trazada por las dos últimas semanas; un almacenamiento que se llenará en dos semanas aparece también en el registro de problemas, para que lo vean las notificaciones y las automatizaciones."
+  },
+  NAV: {
+    LABEL: "Navegación principal",
+    MONITORING: "Monitorización",
+    AUTOMATION: "Automatización",
+    SYSTEM: "Sistema",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Plegar el menú",
+    EXPAND: "Desplegar el menú",
+    OPEN_MENU: "Abrir el menú",
+    CLOSE_MENU: "Cerrar el menú"
   }
 };

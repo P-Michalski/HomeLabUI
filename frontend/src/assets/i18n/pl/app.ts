@@ -921,5 +921,16 @@ export default {
       DISK: "Dysk"
     },
     HELP: "Próbka jest zbierana co 30 minut i trzymana 90 dni. Prognoza to prosta dopasowana do ostatnich dwóch tygodni; magazyn, który zapełni się w ciągu dwóch tygodni, trafia też do dziennika problemów, więc widzą go powiadomienia i automatyzacje."
+  },
+  NAV: {
+    LABEL: "Główna nawigacja",
+    MONITORING: "Monitoring",
+    AUTOMATION: "Automatyzacja",
+    SYSTEM: "System",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Zwiń menu",
+    EXPAND: "Rozwiń menu",
+    OPEN_MENU: "Otwórz menu",
+    CLOSE_MENU: "Zamknij menu"
   }
 };

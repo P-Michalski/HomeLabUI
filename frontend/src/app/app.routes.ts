@@ -26,68 +26,64 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/oauth2-redirect/oauth2-redirect.component')
       .then(m => m.Oauth2RedirectComponent),
   },
-  // Paths that require authentication
+  // Signed-in pages share the app shell: the side navigation and the content area.
   {
-    path: 'options',
-    loadComponent: () => import('./features/options/options.component').then(m => m.OptionsComponent),
+    path: '',
+    loadComponent: () => import('./shared/layout/app-shell/app-shell.component').then(m => m.AppShellComponent),
     canActivate: [authGuard],
+    children: [
+      {
+        path: 'options',
+        loadComponent: () => import('./features/options/options.component').then(m => m.OptionsComponent)
+      },
+      {
+        path: 'problems',
+        loadComponent: () => import('./features/problems/problem-log.component').then(m => m.ProblemLogComponent)
+      },
+      {
+        path: 'notifications',
+        loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent)
+      },
+      {
+        path: 'automations',
+        loadComponent: () => import('./features/automations/automations-page.component').then(m => m.AutomationsPageComponent)
+      },
+      {
+        path: 'security',
+        loadComponent: () => import('./features/security/security-page.component').then(m => m.SecurityPageComponent)
+      },
+      {
+        // The server lets only administrators read the log; the menu shows the link only to them.
+        path: 'audit',
+        loadComponent: () => import('./features/audit/audit-page.component').then(m => m.AuditPageComponent)
+      },
+      {
+        path: 'capacity',
+        loadComponent: () => import('./features/capacity/capacity-page.component').then(m => m.CapacityPageComponent)
+      },
+      {
+        path: 'timeline',
+        loadComponent: () => import('./features/timeline/timeline-page.component').then(m => m.TimelinePageComponent)
+      },
+      {
+        path: 'updates',
+        loadComponent: () => import('./features/updates/update-center-page.component').then(m => m.UpdateCenterPageComponent)
+      },
+      {
+        path: 'map',
+        loadComponent: () => import('./features/map/homelab-map-page.component').then(m => m.HomelabMapPageComponent)
+      },
+      {
+        path: 'uptime',
+        loadComponent: () => import('./features/uptime/uptime-page.component').then(m => m.UptimePageComponent)
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/integrations/dashboard/dashboard.component').then(m => m.DashboardComponent)
+      },
+    ],
   },
-  {
-    path: 'problems',
-    loadComponent: () => import('./features/problems/problem-log.component').then(m => m.ProblemLogComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'notifications',
-    loadComponent: () => import('./features/notifications/notifications-page.component').then(m => m.NotificationsPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'automations',
-    loadComponent: () => import('./features/automations/automations-page.component').then(m => m.AutomationsPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'security',
-    loadComponent: () => import('./features/security/security-page.component').then(m => m.SecurityPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    // The server lets only administrators read the log; the menu shows the link only to them.
-    path: 'audit',
-    loadComponent: () => import('./features/audit/audit-page.component').then(m => m.AuditPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'capacity',
-    loadComponent: () => import('./features/capacity/capacity-page.component').then(m => m.CapacityPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'timeline',
-    loadComponent: () => import('./features/timeline/timeline-page.component').then(m => m.TimelinePageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'updates',
-    loadComponent: () => import('./features/updates/update-center-page.component').then(m => m.UpdateCenterPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'map',
-    loadComponent: () => import('./features/map/homelab-map-page.component').then(m => m.HomelabMapPageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'uptime',
-    loadComponent: () => import('./features/uptime/uptime-page.component').then(m => m.UptimePageComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'dashboard',
-    loadComponent: () => import('./features/integrations/dashboard/dashboard.component').then(m => m.DashboardComponent),
-    canActivate: [authGuard],
-  },
+  // Widget Studio is a full-screen editor with its own toolbar.
   {
     path: 'widget-builder',
     loadComponent: () => import('./features/integrations/custom/widget-builder/widget-builder.component')

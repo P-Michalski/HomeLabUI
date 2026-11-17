@@ -920,5 +920,16 @@ export default {
       DISK: "Disque"
     },
     HELP: "Une mesure est prise toutes les 30 minutes et conservée 90 jours. La prévision est une droite passant par les deux dernières semaines ; un stockage qui sera plein dans les deux semaines apparaît aussi dans le journal des problèmes, pour que les notifications et les automatisations le voient."
+  },
+  NAV: {
+    LABEL: "Navigation principale",
+    MONITORING: "Surveillance",
+    AUTOMATION: "Automatisation",
+    SYSTEM: "Système",
+    WIDGET_STUDIO: "Widget Studio",
+    COLLAPSE: "Replier le menu",
+    EXPAND: "Déplier le menu",
+    OPEN_MENU: "Ouvrir le menu",
+    CLOSE_MENU: "Fermer le menu"
   }
 };

@@ -1,11 +1,9 @@
 import {Component, computed, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
 import {catchError, interval, of, startWith, Subscription, switchMap} from 'rxjs';
 import {environment} from '../../../environments/environment';
-import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {HistoryChartComponent} from '../integrations/shared/history-chart/history-chart.component';
 import {widgetLocale} from '../../core/i18n/widget-text';
 
@@ -64,7 +62,7 @@ const REFRESH_MS = 60_000;
 @Component({
   selector: 'app-uptime-page',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, UserMenuComponent, HistoryChartComponent],
+  imports: [TranslatePipe, ButtonModule, HistoryChartComponent],
   templateUrl: './uptime-page.component.html',
 })
 export class UptimePageComponent implements OnInit, OnDestroy {

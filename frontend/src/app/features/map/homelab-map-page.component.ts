@@ -8,7 +8,6 @@ import {ButtonModule} from 'primeng/button';
 import {TooltipModule} from 'primeng/tooltip';
 import {catchError, debounceTime, interval, of} from 'rxjs';
 import {environment} from '../../../environments/environment';
-import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {LiveService} from '../../core/services/live/live.service';
 import {widgetLocale} from '../../core/i18n/widget-text';
 import {
@@ -31,7 +30,7 @@ const READABLE_SCALE = 0.7;
 @Component({
   selector: 'app-homelab-map-page',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, TooltipModule, UserMenuComponent, NgTemplateOutlet],
+  imports: [RouterLink, TranslatePipe, ButtonModule, TooltipModule, NgTemplateOutlet],
   templateUrl: './homelab-map-page.component.html',
   styleUrl: './homelab-map-page.component.scss',
 })
