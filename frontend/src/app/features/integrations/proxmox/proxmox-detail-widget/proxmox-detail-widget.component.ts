@@ -1,8 +1,9 @@
 import {Component, computed, DestroyRef, effect, inject, input, signal, untracked} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgTemplateOutlet} from '@angular/common';
-import {interval, Subscription} from 'rxjs';
+import {filter, interval, Subscription} from 'rxjs';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
+import {LiveService} from '../../../../core/services/live/live.service';
 import {HistoryChartComponent} from '../../shared/history-chart/history-chart.component';
 import {formatBytes, formatDuration, formatPercent, formatRate} from '../../shared/format';
 
@@ -52,6 +53,7 @@ export class ProxmoxDetailWidgetComponent {
   settings = input<Record<string, any> | undefined>();
 
   private dataService = inject(WidgetDataService);
+  private live = inject(LiveService);
   private destroyRef = inject(DestroyRef);
   private request?: Subscription;
 
@@ -143,12 +145,27 @@ export class ProxmoxDetailWidgetComponent {
       });
     });
 
-    interval(REFRESH_INTERVAL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    interval(REFRESH_INTERVAL_MS).pipe(filter(() => !this.live.connected()), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (!this.needsTarget()) {
         this.loadData();
       }
     });
     this.destroyRef.onDestroy(() => this.request?.unsubscribe());
+  }
+
+  /** Inputs are set by now; the widget ID does not change for the life of the component, so one watch is enough. */
+  ngOnInit() {
+    // Pushed data is used as it comes, without asking the server again.
+    this.live.watch(this.widgetId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(update => {
+      if (this.needsTarget()) return;
+      if (update.error) {
+        this.loadError.set({status: update.error.status, error: update.error});
+        this.loadFailed.set(true);
+      } else {
+        this.data.set(update.data);
+        this.loadFailed.set(false);
+      }
+    });
   }
 
   retry() {

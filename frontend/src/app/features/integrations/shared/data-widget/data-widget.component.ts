@@ -2,6 +2,7 @@ import {Component, computed, DestroyRef, effect, inject, input, signal, untracke
 import {interval, Subscription, timer} from 'rxjs';
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
+import {LiveService} from '../../../../core/services/live/live.service';
 import {AuthService} from '../../../../core/services/auth/auth.service';
 import {DATA_WIDGET_PRESENTERS} from './presenters';
 import {HistoryChartComponent} from '../history-chart/history-chart.component';
@@ -49,6 +50,8 @@ export class DataWidgetComponent {
   integrationType = input.required<IntegrationType>();
 
   private dataService = inject(WidgetDataService);
+  private live = inject(LiveService);
+  private liveUpdates?: Subscription;
   private auth = inject(AuthService);
   private request?: Subscription;
   private timer?: Subscription;
@@ -121,26 +124,41 @@ export class DataWidgetComponent {
     this.request?.unsubscribe();
     this.timer?.unsubscribe();
     this.followUp?.unsubscribe();
+    this.liveUpdates?.unsubscribe();
   }
 
   retry() {
-    this.restart();
+    this.restart(true);
   }
 
-  private restart() {
+  private restart(fresh = false) {
     this.stop();
     this.data.set(null);
     this.loadFailed.set(false);
-    this.load();
-    this.timer = interval(REFRESH_INTERVAL_MS).subscribe(() => this.load());
+    this.load(fresh);
+    // While the live stream is up the server sends changes itself; polling only covers the time it is down.
+    this.timer = interval(REFRESH_INTERVAL_MS).subscribe(() => {
+      if (!this.live.connected() || !this.widgetId()) this.load();
+    });
+    if (this.widgetId() && !this.preview()) {
+      this.liveUpdates = this.live.watch(this.widgetId()).subscribe(update => {
+        if (update.error) {
+          this.loadError.set({status: update.error.status, error: update.error});
+          this.loadFailed.set(true);
+        } else {
+          this.data.set(update.data);
+          this.loadFailed.set(false);
+        }
+      });
+    }
   }
 
-  private load() {
+  private load(fresh = false) {
     this.request?.unsubscribe();
     const preview = this.preview();
     const request = preview
       ? this.dataService.previewWidgetData<unknown>(preview.integrationId, preview.type)
-      : this.dataService.getWidgetData<unknown>(this.widgetId());
+      : this.dataService.getWidgetData<unknown>(this.widgetId(), fresh);
     this.request = request.subscribe({
       next: data => {
         this.data.set(data);

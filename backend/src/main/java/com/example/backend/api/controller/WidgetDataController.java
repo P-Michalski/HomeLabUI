@@ -2,6 +2,9 @@ package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
 import com.example.backend.application.service.audit.AuditService;
+import com.example.backend.application.service.live.LiveHub;
+import com.example.backend.application.service.live.WidgetDataFetcher;
+import java.time.Duration;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
 import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
@@ -35,6 +38,11 @@ public class WidgetDataController {
     private final IntegrationSecurityService integrationSecurityService;
     private final IntegrationRepository integrationRepository;
     private final AuditService auditService;
+    private final WidgetDataFetcher fetcher;
+    private final LiveHub liveHub;
+
+    /** How long one answer is shared between tabs and users before the service is asked again. */
+    private static final Duration SHARED_FOR = Duration.ofSeconds(10);
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -60,30 +68,16 @@ public class WidgetDataController {
                 .orElseThrow(() -> new RuntimeException("No adapter found for integration type: " + widget.getIntegration().getType()));
     }
 
+    /** Answers from memory when another tab or user asked for the same data in the last few seconds. */
     @GetMapping("/{widgetId}/data")
-    public ResponseEntity<?> getWidgetData(@PathVariable UUID widgetId) {
+    public ResponseEntity<?> getWidgetData(@PathVariable UUID widgetId, @RequestParam(defaultValue = "false") boolean fresh) {
         DashboardWidget widget = getOwnedWidget(widgetId);
         User currentUser = getCurrentUser();
 
         // Sprawdzenie uprawnień do odczytu z tej integracji
         integrationSecurityService.verifyCanRead(currentUser, widget.getIntegration().getId());
 
-        if (widget.getType() == WidgetType.CUSTOM) {
-            Map<String, Object> settings = widget.getSettings();
-            if (settings == null || !settings.containsKey("dataSource")) {
-                throw new IllegalArgumentException("Universal widget is missing dataSource configuration in settings.");
-            }
-
-            @SuppressWarnings("unchecked")
-            Map<String, Object> dataSource = (Map<String, Object>) settings.get("dataSource");
-            String endpoint = (String) dataSource.getOrDefault("endpoint", "/");
-
-            Object data = universalProxyService.fetchWidgetData(widget.getIntegration(), endpoint);
-            return ResponseEntity.ok(data);
-        }
-
-        Object data = getAdapter(widget).getWidgetData(widget, widget.getIntegration());
-        return ResponseEntity.ok(data);
+        return ResponseEntity.ok(fetcher.data(widget, fresh ? Duration.ZERO : SHARED_FOR));
     }
 
     /** Shows what a widget would display, before it is added to a dashboard. Nothing is saved. */
@@ -140,6 +134,8 @@ public class WidgetDataController {
             throw e;
         }
         auditService.record(AuditAction.WIDGET_ACTION, true, target, details);
+        // The service has changed: widgets of this integration are fetched again instead of answered from memory.
+        liveHub.afterAction(widget.getIntegration().getId());
         return ResponseEntity.ok().build();
     }
 

@@ -59,6 +59,11 @@
                   (onClick)="showIntegrationsModal.set(true)"></p-button>
         <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
       }
+      <span class="hidden items-center gap-1.5 text-xs text-color-secondary sm:flex" role="status"
+            [pTooltip]="(live.connected() ? 'APP.LIVE.ON_TOOLTIP' : 'APP.LIVE.OFF_TOOLTIP') | translate" tooltipPosition="bottom">
+        <span class="inline-block h-2 w-2 rounded-full" [class]="live.connected() ? 'bg-green-500' : 'bg-gray-400'" aria-hidden="true"></span>
+        {{ (live.connected() ? 'APP.LIVE.ON' : 'APP.LIVE.OFF') | translate }}
+      </span>
       <app-problems-bar (openBoard)="selectDashboard($event)"></app-problems-bar>
       @if (!editMode()) {
         <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"

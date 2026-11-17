@@ -30,6 +30,7 @@ public class IntegrationService {
 
     private final JsonMapper jsonMapper;
     private final AuditService audit;
+    private final com.example.backend.application.service.live.WidgetDataFetcher fetcher;
 
     private static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue");
 
@@ -202,6 +203,7 @@ public class IntegrationService {
         existing.setActive(request.isActive());
 
         Integration updated = integrationRepository.save(existing);
+        fetcher.forgetIntegration(id);
         audit.record(AuditAction.INTEGRATION_UPDATED, true, updated.getName(), changes);
         return mapToResponse(updated);
     }
@@ -221,6 +223,7 @@ public class IntegrationService {
     public void deleteIntegration(UUID id) {
         String name = integrationRepository.findById(id).map(Integration::getName).orElse(id.toString());
         integrationRepository.deleteById(id);
+        fetcher.forgetIntegration(id);
         audit.record(AuditAction.INTEGRATION_DELETED, true, name, null);
     }
 }

@@ -92,6 +92,7 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../core/services/language.service';
 
 import {translateWidgetText} from '../../../core/i18n/widget-text';
+import {LiveService} from '../../../core/services/live/live.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -137,6 +138,8 @@ import {translateWidgetText} from '../../../core/i18n/widget-text';
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
   private dashboardService = inject(DashboardService);
+  /** Whether widgets get changes pushed by the server or ask for them every 30 seconds. */
+  readonly live = inject(LiveService);
   private widgetDataService = inject(WidgetDataService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);

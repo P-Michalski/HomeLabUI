@@ -612,5 +612,11 @@ export default {
       ACTION: "Akcje",
       DASHBOARD: "Tablice"
     }
+  },
+  LIVE: {
+    ON: "Na żywo",
+    OFF: "Co 30 s",
+    ON_TOOLTIP: "Serwer wysyła zmiany, gdy tylko je zauważy.",
+    OFF_TOOLTIP: "Brak połączenia na żywo z serwerem: widżety pobierają dane co 30 sekund."
   }
 };
