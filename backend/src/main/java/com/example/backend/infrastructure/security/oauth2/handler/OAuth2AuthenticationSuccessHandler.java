@@ -38,6 +38,10 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     private final CookieService cookieService;
     private final ClientInfoProvider clientInfo;
     private final AuditService audit;
+    private final com.example.backend.application.service.OAuthLoginCodes oauthCodes;
+
+    @Value("${app.registration.enabled:true}")
+    private boolean registrationEnabled = true;
 
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
@@ -86,6 +90,20 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
         User user = userRepository.findByEmail(email).orElse(null);
 
+        // An account made with a password (or another provider) is never signed in to through a provider just because
+        // the e-mail matches: GitHub does not promise that the e-mail on a profile is verified, so anyone could put
+        // someone else's address there and take over their account.
+        if (user != null && user.getProvider() != provider) {
+            audit.recordFor(user, AuditAction.LOGIN_FAILED, false, null, provider + " sign-in to an account made with " + user.getProvider());
+            getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=oauth_account_exists");
+            return;
+        }
+        if (user == null && !registrationEnabled) {
+            audit.recordFor((UUID) null, email, AuditAction.LOGIN_FAILED, false, null, provider + " sign-in while registration is closed");
+            getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=registration_closed");
+            return;
+        }
+
         if (user == null) {
             if (userRepository.existsByUsername(usernameCandidate)) {
                 usernameCandidate = usernameCandidate + "_" + UUID.randomUUID().toString().substring(0, 4);
@@ -112,13 +130,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
         userRepository.save(user);
 
-        RefreshTokenService.IssuedSession session = refreshTokenService.createSession(user.getId(), clientInfo.of(request));
-        String jwtToken = jwtTokenService.generateToken(user, session.session().getId());
-        audit.recordFor(user, AuditAction.OAUTH_LOGIN, true, null, String.valueOf(provider));
-
-        response.addHeader(HttpHeaders.SET_COOKIE, cookieService.createRefreshTokenCookie(session.token()).toString());
-
-        String targetUrl = frontendUrl + "/oauth2-redirect?token=" + jwtToken;
+        // The address carries a one-time code, not an access token: addresses end up in browser history and server
+        // logs. The app exchanges the code with a POST, which also asks for the two-step code if the account has one.
+        String targetUrl = frontendUrl + "/oauth2-redirect?code=" + oauthCodes.issue(user.getId());
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }
 }

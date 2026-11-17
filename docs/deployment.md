@@ -46,6 +46,7 @@ Backend settings in `.env` for a server:
 | `CORS_ALLOWED_ORIGINS` | Only needed when the app is served from another host or port than the API. A comma-separated list of origins. It defaults to `http://localhost:4200`. |
 | `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |
 | `TRUSTED_PROXIES` | Addresses of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
+| `REGISTRATION_ENABLED` | `false` stops new accounts, both by the sign-up form and by a first GitHub or Google sign-in. Turn it off once everyone has an account. It defaults to `true`. |
 | `AUDIT_RETENTION_DAYS` | Optional. How many days the audit log keeps its entries; `0` keeps them forever. It defaults to `365`. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional. Needed for password-reset e-mails and e-mail notifications; without them the app still starts. |
 
@@ -60,6 +61,9 @@ The backend checks every active integration once a minute, also while nobody has
 | `homelab.problems.initial-delay` | `PT20S` | Wait after start-up before the first check. |
 
 ## Account security
+
+See `security-audit.md` for the security review and the recommended settings.
+
 
 - **Sessions.** Each sign-in is a session, listed on the **Security** page (account menu) with its browser, address and last use. A user can sign out one device or all others. Access tokens carry their session's ID, so a signed-out device loses access on its next request, not when its 15-minute token expires. A user keeps at most 20 sessions; signing in again ends the least recently used one. Refresh tokens are stored only as SHA-256 hashes.
 - **Two-step login.** Codes from an authenticator app (TOTP) are accepted once each. Turning it on shows ten one-time backup codes, stored as BCrypt hashes, for when the phone is lost. Changing the password signs out the other devices.

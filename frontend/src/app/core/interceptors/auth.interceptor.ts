@@ -20,7 +20,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && !authReq.url.includes('/auth/login')) {
+      // A 401 from the sign-in endpoints means wrong details, not an expired session: nothing to refresh.
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthUrl) {
         return handle401Error(authReq, next, authService);
       }
       return throwError(() => error);

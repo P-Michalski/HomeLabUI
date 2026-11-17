@@ -1,4 +1,8 @@
 export default {
+  OAUTH_SIGNING_IN: 'Signing in...',
+  ERR_OAUTH_FAILED: 'The sign-in did not finish. Try again.',
+  ERR_OAUTH_ACCOUNT_EXISTS: 'An account with this e-mail already exists. Sign in with its password.',
+  ERR_REGISTRATION_CLOSED: 'Registration is closed. Ask an administrator for an account.',
   HEADER: 'Sign in',
   LOGIN_LABEL: 'Login',
   PASSWORD_LABEL: 'Password',
