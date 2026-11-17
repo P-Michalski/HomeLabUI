@@ -128,6 +128,8 @@ class UpdateSourcesTest {
                     assertThat(update.available()).isEqualTo("13.3.1");
                     assertThat(update.howTo()).isEqualTo("CONTAINER_IMAGE");
                 });
+        assertThat(read(IntegrationType.FRIGATE, 0, Map.of("version", "0.18.2-cfa08c5", "latestVersion", "0.19.0", "updateAvailable", true)))
+                .extracting(Found::available).containsExactly("0.19.0");
         assertThat(read(IntegrationType.PORTAINER, 0, Map.of("version", "2.27.0", "updateAvailable", false))).isEmpty();
         assertThat(read(IntegrationType.NEXTCLOUD, 0, Map.of("version", "31.0.4", "availableVersion", "32.0.0",
                 "appUpdates", List.of(Map.of("name", "calendar", "version", "5.3.0"))))).extracting(Found::key).containsExactly("self", "app/calendar");

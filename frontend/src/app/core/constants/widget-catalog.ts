@@ -2571,6 +2571,66 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Accounts, their status and whether they use two-step login.'
   },
   {
+    type: WidgetType.FRIGATE_OVERVIEW,
+    integrationType: IntegrationType.FRIGATE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Cameras with a picture, detections today, detector speed, storage and the version.'
+  },
+  {
+    type: WidgetType.FRIGATE_CAMERAS,
+    integrationType: IntegrationType.FRIGATE,
+    name: 'Cameras',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'cameras',
+    description: 'Cameras, their frame rate, connection quality and whether detection is on.'
+  },
+  {
+    type: WidgetType.FRIGATE_EVENTS,
+    integrationType: IntegrationType.FRIGATE,
+    name: 'Detections',
+    category: 'Activity',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'events',
+    description: 'Recent detected objects with the camera, zones and score.'
+  },
+  {
+    type: WidgetType.MQTT_OVERVIEW,
+    integrationType: IntegrationType.MQTT,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Connected clients, message rate, topics, devices online and broker uptime.'
+  },
+  {
+    type: WidgetType.MQTT_DEVICES,
+    integrationType: IntegrationType.MQTT,
+    name: 'Devices',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'devices',
+    description: 'Devices that report online or offline on an availability topic.'
+  },
+  {
+    type: WidgetType.MQTT_TOPICS,
+    integrationType: IntegrationType.MQTT,
+    name: 'Retained Topics',
+    category: 'Activity',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'topics',
+    description: 'Topics with a retained message and the start of its value.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

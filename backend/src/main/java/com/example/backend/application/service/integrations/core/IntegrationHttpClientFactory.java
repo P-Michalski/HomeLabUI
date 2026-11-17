@@ -104,6 +104,19 @@ public class IntegrationHttpClientFactory {
         return httpClient.build();
     }
 
+    /** TLS for integrations that open their own sockets (mqtts://): the system trust store, or any certificate with "Ignore TLS errors". */
+    public SSLContext sslContext(Integration integration) {
+        Map<String, Object> settings = integration.getSettings();
+        try {
+            if (settings == null || !Boolean.TRUE.equals(settings.get("ignoreTls"))) return SSLContext.getDefault();
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, trustAllManagers(), new java.security.SecureRandom());
+            return sslContext;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to configure TLS", e);
+        }
+    }
+
     /**
      * Trusts any server certificate. The "Extended" version is needed: a plain X509TrustManager still checks the host
      * name, so self-signed certificates would be refused when the service is reached by IP address.

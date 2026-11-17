@@ -56,6 +56,8 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   AUTHENTIK: 'authentik',
   GRAFANA: 'Grafana',
   VAULTWARDEN: 'Vaultwarden',
+  FRIGATE: 'Frigate',
+  MQTT: 'MQTT',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';

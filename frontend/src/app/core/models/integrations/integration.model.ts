@@ -59,6 +59,8 @@ export enum IntegrationType {
   AUTHENTIK = 'AUTHENTIK',
   GRAFANA = 'GRAFANA',
   VAULTWARDEN = 'VAULTWARDEN',
+  FRIGATE = 'FRIGATE',
+  MQTT = 'MQTT',
   CUSTOM = 'CUSTOM'
 }
 

@@ -403,6 +403,25 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Vaultwarden does not report newer versions to the admin API without contacting GitHub from the diagnostics page, so the update center has no entry for it. A container watcher such as What's Up Docker shows a new image.
 - Developed and tested against Vaultwarden 1.37.5 (official image with SQLite) in the test lab, with one active user with two-step login, one without, and one invited user.
 
+## Frigate
+
+- Frigate serves its API on two ports. Port **5000** has no login and is meant for the local network; choose **None (port 5000)** and use `http://<host>:5000`. Port **8971** needs a Frigate user; choose **Username and Password (port 8971)** and use `https://<host>:8971` (Frigate's certificate is self-signed, so tick **Ignore TLS errors**). A viewer user is enough.
+- **Cameras** shows each camera's frame rate against the expected one and, from Frigate 0.17, its connection quality. A camera without frames is an error in the problem log, and a poor connection a warning. Cameras turned off in Frigate are not listed.
+- **Detections** lists the last 25 tracked objects. Snapshots and clips stay in Frigate; only whether they exist is passed on. **Detections today** counts up to 500 and then shows `500+`.
+- The problem log also takes Frigate's own warnings from the overview: inference slower than 100 ms, too little shared memory (`shm_size`), and recordings storage at 90% or more.
+- Frigate checks for its own new versions (`telemetry.version_check`, on by default). The update center shows that version with instructions to update the container image; it cannot install it.
+- Developed and tested against Frigate 0.18.2 (official image, CPU detector) in the test lab, with one camera fed from a looped test video with people, and one camera pointed at an address with no stream.
+
+## MQTT broker
+
+- The address is `mqtt://<host>:1883`, or `mqtts://<host>:8883` for TLS. The integration speaks MQTT 3.1.1 itself; choose **Username and Password** for a broker with logins (the password is sent in the MQTT CONNECT packet, so use `mqtts://` outside a trusted network) or **None** for an anonymous one.
+- Each refresh opens a session of about two seconds, subscribes to `$SYS/#` and `#`, and closes. It never publishes. One session serves all widgets of the broker for 15 seconds. The account needs read access to `#` and `$SYS/#`; with an ACL that denies a topic, the broker simply sends nothing for it.
+- **Overview** reads the broker's `$SYS` topics. Mosquitto publishes them all; other brokers publish fewer or none, and the tiles they lack are left out.
+- **Devices** finds retained messages on availability topics (`…/availability`, `…/available`, `…/status`, `…/LWT`, `…/connected`, `…/online`, and `…/state` only with `online`/`offline`) whose value is `online`/`offline`, `connected`/`disconnected` or `true`/`false`, also inside JSON such as Zigbee2MQTT's `{"state":"offline"}`. Devices usually set these as their last will, so a device that dropped off still shows as offline. Each offline device is a warning in the problem log.
+- **Retained Topics** lists up to 300 topics with a retained message and the first 120 characters of a text value. Binary values are not shown. Only the first 512 bytes of each message are kept in memory.
+- MQTT has no way to report newer broker versions, so the update center has no entry for it.
+- Developed and tested against Mosquitto 2 in the test lab, with Frigate publishing its state to it.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

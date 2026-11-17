@@ -218,6 +218,16 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.VAULTWARDEN]: [
     {label: 'Admin Token', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // Port 5000 has no login; port 8971 needs a Frigate user, and the integration signs in like the web interface.
+  [IntegrationType.FRIGATE]: [
+    {label: 'None (port 5000)', value: IntegrationAuthType.NONE},
+    {label: 'Username and Password (port 8971)', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // MQTT sends the username and password in its own CONNECT packet; the backend reads them from the Basic Auth fields.
+  [IntegrationType.MQTT]: [
+    {label: 'Username and Password', value: IntegrationAuthType.BASIC},
+    {label: 'None', value: IntegrationAuthType.NONE}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -230,9 +240,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 /** Integrations that are not reached over HTTP, with the address scheme they use. */
 export const NON_HTTP_SCHEMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.NUT]: 'nut',
+  [IntegrationType.MQTT]: 'mqtts?',
 };
 
-/** http(s):// for web services; nut:// for a NUT server. Reads the type from the same form. */
+/** http(s):// for web services; nut:// for a NUT server; mqtt(s):// for an MQTT broker. Reads the type from the same form. */
 export function urlForType(control: AbstractControl): ValidationErrors | null {
   const value = String(control.value ?? '').trim();
   if (!value) return null;
@@ -352,6 +363,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'authentik', value: IntegrationType.AUTHENTIK},
     {label: 'Grafana', value: IntegrationType.GRAFANA},
     {label: 'Vaultwarden', value: IntegrationType.VAULTWARDEN},
+    {label: 'Frigate', value: IntegrationType.FRIGATE},
+    {label: 'MQTT broker', value: IntegrationType.MQTT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

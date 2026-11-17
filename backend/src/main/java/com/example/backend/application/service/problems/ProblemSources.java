@@ -34,6 +34,7 @@ public final class ProblemSources {
     private static final DateTimeFormatter SHORT_DATE_TIME = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.UK);
     private static final Set<String> FAILED_EXECUTIONS = Set.of("error", "crashed");
     private static final Set<String> TRUENAS_LEVELS = Set.of("CRITICAL", "ALERT", "EMERGENCY", "ERROR", "WARNING");
+    private static final double FRIGATE_SLOW_INFERENCE_MS = 100;
     private static final Set<String> GRAFANA_CRITICAL = Set.of("critical", "high", "error", "page", "p1");
     private static final long DAY = 86_400;
     private static final long WEEK = 7 * DAY;
@@ -186,6 +187,32 @@ public final class ProblemSources {
                     withoutTwoStep.size() == 1 ? "1 account without two-step login" : withoutTwoStep.size() + " accounts without two-step login",
                     String.join(", ", withoutTwoStep)));
         })));
+        SOURCES.put(IntegrationType.FRIGATE, List.of(
+                // A camera without frames records nothing; a poor connection drops frames.
+                new Source(WidgetType.FRIGATE_CAMERAS, data -> rows(data)
+                        .filter(camera -> Boolean.FALSE.equals(camera.get("online")) || "poor".equals(text(camera, "quality")))
+                        .map(camera -> Boolean.FALSE.equals(camera.get("online"))
+                                ? new Found("bad", "Camera " + text(camera, "name") + " has no picture", "No frames from the camera")
+                                : new Found("warning", "Camera " + text(camera, "name") + " has a poor connection",
+                                        camera.get("reconnectsLastHour") instanceof Number reconnects ? reconnects + " reconnects in the last hour" : null))
+                        .toList()),
+                // Frigate's own warnings: a detector too slow to keep up, too little shared memory, recordings filling the disk.
+                new Source(WidgetType.FRIGATE_OVERVIEW, data -> one(data).<Found>mapMulti((overview, found) -> {
+                    if (overview.get("inferenceMs") instanceof Number ms && ms.doubleValue() > FRIGATE_SLOW_INFERENCE_MS) {
+                        found.accept(new Found("warning", "Frigate detector is slow", "Inference takes " + Math.round(ms.doubleValue()) + " ms"));
+                    }
+                    if (Boolean.TRUE.equals(overview.get("shmTooSmall"))) {
+                        found.accept(new Found("warning", "Frigate needs more shared memory", "Raise shm_size of the container"));
+                    }
+                    if (overview.get("recordingsUsedPercent") instanceof Number used && used.doubleValue() >= 90) {
+                        found.accept(new Found("warning", "Frigate storage is almost full", Math.round(used.doubleValue()) + "% used"));
+                    }
+                }).toList())));
+        // Devices that announced on their availability topic (usually as their last will) that they went offline.
+        SOURCES.put(IntegrationType.MQTT, List.of(new Source(WidgetType.MQTT_DEVICES, data -> rows(data)
+                .filter(device -> Boolean.FALSE.equals(device.get("online")))
+                .map(device -> new Found("warning", text(device, "name") + " is offline", text(device, "topic")))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -264,6 +291,12 @@ public final class ProblemSources {
     private static Stream<Map<String, Object>> rows(Object data) {
         if (!(data instanceof List<?> list)) return Stream.empty();
         return list.stream().filter(Map.class::isInstance).map(item -> (Map<String, Object>) item);
+    }
+
+    /** A widget that answers with one object, such as an overview. */
+    @SuppressWarnings("unchecked")
+    private static Stream<Map<String, Object>> one(Object data) {
+        return data instanceof Map<?, ?> map ? Stream.of((Map<String, Object>) map) : Stream.empty();
     }
 
     @SuppressWarnings("unchecked")
