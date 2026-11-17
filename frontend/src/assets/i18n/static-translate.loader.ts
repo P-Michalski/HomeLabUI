@@ -7,10 +7,20 @@ import {Observable, of} from 'rxjs';
 
 import en from './en';
 import pl from './pl';
+import de from './de';
+import fr from './fr';
+import es from './es';
+import it from './it';
+import pt from './pt';
 
 const translations: Record<string, TranslationObject> = {
   en,
-  pl
+  pl,
+  de,
+  fr,
+  es,
+  it,
+  pt
 };
 
 @Injectable()

@@ -1,5 +1,10 @@
 import {signal} from '@angular/core';
 import {WIDGET_TEXT_PL} from '../../../assets/i18n/pl/widget-text';
+import {WIDGET_LANGUAGE_DE} from '../../../assets/i18n/de/widget-text';
+import {WIDGET_LANGUAGE_FR} from '../../../assets/i18n/fr/widget-text';
+import {WIDGET_LANGUAGE_ES} from '../../../assets/i18n/es/widget-text';
+import {WIDGET_LANGUAGE_IT} from '../../../assets/i18n/it/widget-text';
+import {WIDGET_LANGUAGE_PT} from '../../../assets/i18n/pt/widget-text';
 
 /**
  * Translates the texts shown inside widgets and in the widget catalogue.
@@ -205,16 +210,82 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(.+) (open|closed)$/, m => `${m[1]} ${m[2] === 'open' ? 'otwarty' : 'zamknięty'}`],
 ];
 
-export function translateWidgetText<T>(text: T): T {
+type Rule = [RegExp, (m: RegExpMatchArray) => string | null];
+
+/**
+ * A language other than Polish, described as data. Polish has its own rules above because of its three
+ * plural forms and the "działa: 5" word order; the other languages fit this simpler shape.
+ */
+export interface WidgetLanguage {
+  /** Used for dates and numbers that pages format themselves. */
+  locale: string;
+  /** English text → translation, for whole texts. */
+  texts: Record<string, string>;
+  /**
+   * Texts built from numbers or names: an English regular expression (without ^ and $) → a template.
+   * $1, $2 are the captured parts as they are; {1}, {2} are the captured parts translated with texts.
+   */
+  rules: [string, string][];
+  /** "5 containers": singular and plural of each counted noun, keyed by the English singular. */
+  nouns: Record<string, [one: string, other: string]>;
+  /** "5 running": a template with $n for the number. */
+  states: Record<string, string>;
+  /** French also uses the singular for 0. */
+  singularZero?: boolean;
+  /** Short month names for "11 Nov, 09:43". */
+  months: Record<string, string>;
+  /** Thousands separator for "12,345". */
+  thousands: string;
+}
+
+const LANGUAGES: Record<string, WidgetLanguage> = {de: WIDGET_LANGUAGE_DE, fr: WIDGET_LANGUAGE_FR, es: WIDGET_LANGUAGE_ES,
+  it: WIDGET_LANGUAGE_IT, pt: WIDGET_LANGUAGE_PT};
+
+/** The rules of a data-described language, compiled once. */
+const compiled = new Map<string, Rule[]>();
+
+function rulesOf(code: string, language: WidgetLanguage): Rule[] {
+  let rules = compiled.get(code);
+  if (rules) return rules;
+  const fill = (template: string, m: RegExpMatchArray) => template
+    .replace(/\{(\d)\}/g, (_, i) => language.texts[m[Number(i)]] ?? m[Number(i)])
+    .replace(/\$(\d)/g, (_, i) => m[Number(i)]);
+  rules = [
+    [/^([\d][\d,.\s]*) (.+)$/, m => {
+      const noun = language.nouns[m[2]] ? m[2] : PLURAL_NOUNS[m[2]];
+      const forms = noun ? language.nouns[noun] : undefined;
+      if (forms) {
+        const n = count(m[1]);
+        return `${m[1]} ${n === 1 || (language.singularZero && n === 0) ? forms[0] : forms[1]}`;
+      }
+      return language.states[m[2]] ? language.states[m[2]].replace('$n', m[1]) : null;
+    }],
+    ...language.rules.map(([pattern, template]): Rule => [new RegExp(`^${pattern}$`), m => fill(template, m)]),
+    // Widget titles such as "Proxmox: Cluster Overview": the service name stays, the widget name is translated.
+    [/^([^:]{1,40}): (.+)$/, m => language.texts[m[2]] ? `${m[1]}: ${language.texts[m[2]]}` : null],
+  ];
+  compiled.set(code, rules);
+  return rules;
+}
+
+/** The whole-text dictionary of the current language; empty for English. */
+export function widgetTexts(): Record<string, string> {
   const language = widgetTextLanguage();
-  if (typeof text !== 'string' || !text || language !== 'pl') return text;
-  const exact = WIDGET_TEXT_PL[text];
+  return language === 'pl' ? WIDGET_TEXT_PL : LANGUAGES[language]?.texts ?? {};
+}
+
+export function translateWidgetText<T>(text: T): T {
+  const code = widgetTextLanguage();
+  if (typeof text !== 'string' || !text || code === 'en') return text;
+  const language = LANGUAGES[code];
+  if (code !== 'pl' && !language) return text;
+  const exact = widgetTexts()[text];
   if (exact) return exact as T;
   // Details joined from several parts ("critical · firing · 11 Nov") are translated part by part.
   if (text.includes(' · ')) {
     return text.split(' · ').map(part => translateWidgetText(part)).join(' · ') as T;
   }
-  for (const [pattern, to] of RULES) {
+  for (const [pattern, to] of code === 'pl' ? RULES : rulesOf(code, language)) {
     const match = text.match(pattern);
     const translated = match ? to(match) : null;
     if (translated !== null) return localizeFormats(translated) as T;
@@ -229,18 +300,27 @@ const MONTHS_PL: Record<string, string> = {
 
 /**
  * Widgets format dates and numbers the British way ("11 Nov, 09:43", "12,345"). In Polish the month
- * becomes "11 lis, 09:43" and thousands are grouped with a space ("12 345"). Version numbers, addresses
- * and other dotted values are left alone.
+ * becomes "11 lis, 09:43" and thousands are grouped with a space ("12 345"); other languages bring their own
+ * month names and separator. Version numbers, addresses and other dotted values are left alone.
  */
 function localizeFormats(text: string): string {
+  const language = LANGUAGES[widgetTextLanguage()];
+  const months = language?.months ?? MONTHS_PL;
+  const thousands = language?.thousands ?? ' ';
   return text
-    .replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/g, (_, day, month) => `${day} ${MONTHS_PL[month]}`)
-    .replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d.,])/g, (_, before, number) => `${before}${number.replace(/,/g, ' ')}`);
+    .replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/g, (_, day, month) => `${day} ${months[month] ?? month}`)
+    .replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d.,])/g, (_, before, number) => `${before}${number.replace(/,/g, thousands)}`);
+}
+
+/** The locale for a language code: pages and widgets format their own dates and numbers with it. */
+export function localeFor(code: string): string {
+  if (code === 'pl') return 'pl-PL';
+  return LANGUAGES[code]?.locale ?? 'en-GB';
 }
 
 /** The locale widgets format their own dates and numbers with. */
 export function widgetLocale(): string {
-  return widgetTextLanguage() === 'pl' ? 'pl-PL' : 'en-GB';
+  return localeFor(widgetTextLanguage());
 }
 
 /** "11 Nov, 09:43" or "11 lis, 09:43", for chart axes and lists that build their own labels. */

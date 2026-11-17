@@ -13,10 +13,18 @@
   <!-- Changes the language at once and saves it on the account; it is not part of "Save changes". -->
   <div class="flex flex-col gap-2">
     <span id="language-label" class="font-semibold text-sm">{{ 'APP.PROFILE.LOCALE' | translate }}</span>
-    <p-selectButton [options]="languageService.availableLanguages" optionLabel="name" optionValue="code"
-                    [allowEmpty]="false" ariaLabelledBy="language-label"
-                    [ngModel]="languageService.currentLanguage()" [ngModelOptions]="{standalone: true}"
-                    (onChange)="languageService.setLanguage($event.value)"></p-selectButton>
+    <p-select [options]="languageService.availableLanguages" optionLabel="name" optionValue="code" ariaLabelledBy="language-label"
+              [ngModel]="languageService.currentLanguage()" [ngModelOptions]="{standalone: true}" styleClass="w-full"
+              (onChange)="languageService.setLanguage($event.value)">
+      <ng-template #selectedItem let-language>
+        @if (language) {
+          <span class="flex items-center gap-2"><img [src]="language.flagUrl" alt="" class="h-3.5 w-5 rounded-sm object-cover">{{ language.name }}</span>
+        }
+      </ng-template>
+      <ng-template #item let-language>
+        <span class="flex items-center gap-2"><img [src]="language.flagUrl" alt="" class="h-3.5 w-5 rounded-sm object-cover">{{ language.name }}</span>
+      </ng-template>
+    </p-select>
   </div>
   <div class="flex flex-col gap-2">
     <label for="desc" class="font-semibold text-sm">{{ 'APP.PROFILE.ABOUT' | translate }}</label>
