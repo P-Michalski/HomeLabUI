@@ -1,6 +1,22 @@
 // Polish for the English texts shown inside widgets and in the widget catalogue, keyed by the English
 // text itself. See core/i18n/widget-text.ts. Texts built from numbers are handled by rules there.
 export const WIDGET_TEXT_PL: Record<string, string> = {
+  "Nodes online, users and keys that expire soon.": "Węzły online, użytkownicy i klucze, które wkrótce wygasną.",
+  "Nodes of the tailnet with their user, address, last contact and key expiry.": "Węzły tailnetu z użytkownikiem, adresem, ostatnim kontaktem i wygaśnięciem klucza.",
+  "Devices online, users, keys that expire soon and client updates.": "Urządzenia online, użytkownicy, klucze, które wkrótce wygasną, i aktualizacje klientów.",
+  "Devices of the tailnet with their user, address, client version and key expiry.": "Urządzenia tailnetu z użytkownikiem, adresem, wersją klienta i wygaśnięciem klucza.",
+  "Connected clients, traffic and the wg-easy version.": "Połączeni klienci, ruch i wersja wg-easy.",
+  "WireGuard clients, their last handshake and traffic. Administrators can turn them on and off.": "Klienci WireGuard, ich ostatni handshake i ruch. Administratorzy mogą ich włączać i wyłączać.",
+  "Keys expiring": "Wygasające klucze",
+  "Within a week": "W ciągu tygodnia",
+  "Keys expired": "Wygasłe klucze",
+  "Client updates": "Aktualizacje klientów",
+  "No nodes": "Brak węzłów",
+  "Key expired": "Klucz wygasł",
+  "Enabled clients": "Włączeni klienci",
+  "No clients": "Brak klientów",
+  "Disable": "Wyłącz",
+  "Enable": "Włącz",
   "Cameras with a picture, detections today, detector speed, storage and the version.": "Kamery z obrazem, dzisiejsze wykrycia, szybkość detektora, miejsce na dysku i wersja.",
   "Cameras": "Kamery",
   "Cameras, their frame rate, connection quality and whether detection is on.": "Kamery, ich liczba klatek, jakość połączenia i czy wykrywanie jest włączone.",

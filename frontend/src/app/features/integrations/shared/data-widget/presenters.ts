@@ -17,6 +17,8 @@ import {presentGrafana} from '../../grafana/grafana.presenter';
 import {presentVaultwarden} from '../../vaultwarden/vaultwarden.presenter';
 import {presentFrigate} from '../../frigate/frigate.presenter';
 import {presentMqtt} from '../../mqtt/mqtt.presenter';
+import {presentTailnet} from '../../tailnet/tailnet.presenter';
+import {presentWgEasy} from '../../wg-easy/wg-easy.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
@@ -64,6 +66,9 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.VAULTWARDEN]: presentVaultwarden,
   [IntegrationType.FRIGATE]: presentFrigate,
   [IntegrationType.MQTT]: presentMqtt,
+  [IntegrationType.HEADSCALE]: (view, data) => presentTailnet(view, data),
+  [IntegrationType.TAILSCALE]: (view, data) => presentTailnet(view, data),
+  [IntegrationType.WG_EASY]: presentWgEasy,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,

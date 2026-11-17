@@ -213,6 +213,13 @@ public final class ProblemSources {
                 .filter(device -> Boolean.FALSE.equals(device.get("online")))
                 .map(device -> new Found("warning", text(device, "name") + " is offline", text(device, "topic")))
                 .toList())));
+        SOURCES.put(IntegrationType.HEADSCALE, List.of(new Source(WidgetType.HEADSCALE_NODES, ProblemSources::tailnetProblems)));
+        SOURCES.put(IntegrationType.TAILSCALE, List.of(new Source(WidgetType.TAILSCALE_DEVICES, ProblemSources::tailnetProblems)));
+        // An expired client can no longer connect; a disabled one was turned off on purpose.
+        SOURCES.put(IntegrationType.WG_EASY, List.of(new Source(WidgetType.WG_EASY_CLIENTS, data -> rows(data)
+                .filter(client -> Boolean.TRUE.equals(client.get("expired")) && Boolean.TRUE.equals(client.get("enabled")))
+                .map(client -> new Found("warning", "WireGuard client " + text(client, "name") + " has expired", "Expired " + date(client.get("expires"))))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -291,6 +298,32 @@ public final class ProblemSources {
     private static Stream<Map<String, Object>> rows(Object data) {
         if (!(data instanceof List<?> list)) return Stream.empty();
         return list.stream().filter(Map.class::isInstance).map(item -> (Map<String, Object>) item);
+    }
+
+    /**
+     * Tailnet nodes: an expired key cuts the node off, one that expires within a week will soon. An offline node is
+     * a problem only when it has tags, because tagged nodes are servers; laptops and phones go offline all the time.
+     */
+    static List<Found> tailnetProblems(Object data) {
+        long now = Instant.now().getEpochSecond();
+        List<Found> found = new ArrayList<>();
+        rows(data).forEach(node -> {
+            String name = text(node, "name");
+            if (node.get("expires") instanceof Number expires) {
+                if (expires.longValue() <= now) {
+                    found.add(new Found("bad", "Key of " + name + " has expired", "The node cannot connect until it logs in again"));
+                } else if (expires.longValue() <= now + 7 * 24 * 3600) {
+                    found.add(new Found("warning", "Key of " + name + " expires soon", "Expires " + date(expires)));
+                }
+            }
+            if (Boolean.FALSE.equals(node.get("online")) && node.get("tags") instanceof List<?> tags && !tags.isEmpty()) {
+                found.add(new Found("warning", name + " is offline", tags.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "))));
+            }
+            if (Boolean.FALSE.equals(node.get("authorized"))) {
+                found.add(new Found("warning", name + " waits for approval", "Approve it in the admin console"));
+            }
+        });
+        return found;
     }
 
     /** A widget that answers with one object, such as an overview. */

@@ -849,7 +849,8 @@ export default {
       TRUENAS_SYSTEM: "Zaktualizuj TrueNAS w System → Update. Pobiera nową wersję i uruchamia NAS ponownie, co na kilka minut zatrzymuje udziały i aplikacje, więc HomeLabUI zostawia to Tobie.",
       UNIFI_CONTROLLER: "Aplikację UniFi Network aktualizuje się tam, gdzie działa: na konsoli UniFi OS w Settings → Control Plane → Updates, w Dockerze przez pobranie nowego obrazu. API kontrolera nie aktualizuje samego kontrolera.",
       DEVICE_OFFLINE: "Urządzenie jest niedostępne. UniFi zaktualizuje je, gdy znów się połączy.",
-      DATABASE_MAJOR: "To nowa wersja główna bazy danych. Zwykle nie otworzy starych plików danych, więc nie jest dostępna jednym kliknięciem. Najpierw zrób kopię (dla Postgresa: pg_dumpall), a potem albo zostań przy starej wersji głównej, albo uruchom nową na pustym wolumenie i odtwórz kopię. Przypnij tag obrazu do wersji głównej (np. postgres:17), żeby aktualizacje zostawały w jej obrębie."
+      DATABASE_MAJOR: "To nowa wersja główna bazy danych. Zwykle nie otworzy starych plików danych, więc nie jest dostępna jednym kliknięciem. Najpierw zrób kopię (dla Postgresa: pg_dumpall), a potem albo zostań przy starej wersji głównej, albo uruchom nową na pustym wolumenie i odtwórz kopię. Przypnij tag obrazu do wersji głównej (np. postgres:17), żeby aktualizacje zostawały w jej obrębie.",
+      TAILSCALE_CLIENT: "Klienty Tailscale aktualizuje się tam, gdzie działają: \"tailscale update\" na Linuksie, macOS i Windows (albo automatyczne aktualizacje, włączane przez \"tailscale set --auto-update\"), sklep z aplikacjami na telefonach i nowy obraz dla kontenera. API Tailscale nie aktualizuje urządzeń."
     },
     CONFIRM_IMPORTANT: "Ważna aktualizacja – kliknij ponownie"
   },

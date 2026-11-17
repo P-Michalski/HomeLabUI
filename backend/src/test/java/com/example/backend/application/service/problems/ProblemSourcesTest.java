@@ -264,4 +264,31 @@ class ProblemSourcesTest {
                         Map.of("name", "zigbee2mqtt/kitchen_plug", "topic", "zigbee2mqtt/kitchen_plug/availability", "online", false),
                         Map.of("name", "frigate", "topic", "frigate/available", "online", true))));
     }
+
+    @Test
+    void readsTailnetKeysTaggedServersAndApprovals() {
+        long now = java.time.Instant.now().getEpochSecond();
+        Map<String, Object> phone = new HashMap<>(Map.of("name", "family-phone", "online", false, "tags", List.of()));
+        phone.put("expires", now + 3 * 24 * 3600);
+        Map<String, Object> laptop = new HashMap<>(Map.of("name", "old-laptop", "online", false, "tags", List.of(), "expires", now - 60));
+        Map<String, Object> nas = new HashMap<>(Map.of("name", "lab-nas", "online", false, "tags", List.of("tag:server")));
+        nas.put("expires", null);
+        Map<String, Object> pixel = new HashMap<>(Map.of("name", "pixel", "online", true, "tags", List.of(), "authorized", false));
+
+        List<String> titles = read(IntegrationType.HEADSCALE, 0, List.of(phone, laptop, nas, pixel)).stream().map(ProblemSources.Found::title).toList();
+
+        // An offline phone without tags is not a problem by itself.
+        assertEquals(List.of("Key of family-phone expires soon", "Key of old-laptop has expired", "lab-nas is offline", "pixel waits for approval"), titles);
+        assertEquals("bad", read(IntegrationType.TAILSCALE, 0, List.of(laptop)).get(0).severity());
+    }
+
+    @Test
+    void readsExpiredWireGuardClientsThatAreStillOn() {
+        List<ProblemSources.Found> found = read(IntegrationType.WG_EASY, 0, List.of(
+                Map.of("name", "old-router", "enabled", true, "expired", true, "expires", 1793491200L),
+                Map.of("name", "guest-tablet", "enabled", false, "expired", true, "expires", 1793491200L),
+                Map.of("name", "alice-phone", "enabled", true, "expired", false)));
+        assertEquals(1, found.size());
+        assertEquals("WireGuard client old-router has expired", found.get(0).title());
+    }
 }

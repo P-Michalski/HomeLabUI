@@ -228,6 +228,18 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'Username and Password', value: IntegrationAuthType.BASIC},
     {label: 'None', value: IntegrationAuthType.NONE}
   ],
+  // An API key from "headscale apikeys create".
+  [IntegrationType.HEADSCALE]: [
+    {label: 'API Key', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // An API access token from the Tailscale admin console; the address is https://api.tailscale.com.
+  [IntegrationType.TAILSCALE]: [
+    {label: 'API Access Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // wg-easy 15 takes the admin's username and password as Basic Auth; wg-easy 14 only needs the password.
+  [IntegrationType.WG_EASY]: [
+    {label: 'Username and Password', value: IntegrationAuthType.BASIC}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -365,6 +377,9 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Vaultwarden', value: IntegrationType.VAULTWARDEN},
     {label: 'Frigate', value: IntegrationType.FRIGATE},
     {label: 'MQTT broker', value: IntegrationType.MQTT},
+    {label: 'Headscale', value: IntegrationType.HEADSCALE},
+    {label: 'Tailscale', value: IntegrationType.TAILSCALE},
+    {label: 'WireGuard (wg-easy)', value: IntegrationType.WG_EASY},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

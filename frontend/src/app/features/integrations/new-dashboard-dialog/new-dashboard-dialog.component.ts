@@ -58,6 +58,9 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   VAULTWARDEN: 'Vaultwarden',
   FRIGATE: 'Frigate',
   MQTT: 'MQTT',
+  HEADSCALE: 'Headscale',
+  TAILSCALE: 'Tailscale',
+  WG_EASY: 'WireGuard',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe} from '@ngx-translate/core';
