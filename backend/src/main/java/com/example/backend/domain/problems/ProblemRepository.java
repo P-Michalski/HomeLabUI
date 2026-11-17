@@ -22,6 +22,17 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
 
     Optional<Problem> findByIdAndUserId(Long id, UUID userId);
 
+    /** Problems of a user that started, were acknowledged or ended in [from, to), for the timeline. */
+    @org.springframework.data.jpa.repository.Query("""
+            select p from Problem p where p.userId = :userId and (
+                (p.firstSeen >= :from and p.firstSeen < :to)
+                or (p.acknowledgedAt >= :from and p.acknowledgedAt < :to)
+                or (p.resolvedAt >= :from and p.resolvedAt < :to))
+            """)
+    List<Problem> findTouchedBetween(@org.springframework.data.repository.query.Param("userId") UUID userId,
+                                     @org.springframework.data.repository.query.Param("from") java.time.Instant from,
+                                     @org.springframework.data.repository.query.Param("to") java.time.Instant to);
+
     @Modifying
     @Query("DELETE FROM Problem p WHERE p.userId = :userId AND p.resolvedAt IS NOT NULL")
     int deleteResolved(UUID userId);
