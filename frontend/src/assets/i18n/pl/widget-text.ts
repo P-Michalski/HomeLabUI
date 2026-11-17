@@ -1,6 +1,21 @@
 // Polish for the English texts shown inside widgets and in the widget catalogue, keyed by the English
 // text itself. See core/i18n/widget-text.ts. Texts built from numbers are handled by rules there.
 export const WIDGET_TEXT_PL: Record<string, string> = {
+  "Internet, wired and WiFi health, devices online and connected clients.": "Stan internetu, sieci przewodowej i WiFi, urządzenia online i podłączeni klienci.",
+  "Gateways, switches and access points, offline ones first, with a restart button.": "Bramy, przełączniki i punkty dostępowe, niedziałające na początku, z przyciskiem restartu.",
+  "Connected clients with their network, signal and traffic.": "Podłączeni klienci z siecią, sygnałem i ruchem.",
+  "No devices adopted yet": "Nie ma jeszcze przyjętych urządzeń",
+  "No clients connected": "Brak podłączonych klientów",
+  "No devices": "Brak urządzeń",
+  "Waiting for adoption": "Czeka na przyjęcie",
+  "Upgrading": "Aktualizuje się",
+  "Provisioning": "Konfiguruje się",
+  "Heartbeat missed": "Brak sygnału",
+  "Internet (WAN)": "Internet (WAN)",
+  "Internet access": "Dostęp do internetu",
+  "Wired network": "Sieć przewodowa",
+  "WiFi": "WiFi",
+  "Wired": "Przewodowo",
   "Space used per datastore, with garbage collection and verify buttons.": "Zajęte miejsce w każdym datastorze oraz przyciski czyszczenia i weryfikacji.",
   "Datastores, backup groups, snapshots, the newest backup and failed tasks.": "Datastore, grupy kopii, snapshoty, najnowsza kopia i nieudane zadania.",
   "Every backed up machine or folder, the longest without a backup first.": "Każda kopiowana maszyna lub katalog, najdłużej bez kopii na początku.",

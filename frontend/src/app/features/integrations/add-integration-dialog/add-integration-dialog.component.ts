@@ -183,6 +183,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.PROXMOX_BACKUP_SERVER]: [
     {label: 'API Token', value: IntegrationAuthType.PROXMOX_API_TOKEN}
   ],
+  // UniFi Network signs in with a local account, like its own web interface.
+  [IntegrationType.UNIFI]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -289,6 +293,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Speedtest Tracker', value: IntegrationType.SPEEDTEST_TRACKER},
     {label: 'Scrutiny', value: IntegrationType.SCRUTINY},
     {label: 'Proxmox Backup Server', value: IntegrationType.PROXMOX_BACKUP_SERVER},
+    {label: 'UniFi Network', value: IntegrationType.UNIFI},
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
@@ -477,7 +482,7 @@ export class AddIntegrationDialogComponent implements OnInit {
 
           // Proxmox and TrueNAS ship with a self-signed certificate.
           if (!this.isEditing()) {
-            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS || type === IntegrationType.PROXMOX_BACKUP_SERVER);
+            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS || type === IntegrationType.PROXMOX_BACKUP_SERVER || type === IntegrationType.UNIFI);
           }
 
           // A new integration starts with the first method of its type. When editing, the saved method

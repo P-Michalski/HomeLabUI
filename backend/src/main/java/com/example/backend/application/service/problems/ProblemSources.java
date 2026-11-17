@@ -117,6 +117,12 @@ public final class ProblemSources {
                         .filter(group -> secondsAgo(group.get("lastBackup")) > WEEK)
                         .map(group -> new Found("warning", "No backup of " + text(group, "type") + "/" + text(group, "id") + " for a week", text(group, "datastore")))
                         .toList())));
+        // Devices that are adopted but not connected (state 0, or 6: heartbeat missed). Pending adoption is not a problem.
+        SOURCES.put(IntegrationType.UNIFI, List.of(new Source(WidgetType.UNIFI_DEVICES, data -> rows(data)
+                .filter(device -> device.get("state") instanceof Number state && (state.intValue() == 0 || state.intValue() == 6))
+                .map(device -> new Found("bad", firstOf(text(device, "name"), text(device, "mac"), "UniFi device") + " is offline",
+                        firstOf(text(device, "model"), text(device, "ip"), "")))
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))

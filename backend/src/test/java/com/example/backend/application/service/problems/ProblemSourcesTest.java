@@ -131,4 +131,14 @@ class ProblemSourcesTest {
         assertEquals("No backup of host/old for a week", groups.get(0).title());
         assertEquals(1, groups.size());
     }
+
+    @Test
+    void offlineUnifiDevicesAreProblems() {
+        List<ProblemSources.Found> found = read(IntegrationType.UNIFI, 0, List.of(
+                Map.of("name", "Office AP", "model", "U6-Lite", "state", 0),
+                Map.of("name", "Core switch", "model", "USW-24", "state", 1),
+                Map.of("name", "New AP", "model", "U7-Pro", "state", 2)));
+
+        assertEquals(List.of(new ProblemSources.Found("bad", "Office AP is offline", "U6-Lite")), found);
+    }
 }
