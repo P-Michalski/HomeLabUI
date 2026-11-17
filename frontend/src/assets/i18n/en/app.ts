@@ -824,8 +824,30 @@ export default {
     STARTED: "Installation started",
     INSTALL_FAILED: "Could not install:",
     UP_TO_DATE: "Up to date:",
-    HELP: "The list comes from the integrations' own update checks and is read again every 5 minutes. One click is offered where the service can update itself (Home Assistant, AdGuard Home outside Docker, UniFi devices); containers and servers are updated where they are deployed. Every install is written to the audit log.",
+    HELP: "The list comes from the integrations' own update checks and is read again every 5 minutes. One click is offered where the service or a tool can do the update: Home Assistant, TrueNAS apps, UniFi devices, AdGuard Home outside Docker, and containers with a docker trigger in What's Up Docker. For the rest, \"How to update\" explains the manual way. Every install is written to the audit log.",
     LOAD_FAILED: "The updates could not be loaded.",
-    LOADING: "Checking the integrations…"
+    LOADING: "Checking the integrations…",
+    HOW: "How to update",
+    NO_RIGHT: "Needs the right to run actions",
+    RECENT: "Recent installs",
+    JOB: {
+      RUNNING: "Installing…",
+      DONE: "Updated",
+      ACCEPTED: "Started in the service",
+      FAILED: "Failed"
+    },
+    HOWTO: {
+      PROXMOX_SHELL: "Proxmox updates its packages in the server's shell: in the web interface open the server, then Updates → Upgrade (or run \"apt update && apt dist-upgrade\" in the shell). The Proxmox API can only refresh the list, not install, so HomeLabUI does not do it. Migrate or stop the guests first if the kernel changes, and restart the server afterwards.",
+      WUD_TRIGGER: "What's Up Docker has no trigger that may update this container. Add a docker trigger in WUD (for example WUD_TRIGGER_DOCKER_LOCAL_AUTO=false, so it only runs when asked) and the Install button appears. Without WUD: pull the new image and recreate the container (docker compose pull && docker compose up -d, or Portainer → Recreate with \"Pull latest image\").",
+      CONTAINER_IMAGE: "This service runs from a container image (or a package) and cannot update itself. Update the image where it is deployed: docker compose pull && docker compose up -d, Portainer → Recreate with \"Pull latest image\", or a What's Up Docker trigger if WUD watches this container.",
+      PIHOLE_UP: "Pi-hole has no API for updating. Run \"pihole -up\" on the Pi-hole host, or, in Docker, pull the new pihole/pihole image and recreate the container.",
+      NEXTCLOUD_UPDATER: "Nextcloud updates itself from Administration settings → Overview (the web updater) or with \"occ upgrade\" after replacing the files; in Docker, pull the new image. HomeLabUI cannot start it, because Nextcloud offers no API for it.",
+      NEXTCLOUD_APPS: "Update Nextcloud apps under Apps → Updates, or run \"occ app:update --all\". Nextcloud has no API to update apps from outside.",
+      TRUENAS_SYSTEM: "Update TrueNAS under System → Update. It downloads the new version and restarts the NAS, which stops shares and apps for a few minutes, so HomeLabUI leaves it to you.",
+      UNIFI_CONTROLLER: "The UniFi Network application is updated where it runs: on a UniFi OS console under Settings → Control Plane → Updates, in Docker by pulling the new image. The controller's API cannot update the controller itself.",
+      DEVICE_OFFLINE: "The device is offline. UniFi can upgrade it once it is connected again.",
+      DATABASE_MAJOR: "This is a new major version of a database. It usually cannot open the old data files, so it is not offered with one click. Back up first (for Postgres: pg_dumpall), then either keep the old major version, or start the new one on a fresh volume and restore the dump. Pin the image tag to the major version (for example postgres:17) so updates stay within it."
+    },
+    CONFIRM_IMPORTANT: "Important update – click again"
   }
 };

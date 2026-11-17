@@ -92,14 +92,47 @@
                   <a [href]="url" target="_blank" rel="noopener noreferrer" class="text-xs text-primary">
                     <i class="pi pi-external-link text-xs"></i> {{ 'APP.UPDATES.NOTES' | translate }}</a>
                 }
-                @if (installed().has(rowId)) {
-                  <span class="text-xs text-green-700" role="status"><i class="pi pi-check text-xs"></i> {{ 'APP.UPDATES.STARTED' | translate }}</span>
+                @let job = jobFor(integration, update);
+                @if (job?.state === 'RUNNING') {
+                  <span class="text-xs text-gray-600" role="status"><i class="pi pi-spin pi-spinner text-xs"></i> {{ 'APP.UPDATES.JOB.RUNNING' | translate }}</span>
                 } @else if (update.installable && integration.canInstall) {
                   <p-button size="small" [severity]="confirming() === rowId ? 'warn' : 'secondary'" [outlined]="confirming() !== rowId"
                             [icon]="confirming() === rowId ? 'pi pi-exclamation-triangle' : 'pi pi-download'" [loading]="installing() === rowId"
-                            [label]="(confirming() === rowId ? 'APP.UPDATES.CONFIRM' : 'APP.UPDATES.INSTALL') | translate"
+                            [label]="(confirming() === rowId ? (update.important ? 'APP.UPDATES.CONFIRM_IMPORTANT' : 'APP.UPDATES.CONFIRM') : 'APP.UPDATES.INSTALL') | translate"
                             (onClick)="install(integration, update)"/>
+                } @else if (update.installable) {
+                  <span class="text-xs text-gray-500">{{ 'APP.UPDATES.NO_RIGHT' | translate }}</span>
+                } @else if (update.howTo) {
+                  <button type="button" class="cursor-pointer rounded border-0 bg-transparent p-0 text-xs text-primary"
+                          [attr.aria-expanded]="openHowTo() === rowId" (click)="toggleHowTo(rowId)">
+                    <i class="pi pi-question-circle text-xs"></i> {{ 'APP.UPDATES.HOW' | translate }}</button>
                 }
+                @if (job && job.state !== 'RUNNING') {
+                  <div class="basis-full pl-7 text-xs" role="status"
+                       [class]="job.state === 'FAILED' ? 'text-red-600' : job.state === 'DONE' ? 'text-green-700' : 'text-amber-700'">
+                    {{ ('APP.UPDATES.JOB.' + job.state) | translate }} ({{ jobTime(job) }})@if (job.message) {: {{ tr(job.message) }}}
+                  </div>
+                }
+                @if (openHowTo() === rowId && update.howTo) {
+                  <div class="basis-full rounded bg-gray-50 p-2 pl-7 text-xs text-gray-700">{{ ('APP.UPDATES.HOWTO.' + update.howTo) | translate }}</div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (jobs().length) {
+        <section class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm" [attr.aria-label]="'APP.UPDATES.RECENT' | translate">
+          <h2 class="m-0 mb-1 text-sm font-semibold text-gray-700">{{ 'APP.UPDATES.RECENT' | translate }}</h2>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+            @for (job of jobs().slice(0, 10); track job.id) {
+              <li class="flex flex-wrap gap-x-2">
+                <span class="text-gray-500">{{ jobTime(job) }}</span>
+                <span class="font-medium text-gray-800">{{ job.integrationName }} · {{ job.target }}</span>
+                <span class="text-gray-500">{{ job.from || '?' }} → {{ tr(job.to) || '?' }}</span>
+                <span [class]="job.state === 'FAILED' ? 'text-red-600' : job.state === 'DONE' ? 'text-green-700' : job.state === 'RUNNING' ? 'text-gray-600' : 'text-amber-700'">
+                  {{ ('APP.UPDATES.JOB.' + job.state) | translate }}</span>
               </li>
             }
           </ul>

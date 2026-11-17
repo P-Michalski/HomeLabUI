@@ -2,6 +2,7 @@ package com.example.backend.application.service.updates;
 
 import com.example.backend.application.dto.updates.UpdateDtos.IntegrationUpdates;
 import com.example.backend.application.dto.updates.UpdateDtos.Update;
+import com.example.backend.application.dto.updates.UpdateDtos.UpdateJob;
 import com.example.backend.application.dto.updates.UpdateDtos.UpdateReport;
 import com.example.backend.application.service.audit.AuditService;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
@@ -19,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -61,6 +63,12 @@ public class UpdateCenterService {
     private record Read(List<Found> found, String error) {
     }
 
+    /** How long an install is followed, and how often the service is asked whether the update is gone. */
+    static final Duration FOLLOW_FOR = Duration.ofMinutes(10);
+    static final Duration FOLLOW_EVERY = Duration.ofSeconds(15);
+    private final Map<UUID, UpdateJob> jobs = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> owners = new ConcurrentHashMap<>();
+
     public UpdateReport report(User user, boolean fresh) {
         List<Integration> integrations = securityService.getAllowedIntegrationsForUser(user).stream()
                 .filter(integration -> !UpdateSources.of(integration.getType()).isEmpty())
@@ -99,11 +107,14 @@ public class UpdateCenterService {
 
     static Update toDto(Found found) {
         return new Update(found.key(), found.kind(), found.target(), found.current(), found.available(), found.important(), found.notesUrl(),
-                found.action() != null, found.detail());
+                found.action() != null, found.detail(), found.howTo());
     }
 
-    /** Installs one update. The key must name an installable update the integration reports right now. */
-    public void install(User user, UUID integrationId, String key) {
+    /**
+     * Starts installing one update and returns at once; the install runs in the background and is followed until the
+     * service stops reporting the update. The key must name an installable update the integration reports right now.
+     */
+    public UpdateJob install(User user, UUID integrationId, String key) {
         securityService.verifyCanExecute(user, integrationId);
         Integration integration = securityService.getAllowedIntegrationsForUser(user).stream()
                 .filter(candidate -> candidate.getId().equals(integrationId)).findFirst()
@@ -116,18 +127,79 @@ public class UpdateCenterService {
             if (found.action() == null) {
                 throw new IllegalStateException("This update cannot be installed from HomeLabUI. Install it in the service itself.");
             }
-            String details = found.target() + ": " + Objects.toString(found.current(), "?") + " → " + Objects.toString(found.available(), "?");
-            try {
-                fetcher.adapterFor(widget).executeAction(widget, integration, found.action(), new HashMap<>(found.params()));
-            } catch (RuntimeException e) {
-                audit.recordFor(user, AuditAction.UPDATE_INSTALLED, false, integration.getName(), details + " | " + e.getMessage());
-                throw e;
+            if (jobs.values().stream().anyMatch(job -> job.integrationId().equals(integrationId) && job.key().equals(key) && "RUNNING".equals(job.state()))) {
+                throw new IllegalStateException("This update is already being installed.");
             }
-            audit.recordFor(user, AuditAction.UPDATE_INSTALLED, true, integration.getName(), details);
-            fetcher.forgetIntegration(integrationId);
-            return;
+            UpdateJob job = new UpdateJob(UUID.randomUUID(), integrationId, integration.getName(), key, found.target(), found.current(),
+                    found.available(), "RUNNING", null, clock.instant(), null);
+            remember(user, job);
+            pool.submit(() -> run(user, integration, source, found, job));
+            return job;
         }
         throw new IllegalStateException("This update is not pending any more. Refresh the list.");
+    }
+
+    /** Runs the action, then reads the updates again until this one is gone or the wait is over. */
+    private void run(User user, Integration integration, Source source, Found found, UpdateJob job) {
+        DashboardWidget widget = widget(user, integration, source);
+        String details = found.target() + ": " + Objects.toString(found.current(), "?") + " → " + Objects.toString(found.available(), "?");
+        try {
+            fetcher.adapterFor(widget).executeAction(widget, integration, found.action(), new HashMap<>(found.params()));
+        } catch (RuntimeException e) {
+            String message = e instanceof IllegalStateException ? e.getMessage() : "The service refused the update.";
+            finish(user, job, "FAILED", message);
+            audit.recordFor(user, AuditAction.UPDATE_INSTALLED, false, integration.getName(), details + " | " + message);
+            return;
+        }
+        audit.recordFor(user, AuditAction.UPDATE_INSTALLED, true, integration.getName(), details);
+        Instant giveUp = clock.instant().plus(FOLLOW_FOR);
+        while (clock.instant().isBefore(giveUp)) {
+            fetcher.forgetIntegration(integration.getId());
+            try {
+                Object data = fetcher.data(widget, Duration.ZERO);
+                if (found(source, data).stream().noneMatch(item -> item.key().equals(found.key()))) {
+                    finish(user, job, "DONE", null);
+                    return;
+                }
+            } catch (RuntimeException e) {
+                // A service that restarts to finish its update does not answer for a while; keep waiting.
+            }
+            if (!pause(FOLLOW_EVERY)) return;
+        }
+        finish(user, job, "ACCEPTED", "The service took the update but still reports it. It may be installing, or need a restart.");
+    }
+
+    private boolean pause(Duration duration) {
+        try {
+            Thread.sleep(duration.toMillis());
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private void remember(User user, UpdateJob job) {
+        jobs.put(job.id(), job);
+        owners.put(job.id(), user.getId());
+        // Only the last day of jobs is kept, and at most 200.
+        Instant oldest = clock.instant().minus(Duration.ofDays(1));
+        jobs.values().removeIf(old -> old.startedAt().isBefore(oldest) && !"RUNNING".equals(old.state()));
+        while (jobs.size() > 200) {
+            jobs.values().stream().filter(old -> !"RUNNING".equals(old.state())).min(Comparator.comparing(UpdateJob::startedAt))
+                    .ifPresentOrElse(old -> jobs.remove(old.id()), () -> jobs.clear());
+        }
+    }
+
+    private void finish(User user, UpdateJob job, String state, String message) {
+        jobs.put(job.id(), new UpdateJob(job.id(), job.integrationId(), job.integrationName(), job.key(), job.target(), job.from(), job.to(),
+                state, message, job.startedAt(), clock.instant()));
+    }
+
+    /** The user's installs of the last day, newest first. */
+    public List<UpdateJob> jobs(User user) {
+        return jobs.values().stream().filter(job -> user.getId().equals(owners.get(job.id())))
+                .sorted(Comparator.comparing(UpdateJob::startedAt).reversed()).toList();
     }
 
     private Read read(User user, Integration integration, Duration maxAge) {

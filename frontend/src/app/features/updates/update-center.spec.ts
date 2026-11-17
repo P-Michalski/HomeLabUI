@@ -1,7 +1,7 @@
-import {filterReport, safeNotesUrl, Update, UpdateReport, upToDate} from './update-center';
+import {filterReport, latestJobs, safeNotesUrl, Update, UpdateJob, UpdateReport, upToDate} from './update-center';
 
 function update(key: string, extra: Partial<Update> = {}): Update {
-  return {key, kind: 'CONTAINER', target: key, current: '1.0', available: '1.1', important: false, notesUrl: null, installable: false, detail: null, ...extra};
+  return {key, kind: 'CONTAINER', target: key, current: '1.0', available: '1.1', important: false, notesUrl: null, installable: false, detail: null, howTo: null, ...extra};
 }
 
 const report: UpdateReport = {
@@ -31,5 +31,14 @@ describe('update center', () => {
     expect(upToDate(report).map(i => i.name)).toEqual(['Portainer']);
     expect(safeNotesUrl('https://github.com/immich-app/immich/releases')).toBe('https://github.com/immich-app/immich/releases');
     expect(safeNotesUrl('javascript:alert(1)')).toBeNull();
+  });
+
+  it('keeps the newest job of each update', () => {
+    const job = (id: string, startedAt: string, state: UpdateJob['state']): UpdateJob => ({id, integrationId: 'a', integrationName: 'WUD', key: 'container/web',
+      target: 'web', from: '1', to: '2', state, message: null, startedAt, finishedAt: null});
+
+    const latest = latestJobs([job('1', '2026-11-15T10:00:00Z', 'FAILED'), job('2', '2026-11-15T10:05:00Z', 'DONE')]);
+
+    expect(latest.get('a|container/web')?.state).toBe('DONE');
   });
 });

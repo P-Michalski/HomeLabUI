@@ -18,14 +18,35 @@ class UpdateSourcesTest {
     @Test
     void containersWithANewImageAreUpdatesAndMajorOnesComeMarked() {
         List<Found> found = read(IntegrationType.WHATS_UP_DOCKER, 0, List.of(
-                Map.of("name", "jellyfin", "image", "jellyfin/jellyfin", "current", "10.10.7", "available", "10.11.2", "updateAvailable", true, "updateKind", "minor"),
-                Map.of("name", "postgres", "image", "postgres", "current", "16.4", "available", "17.0", "updateAvailable", true, "updateKind", "major"),
+                Map.of("name", "jellyfin", "image", "jellyfin/jellyfin", "current", "10.10.7", "available", "10.11.2", "updateAvailable", true,
+                        "updateKind", "tag", "difference", "minor", "id", "a".repeat(64), "updateTrigger", "docker.local"),
+                Map.of("name", "traefik", "image", "traefik", "current", "2.11", "available", "3.0", "updateAvailable", true,
+                        "updateKind", "tag", "difference", "major", "id", "b".repeat(64)),
+                Map.of("name", "app", "image", "app", "current", "latest", "available", "sha256:abc", "updateAvailable", true, "updateKind", "digest"),
                 Map.of("name", "redis", "current", "7.4", "updateAvailable", false)));
 
-        assertThat(found).extracting(Found::key).containsExactly("container/jellyfin", "container/postgres");
-        assertThat(found).extracting(Found::important).containsExactly(false, true);
-        // Updating a container is the job of whoever deploys it; HomeLabUI only reports it.
-        assertThat(found).allSatisfy(update -> assertThat(update.action()).isNull());
+        assertThat(found).extracting(Found::key).containsExactly("container/jellyfin", "container/traefik", "container/app");
+        assertThat(found).extracting(Found::important).containsExactly(false, true, false);
+        // With a WUD docker trigger the container is updated through it; without one the page explains how.
+        assertThat(found.get(0).action()).isEqualTo("update");
+        assertThat(found.get(0).params()).isEqualTo(Map.of("id", "a".repeat(64), "trigger", "docker.local"));
+        assertThat(found.get(1).action()).isNull();
+        assertThat(found.get(1).howTo()).isEqualTo("WUD_TRIGGER");
+        assertThat(found.get(2).available()).isEqualTo("new image");
+    }
+
+    @Test
+    void aNewMajorVersionOfADatabaseIsNeverOneClick() {
+        List<Found> found = read(IntegrationType.WHATS_UP_DOCKER, 0, List.of(
+                Map.of("name", "miniflux-db", "image", "library/postgres", "current", "17", "available", "18", "updateAvailable", true,
+                        "updateKind", "tag", "difference", "major", "id", "c".repeat(64), "updateTrigger", "docker.local"),
+                Map.of("name", "influx", "image", "library/influxdb", "current", "2.7", "available", "2.9", "updateAvailable", true,
+                        "updateKind", "tag", "difference", "minor", "id", "d".repeat(64), "updateTrigger", "docker.local")));
+
+        assertThat(found.get(0).action()).isNull();
+        assertThat(found.get(0).howTo()).isEqualTo("DATABASE_MAJOR");
+        assertThat(found.get(1).action()).isEqualTo("update");
+        assertThat(found.get(1).detail()).isEqualTo("Database: back up first");
     }
 
     @Test
@@ -71,6 +92,18 @@ class UpdateSourcesTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> read(IntegrationType.PROXMOX, 0, List.of(
                 Map.of("node", "olgierd", "available", false, "total", 0, "proxmoxPackages", 0))))
                 .hasMessageContaining("Sys.Modify");
+    }
+
+    @Test
+    void trueNasAppsUpgradeThroughTrueNas() {
+        List<Found> found = read(IntegrationType.TRUENAS, 1, Map.of("dockerStatus", "RUNNING", "apps", List.of(
+                Map.of("name", "jellyfin", "version", "10.10.7", "upgradeAvailable", true, "imageUpdatesAvailable", false),
+                Map.of("name", "plex", "version", "1.41", "upgradeAvailable", false, "imageUpdatesAvailable", false))));
+
+        assertThat(found).singleElement().satisfies(update -> {
+            assertThat(update.action()).isEqualTo("upgrade-app");
+            assertThat(update.params()).isEqualTo(Map.of("name", "jellyfin"));
+        });
     }
 
     @Test

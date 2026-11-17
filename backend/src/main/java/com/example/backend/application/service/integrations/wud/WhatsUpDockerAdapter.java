@@ -30,7 +30,10 @@ public class WhatsUpDockerAdapter implements IntegrationAdapter {
 
     @Override
     public void executeAction(DashboardWidget widget, Integration integration, String action, Map<String, Object> params) {
-        throw new IllegalStateException("Unsupported action: " + action);
+        if (!"update".equals(action) || params == null) {
+            throw new IllegalStateException("Unsupported action: " + action);
+        }
+        whatsUpDockerService.update(integration, String.valueOf(params.get("id")), String.valueOf(params.get("trigger")));
     }
 
     @Override

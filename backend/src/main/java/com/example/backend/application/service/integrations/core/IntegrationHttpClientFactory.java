@@ -136,6 +136,13 @@ public class IntegrationHttpClientFactory {
         };
     }
 
+    /** For calls that wait for long work (pulling an image, an upgrade): the same client with a longer read timeout. */
+    public RestClient.Builder getSlowRestClientBuilder(Integration integration, Duration readTimeout) {
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(buildHttpClient(integration));
+        requestFactory.setReadTimeout(readTimeout);
+        return getRestClientBuilder(integration).requestFactory(requestFactory);
+    }
+
     private void applyHttpClient(RestClient.Builder builder, Integration integration) {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(buildHttpClient(integration));
         requestFactory.setReadTimeout(READ_TIMEOUT);

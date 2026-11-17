@@ -824,8 +824,30 @@ export default {
     STARTED: "Instalacja rozpoczęta",
     INSTALL_FAILED: "Nie udało się zainstalować:",
     UP_TO_DATE: "Aktualne:",
-    HELP: "Lista pochodzi z własnych sprawdzeń aktualizacji w integracjach i jest odczytywana co 5 minut. Jedno kliknięcie jest dostępne tam, gdzie usługa sama się aktualizuje (Home Assistant, AdGuard Home poza Dockerem, urządzenia UniFi); kontenery i serwery aktualizuje się tam, gdzie są wdrożone. Każda instalacja trafia do dziennika audytu.",
+    HELP: "Lista pochodzi z własnych sprawdzeń aktualizacji w integracjach i jest odczytywana co 5 minut. Jedno kliknięcie jest dostępne tam, gdzie aktualizację może wykonać usługa albo narzędzie: Home Assistant, aplikacje TrueNAS, urządzenia UniFi, AdGuard Home poza Dockerem i kontenery z wyzwalaczem docker w What's Up Docker. Dla reszty „Jak zaktualizować?” opisuje ręczną drogę. Każda instalacja trafia do dziennika audytu.",
     LOAD_FAILED: "Nie udało się wczytać aktualizacji.",
-    LOADING: "Sprawdzam integracje…"
+    LOADING: "Sprawdzam integracje…",
+    HOW: "Jak zaktualizować?",
+    NO_RIGHT: "Wymaga prawa do akcji",
+    RECENT: "Ostatnie instalacje",
+    JOB: {
+      RUNNING: "Instaluje się…",
+      DONE: "Zaktualizowano",
+      ACCEPTED: "Uruchomiono w usłudze",
+      FAILED: "Nie udało się"
+    },
+    HOWTO: {
+      PROXMOX_SHELL: "Proxmox aktualizuje pakiety w powłoce serwera: w interfejsie WWW otwórz serwer, potem Updates → Upgrade (albo wykonaj „apt update && apt dist-upgrade” w powłoce). API Proxmoxa pozwala tylko odświeżyć listę, a nie instalować, więc HomeLabUI tego nie robi. Przy zmianie jądra najpierw przenieś lub zatrzymaj maszyny, a po aktualizacji uruchom serwer ponownie.",
+      WUD_TRIGGER: "What's Up Docker nie ma wyzwalacza, który mógłby zaktualizować ten kontener. Dodaj w WUD wyzwalacz docker (np. WUD_TRIGGER_DOCKER_LOCAL_AUTO=false, żeby działał tylko na żądanie), a pojawi się przycisk Zainstaluj. Bez WUD: pobierz nowy obraz i odtwórz kontener (docker compose pull && docker compose up -d albo Portainer → Recreate z „Pull latest image”).",
+      CONTAINER_IMAGE: "Ta usługa działa z obrazu kontenera (albo z pakietu) i nie aktualizuje się sama. Zaktualizuj obraz tam, gdzie jest wdrożona: docker compose pull && docker compose up -d, Portainer → Recreate z „Pull latest image” albo wyzwalacz What's Up Docker, jeśli WUD obserwuje ten kontener.",
+      PIHOLE_UP: "Pi-hole nie ma API do aktualizacji. Wykonaj „pihole -up” na jego hoście albo, w Dockerze, pobierz nowy obraz pihole/pihole i odtwórz kontener.",
+      NEXTCLOUD_UPDATER: "Nextcloud aktualizuje się z Ustawień administracyjnych → Przegląd (aktualizator WWW) albo przez „occ upgrade” po podmianie plików; w Dockerze pobierz nowy obraz. HomeLabUI nie może tego uruchomić, bo Nextcloud nie udostępnia do tego API.",
+      NEXTCLOUD_APPS: "Aplikacje Nextcloud aktualizuje się w Aplikacje → Aktualizacje albo przez „occ app:update --all”. Nextcloud nie ma API do aktualizacji aplikacji z zewnątrz.",
+      TRUENAS_SYSTEM: "Zaktualizuj TrueNAS w System → Update. Pobiera nową wersję i uruchamia NAS ponownie, co na kilka minut zatrzymuje udziały i aplikacje, więc HomeLabUI zostawia to Tobie.",
+      UNIFI_CONTROLLER: "Aplikację UniFi Network aktualizuje się tam, gdzie działa: na konsoli UniFi OS w Settings → Control Plane → Updates, w Dockerze przez pobranie nowego obrazu. API kontrolera nie aktualizuje samego kontrolera.",
+      DEVICE_OFFLINE: "Urządzenie jest niedostępne. UniFi zaktualizuje je, gdy znów się połączy.",
+      DATABASE_MAJOR: "To nowa wersja główna bazy danych. Zwykle nie otworzy starych plików danych, więc nie jest dostępna jednym kliknięciem. Najpierw zrób kopię (dla Postgresa: pg_dumpall), a potem albo zostań przy starej wersji głównej, albo uruchom nową na pustym wolumenie i odtwórz kopię. Przypnij tag obrazu do wersji głównej (np. postgres:17), żeby aktualizacje zostawały w jej obrębie."
+    },
+    CONFIRM_IMPORTANT: "Ważna aktualizacja – kliknij ponownie"
   }
 };

@@ -1,5 +1,6 @@
 package com.example.backend.api.controller;
 
+import com.example.backend.application.dto.updates.UpdateDtos.UpdateJob;
 import com.example.backend.application.dto.updates.UpdateDtos.UpdateReport;
 import com.example.backend.application.service.live.LiveHub;
 import com.example.backend.application.service.updates.UpdateCenterService;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 /** The update center: pending updates of all integrations, and installing the ones a service can install itself. */
@@ -35,10 +37,16 @@ public class UpdateController {
         return updateCenter.report(currentUser(), fresh);
     }
 
+    /** Starts the install and answers at once with the job; GET /jobs tells how it ends. */
     @PostMapping("/install")
-    public ResponseEntity<Void> install(@RequestBody @jakarta.validation.Valid InstallRequest request) {
-        updateCenter.install(currentUser(), request.integrationId(), request.key());
+    public ResponseEntity<UpdateJob> install(@RequestBody @jakarta.validation.Valid InstallRequest request) {
+        UpdateJob job = updateCenter.install(currentUser(), request.integrationId(), request.key());
         liveHub.afterAction(request.integrationId());
-        return ResponseEntity.accepted().build();
+        return ResponseEntity.accepted().body(job);
+    }
+
+    @GetMapping("/jobs")
+    public List<UpdateJob> jobs() {
+        return updateCenter.jobs(currentUser());
     }
 }
