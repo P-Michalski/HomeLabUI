@@ -1,6 +1,7 @@
 package com.example.backend.application.service.integrations.core;
 
 import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
+import com.example.backend.application.service.map.Topology;
 import com.example.backend.domain.integrations.integration.Integration;
 import com.example.backend.domain.integrations.integration.IntegrationType;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
@@ -30,5 +31,13 @@ public interface IntegrationAdapter {
     /** Numbers to record every few minutes for the history widgets. Most integrations record none. */
     default Map<String, Double> collectMetrics(Integration integration) {
         return Map.of();
+    }
+
+    /**
+     * The machines, containers and devices this integration sees, for the homelab map. Null when the integration
+     * only describes itself, which most do: the map then shows it as a service on the host its address points to.
+     */
+    default Topology topology(Integration integration) {
+        return null;
     }
 }

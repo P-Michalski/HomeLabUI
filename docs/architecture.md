@@ -125,6 +125,29 @@ sequenceDiagram
 
 Widgets that show the same integration, type and settings form one *source*. One call refreshes it for every tab and every user; a GET from a widget within 10 seconds of a refresh is answered from memory, and requests arriving together for a stale source wait for one call ("single flight"). The measurements are in `performance.md`.
 
+### Homelab map
+
+The map page (`/map`) shows every machine, container, device and service the user's integrations see, as one tree. Integrations that describe machines implement `IntegrationAdapter.topology()` and return a `Topology`: items with a kind, a state, the item they run on, and their IP and MAC addresses. Proxmox gives the cluster, servers and guests (guest addresses from the LXC interfaces or the QEMU guest agent, else the MAC from the configuration), Portainer the Docker hosts and containers with their published ports, UpSnap the devices it can wake, and UniFi the network devices and the clients connected to them. Every other integration describes only itself.
+
+```mermaid
+flowchart LR
+    P[Proxmox topology] --> A
+    D[Portainer topology] --> A
+    U[UpSnap topology] --> A
+    N[UniFi topology] --> A
+    I[Other integrations: URL only] --> A
+    O[Open problems of the user] --> A
+    A[HomelabMapAssembler] --> G[One graph: nodes, parents, network links]
+```
+
+`HomelabMapAssembler` is a pure function, tested without services:
+
+1. **Same machine, several integrations.** Items are joined by MAC, then IP, in a fixed order (Proxmox, UniFi, Portainer, UpSnap), so the integration that knows most about a machine names it. A Docker host or an UpSnap device joins any machine; other kinds join only the same kind (two Proxmox integrations of one cluster give each server once).
+2. **Services.** Each integration becomes a service on the machine its URL points to (host names are resolved), inside the container that publishes the URL's port, or, for containers on the host network, the one whose image or name contains the integration's type. An address no integration describes gets a host node of its own.
+3. **Problems.** An open problem goes to the node of that integration whose name starts its title (a stopped container, an offline access point), else to the integration's service. Unacknowledged problems colour the node; the frontend colours a folded branch by the worst state inside it.
+
+`HomelabMapService` reads the topologies in parallel with a 20-second deadline, keeps each one for 30 seconds (shared by all users, like widget data), and lets "refresh now" read again only after 5 seconds. Only integrations the user may read are used, and the graph never contains credentials. The page draws the tree left to right with folding, search, a "needs attention" filter and a list view for keyboards and screen readers; it reloads every 30 seconds and when the problems change.
+
 ### Sign-in and sessions
 
 ```mermaid
@@ -250,6 +273,7 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 | 9 | **Flyway migrations** | The schema evolves in reviewed, numbered steps that run on start. | Migrations must stay compatible with data already in the field. |
 | 10 | **English texts as translation keys for widget content** | Presenters stay readable and the Polish translation is a dictionary plus a few rules for plurals and numbers. | A changed English text needs its Polish entry changed too. |
 | 11 | **Actions go through the widget's adapter, with an allow-list** | Widget buttons and automations use the same checked code: only listed commands, validated IDs, the execute permission. | Each new action needs adapter code. |
+| 12 | **Homelab map joined by IP and MAC addresses, drawn as a tree** | No integration knows the whole homelab, but they share addresses; a tree (machine → guest → container → service) reads better than a free graph and needs no layout library. | A service behind a reverse proxy is placed at the proxy; links that are not "runs on" (network) are drawn as extra dashed lines. |
 
 ## 6. Adding an integration
 

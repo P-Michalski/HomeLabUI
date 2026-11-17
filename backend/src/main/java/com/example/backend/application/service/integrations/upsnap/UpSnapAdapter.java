@@ -1,5 +1,6 @@
 package com.example.backend.application.service.integrations.upsnap;
 
+import com.example.backend.application.service.map.Topology;
 import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
 import com.example.backend.domain.integrations.integration.Integration;
@@ -56,5 +57,10 @@ public class UpSnapAdapter implements IntegrationAdapter {
     @Override
     public void testConnection(Integration integration) {
         upSnapService.testConnection(integration);
+    }
+
+    @Override
+    public Topology topology(Integration integration) {
+        return upSnapService.getTopology(integration);
     }
 }

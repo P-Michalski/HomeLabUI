@@ -8,6 +8,10 @@ import com.example.backend.application.service.integrations.core.ApiResponses;
 import com.example.backend.application.service.integrations.core.IntegrationCallException;
 import com.example.backend.application.service.integrations.core.IntegrationHttpClientFactory;
 import com.example.backend.application.service.integrations.core.SessionCache;
+import com.example.backend.application.service.map.Topology;
+import com.example.backend.application.service.map.Topology.Item;
+import com.example.backend.application.service.map.Topology.Kind;
+import com.example.backend.application.service.map.Topology.Status;
 import com.example.backend.domain.integrations.integration.Integration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
@@ -19,6 +23,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -158,6 +163,44 @@ public class UnifiService {
     public List<Client> getClients(Integration integration) {
         return data(integration, "/stat/sta").stream().map(UnifiService::toClient)
                 .sorted(Comparator.comparing(Client::name, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    /**
+     * Gateways, switches and access points, wired to the device they are plugged into, and the clients, which let the
+     * map show which machines are connected through which device. Clients are never shown on their own.
+     */
+    public Topology getTopology(Integration integration) {
+        return toTopology(data(integration, "/stat/device"), data(integration, "/stat/sta"));
+    }
+
+    static Topology toTopology(List<Map<String, Object>> devices, List<Map<String, Object>> clients) {
+        List<Item> items = new ArrayList<>();
+        for (Map<String, Object> raw : devices) {
+            Device device = toDevice(raw);
+            String uplink = text(child(raw, "uplink"), "uplink_mac");
+            items.add(Item.builder().key("device/" + device.mac()).kind(Kind.NETWORK_DEVICE).label(device.name())
+                    .status(switch (device.state()) {
+                        case 1 -> Status.OK;
+                        case 0, 6 -> Status.ERROR;
+                        default -> Status.WARNING;
+                    })
+                    .parent(uplink == null ? null : "device/" + uplink.toLowerCase())
+                    .ips(device.ip() == null ? List.of() : List.of(device.ip())).macs(List.of(device.mac()))
+                    .facts(Topology.facts("model", device.model(), "deviceType", device.type(), "firmware", device.version(),
+                            "clients", device.clients(), "uptime", device.uptime()))
+                    .build());
+        }
+        for (Map<String, Object> raw : clients) {
+            Client client = toClient(raw);
+            boolean wired = "wired".equals(client.connection());
+            String via = text(raw, wired ? "sw_mac" : "ap_mac");
+            items.add(Item.builder().key("client/" + client.mac()).kind(Kind.CLIENT).label(client.name())
+                    .status(Status.OK).parent(via == null ? null : "device/" + via.toLowerCase())
+                    .ips(client.ip() == null ? List.of() : List.of(client.ip())).macs(client.mac() == null ? List.of() : List.of(client.mac()))
+                    .facts(Topology.facts("connection", client.connection(), "signal", client.signal()))
+                    .build());
+        }
+        return new Topology(items);
     }
 
     /** Restarts a device through the device manager, as the controller's restart button does. */
