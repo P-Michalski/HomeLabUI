@@ -87,6 +87,16 @@ public class HomeAssistantService {
                 .contentType(MediaType.APPLICATION_JSON).body(Map.of("entity_id", entityId)).retrieve().toBodilessEntity());
     }
 
+    /** Installs the newest version for one update entity (Home Assistant Core, an add-on, the OS, a device's firmware). */
+    public void installUpdate(Integration integration, String entityId) {
+        if (entityId == null || !entityId.matches("update\\.[a-z0-9_]+")) {
+            throw new IllegalStateException("Not an update entity: " + entityId);
+        }
+        ApiResponses.guarded(SERVICE_NAME, () -> httpClients.getRestClientBuilder(integration).build().post()
+                .uri("/api/services/update/install")
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("entity_id", entityId)).retrieve().toBodilessEntity());
+    }
+
     static String domain(String entityId) {
         int dot = entityId == null ? -1 : entityId.indexOf('.');
         return dot < 0 ? "" : entityId.substring(0, dot);

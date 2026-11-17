@@ -144,7 +144,8 @@ export default {
     SECURITY_PAGE: "Bezpieczeństwo",
     AUDIT: "Dziennik audytu",
     AUTOMATIONS: "Automatyzacje",
-    MAP: "Mapa homelabu"
+    MAP: "Mapa homelabu",
+    UPDATES: "Aktualizacje"
   },
   NEW_BOARD: {
     ADD: "Dodaj tablicę",
@@ -613,7 +614,8 @@ export default {
       BOARD_IMPORTED: "Import tablicy",
       AUTOMATION_SAVED: "Zapis automatyzacji",
       AUTOMATION_DELETED: "Usunięcie automatyzacji",
-      AUTOMATION_RUN: "Uruchomienie automatyzacji"
+      AUTOMATION_RUN: "Uruchomienie automatyzacji",
+      UPDATE_INSTALLED: "Zainstalowano aktualizację"
     },
     CATEGORIES: {
       AUTH: "Logowania",
@@ -790,5 +792,40 @@ export default {
       QUORATE: "Kworum",
       NODES: "Serwery"
     }
+  },
+  UPDATES: {
+    TITLE: "Aktualizacje",
+    INTRO: "Wszystkie aktualizacje zgłaszane przez integracje: serwery, kontenery, aplikacje, urządzenia i same usługi.",
+    TOTAL: "Do zainstalowania",
+    IMPORTANT: "Ważne",
+    INSTALLABLE: "Jednym kliknięciem",
+    KIND: "Rodzaj",
+    ALL_KINDS: "Wszystkie rodzaje",
+    KINDS: {
+      SERVICE: "Usługa",
+      HOST: "Pakiety serwera",
+      CONTAINER: "Kontener",
+      APP: "Aplikacja lub dodatek",
+      DEVICE: "Firmware urządzenia",
+      COMPONENT: "Składnik"
+    },
+    ONLY_IMPORTANT: "Tylko ważne",
+    CHECKED_AT: "Sprawdzono {{time}}",
+    CHECK_NOW: "Sprawdź teraz",
+    NOTHING_MATCHES: "Żadna aktualizacja nie pasuje do filtra.",
+    ALL_CURRENT: "Wszystko jest aktualne.",
+    FAILED: "Nie udało się odczytać aktualizacji.",
+    COUNT: "Do zainstalowania: {{count}}",
+    MAJOR: "Ważne",
+    NEWER: "nowsza wersja",
+    NOTES: "Lista zmian",
+    INSTALL: "Zainstaluj",
+    CONFIRM: "Kliknij ponownie, aby zainstalować",
+    STARTED: "Instalacja rozpoczęta",
+    INSTALL_FAILED: "Nie udało się zainstalować:",
+    UP_TO_DATE: "Aktualne:",
+    HELP: "Lista pochodzi z własnych sprawdzeń aktualizacji w integracjach i jest odczytywana co 5 minut. Jedno kliknięcie jest dostępne tam, gdzie usługa sama się aktualizuje (Home Assistant, AdGuard Home poza Dockerem, urządzenia UniFi); kontenery i serwery aktualizuje się tam, gdzie są wdrożone. Każda instalacja trafia do dziennika audytu.",
+    LOAD_FAILED: "Nie udało się wczytać aktualizacji.",
+    LOADING: "Sprawdzam integracje…"
   }
 };
