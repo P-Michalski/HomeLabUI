@@ -1095,6 +1095,16 @@ export default {
     ERR_RUNNING: "Une autre analyse est en cours. Attendez-la ou arrêtez-la.",
     ERR_TARGET: "Saisissez une adresse, un réseau (p. ex. 192.168.1.0/24) ou une plage (p. ex. 192.168.1.10-50)."
   },
+  ICONS: {
+    TITLE: "Icône du tableau",
+    CHANGE: "Changer l’icône du tableau",
+    SEARCH: "Chercher une icône, p. ex. serveur, caméra, énergie",
+    LETTER: "Lettre {{letter}}",
+    SUGGESTED: "Suggestions",
+    ALL: "Toutes les icônes ({{count}})",
+    FOUND: "Trouvées : {{count}}",
+    SAVE_FAILED: "Impossible d’enregistrer l’icône."
+  },
   NAV: {
     LABEL: "Navigation principale",
     MONITORING: "Surveillance",

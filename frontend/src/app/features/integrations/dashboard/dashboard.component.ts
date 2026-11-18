@@ -95,10 +95,12 @@ import {LanguageService} from '../../../core/services/language.service';
 
 import {translateWidgetText} from '../../../core/i18n/widget-text';
 import {LiveService} from '../../../core/services/live/live.service';
+import {IconPickerComponent} from '../../../shared/components/icon-picker/icon-picker.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    IconPickerComponent,
     CommonModule,
     FormsModule,
     ToolbarModule,
@@ -352,6 +354,21 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         input.value = board.name;
         this.boardError.set('APP.DASHBOARD.RENAME_FAILED');
       },
+    });
+  }
+
+  iconPickerOpen = signal(false);
+
+  /** The board's icon name without the "pi-" prefix, for the picker. */
+  iconName(board: DashboardSummary): string | null {
+    return board.icon ? board.icon.replace(/^pi-/, '') : null;
+  }
+
+  setBoardIcon(board: DashboardSummary, icon: string | null) {
+    this.boardError.set(null);
+    this.dashboardService.setBoardIcon(board.id, icon ? `pi-${icon}` : null).subscribe({
+      next: saved => this.dashboards.update(list => list.map(item => item.id === saved.id ? saved : item)),
+      error: () => this.boardError.set('APP.ICONS.SAVE_FAILED'),
     });
   }
 

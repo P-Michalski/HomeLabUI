@@ -40,6 +40,18 @@ import static org.mockito.Mockito.when;
 class DashboardServiceTest {
     private static final int GRID_COLUMNS = 24;
 
+    @Test
+    void aBoardIconIsSavedOnlyOnTheOwnersBoardAndCanBeCleared() {
+        Dashboard board = Dashboard.builder().id(UUID.randomUUID()).userId(userId).name("Lab").build();
+        // The shared save() answer gives a board a new id, so the lookup is set up after it.
+        when(dashboards.save(board)).thenReturn(board);
+        when(dashboards.findById(board.getId())).thenReturn(Optional.of(board));
+
+        assertEquals("pi-server", service.setIcon(board.getId(), userId, "pi-server").icon());
+        assertEquals(null, service.setIcon(board.getId(), userId, " ").icon());
+        assertThrows(AccessDeniedException.class, () -> service.setIcon(board.getId(), UUID.randomUUID(), "pi-home"));
+    }
+
     private final UUID userId = UUID.randomUUID();
     private final User user = mock(User.class);
     private final DashboardRepository dashboards = mock(DashboardRepository.class);

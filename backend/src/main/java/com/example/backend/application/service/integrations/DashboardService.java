@@ -59,7 +59,7 @@ public class DashboardService {
     }
 
     private static DashboardResponse mapToResponse(Dashboard dashboard) {
-        return new DashboardResponse(dashboard.getId(), dashboard.getName());
+        return new DashboardResponse(dashboard.getId(), dashboard.getName(), dashboard.getIcon());
     }
 
     private Dashboard getOwnedDashboard(UUID dashboardId, UUID userId) {
@@ -98,6 +98,14 @@ public class DashboardService {
     public DashboardResponse renameDashboard(UUID dashboardId, UUID userId, DashboardRequest request) {
         Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
         dashboard.setName(request.name().trim());
+        return mapToResponse(dashboardRepository.save(dashboard));
+    }
+
+    /** Sets the board's icon (a PrimeIcons name), or clears it with null to show the first letter again. */
+    @Transactional
+    public DashboardResponse setIcon(UUID dashboardId, UUID userId, String icon) {
+        Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
+        dashboard.setIcon(icon == null || icon.isBlank() ? null : icon);
         return mapToResponse(dashboardRepository.save(dashboard));
     }
 

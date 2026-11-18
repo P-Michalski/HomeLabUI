@@ -1096,6 +1096,16 @@ export default {
     ERR_RUNNING: "Trwa już inne skanowanie. Poczekaj na nie albo je zatrzymaj.",
     ERR_TARGET: "Wpisz adres, sieć (np. 192.168.1.0/24) albo zakres (np. 192.168.1.10-50)."
   },
+  ICONS: {
+    TITLE: "Ikona tablicy",
+    CHANGE: "Zmień ikonę tablicy",
+    SEARCH: "Szukaj ikony, np. serwer, kamera, prąd",
+    LETTER: "Litera {{letter}}",
+    SUGGESTED: "Polecane",
+    ALL: "Wszystkie ikony ({{count}})",
+    FOUND: "Znalezione: {{count}}",
+    SAVE_FAILED: "Nie udało się zapisać ikony."
+  },
   NAV: {
     LABEL: "Główna nawigacja",
     MONITORING: "Monitoring",

@@ -7,6 +7,16 @@
       <div class="flex min-w-0 items-center gap-1">
         @if (activeBoard(); as board) {
           @if (editMode()) {
+            <button type="button" class="board-icon-button" (click)="iconPickerOpen.set(true)"
+                    [attr.aria-label]="'APP.ICONS.CHANGE' | translate" [pTooltip]="'APP.ICONS.CHANGE' | translate" tooltipPosition="bottom">
+              @if (board.icon) {
+                <i class="pi" [class]="board.icon" aria-hidden="true"></i>
+              } @else {
+                <span aria-hidden="true">{{ (board.name.trim()[0] ?? '?').toUpperCase() }}</span>
+              }
+            </button>
+            <app-icon-picker [visible]="iconPickerOpen()" (visibleChange)="iconPickerOpen.set($event)" [current]="iconName(board)"
+                             [letter]="(board.name.trim()[0] ?? '?').toUpperCase()" (picked)="setBoardIcon(board, $event)"/>
             <input #boardName pInputText type="text" maxlength="60" [attr.aria-label]="'APP.DASHBOARD.BOARD_NAME' | translate"
                    class="board-name-input"
                    [value]="board.name" (blur)="renameDashboard(board, boardName)" (keydown.enter)="boardName.blur()"/>

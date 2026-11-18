@@ -1096,6 +1096,16 @@ export default {
     ERR_RUNNING: "Another scan is running. Wait for it or stop it.",
     ERR_TARGET: "Enter an address, a network (e.g. 192.168.1.0/24) or a range (e.g. 192.168.1.10-50)."
   },
+  ICONS: {
+    TITLE: "Board icon",
+    CHANGE: "Change the board icon",
+    SEARCH: "Search icons, e.g. server, camera, power",
+    LETTER: "Letter {{letter}}",
+    SUGGESTED: "Suggested",
+    ALL: "All icons ({{count}})",
+    FOUND: "Found: {{count}}",
+    SAVE_FAILED: "Could not save the icon."
+  },
   NAV: {
     LABEL: "Main navigation",
     MONITORING: "Monitoring",

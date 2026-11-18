@@ -29,7 +29,13 @@
                     [attr.aria-current]="onDashboard() && board.id === activeBoardId() ? 'page' : null"
                     [pTooltip]="board.name" tooltipPosition="right" [tooltipDisabled]="!layout.collapsed()"
                     (click)="openBoard(board.id)">
-              <span class="board-initial" aria-hidden="true">{{ initial(board.name) }}</span>
+              <span class="board-initial" aria-hidden="true">
+                @if (board.icon) {
+                  <i class="pi" [class]="board.icon"></i>
+                } @else {
+                  {{ initial(board.name) }}
+                }
+              </span>
               <span class="sidebar-text truncate">{{ board.name }}</span>
             </button>
           }
