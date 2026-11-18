@@ -85,10 +85,17 @@ export interface MapLayout {
 
 export const NODE_WIDTH = 216;
 export const NODE_HEIGHT = 48;
-const COLUMN = NODE_WIDTH + 64;
-const ROW = NODE_HEIGHT + 12;
 const TREE_GAP = 20;
 const MARGIN = 16;
+
+/** Which way the tree grows: to the right (one column per level) or downwards (one row per level). */
+export type MapOrientation = 'horizontal' | 'vertical';
+
+/** Distance between levels, and between neighbouring leaves, for each orientation. */
+const STEPS: Record<MapOrientation, {level: number; leaf: number}> = {
+  horizontal: {level: NODE_WIDTH + 64, leaf: NODE_HEIGHT + 12},
+  vertical: {level: NODE_HEIGHT + 56, leaf: NODE_WIDTH + 16},
+};
 
 const STATUS_ORDER: MapStatus[] = ['OFF', 'OK', 'UNKNOWN', 'WARNING', 'ERROR'];
 /** Machines first, what runs on them after; within a kind, alphabetical. */
@@ -188,34 +195,42 @@ export function ancestorsOf(graph: MapGraph, ids: Iterable<string>): Set<string>
 }
 
 /**
- * Places the trees left to right: one column per depth, one row per visible leaf, each parent centred on its
- * children. `keep` decides which branches are shown at all (for "only problems").
+ * Places the trees left to right (one column per depth, one row per visible leaf) or top to bottom (one row per
+ * depth, one column per leaf), each parent centred on its children. `keep` decides which branches are shown at all
+ * (for "only problems").
  */
 export function layoutTrees(trees: MapTree[], folded: Set<string>, keep: (tree: MapTree) => boolean = () => true,
-                            links: MapLink[] = []): MapLayout {
+                            links: MapLink[] = [], orientation: MapOrientation = 'horizontal'): MapLayout {
   const nodes: PlacedNode[] = [];
   const edges: PlacedEdge[] = [];
   const placed = new Map<string, PlacedNode>();
+  const step = STEPS[orientation];
+  const vertical = orientation === 'vertical';
+  // Positions along the leaves; `level` is the other axis.
   let cursor = MARGIN;
   let maxDepth = 0;
+  const across = (node: PlacedNode) => vertical ? node.x : node.y;
 
   const place = (tree: MapTree): PlacedNode => {
     const isFolded = folded.has(tree.node.id) && tree.children.length > 0;
     const shown = isFolded ? [] : tree.children.filter(keep);
-    let y: number;
+    let position: number;
     const children = shown.map(place);
     if (children.length) {
-      y = (children[0].y + children[children.length - 1].y) / 2;
+      position = (across(children[0]) + across(children[children.length - 1])) / 2;
     } else {
-      y = cursor;
-      cursor += ROW;
+      position = cursor;
+      cursor += step.leaf;
     }
-    const node: PlacedNode = {tree, x: MARGIN + tree.depth * COLUMN, y, folded: isFolded, hidden: isFolded ? tree.size : 0};
+    const level = MARGIN + tree.depth * step.level;
+    const node: PlacedNode = {
+      tree, x: vertical ? position : level, y: vertical ? level : position, folded: isFolded, hidden: isFolded ? tree.size : 0,
+    };
     maxDepth = Math.max(maxDepth, tree.depth);
     nodes.push(node);
     placed.set(tree.node.id, node);
     for (const child of children) {
-      edges.push({id: `${tree.node.id}>${child.tree.node.id}`, path: curve(node, child), kind: 'runs-on'});
+      edges.push({id: `${tree.node.id}>${child.tree.node.id}`, path: curve(node, child, orientation), kind: 'runs-on'});
     }
     return node;
   };
@@ -227,18 +242,36 @@ export function layoutTrees(trees: MapTree[], folded: Set<string>, keep: (tree: 
   for (const link of links) {
     const from = placed.get(link.from);
     const to = placed.get(link.to);
-    if (from && to) edges.push({id: `${link.from}~${link.to}`, path: curve(from, to), kind: 'network'});
+    if (from && to) edges.push({id: `${link.from}~${link.to}`, path: curve(from, to, orientation), kind: 'network'});
   }
+  const leaves = Math.max(cursor - TREE_GAP - step.leaf, 0);
+  const depthSize = MARGIN * 2 + maxDepth * step.level;
   return {
     nodes,
     edges,
-    width: MARGIN * 2 + maxDepth * COLUMN + NODE_WIDTH,
-    height: Math.max(cursor - TREE_GAP + MARGIN, NODE_HEIGHT + MARGIN * 2),
+    width: vertical ? Math.max(leaves + NODE_WIDTH + MARGIN, NODE_WIDTH + MARGIN * 2) : depthSize + NODE_WIDTH,
+    height: vertical ? depthSize + NODE_HEIGHT : Math.max(leaves + NODE_HEIGHT + MARGIN, NODE_HEIGHT + MARGIN * 2),
   };
 }
 
-/** A curve from the right edge of one card to the left edge of another (or between two cards in one column). */
-function curve(from: PlacedNode, to: PlacedNode): string {
+/**
+ * A curve from one card to another: from the right edge to the left edge when the tree grows to the right, from
+ * the bottom to the top when it grows downwards, and a loop on the outer side between two cards on one level.
+ */
+function curve(from: PlacedNode, to: PlacedNode, orientation: MapOrientation): string {
+  if (orientation === 'vertical') {
+    const x1 = from.x + NODE_WIDTH / 2;
+    const x2 = to.x + NODE_WIDTH / 2;
+    if (from.y === to.y) {
+      const y = from.y + NODE_HEIGHT;
+      return `M ${x1} ${y} C ${x1} ${y + 40}, ${x2} ${y + 40}, ${x2} ${y}`;
+    }
+    const [top, bottom, tx, bx] = from.y < to.y ? [from, to, x1, x2] : [to, from, x2, x1];
+    const y1 = top.y + NODE_HEIGHT;
+    const y2 = bottom.y;
+    const middle = (y1 + y2) / 2;
+    return `M ${tx} ${y1} C ${tx} ${middle}, ${bx} ${middle}, ${bx} ${y2}`;
+  }
   const y1 = from.y + NODE_HEIGHT / 2;
   const y2 = to.y + NODE_HEIGHT / 2;
   if (from.x === to.x) {
