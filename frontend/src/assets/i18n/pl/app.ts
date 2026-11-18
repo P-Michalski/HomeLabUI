@@ -497,8 +497,6 @@ export default {
     USER_LIMITS: "Własny serwer ntfy, Gotify i webhooki może ustawić administrator. Tematy ntfy na ntfy.sh działają dla każdego.",
     LANGUAGE: "Język wiadomości",
     LANGUAGE_ACCOUNT: "Jak język konta",
-    LANGUAGE_PL: "Polski",
-    LANGUAGE_EN: "English",
     TITLE: "Powiadomienia",
     INTRO: "Dostawaj nowe problemy z integracji na telefon albo na czat. Wysyła je serwer, także gdy aplikacja jest zamknięta."
   },

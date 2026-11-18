@@ -13,6 +13,7 @@ import {
 } from '../../core/services/notifications/notifications.service';
 import {widgetLocale} from '../../core/i18n/widget-text';
 import {AuthService} from '../../core/services/auth/auth.service';
+import {LanguageService} from '../../core/services/language.service';
 
 interface Draft {
   id: string | null;
@@ -55,10 +56,10 @@ export class NotificationSettingsComponent implements OnInit {
   confirmingDelete = signal<string | null>(null);
   settingsSaved = signal(false);
 
-  languageOptions: {value: 'pl' | 'en' | null; key: string}[] = [
-    {value: null, key: 'APP.NOTIFY.LANGUAGE_ACCOUNT'},
-    {value: 'pl', key: 'APP.NOTIFY.LANGUAGE_PL'},
-    {value: 'en', key: 'APP.NOTIFY.LANGUAGE_EN'},
+  /** "Like the account", then every language of the app under its own name. */
+  languageOptions: {value: string | null; label: string; translated: boolean}[] = [
+    {value: null, label: 'APP.NOTIFY.LANGUAGE_ACCOUNT', translated: true},
+    ...inject(LanguageService).availableLanguages.map(language => ({value: language.code, label: language.name, translated: false})),
   ];
 
   severityOptions = [
