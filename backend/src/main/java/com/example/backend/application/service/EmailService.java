@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -45,6 +48,45 @@ public class EmailService {
             mailSender.send(message);
         } catch (MessagingException e) {
             log.error("Error sending password reset email to {}: {}", mailTo, e.getMessage());
+        }
+    }
+
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+    /** An invitation to make an account, sent when the administrator gives an e-mail address. */
+    @Async
+    public void sendInvitationEmail(String mailTo, String link, ZonedDateTime expiresAt) {
+        sendLink(mailTo, "Zaproszenie do HomeLabUI", "Zaproszenie do HomeLabUI",
+                "Administrator zaprosił Cię do HomeLabUI. Kliknij przycisk, aby założyć konto hasłem albo przez GitHub lub Google.",
+                "Załóż konto", expiresAt, link);
+    }
+
+    /** The link that sets the password of an account an administrator made. */
+    @Async
+    public void sendAccountSetupEmail(String mailTo, String link, ZonedDateTime expiresAt) {
+        sendLink(mailTo, "Twoje konto w HomeLabUI", "Twoje konto jest gotowe",
+                "Administrator założył dla Ciebie konto w HomeLabUI. Kliknij przycisk, aby ustawić hasło i się zalogować.",
+                "Ustaw hasło", expiresAt, link);
+    }
+
+    private void sendLink(String mailTo, String subject, String title, String message, String button, ZonedDateTime expiresAt, String link) {
+        try {
+            Context context = new Context();
+            context.setVariable("title", title);
+            context.setVariable("message", message);
+            context.setVariable("button", button);
+            context.setVariable("link", link);
+            context.setVariable("expiresAt", WHEN.format(expiresAt.withZoneSameInstant(java.time.ZoneId.systemDefault())));
+
+            MimeMessage mail = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mail, true, "UTF-8");
+            helper.setTo(mailTo);
+            helper.setFrom(mailFrom);
+            helper.setSubject(subject);
+            helper.setText(templateEngine.process("email/action-link", context), true);
+            mailSender.send(mail);
+        } catch (MessagingException | RuntimeException e) {
+            log.error("Error sending '{}' to {}: {}", subject, mailTo, e.getMessage());
         }
     }
 }

@@ -43,6 +43,11 @@ public class UserService {
 
     @Transactional
     public User createUser(String email, String username, String password, AuthProvider provider) {
+        return createUser(email, username, password, provider, Role.USER);
+    }
+
+    @Transactional
+    public User createUser(String email, String username, String password, AuthProvider provider, Role role) {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalStateException("Email is already in use");
         }
@@ -53,7 +58,7 @@ public class UserService {
                 .email(email)
                 .username(username)
                 .password(password != null ? passwordEncoder.encode(password) : null)
-                .role(Role.USER)
+                .role(role)
                 .provider(provider)
                 .enabled(true)
                 .locked(false)

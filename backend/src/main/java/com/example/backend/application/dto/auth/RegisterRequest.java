@@ -29,4 +29,9 @@ public class RegisterRequest {
             message = "Password must contain at least one uppercase letter, one lowercase letter, one digit and one special character"
     )
     private String password;
+
+    /** The token from the invitation link: accounts are made only by invitation or by an administrator. */
+    @NotBlank(message = "An invitation is required")
+    @Size(max = 100)
+    private String invitationToken;
 }

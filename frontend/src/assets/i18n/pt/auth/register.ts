@@ -13,6 +13,17 @@ export default {
   LOGIN_LINK: "Iniciar sessão",
   BTN_GITHUB: "Registar com o GitHub",
   BTN_GOOGLE: "Registar com o Google",
+  INVITED_HEADER: "Criar a sua conta",
+  NO_INVITATION_TITLE: "Registo apenas por convite",
+  NO_INVITATION: "As contas do HomeLabUI são criadas por um administrador. Peça-lhe um convite ou uma conta.",
+  INVALID_INVITATION: "Este convite não é válido, expirou ou já foi usado. Peça um novo a um administrador.",
+  CHECKING: "A verificar o convite…",
+  INVITED_AS: "Convite com a função: {{role}}. Válido até {{date}}.",
+  ROLE_USER: "utilizador",
+  ROLE_ADMIN: "administrador",
+  EMAIL_LOCKED: "O convite foi feito para este endereço.",
+  SETUP_HEADER: "Definir a palavra-passe da conta",
+  RESET_HEADER: "Alterar a palavra-passe",
   ERRORS: {
     INVALID_EMAIL: "Introduza um endereço de e-mail válido.",
     INVALID_USERNAME: "O nome de utilizador deve ter entre 3 e 50 caracteres.",
@@ -20,6 +31,7 @@ export default {
     PASSWORD_MINLENGTH: "A palavra-passe deve ter pelo menos 8 caracteres.",
     PASSWORD_PATTERN: "A palavra-passe deve conter uma maiúscula, uma minúscula, um algarismo e um símbolo.",
     PASSWORDS_MISMATCH: "As palavras-passe não coincidem.",
-    EMAIL_IN_USE: "O e-mail ou o nome de utilizador já está a ser usado."
+    EMAIL_IN_USE: "O e-mail ou o nome de utilizador já está a ser usado.",
+    INVITATION_EMAIL: "O convite é para outro endereço de e-mail."
   }
 };

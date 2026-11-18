@@ -13,6 +13,17 @@ export default {
   LOGIN_LINK: 'Zaloguj się',
   BTN_GITHUB: 'Zarejestruj przez GitHub',
   BTN_GOOGLE: 'Zarejestruj przez Google',
+  INVITED_HEADER: "Załóż konto z zaproszenia",
+  NO_INVITATION_TITLE: "Rejestracja tylko z zaproszenia",
+  NO_INVITATION: "Konta w HomeLabUI zakłada administrator. Poproś go o zaproszenie albo o założenie konta.",
+  INVALID_INVITATION: "To zaproszenie jest nieważne, wygasło albo zostało już użyte. Poproś administratora o nowe.",
+  CHECKING: "Sprawdzam zaproszenie…",
+  INVITED_AS: "Zaproszenie z rolą: {{role}}. Ważne do {{date}}.",
+  ROLE_USER: "użytkownik",
+  ROLE_ADMIN: "administrator",
+  EMAIL_LOCKED: "Zaproszenie jest wystawione na ten adres.",
+  SETUP_HEADER: "Ustaw hasło do konta",
+  RESET_HEADER: "Zmień hasło",
   ERRORS: {
     INVALID_EMAIL: 'Podaj poprawny adres e-mail.',
     INVALID_USERNAME: 'Nazwa musi mieć od 3 do 50 znaków.',
@@ -20,6 +31,7 @@ export default {
     PASSWORD_MINLENGTH: 'Hasło musi zawierać co najmniej 8 znaków.',
     PASSWORD_PATTERN: 'Hasło musi zawierać wielką literę, małą literę, cyfrę oraz znak.',
     PASSWORDS_MISMATCH: 'Hasła nie są identyczne.',
-    EMAIL_IN_USE: 'Podany adres e-mail lub nazwa użytkownika jest już w użyciu.'
+    EMAIL_IN_USE: 'Podany adres e-mail lub nazwa użytkownika jest już w użyciu.',
+    INVITATION_EMAIL: "Zaproszenie jest dla innego adresu e-mail."
   }
 };

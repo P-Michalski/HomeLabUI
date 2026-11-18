@@ -1,5 +1,4 @@
 import {ActivatedRoute} from '@angular/router';
-import {HttpClient} from '@angular/common/http';
 import {environment} from '../../../../environments/environment';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
@@ -55,20 +54,17 @@ export class LoginComponent implements OnInit {
   public successMessage = signal<string | null>(null);
 
   private route = inject(ActivatedRoute);
-  private http = inject(HttpClient);
-  /** False when the server does not accept new accounts. */
-  public registrationEnabled = signal(true);
 
   ngOnInit() {
     const oauthErrors: Record<string, string> = {
       oauth_failed: 'AUTH.LOGIN.ERR_OAUTH_FAILED',
       oauth_account_exists: 'AUTH.LOGIN.ERR_OAUTH_ACCOUNT_EXISTS',
-      registration_closed: 'AUTH.LOGIN.ERR_REGISTRATION_CLOSED',
+      invitation_required: 'AUTH.LOGIN.ERR_INVITATION_REQUIRED',
+      invitation_invalid: 'AUTH.LOGIN.ERR_INVITATION_INVALID',
+      invitation_email: 'AUTH.LOGIN.ERR_INVITATION_EMAIL',
     };
     const error = this.route.snapshot.queryParamMap.get('error');
     if (error && oauthErrors[error]) this.errorMessage.set(oauthErrors[error]);
-    this.http.get<{registrationEnabled: boolean}>(`${environment.apiUrl}/auth/config`)
-      .subscribe({next: config => this.registrationEnabled.set(config.registrationEnabled), error: () => undefined});
     this.mfaForm.get('mfaCode')?.valueChanges.subscribe(value => {
       this.haptics.soft();
       if (value && value.toString().length === 6) {

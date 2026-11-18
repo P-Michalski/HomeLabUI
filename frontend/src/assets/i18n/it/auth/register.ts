@@ -13,6 +13,17 @@ export default {
   LOGIN_LINK: "Accedi",
   BTN_GITHUB: "Registrati con GitHub",
   BTN_GOOGLE: "Registrati con Google",
+  INVITED_HEADER: "Crea il tuo account",
+  NO_INVITATION_TITLE: "Registrazione solo su invito",
+  NO_INVITATION: "Gli account di HomeLabUI li crea un amministratore. Chiedigli un invito o un account.",
+  INVALID_INVITATION: "Questo invito non è valido, è scaduto o è già stato usato. Chiedine uno nuovo a un amministratore.",
+  CHECKING: "Verifica dell’invito…",
+  INVITED_AS: "Invito con il ruolo: {{role}}. Valido fino al {{date}}.",
+  ROLE_USER: "utente",
+  ROLE_ADMIN: "amministratore",
+  EMAIL_LOCKED: "L’invito è stato fatto per questo indirizzo.",
+  SETUP_HEADER: "Imposta la password dell’account",
+  RESET_HEADER: "Cambia password",
   ERRORS: {
     INVALID_EMAIL: "Inserisci un indirizzo e-mail valido.",
     INVALID_USERNAME: "Il nome utente deve avere tra 3 e 50 caratteri.",
@@ -20,6 +31,7 @@ export default {
     PASSWORD_MINLENGTH: "La password deve avere almeno 8 caratteri.",
     PASSWORD_PATTERN: "La password deve contenere una lettera maiuscola, una minuscola, un numero e un simbolo.",
     PASSWORDS_MISMATCH: "Le password non coincidono.",
-    EMAIL_IN_USE: "L'e-mail o il nome utente è già in uso."
+    EMAIL_IN_USE: "L'e-mail o il nome utente è già in uso.",
+    INVITATION_EMAIL: "L’invito è per un altro indirizzo e-mail."
   }
 };

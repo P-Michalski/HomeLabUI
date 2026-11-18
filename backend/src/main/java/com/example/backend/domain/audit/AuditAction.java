@@ -7,6 +7,7 @@ public enum AuditAction {
     LOGIN_MFA_FAILED(AuditCategory.AUTH),
     LOGIN_BACKUP_CODE(AuditCategory.AUTH),
     OAUTH_LOGIN(AuditCategory.AUTH),
+    ACCOUNT_CREATED(AuditCategory.AUTH),
     LOGOUT(AuditCategory.AUTH),
 
     PASSWORD_CHANGED(AuditCategory.ACCOUNT),
@@ -19,6 +20,11 @@ public enum AuditAction {
 
     USER_UPDATED(AuditCategory.ADMIN),
     PASSWORD_RESET_LINK_CREATED(AuditCategory.ADMIN),
+    USER_CREATED(AuditCategory.ADMIN),
+    USER_DELETED(AuditCategory.ADMIN),
+    PERMISSIONS_CHANGED(AuditCategory.ADMIN),
+    INVITATION_CREATED(AuditCategory.ADMIN),
+    INVITATION_REVOKED(AuditCategory.ADMIN),
 
     INTEGRATION_CREATED(AuditCategory.INTEGRATION),
     INTEGRATION_UPDATED(AuditCategory.INTEGRATION),
