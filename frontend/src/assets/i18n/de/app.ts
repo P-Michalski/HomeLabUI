@@ -1018,6 +1018,55 @@ export default {
       REVOKED: "Widerrufen"
     }
   },
+  TOUR: {
+    SKIP: "Überspringen",
+    BACK: "Zurück",
+    NEXT: "Weiter",
+    START: "Los geht's",
+    FINISH: "Fertig",
+    REPLAY: "Einführung",
+    WELCOME: {
+      TITLE: "Willkommen bei HomeLabUI!",
+      TEXT: "In einer Minute zeigen wir dir, wo alles ist: Dashboards mit Widgets, Integrationen mit deinen Diensten, Überwachung und Einstellungen. Mit den Pfeiltasten geht es weiter, Esc schließt die Einführung."
+    },
+    BOARDS: {
+      TITLE: "Dashboards",
+      TEXT: "Deine Dashboards mit Widgets. Mit dem Plus legst du ein neues an – leer oder aus einer fertigen Vorlage –, mit einem Klick wechselst du zwischen ihnen."
+    },
+    ADD_WIDGET: {
+      TITLE: "Widgets hinzufügen",
+      TEXT: "Bearbeiten schaltet den Bearbeitungsmodus ein: Dort fügst du Widgets mit Daten deiner Integrationen hinzu, verschiebst sie und änderst ihre Größe."
+    },
+    INTEGRATIONS: {
+      TITLE: "Integrationen",
+      TEXT: "Integrationen verbinden die App mit Diensten in deinem Homelab, etwa Proxmox oder Pi-hole. Ein Administrator gibt sie frei – frag ihn, wenn etwas fehlt.",
+      TEXT_ADMIN: "Integrationen verbinden die App mit Diensten in deinem Homelab, etwa Proxmox oder Pi-hole. Hier fügst du sie hinzu – Adresse und API-Schlüssel genügen; Geheimnisse werden verschlüsselt und nie an den Browser zurückgegeben."
+    },
+    MONITORING: {
+      TITLE: "Überwachung",
+      TEXT: "Das Problemprotokoll sammelt Ausfälle aller Dienste; Verfügbarkeit, Zeitleiste, Homelab-Karte, Kapazität und Updates zeigen den Zustand des ganzen Labs."
+    },
+    AUTOMATION: {
+      TITLE: "Automatisierungen und Benachrichtigungen",
+      TEXT: "Lege Regeln fest wie „wenn eine Festplatte voll wird, schicke eine Benachrichtigung“ und die Kanäle für Alarme: E-Mail, Discord, ntfy und mehr."
+    },
+    USERS: {
+      TITLE: "Benutzer",
+      TEXT: "Als Administrator legst du hier Konten an, verschickst Einladungen und bestimmst, welche Integrationen jede Person sieht."
+    },
+    SETTINGS: {
+      TITLE: "Aussehen und Sicherheit",
+      TEXT: "Hier änderst du Design und Farben; unter Sicherheit schaltest du die Zwei-Faktor-Anmeldung ein und siehst, wo du angemeldet bist."
+    },
+    ACCOUNT: {
+      TITLE: "Dein Konto",
+      TEXT: "Über dem Konto wählst du die Sprache. Das Kontomenü öffnet die Profileinstellungen und startet diese Einführung erneut."
+    },
+    DONE: {
+      TITLE: "Alles bereit!",
+      TEXT: "Das war's. Füge zuerst ein Widget zu einem Dashboard hinzu – die Einführung findest du jederzeit im Kontomenü."
+    }
+  },
   NAV: {
     LABEL: "Hauptnavigation",
     MONITORING: "Überwachung",

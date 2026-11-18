@@ -1018,6 +1018,55 @@ export default {
       REVOKED: "Revogado"
     }
   },
+  TOUR: {
+    SKIP: "Saltar",
+    BACK: "Voltar",
+    NEXT: "Seguinte",
+    START: "Começar",
+    FINISH: "Concluído",
+    REPLAY: "Visita guiada",
+    WELCOME: {
+      TITLE: "Bem-vindo ao HomeLabUI!",
+      TEXT: "Num minuto mostramos onde está cada coisa: painéis com widgets, integrações com os seus serviços, monitorização e definições. Avance com as setas; Esc fecha a visita."
+    },
+    BOARDS: {
+      TITLE: "Painéis",
+      TEXT: "Os seus painéis com widgets. O mais cria um novo – vazio ou a partir de um esquema pronto – e um clique muda entre eles."
+    },
+    ADD_WIDGET: {
+      TITLE: "Adicionar widgets",
+      TEXT: "Editar ativa o modo de edição: nele adiciona widgets com dados das integrações, move-os e redimensiona-os."
+    },
+    INTEGRATIONS: {
+      TITLE: "Integrações",
+      TEXT: "As integrações ligam a aplicação aos serviços do seu homelab, como Proxmox ou Pi-hole. Um administrador partilha-as – peça-lhe acesso se faltar algo.",
+      TEXT_ADMIN: "As integrações ligam a aplicação aos serviços do seu homelab, como Proxmox ou Pi-hole. Adicione-as aqui – bastam um endereço e uma chave de API; os segredos são cifrados e nunca voltam ao navegador."
+    },
+    MONITORING: {
+      TITLE: "Monitorização",
+      TEXT: "O registo de problemas junta as falhas de todos os serviços; disponibilidade, cronologia, mapa do homelab, capacidade e atualizações mostram o estado de tudo."
+    },
+    AUTOMATION: {
+      TITLE: "Automações e notificações",
+      TEXT: "Defina regras como «se um disco estiver a encher, enviar uma notificação» e os canais dos alertas: e-mail, Discord, ntfy e outros."
+    },
+    USERS: {
+      TITLE: "Utilizadores",
+      TEXT: "Como administrador, cria aqui contas, envia convites e escolhe que integrações cada pessoa vê."
+    },
+    SETTINGS: {
+      TITLE: "Aspeto e segurança",
+      TEXT: "Aqui muda o tema e as cores; em Segurança ativa o início de sessão em dois passos e vê onde tem sessão iniciada."
+    },
+    ACCOUNT: {
+      TITLE: "A sua conta",
+      TEXT: "Acima da conta escolhe o idioma. O menu da conta abre as definições do perfil e volta a iniciar esta visita."
+    },
+    DONE: {
+      TITLE: "Tudo pronto!",
+      TEXT: "É tudo. Comece por adicionar um widget a um painel – a visita está sempre no menu da conta."
+    }
+  },
   NAV: {
     LABEL: "Navegação principal",
     MONITORING: "Monitorização",

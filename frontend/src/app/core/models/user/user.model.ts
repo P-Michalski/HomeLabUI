@@ -18,6 +18,8 @@ export interface UserResponse {
   mfaEnabled: boolean;
   enabled: boolean;
   locked: boolean;
+  /** Whether the first-login tour was finished or skipped. */
+  onboardingCompleted?: boolean;
 }
 
 

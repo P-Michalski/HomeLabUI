@@ -16,7 +16,7 @@
       </div>
 
       <nav class="sidebar-nav">
-        <div class="nav-section">
+        <div class="nav-section" data-tour="boards">
           <div class="nav-heading">
             <span class="sidebar-text">{{ 'APP.DASHBOARD.BOARDS' | translate }}</span>
             <button type="button" class="icon-button icon-button--small" (click)="newBoard()"
@@ -36,10 +36,10 @@
         </div>
 
         @for (section of sections(); track section.label) {
-          <div class="nav-section">
+          <div class="nav-section" [attr.data-tour]="section.tour ?? null">
             <div class="nav-heading"><span class="sidebar-text">{{ section.label | translate }}</span></div>
             @for (item of section.items; track item.label) {
-              <a class="nav-item" [routerLink]="item.path" [queryParams]="item.query ?? null"
+              <a class="nav-item" [routerLink]="item.path" [queryParams]="item.query ?? null" [attr.data-tour]="item.tour ?? null"
                  [class.nav-item--active]="isActive(item)" [attr.aria-current]="isActive(item) ? 'page' : null"
                  [pTooltip]="item.label | translate" tooltipPosition="right" [tooltipDisabled]="!layout.collapsed()">
                 <i [class]="item.icon + ' nav-icon'" aria-hidden="true"></i>
@@ -68,7 +68,7 @@
           <span class="sidebar-text truncate">{{ currentLanguage().name }}</span>
           <i class="pi pi-chevron-up sidebar-text ml-auto text-xs" aria-hidden="true"></i>
         </button>
-        <app-user-menu [compact]="layout.collapsed()"></app-user-menu>
+        <app-user-menu [compact]="layout.collapsed()" data-tour="account"></app-user-menu>
       </div>
     </aside>
 
@@ -102,5 +102,6 @@
     <main class="shell-content">
       <router-outlet/>
     </main>
+    <app-tour/>
   </div>
 </div>

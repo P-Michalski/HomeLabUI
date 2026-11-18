@@ -1019,6 +1019,55 @@ export default {
       REVOKED: "Revoked"
     }
   },
+  TOUR: {
+    SKIP: "Skip",
+    BACK: "Back",
+    NEXT: "Next",
+    START: "Let's go",
+    FINISH: "Done",
+    REPLAY: "Tour",
+    WELCOME: {
+      TITLE: "Welcome to HomeLabUI!",
+      TEXT: "In a minute we'll show you where things are: boards with widgets, integrations with your services, monitoring and settings. Use the arrow keys to move on; Esc closes the tour."
+    },
+    BOARDS: {
+      TITLE: "Boards",
+      TEXT: "Your boards with widgets. The plus makes a new one – empty or from a ready layout – and a click switches between them."
+    },
+    ADD_WIDGET: {
+      TITLE: "Adding widgets",
+      TEXT: "Edit turns on edit mode: there you add widgets with data from your integrations, move them and resize them."
+    },
+    INTEGRATIONS: {
+      TITLE: "Integrations",
+      TEXT: "Integrations connect the app to services in your homelab, such as Proxmox or Pi-hole. An administrator shares them – ask them for access if something is missing.",
+      TEXT_ADMIN: "Integrations connect the app to services in your homelab, such as Proxmox or Pi-hole. Add them here – an address and an API key are enough, and secrets are encrypted and never sent back to the browser."
+    },
+    MONITORING: {
+      TITLE: "Monitoring",
+      TEXT: "The problem log collects failures from every service, and uptime, the timeline, the homelab map, capacity and updates show the state of the whole lab."
+    },
+    AUTOMATION: {
+      TITLE: "Automations and notifications",
+      TEXT: "Set rules such as “if a disk is filling up, send a notification”, and the channels alerts go to: e-mail, Discord, ntfy and more."
+    },
+    USERS: {
+      TITLE: "Users",
+      TEXT: "As an administrator you create accounts here, send invitations and choose which integrations each person sees."
+    },
+    SETTINGS: {
+      TITLE: "Appearance and security",
+      TEXT: "Change the theme and colours here; under Security you turn on two-step login and see where you are signed in."
+    },
+    ACCOUNT: {
+      TITLE: "Your account",
+      TEXT: "Above your account you pick the language. The account menu opens your profile settings and lets you run this tour again."
+    },
+    DONE: {
+      TITLE: "All set!",
+      TEXT: "That's it. Start by adding a widget to a board – and you can always find the tour in the account menu."
+    }
+  },
   NAV: {
     LABEL: "Main navigation",
     MONITORING: "Monitoring",

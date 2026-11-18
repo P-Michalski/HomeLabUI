@@ -103,4 +103,17 @@ class UserServiceUpdateTest {
         assertEquals("https://example.com/a.png", member.getAvatarUrl());
         assertEquals("pl", member.getLocale());
     }
+
+    @Test
+    void finishingTheTourIsRememberedOnce() {
+        assertFalse(com.example.backend.application.dto.user.UserResponse.fromEntity(member).isOnboardingCompleted());
+
+        var first = service.completeOnboarding("member");
+        var when = member.getOnboardingCompletedAt();
+        var again = service.completeOnboarding("member");
+
+        assertTrue(first.isOnboardingCompleted());
+        assertTrue(again.isOnboardingCompleted());
+        assertEquals(when, member.getOnboardingCompletedAt());
+    }
 }

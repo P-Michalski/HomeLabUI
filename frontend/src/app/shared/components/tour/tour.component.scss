@@ -1,0 +1,68 @@
+// Above the drawer (1101) and PrimeNG overlays, below nothing the tour needs.
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+}
+
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.55);
+}
+
+// The highlighted element: a hole in the dark layer, made by a huge shadow around a transparent box.
+.tour-spot {
+  position: absolute;
+  border-radius: 0.6rem;
+  box-shadow: 0 0 0 2px var(--p-primary-color), 0 0 0 9999px rgb(0 0 0 / 0.55);
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 1201;
+  width: min(340px, calc(100vw - 32px));
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(var(--hl-gray-200));
+  border-radius: 0.75rem;
+  background: rgb(var(--hl-card));
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
+  transition: top 0.2s ease, left 0.2s ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+  }
+}
+
+.tour-card--centred {
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 32px));
+  transform: translate(-50%, -50%);
+}
+
+.tour-dots {
+  display: flex;
+  gap: 4px;
+  margin-top: 0.85rem;
+}
+
+.tour-dot {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: rgb(var(--hl-gray-200));
+}
+
+.tour-dot--on {
+  background: var(--p-primary-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot,
+  .tour-card {
+    transition: none;
+  }
+}
