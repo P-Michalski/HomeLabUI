@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,7 @@ public class IntegrationService {
     private final AuditService audit;
     private final com.example.backend.application.service.live.WidgetDataFetcher fetcher;
 
-    private static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue", "clientKey");
+    public static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue", "clientKey");
 
     private IntegrationResponse mapToResponse(Integration integration) {
         return new IntegrationResponse(
@@ -177,6 +178,7 @@ public class IntegrationService {
                 .url(request.url())
                 .authType(request.authType())
                 .authCredentials(serializeCredentials(request.authCredentials()))
+                .credentialsChangedAt(ZonedDateTime.now())
                 .settings(request.settings())
                 .isActive(request.isActive())
                 .build();
@@ -194,7 +196,11 @@ public class IntegrationService {
         existing.setType(request.type());
         existing.setUrl(request.url());
 
-        existing.setAuthCredentials(serializeCredentials(mergeWithStoredSecrets(existing, request)));
+        String credentials = serializeCredentials(mergeWithStoredSecrets(existing, request));
+        if (!java.util.Objects.equals(existing.getAuthCredentials(), credentials) || existing.getAuthType() != request.authType()) {
+            markSecretChanged(existing, null);
+        }
+        existing.setAuthCredentials(credentials);
         existing.setAuthType(request.authType());
 
         if (request.settings() != null) {
@@ -218,6 +224,60 @@ public class IntegrationService {
         if (existing.isActive() != request.isActive()) changes.add(request.isActive() ? "turned on" : "turned off");
         if (request.settings() != null && !request.settings().equals(existing.getSettings())) changes.add("settings");
         return changes.isEmpty() ? "no changes" : String.join(", ", changes);
+    }
+
+    /** A new secret: its age starts again, and an expiry known for the old one no longer applies. */
+    private static void markSecretChanged(Integration integration, ZonedDateTime expiresAt) {
+        integration.setCredentialsChangedAt(ZonedDateTime.now());
+        integration.setCredentialsExpireAt(expiresAt);
+        integration.setCredentialsExpirySource(expiresAt == null ? null : "MANUAL");
+    }
+
+    /**
+     * Replaces an integration's secret. The new one is tried against the service first and saved only when the
+     * service accepts it, so a typo cannot cut the dashboard off. Fields that are not secret (a username, a header
+     * name) stay as they are unless new ones are given.
+     *
+     * @param expiresAt when the new secret stops working, if the person knows; null otherwise
+     */
+    public Integration rotateSecret(UUID id, Map<String, String> secret, ZonedDateTime expiresAt) {
+        Integration existing = getIntegrationEntityById(id);
+        if (existing.getAuthType() == com.example.backend.domain.integrations.integration.IntegrationAuthType.NONE) {
+            throw new IllegalStateException("This integration has no secret.");
+        }
+        Map<String, String> merged = new HashMap<>(deserializeCredentials(existing.getAuthCredentials()));
+        secret.forEach((key, value) -> {
+            if (value != null && !value.isBlank()) merged.put(key, value);
+        });
+        if (SECRET_CREDENTIAL_KEYS.stream().noneMatch(key -> secret.get(key) != null && !secret.get(key).isBlank())) {
+            throw new IllegalStateException("Enter the new secret.");
+        }
+        String credentials = serializeCredentials(merged);
+        try {
+            runConnectionTest(Integration.builder()
+                    .type(existing.getType())
+                    .url(existing.getUrl())
+                    .authType(existing.getAuthType())
+                    .authCredentials(credentials)
+                    .settings(existing.getSettings())
+                    .build());
+        } catch (RuntimeException e) {
+            audit.record(AuditAction.SECRET_ROTATED, false, existing.getName(), "the service refused the new secret");
+            throw new IllegalStateException("The service did not accept the new secret, so the old one was kept. " + e.getMessage());
+        }
+        existing.setAuthCredentials(credentials);
+        markSecretChanged(existing, expiresAt);
+        Integration saved = integrationRepository.save(existing);
+        fetcher.forgetIntegration(id);
+        audit.record(AuditAction.SECRET_ROTATED, true, saved.getName(), expiresAt == null ? null : "expires " + expiresAt.toLocalDate());
+        return saved;
+    }
+
+    /** The names of the stored login fields (never their values), e.g. ["username", "password"]. */
+    public java.util.List<String> credentialFields(Integration integration) {
+        return deserializeCredentials(integration.getAuthCredentials()).entrySet().stream()
+                .filter(entry -> entry.getValue() != null && !entry.getValue().isBlank())
+                .map(Map.Entry::getKey).sorted().toList();
     }
 
     public void deleteIntegration(UUID id) {
