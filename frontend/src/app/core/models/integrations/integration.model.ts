@@ -66,6 +66,8 @@ export enum IntegrationType {
   WG_EASY = 'WG_EASY',
   BACKREST = 'BACKREST',
   BESZEL = 'BESZEL',
+  NETALERTX = 'NETALERTX',
+  CROWDSEC = 'CROWDSEC',
   CUSTOM = 'CUSTOM'
 }
 

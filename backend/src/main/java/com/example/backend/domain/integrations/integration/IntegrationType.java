@@ -56,5 +56,7 @@ public enum IntegrationType {
     WG_EASY,
     BACKREST,
     BESZEL,
+    NETALERTX,
+    CROWDSEC,
     CUSTOM
 }

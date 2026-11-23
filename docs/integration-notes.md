@@ -466,6 +466,25 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Agents older than the hub show up in the update center with instructions: an agent is updated where it runs (a new `henrygd/beszel-agent` image, or `beszel-agent update`). The hub's own new versions are not reported by its API.
 - Developed and tested against Beszel 0.21.2 with four agents in Docker containers in Proxmox LXC containers, and two memory alerts, both firing.
 
+## NetAlertX
+
+- [NetAlertX](https://github.com/netalertx/NetAlertX) (formerly Pi.Alert) scans the network and keeps a list of every device it has seen. Use the address of its **API port**, by default `http://<host>:20212`, not the web interface on 20211.
+- Choose **API Token** with the token from **Settings → General → API token** (`API_TOKEN` in `app.conf`); it is sent as a bearer token.
+- **Devices** lists every device (archived ones are left out), devices that went down and new ones first. **New Devices** lists the devices nobody has marked as known yet; administrators can mark one as known, which NetAlertX then stops listing as new. **Events** shows recent connections, disconnections, new devices and address changes.
+- A device set to alert when it goes offline, and that did, is an error in the problem log. New devices are warnings; more than five new devices become one warning, so a first scan does not flood the log.
+- NetAlertX stores times in UTC.
+- NetAlertX's API does not report new versions, so there is no update information for it.
+- Developed and tested against NetAlertX 26.10 in Docker (host network, `NET_RAW`) inside an unprivileged Proxmox LXC container, scanning the lab network with ARP. Keep `/data/config` and `/data/db` on volumes: newer images keep the configuration there.
+
+## CrowdSec
+
+- [CrowdSec](https://www.crowdsec.net/) detects attacks in logs (scenarios) and decides who to block (decisions). The integration reads the **Local API**, by default `http://<host>:8080`.
+- Add a machine for the dashboard with `cscli machines add homelabui --password '<password>' -f /dev/null` and choose **Machine and Password** with that name and password. A machine can read alerts and delete decisions; a bouncer key cannot read alerts, so it is not enough.
+- **Decisions** shows active bans with their reason, origin (detected, added by hand or a community list) and time left; administrators can remove a ban. **Alerts** shows recent alerts with the scenario, the source address, its country and network when CrowdSec knows them, and how many events triggered it.
+- Alerts are what CrowdSec already handled, so they are not added to the problem log.
+- The Local API reports no version, so there is no update information for it. Network discovery does not recognise the Local API, which has no page of its own.
+- Developed and tested against CrowdSec 1.8.2 in Docker, with bans added by hand and a real `crowdsecurity/ssh-bf` alert from failed SSH logins in a demo log.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

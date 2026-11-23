@@ -246,6 +246,14 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.BESZEL]: [
     {label: 'Email and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // The API token from Settings → General, sent as a bearer token to the API port (20212).
+  [IntegrationType.NETALERTX]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // A machine added with "cscli machines add": its name and password.
+  [IntegrationType.CROWDSEC]: [
+    {label: 'Machine and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.WG_EASY]: [
     {label: 'Username and Password', value: IntegrationAuthType.BASIC}
   ],
@@ -391,6 +399,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'WireGuard (wg-easy)', value: IntegrationType.WG_EASY},
     {label: 'Backrest', value: IntegrationType.BACKREST},
     {label: 'Beszel', value: IntegrationType.BESZEL},
+    {label: 'NetAlertX', value: IntegrationType.NETALERTX},
+    {label: 'CrowdSec', value: IntegrationType.CROWDSEC},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

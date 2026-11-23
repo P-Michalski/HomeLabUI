@@ -291,4 +291,46 @@ class ProblemSourcesTest {
         assertEquals(1, found.size());
         assertEquals("WireGuard client old-router has expired", found.get(0).title());
     }
+
+    @Test
+    void readsBackrestPlansThatFailedOrWarned() {
+        List<ProblemSources.Found> found = read(IntegrationType.BACKREST, 0, List.of(
+                Map.of("id", "photos", "status", "ERROR", "lastBackupAt", 1_795_460_000_000L),
+                Map.of("id", "docs", "status", "WARNING", "lastBackupAt", 1_795_460_000_000L),
+                Map.of("id", "configs", "status", "SUCCESS")));
+        assertEquals(List.of("bad", "warning"), found.stream().map(ProblemSources.Found::severity).toList());
+        assertEquals("Backup photos failed", found.get(0).title());
+    }
+
+    @Test
+    void readsBeszelMachinesDownAndFiringAlerts() {
+        List<ProblemSources.Found> down = read(IntegrationType.BESZEL, 0, List.of(
+                Map.of("name", "nas", "host", "192.168.1.5", "status", "down"), Map.of("name", "pi", "status", "up")));
+        List<ProblemSources.Found> alerts = read(IntegrationType.BESZEL, 1, List.of(
+                Map.of("system", "nas", "name", "Memory", "value", 60, "triggered", true), Map.of("system", "pi", "name", "CPU", "triggered", false)));
+        assertEquals("nas is down", down.get(0).title());
+        assertEquals(1, alerts.size());
+        assertEquals("Memory alert on nas", alerts.get(0).title());
+    }
+
+    @Test
+    void readsNetAlertXDevicesOfflineAndNewOnesAndGroupsManyNewOnes() {
+        List<Map<String, Object>> devices = new ArrayList<>(List.of(
+                Map.of("mac", "aa:aa:aa:aa:aa:01", "name", "nas", "ip", "192.168.1.5", "online", false, "alertDown", true, "isNew", false),
+                Map.of("mac", "aa:aa:aa:aa:aa:02", "vendor", "CANON INC.", "ip", "192.168.1.6", "online", true, "alertDown", false, "isNew", true)));
+        List<ProblemSources.Found> found = read(IntegrationType.NETALERTX, 0, devices);
+        assertEquals("nas is offline", found.get(0).title());
+        assertEquals("bad", found.get(0).severity());
+        assertEquals("New device on the network: CANON INC.", found.get(1).title());
+        assertEquals("192.168.1.6, aa:aa:aa:aa:aa:02", found.get(1).detail());
+        // Two unnamed devices from one maker get the same title; the MAC keeps them apart in the problem log.
+        assertEquals("new-device/aa:aa:aa:aa:aa:02", found.get(1).key());
+
+        for (int i = 0; i < 6; i++) {
+            devices.add(Map.of("mac", "bb:bb:bb:bb:bb:0" + i, "online", true, "alertDown", false, "isNew", true));
+        }
+        found = read(IntegrationType.NETALERTX, 0, devices);
+        assertEquals(2, found.size());
+        assertEquals("7 new devices on the network", found.get(1).title());
+    }
 }

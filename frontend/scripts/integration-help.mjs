@@ -60,6 +60,8 @@ const SECTIONS = {
   'WireGuard (wg-easy)': ['WG_EASY'],
   'Backrest': ['BACKREST'],
   'Beszel': ['BESZEL'],
+  'NetAlertX': ['NETALERTX'],
+  'CrowdSec': ['CROWDSEC'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],

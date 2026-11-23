@@ -232,7 +232,8 @@ public class IntegrationWatcher {
                 Object data = jsonMapper.convertValue(adapter.getWidgetData(probe, integration), Object.class);
                 checked.add(new CheckedSource(integration.getId(), source.widgetType().name()));
                 for (ProblemSources.Found found : source.read().apply(data)) {
-                    reports.add(new Report(integration.getId() + "|" + source.widgetType().name() + "|" + ProblemSources.stableTitle(found.title()),
+                    String identity = found.key() != null ? "key:" + found.key() : ProblemSources.stableTitle(found.title());
+                    reports.add(new Report(integration.getId() + "|" + source.widgetType().name() + "|" + identity,
                             integration.getId(), integration.getName(), source.widgetType().name(), found.severity(), found.title(), found.detail()));
                 }
             } catch (RuntimeException e) {

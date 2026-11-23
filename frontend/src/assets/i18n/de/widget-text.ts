@@ -5,6 +5,39 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_DE: WidgetLanguage = {
   locale: "de-DE",
   texts: {
+    "Disconnected": "Getrennt",
+    "New device": "Neues Gerät",
+    "Went offline": "Offline gegangen",
+    "Back online": "Wieder online",
+    "Address changed": "Adresse geändert",
+    "Known device": "Bekanntes Gerät",
+    "Mark this device as known? It will no longer be listed as new.": "Dieses Gerät als bekannt markieren? Es wird nicht mehr als neu aufgeführt.",
+    "Favorites": "Favoriten",
+    "No new devices": "Keine neuen Geräte",
+    "No events": "Keine Ereignisse",
+    "Detected": "Erkannt",
+    "Added by hand": "Von Hand hinzugefügt",
+    "Community list": "Community-Liste",
+    "From the console": "Aus der Konsole",
+    "Unban": "Sperre aufheben",
+    "Remove this decision? The address will be let in again.": "Diese Entscheidung entfernen? Die Adresse wird wieder durchgelassen.",
+    "Active decisions": "Aktive Entscheidungen",
+    "Blocked addresses": "Gesperrte Adressen",
+    "Alerts today": "Alarme heute",
+    "Most detected": "Am häufigsten erkannt",
+    "Last alert": "Letzter Alarm",
+    "Nobody is blocked": "Niemand ist gesperrt",
+    "Ban": "Sperre",
+    "New Devices": "Neue Geräte",
+    "Events": "Ereignisse",
+    "Decisions": "Entscheidungen",
+    "Counts of the devices on the network: online, offline, new and favorites.": "Anzahl der Geräte im Netzwerk: online, offline, neu und Favoriten.",
+    "Every device on the network with its address and maker, offline and new ones first.": "Jedes Gerät im Netzwerk mit Adresse und Hersteller, Offline- und neue Geräte zuerst.",
+    "Devices nobody has marked as known yet, newest first, with a button to mark one as known.": "Geräte, die noch niemand als bekannt markiert hat, die neuesten zuerst, mit einer Schaltfläche zum Markieren.",
+    "Recent network events: devices that connected, left, appeared or changed their address.": "Letzte Netzwerkereignisse: Geräte, die sich verbunden, getrennt, neu gezeigt oder ihre Adresse geändert haben.",
+    "Active decisions, blocked addresses, alerts in the last day and the most detected scenario.": "Aktive Entscheidungen, gesperrte Adressen, Alarme des letzten Tages und das am häufigsten erkannte Szenario.",
+    "Active bans with their reason, origin and time left. Administrators can remove a ban.": "Aktive Sperren mit Grund, Herkunft und Restzeit. Administratoren können eine Sperre aufheben.",
+    "Recent alerts: which scenario fired, for which address, and how many events it saw.": "Letzte Alarme: welches Szenario ausgelöst hat, für welche Adresse und wie viele Ereignisse es sah.",
     "Succeeded": "Erfolgreich",
     "Finished with warnings": "Mit Warnungen beendet",
     "Never ran": "Noch nie gelaufen",
@@ -1023,6 +1056,14 @@ export const WIDGET_LANGUAGE_DE: WidgetLanguage = {
     warning: "Warnung"
   },
   rules: [
+    [
+      "(\\d+) down",
+      "$1 ausgefallen"
+    ],
+    [
+      "(\\d+) events",
+      "$1 Ereignisse"
+    ],
     [
       "(\\d+) failed",
       "$1 fehlgeschlagen"

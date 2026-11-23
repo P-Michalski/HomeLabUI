@@ -2761,6 +2761,76 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Alert rules for each machine and whether they are firing.'
   },
   {
+    type: WidgetType.NETALERTX_OVERVIEW,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Counts of the devices on the network: online, offline, new and favorites.'
+  },
+  {
+    type: WidgetType.NETALERTX_DEVICES,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Devices',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'devices',
+    description: 'Every device on the network with its address and maker, offline and new ones first.'
+  },
+  {
+    type: WidgetType.NETALERTX_NEW_DEVICES,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'New Devices',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'new-devices',
+    description: 'Devices nobody has marked as known yet, newest first, with a button to mark one as known.'
+  },
+  {
+    type: WidgetType.NETALERTX_EVENTS,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Events',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'events',
+    description: 'Recent network events: devices that connected, left, appeared or changed their address.'
+  },
+  {
+    type: WidgetType.CROWDSEC_OVERVIEW,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Active decisions, blocked addresses, alerts in the last day and the most detected scenario.'
+  },
+  {
+    type: WidgetType.CROWDSEC_DECISIONS,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Decisions',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'decisions',
+    description: 'Active bans with their reason, origin and time left. Administrators can remove a ban.'
+  },
+  {
+    type: WidgetType.CROWDSEC_ALERTS,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Alerts',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'alerts',
+    description: 'Recent alerts: which scenario fired, for which address, and how many events it saw.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

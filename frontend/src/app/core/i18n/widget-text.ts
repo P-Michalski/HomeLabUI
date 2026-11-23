@@ -180,6 +180,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Unloads (.+)$/, m => `Zwolni pamięć ${m[1]}`],
   [/^Updated (.+)$/, m => `Zaktualizowano ${m[1]}`],
   [/^Update to (.+)$/, m => `Aktualizuj do ${m[1]}`],
+  [/^(\d+) down$/, m => `niedostępne: ${m[1]}`],
+  [/^(\d+) events$/, m => `zdarzenia: ${m[1]}`],
   [/^(\d+) failed$/, m => `nieudane: ${m[1]}`],
   [/^(\d+) paused$/, m => `wstrzymane: ${m[1]}`],
   [/^Disk (.+)$/, m => `Dysk ${m[1]}`],

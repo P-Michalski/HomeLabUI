@@ -5,6 +5,39 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_PT: WidgetLanguage = {
   locale: "pt-PT",
   texts: {
+    "Disconnected": "Desligado",
+    "New device": "Dispositivo novo",
+    "Went offline": "Ficou offline",
+    "Back online": "De novo online",
+    "Address changed": "Endereço alterado",
+    "Known device": "Dispositivo conhecido",
+    "Mark this device as known? It will no longer be listed as new.": "Marcar este dispositivo como conhecido? Deixará de aparecer como novo.",
+    "Favorites": "Favoritos",
+    "No new devices": "Sem dispositivos novos",
+    "No events": "Sem eventos",
+    "Detected": "Detetado",
+    "Added by hand": "Adicionado manualmente",
+    "Community list": "Lista da comunidade",
+    "From the console": "Da consola",
+    "Unban": "Remover bloqueio",
+    "Remove this decision? The address will be let in again.": "Remover esta decisão? O endereço voltará a ter acesso.",
+    "Active decisions": "Decisões ativas",
+    "Blocked addresses": "Endereços bloqueados",
+    "Alerts today": "Alertas de hoje",
+    "Most detected": "O mais detetado",
+    "Last alert": "Último alerta",
+    "Nobody is blocked": "Ninguém está bloqueado",
+    "Ban": "Bloqueio",
+    "New Devices": "Dispositivos novos",
+    "Events": "Eventos",
+    "Decisions": "Decisões",
+    "Counts of the devices on the network: online, offline, new and favorites.": "Número de dispositivos na rede: online, offline, novos e favoritos.",
+    "Every device on the network with its address and maker, offline and new ones first.": "Cada dispositivo da rede com o endereço e o fabricante, primeiro os offline e novos.",
+    "Devices nobody has marked as known yet, newest first, with a button to mark one as known.": "Dispositivos que ninguém marcou ainda como conhecidos, os mais recentes primeiro, com um botão para os marcar.",
+    "Recent network events: devices that connected, left, appeared or changed their address.": "Eventos recentes da rede: dispositivos que se ligaram, saíram, apareceram ou mudaram de endereço.",
+    "Active decisions, blocked addresses, alerts in the last day and the most detected scenario.": "Decisões ativas, endereços bloqueados, alertas do último dia e o cenário mais detetado.",
+    "Active bans with their reason, origin and time left. Administrators can remove a ban.": "Bloqueios ativos com o motivo, a origem e o tempo restante. Os administradores podem remover um bloqueio.",
+    "Recent alerts: which scenario fired, for which address, and how many events it saw.": "Alertas recentes: que cenário disparou, para que endereço e quantos eventos viu.",
     "Succeeded": "Concluída",
     "Finished with warnings": "Concluída com avisos",
     "Never ran": "Nunca executado",
@@ -1023,6 +1056,14 @@ export const WIDGET_LANGUAGE_PT: WidgetLanguage = {
     warning: "aviso"
   },
   rules: [
+    [
+      "(\\d+) down",
+      "$1 em baixo"
+    ],
+    [
+      "(\\d+) events",
+      "$1 eventos"
+    ],
     [
       "(\\d+) failed",
       "$1 falharam"
