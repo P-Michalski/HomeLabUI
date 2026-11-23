@@ -44,6 +44,7 @@ public class DashboardService {
     private final DashboardTemplateCatalog templateCatalog;
     private final IntegrationService integrationService;
     private final IntegrationSecurityService integrationSecurityService;
+    private final BoardHistoryService history;
 
     private DashboardWidgetResponse mapToResponse(DashboardWidget widget) {
         return new DashboardWidgetResponse(
@@ -97,6 +98,7 @@ public class DashboardService {
     @Transactional
     public DashboardResponse renameDashboard(UUID dashboardId, UUID userId, DashboardRequest request) {
         Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
+        history.beforeChange(dashboardId);
         dashboard.setName(request.name().trim());
         return mapToResponse(dashboardRepository.save(dashboard));
     }
@@ -105,6 +107,7 @@ public class DashboardService {
     @Transactional
     public DashboardResponse setIcon(UUID dashboardId, UUID userId, String icon) {
         Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
+        history.beforeChange(dashboardId);
         dashboard.setIcon(icon == null || icon.isBlank() ? null : icon);
         return mapToResponse(dashboardRepository.save(dashboard));
     }
@@ -133,6 +136,7 @@ public class DashboardService {
         Dashboard dashboard = request.dashboardId() == null
                 ? getOrCreateFirstDashboard(currentUser.getId())
                 : getOwnedDashboard(request.dashboardId(), currentUser.getId());
+        history.beforeChange(dashboard.getId());
 
         DashboardWidget widget = DashboardWidget.builder()
                 .userId(currentUser.getId())
@@ -158,6 +162,7 @@ public class DashboardService {
         if (!widget.getUserId().equals(userId)) {
             throw new AccessDeniedException("You cannot delete a widget that does not belong to you.");
         }
+        history.beforeChange(widget.getDashboardId());
 
         widgetRepository.delete(widget);
     }
@@ -170,6 +175,7 @@ public class DashboardService {
         if (!widget.getUserId().equals(userId)) {
             throw new AccessDeniedException("You cannot change a widget that does not belong to you.");
         }
+        history.beforeChange(widget.getDashboardId());
 
         widget.setSettings(settings);
         widgetRepository.save(widget);
@@ -177,6 +183,9 @@ public class DashboardService {
 
     @Transactional
     public void saveLayout(List<WidgetLayoutDto> newLayout, UUID userId) {
+        newLayout.stream().map(dto -> widgetRepository.findById(dto.id()).orElse(null))
+                .filter(widget -> widget != null && widget.getUserId().equals(userId))
+                .map(DashboardWidget::getDashboardId).distinct().forEach(history::beforeChange);
         for (WidgetLayoutDto dto : newLayout) {
             widgetRepository.findById(dto.id()).ifPresent(w -> {
                 if (w.getUserId().equals(userId)) {

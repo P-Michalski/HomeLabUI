@@ -130,6 +130,7 @@ export default {
     TOOLTIP: "Kiosk-Modus: Vollbild, Dashboards im Wechsel"
   },
   MENU: {
+    BACKUP: "Sicherung",
     PLUGINS: "Plugins",
     SECRETS: "Geheimnisse",
     ACCOUNT: "Konto: {{name}}",
@@ -701,6 +702,61 @@ export default {
       QUERY_PARAM: "API-Schlüssel in der Adresse"
     }
   },
+  BACKUP: {
+    TITLE: "Sicherung",
+    INTRO: "Die ganze Konfiguration in einer Datei sichern und hier oder auf einer neuen Instanz wiederherstellen.",
+    EXPORT_HEADING: "Sicherung erstellen",
+    EXPORT_INTRO: "Plugins, Integrationen, Konten, Zugriffe, Dashboards, Automationen und Benachrichtigungen. Nicht enthalten: Passwörter und Zwei-Schritt-Anmeldungen, Verlauf und Protokolle.",
+    WITH_SECRETS: "Geheimnisse von Integrationen und Kanälen einschließen, mit einer Passphrase verschlüsselt",
+    PASSPHRASE: "Passphrase",
+    PASSPHRASE_AGAIN: "Passphrase wiederholen",
+    PASSPHRASE_HINT: "Mindestens {{count}} Zeichen. Ohne sie sind die Geheimnisse nicht lesbar: getrennt von der Datei aufbewahren.",
+    DOWNLOAD: "Sicherung herunterladen",
+    DOWNLOADED: "Sicherung heruntergeladen",
+    RESTORE_HEADING: "Wiederherstellen",
+    RESTORE_INTRO: "Wähle eine Sicherungsdatei. Bevor sich etwas ändert, siehst du, was die Wiederherstellung täte; zugeordnet wird nach Namen.",
+    FILE: "Sicherungsdatei",
+    NOT_A_BACKUP: "Das ist keine HomeLabUI-Sicherungsdatei.",
+    MADE: "Erstellt am {{date}} von {{user}}",
+    HAS_SECRETS: "Enthält Geheimnisse; die Passphrase wird gebraucht.",
+    NO_SECRETS: "Keine Geheimnisse: Integrationen und Kanäle werden ohne sie wiederhergestellt.",
+    MODE: "Was schon existiert",
+    MERGE: "Behalten, nur Fehlendes hinzufügen",
+    REPLACE: "Durch die Sicherung ersetzen",
+    PREVIEW: "Vorschau",
+    WOULD: "Die Wiederherstellung würde:",
+    DID: "Wiederhergestellt:",
+    CREATED: "Neu",
+    UPDATED: "Ersetzt",
+    KEPT: "Behalten",
+    RESTORE: "Wiederherstellen",
+    CONFIRM: "Diese Sicherung jetzt wiederherstellen?",
+    RESTORED: "Sicherung wiederhergestellt",
+    FAILED: "Das hat nicht geklappt. Versuche es erneut.",
+    SECTION: {
+      plugins: "Plugins",
+      integrations: "Integrationen",
+      users: "Konten",
+      permissions: "Zugriffe",
+      dashboards: "Dashboards",
+      automations: "Automationen",
+      notificationSettings: "Benachrichtigungen",
+      notificationChannels: "Benachrichtigungskanäle"
+    }
+  },
+  BOARD_HISTORY: {
+    OPEN: "Frühere Versionen",
+    TITLE: "Frühere Versionen dieses Dashboards",
+    INTRO: "Das Dashboard vor jeder Bearbeitung (die letzten 30). Beim Zurückgehen wird auch der jetzige Stand gesichert.",
+    WIDGETS: "{{count}} Widgets",
+    BEFORE_RESTORE: "vor dem Zurückgehen",
+    RESTORE: "Zurückgehen",
+    EMPTY: "Noch keine früheren Versionen. Sie werden bei Änderungen gesichert.",
+    CONFIRM: "Dashboard auf den Stand vom {{date}} zurücksetzen?",
+    DONE: "Fertig: {{restored}} Widgets sind zurück.",
+    DONE_SKIPPED: "Fertig: {{restored}} Widgets sind zurück; {{skipped}} fehlen, weil ihre Integration gelöscht wurde.",
+    FAILED: "Das hat nicht geklappt. Versuche es erneut."
+  },
   AUDIT: {
     TITLE: "Audit-Protokoll",
     INTRO: "Wer sich angemeldet, was geändert oder welche Aktion ausgeführt hat, und von wo. Einträge werden ein Jahr aufbewahrt.",
@@ -724,6 +780,8 @@ export default {
     PREVIOUS: "Vorherige Seite",
     NEXT: "Nächste Seite",
     ACTIONS: {
+      BACKUP_EXPORTED: "Sicherung erstellt",
+      BACKUP_RESTORED: "Sicherung wiederhergestellt",
       PLUGIN_SAVED: "Plugin installiert oder ersetzt",
       PLUGIN_DELETED: "Plugin entfernt",
       SECRET_ROTATED: "Geheimnis ersetzt",

@@ -130,6 +130,7 @@ export default {
     TOOLTIP: "Modo quiosque: ecrã inteiro, painéis à vez"
   },
   MENU: {
+    BACKUP: "Cópia de segurança",
     PLUGINS: "Plugins",
     SECRETS: "Segredos",
     ACCOUNT: "Conta: {{name}}",
@@ -701,6 +702,61 @@ export default {
       QUERY_PARAM: "Chave de API no endereço"
     }
   },
+  BACKUP: {
+    TITLE: "Cópia de segurança",
+    INTRO: "Guarde toda a configuração num ficheiro e reponha-a aqui ou numa nova instância.",
+    EXPORT_HEADING: "Criar cópia",
+    EXPORT_INTRO: "Plugins, integrações, contas, acessos, painéis, automatizações e notificações. Não inclui palavras-passe nem início de sessão em dois passos, histórico e registos.",
+    WITH_SECRETS: "Incluir os segredos de integrações e canais, cifrados com uma frase-passe",
+    PASSPHRASE: "Frase-passe",
+    PASSPHRASE_AGAIN: "Repita a frase-passe",
+    PASSPHRASE_HINT: "Pelo menos {{count}} caracteres. Sem ela os segredos não podem ser lidos: guarde-a à parte do ficheiro.",
+    DOWNLOAD: "Transferir cópia",
+    DOWNLOADED: "Cópia transferida",
+    RESTORE_HEADING: "Repor",
+    RESTORE_INTRO: "Escolha um ficheiro de cópia. Antes de qualquer alteração vê o que a reposição faria; os elementos são associados pelo nome.",
+    FILE: "Ficheiro de cópia",
+    NOT_A_BACKUP: "Não é um ficheiro de cópia do HomeLabUI.",
+    MADE: "Criada a {{date}} por {{user}}",
+    HAS_SECRETS: "Inclui segredos: é precisa a frase-passe.",
+    NO_SECRETS: "Sem segredos: integrações e canais são repostos sem eles.",
+    MODE: "O que já existe",
+    MERGE: "Mantê-lo, adicionar só o que falta",
+    REPLACE: "Substituí-lo pela cópia",
+    PREVIEW: "Pré-visualizar",
+    WOULD: "A reposição faria:",
+    DID: "Reposto:",
+    CREATED: "Adicionados",
+    UPDATED: "Substituídos",
+    KEPT: "Mantidos",
+    RESTORE: "Repor",
+    CONFIRM: "Repor esta cópia agora?",
+    RESTORED: "Cópia reposta",
+    FAILED: "Não funcionou. Tente novamente.",
+    SECTION: {
+      plugins: "Plugins",
+      integrations: "Integrações",
+      users: "Contas",
+      permissions: "Acessos",
+      dashboards: "Painéis",
+      automations: "Automatizações",
+      notificationSettings: "Definições de notificações",
+      notificationChannels: "Canais de notificação"
+    }
+  },
+  BOARD_HISTORY: {
+    OPEN: "Versões anteriores",
+    TITLE: "Versões anteriores deste painel",
+    INTRO: "O painel antes de cada sessão de edição (as últimas 30). Voltar atrás guarda também o estado atual.",
+    WIDGETS: "{{count}} widgets",
+    BEFORE_RESTORE: "antes de voltar",
+    RESTORE: "Voltar",
+    EMPTY: "Ainda sem versões. São guardadas quando o painel muda.",
+    CONFIRM: "Repor o painel como estava a {{date}}?",
+    DONE: "Feito: {{restored}} widgets repostos.",
+    DONE_SKIPPED: "Feito: {{restored}} widgets repostos; {{skipped}} omitidos porque a integração foi apagada.",
+    FAILED: "Não funcionou. Tente novamente."
+  },
   AUDIT: {
     TITLE: "Registo de auditoria",
     INTRO: "Quem iniciou sessão, o que alterou ou que ação executou, e de onde. As entradas são guardadas durante um ano.",
@@ -724,6 +780,8 @@ export default {
     PREVIOUS: "Página anterior",
     NEXT: "Página seguinte",
     ACTIONS: {
+      BACKUP_EXPORTED: "Cópia criada",
+      BACKUP_RESTORED: "Cópia reposta",
       PLUGIN_SAVED: "Plugin instalado ou substituído",
       PLUGIN_DELETED: "Plugin removido",
       SECRET_ROTATED: "Segredo substituído",

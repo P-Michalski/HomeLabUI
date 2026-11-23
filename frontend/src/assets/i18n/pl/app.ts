@@ -131,6 +131,7 @@ export default {
     TOOLTIP: "Tryb kiosku: pełny ekran, tablice po kolei"
   },
   MENU: {
+    BACKUP: "Kopia zapasowa",
     PLUGINS: "Wtyczki",
     SECRETS: "Sekrety",
     ACCOUNT: "Konto: {{name}}",
@@ -702,6 +703,61 @@ export default {
       QUERY_PARAM: "Klucz API w adresie"
     }
   },
+  BACKUP: {
+    TITLE: "Kopia zapasowa",
+    INTRO: "Zapisz całą konfigurację w jednym pliku i odtwórz ją tutaj albo na nowej instancji.",
+    EXPORT_HEADING: "Utwórz kopię",
+    EXPORT_INTRO: "Wtyczki, integracje, konta, uprawnienia, tablice, automatyzacje i ustawienia powiadomień. Bez haseł i logowania dwuskładnikowego kont, historii i dzienników.",
+    WITH_SECRETS: "Dołącz sekrety integracji i kanałów, zaszyfrowane hasłem",
+    PASSPHRASE: "Hasło kopii",
+    PASSPHRASE_AGAIN: "Powtórz hasło kopii",
+    PASSPHRASE_HINT: "Co najmniej {{count}} znaków. Bez niego sekretów nie da się odczytać: przechowuj je osobno od pliku.",
+    DOWNLOAD: "Pobierz kopię",
+    DOWNLOADED: "Pobrano kopię",
+    RESTORE_HEADING: "Odtwórz",
+    RESTORE_INTRO: "Wybierz plik kopii. Zanim cokolwiek się zmieni, zobaczysz, co zrobi odtworzenie; elementy są dopasowywane po nazwie.",
+    FILE: "Plik kopii",
+    NOT_A_BACKUP: "To nie jest plik kopii HomeLabUI.",
+    MADE: "Utworzona {{date}} przez {{user}}",
+    HAS_SECRETS: "Zawiera sekrety, potrzebne jest hasło kopii.",
+    NO_SECRETS: "Bez sekretów: integracje i kanały zostaną odtworzone bez nich.",
+    MODE: "To, co już istnieje",
+    MERGE: "Zostaw, dodaj tylko brakujące",
+    REPLACE: "Zastąp wersją z kopii",
+    PREVIEW: "Podgląd",
+    WOULD: "Odtworzenie zrobiłoby:",
+    DID: "Odtworzono:",
+    CREATED: "Dodane",
+    UPDATED: "Zastąpione",
+    KEPT: "Zostawione",
+    RESTORE: "Odtwórz",
+    CONFIRM: "Odtworzyć teraz tę kopię?",
+    RESTORED: "Odtworzono kopię",
+    FAILED: "Nie udało się. Spróbuj ponownie.",
+    SECTION: {
+      plugins: "Wtyczki",
+      integrations: "Integracje",
+      users: "Konta",
+      permissions: "Uprawnienia",
+      dashboards: "Tablice",
+      automations: "Automatyzacje",
+      notificationSettings: "Ustawienia powiadomień",
+      notificationChannels: "Kanały powiadomień"
+    }
+  },
+  BOARD_HISTORY: {
+    OPEN: "Wcześniejsze wersje",
+    TITLE: "Wcześniejsze wersje tej tablicy",
+    INTRO: "Tablica sprzed każdej sesji edycji (ostatnie 30). Powrót zapisuje też obecny stan jako wersję.",
+    WIDGETS: "widżety: {{count}}",
+    BEFORE_RESTORE: "przed powrotem",
+    RESTORE: "Przywróć",
+    EMPTY: "Brak wcześniejszych wersji. Zapisują się przy zmianach tablicy.",
+    CONFIRM: "Przywrócić tablicę do stanu z {{date}}?",
+    DONE: "Gotowe: przywrócono widżety: {{restored}}.",
+    DONE_SKIPPED: "Gotowe: przywrócono widżety: {{restored}}; pominięto {{skipped}}, bo ich integracja została usunięta.",
+    FAILED: "Nie udało się. Spróbuj ponownie."
+  },
   AUDIT: {
     TITLE: "Dziennik audytu",
     INTRO: "Kto się logował, co zmienił albo jaką akcję uruchomił i skąd. Wpisy są przechowywane przez rok.",
@@ -725,6 +781,8 @@ export default {
     PREVIOUS: "Poprzednia strona",
     NEXT: "Następna strona",
     ACTIONS: {
+      BACKUP_EXPORTED: "Utworzono kopię zapasową",
+      BACKUP_RESTORED: "Odtworzono kopię zapasową",
       PLUGIN_SAVED: "Zainstalowano lub zastąpiono wtyczkę",
       PLUGIN_DELETED: "Usunięto wtyczkę",
       SECRET_ROTATED: "Wymieniono sekret",

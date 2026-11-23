@@ -130,6 +130,7 @@ export default {
     TOOLTIP: "Modalità chiosco: schermo intero, dashboard a rotazione"
   },
   MENU: {
+    BACKUP: "Backup",
     PLUGINS: "Plugin",
     SECRETS: "Segreti",
     ACCOUNT: "Account: {{name}}",
@@ -701,6 +702,61 @@ export default {
       QUERY_PARAM: "Chiave API nell’indirizzo"
     }
   },
+  BACKUP: {
+    TITLE: "Backup",
+    INTRO: "Salva tutta la configurazione in un file e ripristinala qui o su una nuova istanza.",
+    EXPORT_HEADING: "Crea backup",
+    EXPORT_INTRO: "Plugin, integrazioni, account, accessi, dashboard, automazioni e notifiche. Esclusi: password e accessi in due passaggi, cronologia e registri.",
+    WITH_SECRETS: "Includi i segreti di integrazioni e canali, cifrati con una passphrase",
+    PASSPHRASE: "Passphrase",
+    PASSPHRASE_AGAIN: "Ripeti la passphrase",
+    PASSPHRASE_HINT: "Almeno {{count}} caratteri. Senza di essa i segreti non sono leggibili: conservala separata dal file.",
+    DOWNLOAD: "Scarica backup",
+    DOWNLOADED: "Backup scaricato",
+    RESTORE_HEADING: "Ripristina",
+    RESTORE_INTRO: "Scegli un file di backup. Prima di ogni modifica vedi cosa farebbe il ripristino; gli elementi sono abbinati per nome.",
+    FILE: "File di backup",
+    NOT_A_BACKUP: "Non è un file di backup di HomeLabUI.",
+    MADE: "Creato il {{date}} da {{user}}",
+    HAS_SECRETS: "Contiene segreti: serve la passphrase.",
+    NO_SECRETS: "Senza segreti: integrazioni e canali vengono ripristinati senza.",
+    MODE: "Ciò che esiste già",
+    MERGE: "Mantenerlo, aggiungere solo ciò che manca",
+    REPLACE: "Sostituirlo con il backup",
+    PREVIEW: "Anteprima",
+    WOULD: "Il ripristino farebbe:",
+    DID: "Ripristinato:",
+    CREATED: "Aggiunti",
+    UPDATED: "Sostituiti",
+    KEPT: "Mantenuti",
+    RESTORE: "Ripristina",
+    CONFIRM: "Ripristinare ora questo backup?",
+    RESTORED: "Backup ripristinato",
+    FAILED: "Non ha funzionato. Riprova.",
+    SECTION: {
+      plugins: "Plugin",
+      integrations: "Integrazioni",
+      users: "Account",
+      permissions: "Accessi",
+      dashboards: "Dashboard",
+      automations: "Automazioni",
+      notificationSettings: "Impostazioni notifiche",
+      notificationChannels: "Canali di notifica"
+    }
+  },
+  BOARD_HISTORY: {
+    OPEN: "Versioni precedenti",
+    TITLE: "Versioni precedenti di questa dashboard",
+    INTRO: "La dashboard prima di ogni sessione di modifica (le ultime 30). Tornare indietro salva anche lo stato attuale.",
+    WIDGETS: "{{count}} widget",
+    BEFORE_RESTORE: "prima del ritorno",
+    RESTORE: "Ripristina",
+    EMPTY: "Ancora nessuna versione. Vengono salvate quando la dashboard cambia.",
+    CONFIRM: "Riportare la dashboard allo stato del {{date}}?",
+    DONE: "Fatto: {{restored}} widget ripristinati.",
+    DONE_SKIPPED: "Fatto: {{restored}} widget ripristinati; {{skipped}} esclusi perché la loro integrazione è stata eliminata.",
+    FAILED: "Non ha funzionato. Riprova."
+  },
   AUDIT: {
     TITLE: "Registro di audit",
     INTRO: "Chi ha effettuato l'accesso, cosa ha cambiato o quale azione ha eseguito, e da dove. Le voci vengono conservate per un anno.",
@@ -724,6 +780,8 @@ export default {
     PREVIOUS: "Pagina precedente",
     NEXT: "Pagina successiva",
     ACTIONS: {
+      BACKUP_EXPORTED: "Backup creato",
+      BACKUP_RESTORED: "Backup ripristinato",
       PLUGIN_SAVED: "Plugin installato o sostituito",
       PLUGIN_DELETED: "Plugin rimosso",
       SECRET_ROTATED: "Segreto sostituito",

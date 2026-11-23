@@ -64,6 +64,7 @@ import {AuthService} from '../../../core/services/auth/auth.service';
 import {DashboardSummary, DashboardWidgetRequest} from '../../../core/models/integrations/dashboard.model';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
 import {PluginService, pluginWidgetDefinitions} from '../../../core/services/plugins/plugin.service';
+import {BoardHistoryDialogComponent} from '../board-history/board-history-dialog.component';
 import {Subscription} from 'rxjs';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
@@ -101,6 +102,7 @@ import {IconPickerComponent} from '../../../shared/components/icon-picker/icon-p
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    BoardHistoryDialogComponent,
     IconPickerComponent,
     CommonModule,
     FormsModule,
@@ -324,7 +326,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
-  private loadDashboards(selectId?: string) {
+  /** The board's earlier states, to go back to one. */
+  historyOpen = signal(false);
+
+  loadDashboards(selectId?: string) {
     this.dashboardService.getDashboards().subscribe(dashboards => {
       this.dashboards.set(dashboards);
       const wanted = selectId ?? this.activeDashboardId();
