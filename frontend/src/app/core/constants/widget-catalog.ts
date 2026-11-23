@@ -2691,6 +2691,76 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'WireGuard clients, their last handshake and traffic. Administrators can turn them on and off.'
   },
   {
+    type: WidgetType.BACKREST_OVERVIEW,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Plans, failing plans, the last and next backup, and how much was backed up in 30 days.'
+  },
+  {
+    type: WidgetType.BACKREST_PLANS,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Backup Plans',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'plans',
+    description: 'Each plan with its schedule and how its last backup went, failing ones first, with a button to back up now.'
+  },
+  {
+    type: WidgetType.BACKREST_BACKUPS,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Recent Backups',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'backups',
+    description: 'The latest backups of all plans with their result, duration and size.'
+  },
+  {
+    type: WidgetType.BESZEL_OVERVIEW,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Machines up and down, average CPU, the fullest memory, firing alerts and the hub version.'
+  },
+  {
+    type: WidgetType.BESZEL_SYSTEMS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Systems',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'systems',
+    description: 'Every machine with its CPU, memory and disk use, machines that are down first.'
+  },
+  {
+    type: WidgetType.BESZEL_CONTAINERS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Containers',
+    category: 'Docker',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Containers on all machines with their CPU and memory, the largest first.'
+  },
+  {
+    type: WidgetType.BESZEL_ALERTS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Alerts',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'alerts',
+    description: 'Alert rules for each machine and whether they are firing.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

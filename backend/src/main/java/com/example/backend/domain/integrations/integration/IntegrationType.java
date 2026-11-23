@@ -54,5 +54,7 @@ public enum IntegrationType {
     HEADSCALE,
     TAILSCALE,
     WG_EASY,
+    BACKREST,
+    BESZEL,
     CUSTOM
 }

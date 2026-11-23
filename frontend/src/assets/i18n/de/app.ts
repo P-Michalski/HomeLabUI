@@ -866,7 +866,8 @@ export default {
       UNIFI_CONTROLLER: "Die UniFi-Network-Anwendung wird dort aktualisiert, wo sie läuft: auf einer UniFi-OS-Konsole unter Settings → Control Plane → Updates, in Docker durch das neue Image. Die API des Controllers kann den Controller selbst nicht aktualisieren.",
       DEVICE_OFFLINE: "Das Gerät ist offline. UniFi kann es aktualisieren, sobald es wieder verbunden ist.",
       DATABASE_MAJOR: "Das ist eine neue Hauptversion einer Datenbank. Sie kann die alten Datendateien meist nicht öffnen, daher gibt es sie nicht per Klick. Sichere zuerst (bei Postgres: pg_dumpall), dann bleib entweder bei der alten Hauptversion oder starte die neue auf einem frischen Volume und spiele die Sicherung ein. Lege den Image-Tag auf die Hauptversion fest (zum Beispiel postgres:17), damit Updates innerhalb davon bleiben.",
-      TAILSCALE_CLIENT: "Tailscale-Clients aktualisieren sich dort, wo sie laufen: \"tailscale update\" unter Linux, macOS und Windows (oder automatische Updates, eingeschaltet mit \"tailscale set --auto-update\"), der App-Store auf Handys und ein neues Image für einen Container. Die Tailscale-API kann kein Gerät aktualisieren."
+      TAILSCALE_CLIENT: "Tailscale-Clients aktualisieren sich dort, wo sie laufen: \"tailscale update\" unter Linux, macOS und Windows (oder automatische Updates, eingeschaltet mit \"tailscale set --auto-update\"), der App-Store auf Handys und ein neues Image für einen Container. Die Tailscale-API kann kein Gerät aktualisieren.",
+      BESZEL_AGENT: "Ein Beszel-Agent wird dort aktualisiert, wo er läuft: ein neues Image henrygd/beszel-agent für einen Container oder „beszel-agent update“ für einen per Skript installierten. Der Hub kann Agenten nicht aktualisieren."
     },
     CONFIRM_IMPORTANT: "Wichtiges Update – erneut klicken"
   },

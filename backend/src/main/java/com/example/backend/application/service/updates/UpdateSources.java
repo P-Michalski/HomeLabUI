@@ -176,6 +176,12 @@ public final class UpdateSources {
                 .toList())));
         SOURCES.put(IntegrationType.WG_EASY, List.of(new Source(WidgetType.WG_EASY_OVERVIEW, data -> self(data, "wg-easy",
                 "updateAvailable", "version", "latestVersion", null))));
+        // An agent older than the hub is updated where it runs (a new image, or the binary's own update command).
+        SOURCES.put(IntegrationType.BESZEL, List.of(new Source(WidgetType.BESZEL_SYSTEMS, data -> rows(data)
+                .filter(system -> Boolean.TRUE.equals(system.get("outdatedAgent")))
+                .map(system -> Found.of("agent/" + text(system, "id"), "DEVICE", text(system, "name"), text(system, "agentVersion"),
+                        "version of the hub").detail(text(system, "host")).howTo("BESZEL_AGENT"))
+                .toList())));
         SOURCES.put(IntegrationType.UNIFI, List.of(
                 new Source(WidgetType.UNIFI_OVERVIEW, data -> self(data, "UniFi Network", "updateAvailable", "version", null, null).stream()
                         .map(found -> found.howTo("UNIFI_CONTROLLER")).toList()),

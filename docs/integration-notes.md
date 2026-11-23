@@ -447,6 +447,25 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - wg-easy 15 checks for its own new versions; the update center shows that version with instructions to update the container image.
 - Developed and tested against wg-easy 15.5.0 in an unprivileged Proxmox LXC container (kernel WireGuard), with four clients, one of them connected from a second container, one disabled and one expired.
 
+## Backrest
+
+- [Backrest](https://github.com/garethgeorge/backrest) is a web interface for restic. Use the address of its web interface, by default port 9898.
+- Choose **None** while Backrest has no users (it then asks nobody to sign in), and **Username and Password** once users are added under **Settings → Users**; they are sent as Basic Auth.
+- **Backup Plans** lists every plan with its schedule and the result of its last backup, failing ones first. Administrators can start a backup of a plan with **Back up now**. Backrest answers only when the backup ends, so a long backup keeps running after the button returns.
+- A plan whose last backup failed is an error in the problem log, one that finished with warnings is a warning.
+- Repository passwords and the paths being backed up are never sent to the browser.
+- Backrest does not report its own version or new releases through its API, so there is no update information for it.
+- Developed and tested against Backrest 1.x in a Docker container (an unprivileged Proxmox LXC container), with a local restic repository and a plan backing up the container's stack configuration every six hours.
+
+## Beszel
+
+- [Beszel](https://github.com/henrygd/beszel) is a light server monitor: a hub collects CPU, memory, disk and container use from small agents on each machine. Use the address of the hub, by default port 8090.
+- Choose **Email and Password** with a Beszel user. The integration sees only the systems shared with that user; an admin user sees all of them. The session is reused until the hub refuses it, then the app signs in again.
+- **Systems** shows each machine with CPU, memory and disk use, machines that are down first. **Containers** shows the latest sample of every machine's containers, **Alerts** the alert rules and whether they are firing.
+- A machine that is down is an error in the problem log, a firing alert is a warning.
+- Agents older than the hub show up in the update center with instructions: an agent is updated where it runs (a new `henrygd/beszel-agent` image, or `beszel-agent update`). The hub's own new versions are not reported by its API.
+- Developed and tested against Beszel 0.21.2 with four agents in Docker containers in Proxmox LXC containers, and two memory alerts, both firing.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.

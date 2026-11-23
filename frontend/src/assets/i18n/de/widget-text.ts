@@ -5,6 +5,37 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_DE: WidgetLanguage = {
   locale: "de-DE",
   texts: {
+    "Succeeded": "Erfolgreich",
+    "Finished with warnings": "Mit Warnungen beendet",
+    "Never ran": "Noch nie gelaufen",
+    "Only by hand": "Nur von Hand",
+    "Back up now": "Jetzt sichern",
+    "Start a backup of this plan now?": "Jetzt eine Sicherung dieses Plans starten?",
+    "Plans": "Pläne",
+    "Never": "Nie",
+    "Next backup": "Nächste Sicherung",
+    "Backups in 30 days": "Sicherungen in 30 Tagen",
+    "Added in 30 days": "In 30 Tagen hinzugefügt",
+    "No backup plans": "Keine Sicherungspläne",
+    "Waiting for the agent": "Wartet auf den Agenten",
+    "Agent update": "Agent-Update",
+    "Average CPU": "CPU im Mittel",
+    "Busiest memory": "Höchster Speicher",
+    "Hub": "Hub",
+    "No systems": "Keine Systeme",
+    "OK": "OK",
+    "Backup Plans": "Sicherungspläne",
+    "Recent Backups": "Letzte Sicherungen",
+    "Backups": "Sicherungen",
+    "Systems": "Systeme",
+    "Docker": "Docker",
+    "Plans, failing plans, the last and next backup, and how much was backed up in 30 days.": "Pläne, fehlgeschlagene Pläne, die letzte und nächste Sicherung und wie viel in 30 Tagen gesichert wurde.",
+    "Each plan with its schedule and how its last backup went, failing ones first, with a button to back up now.": "Jeder Plan mit Zeitplan und Ergebnis der letzten Sicherung, fehlgeschlagene zuerst, mit einer Schaltfläche zum sofortigen Sichern.",
+    "The latest backups of all plans with their result, duration and size.": "Die letzten Sicherungen aller Pläne mit Ergebnis, Dauer und Größe.",
+    "Machines up and down, average CPU, the fullest memory, firing alerts and the hub version.": "Laufende und ausgefallene Maschinen, mittlere CPU, der vollste Speicher, ausgelöste Alarme und die Hub-Version.",
+    "Every machine with its CPU, memory and disk use, machines that are down first.": "Jede Maschine mit CPU-, Speicher- und Festplattennutzung, ausgefallene zuerst.",
+    "Containers on all machines with their CPU and memory, the largest first.": "Container auf allen Maschinen mit CPU und Speicher, die größten zuerst.",
+    "Alert rules for each machine and whether they are firing.": "Alarmregeln für jede Maschine und ob sie ausgelöst sind.",
     "Nodes online, users and keys that expire soon.": "Knoten online, Benutzer und bald ablaufende Schlüssel.",
     "Nodes of the tailnet with their user, address, last contact and key expiry.": "Knoten des Tailnets mit Benutzer, Adresse, letztem Kontakt und Ablauf des Schlüssels.",
     "Devices online, users, keys that expire soon and client updates.": "Geräte online, Benutzer, bald ablaufende Schlüssel und Client-Updates.",
@@ -992,6 +1023,22 @@ export const WIDGET_LANGUAGE_DE: WidgetLanguage = {
     warning: "Warnung"
   },
   rules: [
+    [
+      "(\\d+) failed",
+      "$1 fehlgeschlagen"
+    ],
+    [
+      "(\\d+) paused",
+      "$1 pausiert"
+    ],
+    [
+      "Disk (.+)",
+      "Festplatte $1"
+    ],
+    [
+      "For (\\d+) min",
+      "Seit $1 Min."
+    ],
     [
       "(\\d+) of (\\d+) queues working",
       "$1 von $2 Warteschlangen arbeiten"

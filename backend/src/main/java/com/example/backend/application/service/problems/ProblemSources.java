@@ -220,6 +220,24 @@ public final class ProblemSources {
                 .filter(client -> Boolean.TRUE.equals(client.get("expired")) && Boolean.TRUE.equals(client.get("enabled")))
                 .map(client -> new Found("warning", "WireGuard client " + text(client, "name") + " has expired", "Expired " + date(client.get("expires"))))
                 .toList())));
+        // A plan whose last backup failed, or ended with warnings (some files could not be read).
+        SOURCES.put(IntegrationType.BACKREST, List.of(new Source(WidgetType.BACKREST_PLANS, data -> rows(data)
+                .filter(plan -> "ERROR".equals(text(plan, "status")) || "WARNING".equals(text(plan, "status")))
+                .map(plan -> "ERROR".equals(text(plan, "status"))
+                        ? new Found("bad", "Backup " + text(plan, "id") + " failed", "Last run " + date(millisToSeconds(plan.get("lastBackupAt"))))
+                        : new Found("warning", "Backup " + text(plan, "id") + " finished with warnings", "Last run " + date(millisToSeconds(plan.get("lastBackupAt")))))
+                .toList())));
+        // Machines whose agent stopped answering, and alert rules that are firing.
+        SOURCES.put(IntegrationType.BESZEL, List.of(
+                new Source(WidgetType.BESZEL_SYSTEMS, data -> rows(data)
+                        .filter(system -> "down".equals(text(system, "status")))
+                        .map(system -> new Found("bad", text(system, "name") + " is down", text(system, "host")))
+                        .toList()),
+                new Source(WidgetType.BESZEL_ALERTS, data -> rows(data)
+                        .filter(alert -> Boolean.TRUE.equals(alert.get("triggered")))
+                        .map(alert -> new Found("warning", text(alert, "name") + " alert on " + text(alert, "system"),
+                                alert.get("value") == null ? null : "Threshold " + text(alert, "value")))
+                        .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -370,5 +388,10 @@ public final class ProblemSources {
     static String date(Object epochSeconds) {
         if (!(epochSeconds instanceof Number number) || number.longValue() <= 0) return "-";
         return SHORT_DATE_TIME.format(Instant.ofEpochSecond(number.longValue()).atZone(ZoneId.systemDefault()));
+    }
+
+    /** For services that give times in milliseconds. */
+    static Object millisToSeconds(Object epochMillis) {
+        return epochMillis instanceof Number number ? number.longValue() / 1000 : null;
     }
 }

@@ -237,6 +237,15 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'API Access Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
   // wg-easy 15 takes the admin's username and password as Basic Auth; wg-easy 14 only needs the password.
+  // Backrest needs no login until users are added in its settings; then it accepts HTTP Basic auth.
+  [IntegrationType.BACKREST]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Username and Password', value: IntegrationAuthType.BASIC}
+  ],
+  // Beszel is PocketBase: the app signs in as a Beszel user and keeps the session.
+  [IntegrationType.BESZEL]: [
+    {label: 'Email and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
   [IntegrationType.WG_EASY]: [
     {label: 'Username and Password', value: IntegrationAuthType.BASIC}
   ],
@@ -380,6 +389,8 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Headscale', value: IntegrationType.HEADSCALE},
     {label: 'Tailscale', value: IntegrationType.TAILSCALE},
     {label: 'WireGuard (wg-easy)', value: IntegrationType.WG_EASY},
+    {label: 'Backrest', value: IntegrationType.BACKREST},
+    {label: 'Beszel', value: IntegrationType.BESZEL},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

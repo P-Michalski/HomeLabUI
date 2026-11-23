@@ -64,6 +64,8 @@ export enum IntegrationType {
   HEADSCALE = 'HEADSCALE',
   TAILSCALE = 'TAILSCALE',
   WG_EASY = 'WG_EASY',
+  BACKREST = 'BACKREST',
+  BESZEL = 'BESZEL',
   CUSTOM = 'CUSTOM'
 }
 
