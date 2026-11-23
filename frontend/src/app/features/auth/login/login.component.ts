@@ -17,6 +17,7 @@ import {LanguagePickerComponent} from '../../../shared/components/language-picke
 import {TranslateModule} from '@ngx-translate/core';
 import {HapticDirective} from '../../../shared/directives/haptic.directive';
 import {HapticsService} from '../../../core/services/haptics.service';
+import {passkeyCancelled, PasskeyService} from '../../../core/services/auth/passkey.service';
 
 type LoginStep = 'LOGIN' | 'MFA' | 'FORGOT_PASSWORD';
 
@@ -47,6 +48,11 @@ export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   private haptics = inject(HapticsService);
+  private passkeys = inject(PasskeyService);
+
+  /** Passkeys need a browser that supports them and a secure address (HTTPS or localhost). */
+  public passkeySupported = this.passkeys.supported();
+  public passkeyLoading = signal(false);
 
   public currentStep = signal<LoginStep>('LOGIN');
   public isLoading = signal(false);
@@ -123,7 +129,7 @@ export class LoginComponent implements OnInit {
           return;
         }
 
-        this.router.navigate(['/dashboard']);
+        this.afterSignIn();
       },
       error: (error) => {
         this.isLoading.set(false);
@@ -134,6 +140,29 @@ export class LoginComponent implements OnInit {
           this.haptics.error();
           this.errorMessage.set('COMMON.ERRORS.GENERIC_ERROR');
         }
+      }
+    });
+  }
+
+  /** An account whose administrator requires two-step login, and which has none yet, goes to set it up first. */
+  private afterSignIn() {
+    this.router.navigate([this.authService.currentUser()?.twoStepSetupRequired ? '/security' : '/dashboard']);
+  }
+
+  public signInWithPasskey() {
+    this.passkeyLoading.set(true);
+    this.errorMessage.set(null);
+    this.passkeys.signIn().subscribe({
+      next: () => {
+        this.passkeyLoading.set(false);
+        this.haptics.success();
+        this.afterSignIn();
+      },
+      error: error => {
+        this.passkeyLoading.set(false);
+        if (passkeyCancelled(error)) return;
+        this.haptics.error();
+        this.errorMessage.set(error?.status === 429 ? 'COMMON.ERRORS.GENERIC_ERROR' : 'AUTH.LOGIN.ERR_PASSKEY');
       }
     });
   }

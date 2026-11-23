@@ -6,6 +6,7 @@ public enum AuditAction {
     LOGIN_FAILED(AuditCategory.AUTH),
     LOGIN_MFA_FAILED(AuditCategory.AUTH),
     LOGIN_BACKUP_CODE(AuditCategory.AUTH),
+    LOGIN_PASSKEY(AuditCategory.AUTH),
     OAUTH_LOGIN(AuditCategory.AUTH),
     ACCOUNT_CREATED(AuditCategory.AUTH),
     LOGOUT(AuditCategory.AUTH),
@@ -15,6 +16,8 @@ public enum AuditAction {
     MFA_ENABLED(AuditCategory.ACCOUNT),
     MFA_DISABLED(AuditCategory.ACCOUNT),
     BACKUP_CODES_CREATED(AuditCategory.ACCOUNT),
+    PASSKEY_ADDED(AuditCategory.ACCOUNT),
+    PASSKEY_REMOVED(AuditCategory.ACCOUNT),
     SESSION_ENDED(AuditCategory.ACCOUNT),
     OTHER_SESSIONS_ENDED(AuditCategory.ACCOUNT),
 
@@ -23,6 +26,7 @@ public enum AuditAction {
     USER_CREATED(AuditCategory.ADMIN),
     USER_DELETED(AuditCategory.ADMIN),
     PERMISSIONS_CHANGED(AuditCategory.ADMIN),
+    TWO_STEP_RESET(AuditCategory.ADMIN),
     INVITATION_CREATED(AuditCategory.ADMIN),
     INVITATION_REVOKED(AuditCategory.ADMIN),
 

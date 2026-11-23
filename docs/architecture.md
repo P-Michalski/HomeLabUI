@@ -177,12 +177,15 @@ sequenceDiagram
 
 GitHub and Google sign-ins end with a one-time code in the redirect, exchanged by a POST that also asks for the two-step code.
 
+A passkey sign-in skips the password and the code: `POST /api/auth/passkey/options` returns a one-time challenge, the browser has the authenticator sign it after checking the user (fingerprint, face or PIN), and `POST /api/auth/passkey/login` checks the signature, origin, relying party, user verification and signature counter (`PasskeyService`, webauthn4j) before opening a session the same way.
+
 ## 4. Data model (main tables)
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "signed in as"
     users ||--o{ mfa_backup_codes : has
+    users ||--o{ passkeys : has
     users ||--o{ dashboards : owns
     dashboards ||--o{ dashboard_widgets : contains
     integrations ||--o{ dashboard_widgets : "shown by"

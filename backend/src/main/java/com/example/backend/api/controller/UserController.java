@@ -118,6 +118,13 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUserAsAdmin(id, request, authentication.getName()));
     }
 
+    /** Turns off a user's two-step login and removes their passkeys, for a lost device. */
+    @PostMapping("/{id}/two-step/reset")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserResponse> resetTwoStepLogin(@PathVariable UUID id, Authentication authentication) {
+        return ResponseEntity.ok(userService.resetTwoStepLogin(id, authentication.getName()));
+    }
+
     @PostMapping("/{id}/password-reset-request")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PasswordResetResponse> requestPasswordReset(@PathVariable UUID id) {

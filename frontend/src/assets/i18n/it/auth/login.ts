@@ -1,4 +1,6 @@
 export default {
+  BTN_PASSKEY: "Accedi con una passkey",
+  ERR_PASSKEY: "Questa passkey non ha funzionato. Usane un’altra o accedi con la password.",
   OAUTH_SIGNING_IN: "Accesso in corso...",
   ERR_OAUTH_FAILED: "L'accesso non è stato completato. Riprova.",
   ERR_OAUTH_ACCOUNT_EXISTS: "Esiste già un account con questa e-mail. Accedi con la sua password.",

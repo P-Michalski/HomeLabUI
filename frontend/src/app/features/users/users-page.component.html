@@ -97,6 +97,13 @@
                     @if (user.enabled && !user.locked) {
                       <span class="rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700"><i class="pi pi-check text-xs"></i> {{ 'APP.USERS.STATE_ACTIVE' | translate }}</span>
                     }
+                    @if (hasTwoStep(user)) {
+                      <span class="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700"
+                            [pTooltip]="'APP.USERS.TWO_STEP_DETAIL' | translate: {app: (user.mfaEnabled ? 'APP.USERS.YES' : 'APP.USERS.NO') | translate, passkeys: user.passkeys ?? 0}"
+                            tooltipPosition="top"><i class="pi pi-shield text-xs"></i> {{ 'APP.USERS.STATE_TWO_STEP' | translate }}</span>
+                    } @else if (user.twoStepRequired) {
+                      <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"><i class="pi pi-exclamation-triangle text-xs"></i> {{ 'APP.USERS.STATE_TWO_STEP_MISSING' | translate }}</span>
+                    }
                   </div>
                 </td>
                 <td class="px-3 py-2 text-gray-600">
@@ -118,6 +125,15 @@
                     <p-button [icon]="user.locked ? 'pi pi-lock-open' : 'pi pi-lock'" severity="secondary" [text]="true" size="small" [disabled]="isMe(user)"
                               [ariaLabel]="(user.locked ? 'APP.USERS.UNLOCK' : 'APP.USERS.LOCK') | translate"
                               [pTooltip]="(user.locked ? 'APP.USERS.UNLOCK' : 'APP.USERS.LOCK') | translate" tooltipPosition="top" (onClick)="toggleLocked(user)"/>
+                    <p-button icon="pi pi-shield" [severity]="user.twoStepRequired ? 'info' : 'secondary'" [text]="true" size="small"
+                              [ariaLabel]="(user.twoStepRequired ? 'APP.USERS.TWO_STEP_OPTIONAL' : 'APP.USERS.TWO_STEP_REQUIRE') | translate"
+                              [pTooltip]="(user.twoStepRequired ? 'APP.USERS.TWO_STEP_OPTIONAL' : 'APP.USERS.TWO_STEP_REQUIRE') | translate"
+                              tooltipPosition="top" (onClick)="toggleTwoStepRequired(user)" data-testid="two-step-required-toggle"/>
+                    @if (hasTwoStep(user) && !isMe(user)) {
+                      <p-button icon="pi pi-replay" severity="secondary" [text]="true" size="small"
+                                [ariaLabel]="'APP.USERS.TWO_STEP_RESET' | translate" [pTooltip]="'APP.USERS.TWO_STEP_RESET' | translate"
+                                tooltipPosition="top" (onClick)="resetTwoStep(user)"/>
+                    }
                     <p-button icon="pi pi-trash" severity="danger" [text]="true" size="small" [disabled]="isMe(user)"
                               [ariaLabel]="'APP.USERS.DELETE' | translate" [pTooltip]="'APP.USERS.DELETE' | translate"
                               tooltipPosition="top" (onClick)="deleting.set(user)"/>
