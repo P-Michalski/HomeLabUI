@@ -68,6 +68,9 @@ export enum IntegrationType {
   BESZEL = 'BESZEL',
   NETALERTX = 'NETALERTX',
   CROWDSEC = 'CROWDSEC',
+  DOCKGE = 'DOCKGE',
+  BAZARR = 'BAZARR',
+  HOMEBOX = 'HOMEBOX',
   CUSTOM = 'CUSTOM'
 }
 

@@ -58,5 +58,8 @@ public enum IntegrationType {
     BESZEL,
     NETALERTX,
     CROWDSEC,
+    DOCKGE,
+    BAZARR,
+    HOMEBOX,
     CUSTOM
 }

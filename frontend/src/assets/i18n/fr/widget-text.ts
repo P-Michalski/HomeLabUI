@@ -5,6 +5,49 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_FR: WidgetLanguage = {
   locale: "fr-FR",
   texts: {
+    "Missing Subtitles": "Sous-titres manquants",
+    "Inventory": "Inventaire",
+    "Warranties": "Garanties",
+    "Maintenance": "Entretien",
+    "How many compose stacks there are, how many run and are stopped, and the Dockge version.": "Le nombre de stacks Compose, combien tournent et sont arrêtées, et la version de Dockge.",
+    "Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.": "Toutes les stacks Compose, les arrêtées d’abord. Les administrateurs peuvent démarrer, redémarrer et arrêter les stacks gérées par Dockge.",
+    "Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.": "Sous-titres manquants des épisodes et des films, fournisseurs en pause et lien avec Sonarr et Radarr. Les administrateurs peuvent lancer une recherche.",
+    "Episodes and movies that still lack subtitles, with the missing languages.": "Épisodes et films encore sans sous-titres, avec les langues manquantes.",
+    "How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.": "Combien d’objets compte l’inventaire, leur valeur, les garanties qui expirent bientôt et l’entretien à faire.",
+    "Every item with where it is, its maker, its price and when it was bought.": "Tous les objets avec leur emplacement, leur fabricant, leur prix et leur date d’achat.",
+    "Items with a warranty, the ones ending soonest first.": "Objets sous garantie, ceux qui expirent le plus tôt d’abord.",
+    "Scheduled maintenance, overdue tasks first.": "Entretien planifié, les tâches en retard d’abord.",
+    "Not started": "Non démarrée",
+    "Unknown": "Inconnu",
+    "Restart this stack?": "Redémarrer cette stack ?",
+    "Stop this stack? Its containers will be stopped.": "Arrêter cette stack ? Ses conteneurs seront arrêtés.",
+    "Start this stack?": "Démarrer cette stack ?",
+    "Not managed": "Non gérée",
+    "No stacks": "Aucune stack",
+    "Search for missing subtitles": "Chercher les sous-titres manquants",
+    "Search the providers for every missing subtitle now?": "Chercher maintenant tous les sous-titres manquants chez les fournisseurs ?",
+    "Missing in episodes": "Manquants (épisodes)",
+    "Missing in movies": "Manquants (films)",
+    "Paused providers": "Fournisseurs en pause",
+    "No subtitles missing": "Aucun sous-titre manquant",
+    "Sonarr: Connected": "Sonarr : connecté",
+    "Sonarr: Disconnected": "Sonarr : déconnecté",
+    "Radarr: Connected": "Radarr : connecté",
+    "Radarr: Disconnected": "Radarr : déconnecté",
+    "Value": "Valeur",
+    "Warranties ending": "Garanties expirant",
+    "Maintenance due": "Entretien à faire",
+    "No items": "Aucun objet",
+    "No items with a warranty": "Aucun objet sous garantie",
+    "No maintenance scheduled": "Aucun entretien planifié",
+    "In 1 day": "Dans 1 jour",
+    "1 day ago": "Il y a 1 jour",
+    "Ends soon": "Expire bientôt",
+    "Valid": "Valide",
+    "Lifetime": "À vie",
+    "Overdue": "En retard",
+    "Due soon": "Bientôt",
+    "Scheduled": "Planifié",
     "Disconnected": "Déconnecté",
     "New device": "Nouvel appareil",
     "Went offline": "Hors ligne",
@@ -1056,6 +1099,26 @@ export const WIDGET_LANGUAGE_FR: WidgetLanguage = {
     warning: "avertissement"
   },
   rules: [
+    [
+      "(\\d+) locations",
+      "$1 emplacements"
+    ],
+    [
+      "(\\d+) with warranty",
+      "$1 sous garantie"
+    ],
+    [
+      "In (\\d+) days",
+      "Dans $1 jours"
+    ],
+    [
+      "(\\d+) days ago",
+      "Il y a $1 jours"
+    ],
+    [
+      "Bought (.+)",
+      "Acheté le $1"
+    ],
     [
       "(\\d+) down",
       "$1 en panne"

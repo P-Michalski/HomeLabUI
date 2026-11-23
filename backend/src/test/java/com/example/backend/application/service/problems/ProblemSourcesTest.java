@@ -333,4 +333,43 @@ class ProblemSourcesTest {
         assertEquals(2, found.size());
         assertEquals("7 new devices on the network", found.get(1).title());
     }
+
+    @Test
+    void readsStoppedStacksOnlyWhenDockgeManagesThem() {
+        List<ProblemSources.Found> found = read(IntegrationType.DOCKGE, 0, List.of(
+                Map.of("name", "demo-redis", "status", "STOPPED", "managed", true),
+                Map.of("name", "stack", "status", "STOPPED", "managed", false),
+                Map.of("name", "whoami", "status", "RUNNING", "managed", true)));
+        assertEquals(List.of(new ProblemSources.Found("warning", "Stack demo-redis is stopped", null)), found);
+    }
+
+    @Test
+    void readsBazarrHealthLostLinksAndPausedProviders() {
+        Map<String, Object> overview = new HashMap<>();
+        overview.put("health", List.of("Sonarr: unreachable"));
+        overview.put("sonarr", "DOWN");
+        overview.put("radarr", null);
+        overview.put("throttledProviders", 2);
+        List<ProblemSources.Found> found = read(IntegrationType.BAZARR, 0, overview);
+        assertEquals(List.of("Sonarr: unreachable", "Bazarr lost its link to Sonarr", "Bazarr paused 2 subtitle providers"),
+                found.stream().map(ProblemSources.Found::title).toList());
+
+        overview.put("health", List.of());
+        overview.put("sonarr", "LIVE");
+        overview.put("throttledProviders", 0);
+        assertTrue(read(IntegrationType.BAZARR, 0, overview).isEmpty());
+    }
+
+    @Test
+    void readsHomeboxWarrantiesEndingSoonAndOverdueMaintenance() {
+        List<ProblemSources.Found> warranties = read(IntegrationType.HOMEBOX, 0, List.of(
+                Map.of("id", "2", "name", "olgierd", "expires", "2026-12-13", "status", "ENDING"),
+                Map.of("id", "1", "name", "eredin", "expires", "2025-06-01", "status", "EXPIRED")));
+        assertEquals(List.of(new ProblemSources.Found("warning", "Warranty of olgierd ends soon", "Ends 2026-12-13", "warranty/2")), warranties);
+
+        List<ProblemSources.Found> maintenance = read(IntegrationType.HOMEBOX, 1, List.of(
+                Map.of("id", "b", "item", "NAS", "name", "Clean the filters", "scheduled", "2026-11-01", "status", "OVERDUE"),
+                Map.of("id", "a", "item", "UPS", "name", "Replace the battery", "scheduled", "2026-12-05", "status", "DUE")));
+        assertEquals(List.of(new ProblemSources.Found("warning", "Clean the filters on NAS is overdue", "Due 2026-11-01", "maintenance/b")), maintenance);
+    }
 }
