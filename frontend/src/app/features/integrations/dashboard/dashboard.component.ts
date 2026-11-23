@@ -63,6 +63,7 @@ import {BoardShareDialogComponent} from '../board-share-dialog/board-share-dialo
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {DashboardSummary, DashboardWidgetRequest} from '../../../core/models/integrations/dashboard.model';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
+import {PluginService, pluginWidgetDefinitions} from '../../../core/services/plugins/plugin.service';
 import {Subscription} from 'rxjs';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
@@ -187,6 +188,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   /** Shared with the side navigation, which lists them too. */
   readonly dashboards = this.dashboardService.boards;
   private readonly layout = inject(LayoutService);
+  private pluginService = inject(PluginService);
+  /** The widgets of every installed plugin, to draw plugin widgets. */
+  private pluginWidgets = computed(() => pluginWidgetDefinitions(this.pluginService.plugins()));
   /** The board whose widgets are on screen; the navigation can switch the active one. */
   private shownBoardId: string | null = null;
   private readonly newBoardRequestsSeen = this.dashboardService.newBoardRequests();
@@ -228,6 +232,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private resizeGrid?: () => void;
 
   ngOnInit() {
+    this.pluginService.load();
     this.options.set({
       gridType: 'verticalFixed',
       fixedRowHeight: GRID_ROW_HEIGHT_PX,
@@ -510,6 +515,9 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   widgetDefinition(item: DashboardGridsterItem) {
+    if (item.type === WidgetType.PLUGIN) {
+      return this.pluginWidgets().find(widget => widget.plugin === item.settings?.['plugin'] && widget.pluginWidget === item.settings?.['pluginWidget']);
+    }
     return WIDGET_CATALOG.find(w => w.type === item.type);
   }
 

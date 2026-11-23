@@ -269,6 +269,14 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.WG_EASY]: [
     {label: 'Username and Password', value: IntegrationAuthType.BASIC}
   ],
+  // Plugins are added on the Plugins page; editing one offers the methods a plugin may use.
+  [IntegrationType.PLUGIN]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
+    {label: 'Bearer Token', value: IntegrationAuthType.BEARER_TOKEN},
+    {label: 'Custom Header', value: IntegrationAuthType.CUSTOM_HEADER},
+    {label: 'Query Parameter', value: IntegrationAuthType.QUERY_PARAM}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},

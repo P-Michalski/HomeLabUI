@@ -8,6 +8,9 @@ export interface WidgetDefinition {
   category: string;
   defaultWidth: number;
   defaultHeight: number;
+  /** For plugin widgets: the plugin and which of its widgets. */
+  plugin?: string;
+  pluginWidget?: string;
   /** Set for widgets that show one item chosen in their settings. */
   target?: 'node' | 'guest' | 'pool' | 'device' | 'disk';
   /** Set for widgets that can show several of the chosen items at once. */

@@ -1,5 +1,7 @@
 package com.example.backend.application.service.integrations;
 
+import com.example.backend.application.service.plugins.PluginRegistry;
+import com.example.backend.domain.integrations.integration.IntegrationType;
 import com.example.backend.application.dto.integrations.IntegrationDetailsResponse;
 import com.example.backend.application.dto.integrations.IntegrationRequest;
 import com.example.backend.application.dto.integrations.IntegrationResponse;
@@ -31,6 +33,7 @@ public class IntegrationService {
 
     private final JsonMapper jsonMapper;
     private final AuditService audit;
+    private final PluginRegistry pluginRegistry;
     private final com.example.backend.application.service.live.WidgetDataFetcher fetcher;
 
     public static final Set<String> SECRET_CREDENTIAL_KEYS = Set.of("password", "token", "headerValue", "paramValue", "clientKey");
@@ -42,7 +45,8 @@ public class IntegrationService {
                 integration.getType(),
                 integration.getUrl(),
                 integration.getAuthType(),
-                integration.isActive()
+                integration.isActive(),
+                integration.getType() == IntegrationType.PLUGIN ? PluginRegistry.pluginIdOf(integration) : null
         );
     }
 
@@ -172,6 +176,10 @@ public class IntegrationService {
     }
 
     public IntegrationResponse createIntegration(IntegrationRequest request) {
+        if (request.type() == IntegrationType.PLUGIN) {
+            Object pluginId = request.settings() == null ? null : request.settings().get(PluginRegistry.SETTING);
+            pluginRegistry.require(pluginId == null ? null : String.valueOf(pluginId));
+        }
         Integration integration = Integration.builder()
                 .name(request.name())
                 .type(request.type())
@@ -204,7 +212,11 @@ public class IntegrationService {
         existing.setAuthType(request.authType());
 
         if (request.settings() != null) {
-            existing.setSettings(request.settings());
+            // An integration made from a plugin stays tied to it, whatever settings the form sends.
+            Object pluginId = existing.getSettings() == null ? null : existing.getSettings().get(PluginRegistry.SETTING);
+            Map<String, Object> settings = new HashMap<>(request.settings());
+            if (pluginId != null) settings.put(PluginRegistry.SETTING, pluginId);
+            existing.setSettings(settings);
         }
         existing.setActive(request.isActive());
 

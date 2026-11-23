@@ -25,8 +25,10 @@ export class WidgetDataService {
   }
 
   /** What a widget would show, without adding it to a dashboard. */
-  previewWidgetData<T>(integrationId: string, type: string): Observable<T> {
-    return this.http.get<T>(`${this.apiUrl}/preview`, {params: new HttpParams().set('integrationId', integrationId).set('type', type)});
+  previewWidgetData<T>(integrationId: string, type: string, pluginWidget?: string): Observable<T> {
+    let params = new HttpParams().set('integrationId', integrationId).set('type', type);
+    if (pluginWidget) params = params.set('pluginWidget', pluginWidget);
+    return this.http.get<T>(`${this.apiUrl}/preview`, {params});
   }
 
   getWidgetOptions(widgetId: string): Observable<WidgetOption[]> {

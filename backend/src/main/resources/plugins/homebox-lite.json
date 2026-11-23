@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "id": "homebox-lite",
+  "name": "Homebox (plugin)",
+  "description": "Inventory statistics, items and scheduled maintenance from Homebox 0.27 or newer, written as a plugin.",
+  "version": "1.0",
+  "author": "HomeLabUI",
+  "icon": "pi-warehouse",
+  "homepage": "https://github.com/sysadminsmedia/homebox",
+  "auth": ["BEARER_TOKEN"],
+  "test": "/api/v1/groups/statistics",
+  "widgets": [
+    {
+      "key": "overview",
+      "name": "Overview",
+      "category": "Status",
+      "description": "How many items and locations there are and what they are worth.",
+      "width": 8,
+      "height": 3,
+      "requests": {
+        "stats": "/api/v1/groups/statistics",
+        "status": "/api/v1/status"
+      },
+      "tiles": {
+        "heading": "Homebox {{$status.build.version}}",
+        "items": [
+          {"label": "Items", "value": "{{$stats.totalItems|number}}", "detail": "{{$stats.totalLocations}} locations"},
+          {"label": "Value", "value": "{{$stats.totalItemPrice|number}}"},
+          {"label": "With warranty", "value": "{{$stats.totalWithWarranty|number}}"},
+          {"label": "Tags", "value": "{{$stats.totalTags|number}}"}
+        ]
+      }
+    },
+    {
+      "key": "items",
+      "name": "Items",
+      "category": "Inventory",
+      "description": "Every item with its location, maker and price.",
+      "width": 8,
+      "height": 5,
+      "request": "/api/v1/entities?pageSize=100",
+      "rows": {
+        "list": "items",
+        "where": {"field": "archived", "notEquals": true},
+        "sort": "name",
+        "title": "{{name}}",
+        "subtitle": "{{parent.name}}",
+        "meta": ["{{manufacturer}}", "{{purchasePrice|number}}"],
+        "summary": "{{count}} items",
+        "empty": "No items"
+      }
+    },
+    {
+      "key": "maintenance",
+      "name": "Maintenance",
+      "category": "Inventory",
+      "description": "Scheduled maintenance, soonest first.",
+      "width": 8,
+      "height": 4,
+      "request": "/api/v1/maintenance?status=scheduled",
+      "rows": {
+        "list": "",
+        "sort": "scheduledDate",
+        "title": "{{name}}",
+        "subtitle": "{{itemName}}",
+        "meta": ["{{scheduledDate|date}}"],
+        "status": {"field": "completedDate", "map": {}, "otherwise": "warning"},
+        "empty": "No maintenance scheduled"
+      }
+    }
+  ]
+}
