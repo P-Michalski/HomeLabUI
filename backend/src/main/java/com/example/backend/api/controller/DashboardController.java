@@ -54,6 +54,15 @@ public class DashboardController {
         return ResponseEntity.ok(dashboardService.renameDashboard(id, getCurrentUser().getId(), request));
     }
 
+    /** A PrimeIcons name ("pi-server"), checked so that only an icon class can reach the page; null clears it. */
+    public record BoardIconRequest(@jakarta.validation.constraints.Pattern(regexp = "pi-[a-z0-9-]{1,36}") String icon) {
+    }
+
+    @PutMapping("/boards/{id}/icon")
+    public ResponseEntity<DashboardResponse> setBoardIcon(@PathVariable UUID id, @Valid @RequestBody BoardIconRequest request) {
+        return ResponseEntity.ok(dashboardService.setIcon(id, getCurrentUser().getId(), request.icon()));
+    }
+
     @DeleteMapping("/boards/{id}")
     public ResponseEntity<Void> deleteDashboard(@PathVariable UUID id) {
         dashboardService.deleteDashboard(id, getCurrentUser().getId());

@@ -1096,6 +1096,16 @@ export default {
     ERR_RUNNING: "Ein anderer Scan läuft. Warte darauf oder halte ihn an.",
     ERR_TARGET: "Gib eine Adresse, ein Netzwerk (z. B. 192.168.1.0/24) oder einen Bereich (z. B. 192.168.1.10-50) ein."
   },
+  ICONS: {
+    TITLE: "Dashboard-Symbol",
+    CHANGE: "Symbol des Dashboards ändern",
+    SEARCH: "Symbole suchen, z. B. Server, Kamera, Strom",
+    LETTER: "Buchstabe {{letter}}",
+    SUGGESTED: "Vorschläge",
+    ALL: "Alle Symbole ({{count}})",
+    FOUND: "Gefunden: {{count}}",
+    SAVE_FAILED: "Das Symbol konnte nicht gespeichert werden."
+  },
   NAV: {
     LABEL: "Hauptnavigation",
     MONITORING: "Überwachung",

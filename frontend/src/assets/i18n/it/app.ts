@@ -1096,6 +1096,16 @@ export default {
     ERR_RUNNING: "È già in corso un’altra scansione. Attendi o fermala.",
     ERR_TARGET: "Inserisci un indirizzo, una rete (es. 192.168.1.0/24) o un intervallo (es. 192.168.1.10-50)."
   },
+  ICONS: {
+    TITLE: "Icona della dashboard",
+    CHANGE: "Cambia l’icona della dashboard",
+    SEARCH: "Cerca icone, es. server, camera, energia",
+    LETTER: "Lettera {{letter}}",
+    SUGGESTED: "Suggerite",
+    ALL: "Tutte le icone ({{count}})",
+    FOUND: "Trovate: {{count}}",
+    SAVE_FAILED: "Impossibile salvare l’icona."
+  },
   NAV: {
     LABEL: "Navigazione principale",
     MONITORING: "Monitoraggio",

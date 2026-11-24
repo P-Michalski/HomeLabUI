@@ -1096,6 +1096,16 @@ export default {
     ERR_RUNNING: "Já está a decorrer outra análise. Aguarde ou pare-a.",
     ERR_TARGET: "Introduza um endereço, uma rede (p. ex. 192.168.1.0/24) ou um intervalo (p. ex. 192.168.1.10-50)."
   },
+  ICONS: {
+    TITLE: "Ícone do painel",
+    CHANGE: "Alterar o ícone do painel",
+    SEARCH: "Procurar ícones, p. ex. servidor, câmara, energia",
+    LETTER: "Letra {{letter}}",
+    SUGGESTED: "Sugeridos",
+    ALL: "Todos os ícones ({{count}})",
+    FOUND: "Encontrados: {{count}}",
+    SAVE_FAILED: "Não foi possível guardar o ícone."
+  },
   NAV: {
     LABEL: "Navegação principal",
     MONITORING: "Monitorização",

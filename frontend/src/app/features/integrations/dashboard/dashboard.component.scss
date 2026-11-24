@@ -229,3 +229,30 @@ gridster {
     width: 9rem;
   }
 }
+
+// The board's icon in edit mode: the same square as in the navigation, a button that opens the icon list.
+.board-icon-button {
+  display: flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgb(var(--hl-gray-300));
+  border-radius: 0.5rem;
+  background: rgb(var(--hl-gray-100));
+  color: rgb(var(--hl-gray-700));
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+    color: var(--p-primary-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+}

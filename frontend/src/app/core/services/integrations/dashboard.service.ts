@@ -46,6 +46,11 @@ export class DashboardService {
     return this.http.post<DashboardSummary>(`${this.apiUrl}/boards`, {name});
   }
 
+  /** Sets the board's icon ("pi-server"), or clears it with null. */
+  setBoardIcon(id: string, icon: string | null): Observable<DashboardSummary> {
+    return this.http.put<DashboardSummary>(`${this.apiUrl}/boards/${id}/icon`, {icon});
+  }
+
   renameDashboard(id: string, name: string): Observable<DashboardSummary> {
     return this.http.put<DashboardSummary>(`${this.apiUrl}/boards/${id}`, {name});
   }

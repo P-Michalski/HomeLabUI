@@ -1096,6 +1096,16 @@ export default {
     ERR_RUNNING: "Ya hay otro escaneo en marcha. Espera a que termine o detenlo.",
     ERR_TARGET: "Escribe una dirección, una red (p. ej. 192.168.1.0/24) o un rango (p. ej. 192.168.1.10-50)."
   },
+  ICONS: {
+    TITLE: "Icono del tablero",
+    CHANGE: "Cambiar el icono del tablero",
+    SEARCH: "Buscar iconos, p. ej. servidor, cámara, energía",
+    LETTER: "Letra {{letter}}",
+    SUGGESTED: "Sugeridos",
+    ALL: "Todos los iconos ({{count}})",
+    FOUND: "Encontrados: {{count}}",
+    SAVE_FAILED: "No se pudo guardar el icono."
+  },
   NAV: {
     LABEL: "Navegación principal",
     MONITORING: "Monitorización",
