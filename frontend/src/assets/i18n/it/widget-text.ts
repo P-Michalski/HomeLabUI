@@ -1100,6 +1100,18 @@ export const WIDGET_LANGUAGE_IT: WidgetLanguage = {
   },
   rules: [
     [
+      "Expires (\\d{4}-\\d{2}-\\d{2})",
+      "Scade il $1"
+    ],
+    [
+      "Expired (\\d{4}-\\d{2}-\\d{2})",
+      "Scaduto il $1"
+    ],
+    [
+      "Due (\\d{4}-\\d{2}-\\d{2})",
+      "Scadenza il $1"
+    ],
+    [
       "(\\d+) locations",
       "$1 posizioni"
     ],

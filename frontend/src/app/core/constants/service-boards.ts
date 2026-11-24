@@ -17,7 +17,7 @@ export const SERVICE_ICONS: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.MQTT]: 'pi-arrow-right-arrow-left', [IntegrationType.DOCKER]: 'pi-box', [IntegrationType.PORTAINER]: 'pi-box',
   [IntegrationType.WHATS_UP_DOCKER]: 'pi-sync', [IntegrationType.TRAEFIK]: 'pi-directions', [IntegrationType.NGINX_PROXY_MANAGER]: 'pi-directions',
   [IntegrationType.AUTHENTIK]: 'pi-id-card', [IntegrationType.VAULTWARDEN]: 'pi-key', [IntegrationType.HEADSCALE]: 'pi-sitemap',
-  [IntegrationType.TAILSCALE]: 'pi-sitemap', [IntegrationType.WG_EASY]: 'pi-lock', [IntegrationType.BACKREST]: 'pi-history', [IntegrationType.BESZEL]: 'pi-chart-line', [IntegrationType.NETALERTX]: 'pi-wifi', [IntegrationType.CROWDSEC]: 'pi-shield', [IntegrationType.DOCKGE]: 'pi-box', [IntegrationType.BAZARR]: 'pi-comment', [IntegrationType.HOMEBOX]: 'pi-warehouse', [IntegrationType.JELLYFIN]: 'pi-play',
+  [IntegrationType.TAILSCALE]: 'pi-sitemap', [IntegrationType.WG_EASY]: 'pi-lock', [IntegrationType.BACKREST]: 'pi-history', [IntegrationType.BESZEL]: 'pi-chart-line', [IntegrationType.NETALERTX]: 'pi-wifi', [IntegrationType.CROWDSEC]: 'pi-shield', [IntegrationType.DOCKGE]: 'pi-box', [IntegrationType.BAZARR]: 'pi-comment', [IntegrationType.HOMEBOX]: 'pi-warehouse', [IntegrationType.PLUGIN]: 'pi-box', [IntegrationType.JELLYFIN]: 'pi-play',
   [IntegrationType.JELLYSEERR]: 'pi-ticket', [IntegrationType.SONARR]: 'pi-desktop', [IntegrationType.RADARR]: 'pi-video',
   [IntegrationType.LIDARR]: 'pi-headphones', [IntegrationType.PROWLARR]: 'pi-search', [IntegrationType.QBITTORRENT]: 'pi-download',
   [IntegrationType.TRANSMISSION]: 'pi-download', [IntegrationType.SABNZBD]: 'pi-download', [IntegrationType.NAVIDROME]: 'pi-headphones',
