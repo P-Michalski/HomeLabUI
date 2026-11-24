@@ -13,6 +13,17 @@ export default {
   LOGIN_LINK: "Se connecter",
   BTN_GITHUB: "S'inscrire avec GitHub",
   BTN_GOOGLE: "S'inscrire avec Google",
+  INVITED_HEADER: "Créer votre compte",
+  NO_INVITATION_TITLE: "Inscription sur invitation uniquement",
+  NO_INVITATION: "Les comptes HomeLabUI sont créés par un administrateur. Demandez-lui une invitation ou un compte.",
+  INVALID_INVITATION: "Cette invitation n’est pas valide, a expiré ou a déjà été utilisée. Demandez-en une nouvelle à un administrateur.",
+  CHECKING: "Vérification de l’invitation…",
+  INVITED_AS: "Invitation avec le rôle : {{role}}. Valable jusqu’au {{date}}.",
+  ROLE_USER: "utilisateur",
+  ROLE_ADMIN: "administrateur",
+  EMAIL_LOCKED: "L’invitation a été faite pour cette adresse.",
+  SETUP_HEADER: "Définir le mot de passe du compte",
+  RESET_HEADER: "Changer le mot de passe",
   ERRORS: {
     INVALID_EMAIL: "Veuillez saisir une adresse e-mail valide.",
     INVALID_USERNAME: "Le nom d'utilisateur doit contenir entre 3 et 50 caractères.",
@@ -20,6 +31,7 @@ export default {
     PASSWORD_MINLENGTH: "Le mot de passe doit contenir au moins 8 caractères.",
     PASSWORD_PATTERN: "Le mot de passe doit contenir une majuscule, une minuscule, un chiffre et un symbole.",
     PASSWORDS_MISMATCH: "Les mots de passe ne correspondent pas.",
-    EMAIL_IN_USE: "L'e-mail ou le nom d'utilisateur est déjà utilisé."
+    EMAIL_IN_USE: "L'e-mail ou le nom d'utilisateur est déjà utilisé.",
+    INVITATION_EMAIL: "L’invitation est destinée à une autre adresse e-mail."
   }
 };

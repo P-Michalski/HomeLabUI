@@ -9,6 +9,7 @@ import {PasswordModule} from 'primeng/password';
 import {MessageModule} from 'primeng/message';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {passwordMatchValidator} from '../../../shared/validators/password-match.validator';
+import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
   selector: 'app-reset-password',
@@ -20,7 +21,8 @@ import {passwordMatchValidator} from '../../../shared/validators/password-match.
     ButtonModule,
     InputTextModule,
     PasswordModule,
-    MessageModule
+    MessageModule,
+    TranslatePipe
   ],
   standalone: true,
   templateUrl: './reset-password.component.html',
@@ -36,6 +38,8 @@ export class ResetPasswordComponent implements OnInit {
   public errorMessage = signal<string | null>(null);
   public successMessage = signal<string | null>(null);
   private token: string | null = null;
+  /** A new account made by an administrator: the link sets the first password, not a new one. */
+  public setup = signal(false);
 
   public resetPasswordForm = this.fb.group({
     newPassword: ['', [
@@ -49,6 +53,7 @@ export class ResetPasswordComponent implements OnInit {
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
       this.token = params['token'];
+      this.setup.set(params['setup'] === '1');
       if (!this.token) {
         this.errorMessage.set('Invalid or expired token');
         this.resetPasswordForm.disable();

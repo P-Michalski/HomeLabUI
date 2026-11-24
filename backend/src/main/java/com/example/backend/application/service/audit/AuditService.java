@@ -36,6 +36,7 @@ import java.util.UUID;
 public class AuditService {
     private final AuditEventRepository repository;
     private final ClientInfoProvider clientInfo;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
     private static final int MAX_PAGE_SIZE = 200;
 
     private final Clock clock = Clock.systemUTC();
@@ -55,6 +56,49 @@ public class AuditService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordFor(User user, AuditAction action, boolean success, String target, String details) {
         recordFor(user == null ? null : user.getId(), user == null ? null : user.getUsername(), action, success, target, details);
+    }
+
+    /**
+     * Records an action of an account made in the current transaction. The entry is written in its own
+     * transaction, which cannot see the new account before the current one commits, so it waits until then (and
+     * is skipped if the account was rolled back).
+     */
+    public void recordForNewAccount(User user, AuditAction action, String details) {
+        UUID id = user.getId();
+        String username = user.getUsername();
+        ClientInfo client = clientInfo.current();
+        Runnable write = () -> {
+            try {
+                repository.save(AuditEvent.builder()
+                        .createdAt(clock.instant())
+                        .userId(id)
+                        .username(cut(username, 100))
+                        .category(action.category())
+                        .action(action)
+                        .success(true)
+                        .details(cut(details, 1000))
+                        .ipAddress(cut(client.ipAddress(), 64))
+                        .userAgent(cut(client.userAgent(), 300))
+                        .build());
+            } catch (RuntimeException e) {
+                log.warn("Could not write the audit log entry {}: {}", action, e.getMessage());
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            // The finished transaction's resources are still bound here, so the entry gets a new
+                            // transaction of its own; otherwise it would never be committed.
+                            var template = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+                            template.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                            template.executeWithoutResult(status -> write.run());
+                        }
+                    });
+        } else {
+            write.run();
+        }
     }
 
     /** Records an action where only the typed-in login is known, such as a login to an account that does not exist. */

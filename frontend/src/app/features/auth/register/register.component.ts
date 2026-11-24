@@ -1,8 +1,8 @@
 import {environment} from '../../../../environments/environment';
-import {Component, inject, signal} from '@angular/core';
+import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {CommonModule} from '@angular/common';
-import {Router, RouterModule} from '@angular/router';
+import {ActivatedRoute, Router, RouterModule} from '@angular/router';
 import {CardModule} from 'primeng/card';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
@@ -14,6 +14,8 @@ import {passwordMatchValidator} from '../../../shared/validators/password-match.
 import {LanguagePickerComponent} from '../../../shared/components/language-picker/language-picker.component';
 import {FloatLabelModule} from 'primeng/floatlabel';
 import {TranslateModule} from '@ngx-translate/core';
+import {InvitationInfo, UserAdminService} from '../../../core/services/user/user-admin.service';
+import {widgetLocale} from '../../../core/i18n/widget-text';
 
 @Component({
   selector: 'app-register',
@@ -35,10 +37,21 @@ import {TranslateModule} from '@ngx-translate/core';
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })
-export class RegisterComponent {
+/**
+ * Sign-up from an invitation link (/register?invite=...). Without a working invitation the page only explains that
+ * an administrator makes accounts; with one, it signs up with a password or with GitHub or Google.
+ */
+export class RegisterComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   public router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private invitations = inject(UserAdminService);
+
+  /** checking, no invitation in the address, a link that does not work, or a usable invitation. */
+  public state = signal<'checking' | 'none' | 'invalid' | 'ready'>('checking');
+  public invitation = signal<InvitationInfo | null>(null);
+  private token: string | null = null;
 
   public isLoading = signal(false);
   public errorMessage = signal<string | null>(null);
@@ -61,6 +74,30 @@ export class RegisterComponent {
     validators: passwordMatchValidator('password', 'confirmPassword')
   });
 
+  ngOnInit() {
+    this.token = this.route.snapshot.queryParamMap.get('invite');
+    if (!this.token) {
+      this.state.set('none');
+      return;
+    }
+    this.invitations.describeInvitation(this.token).subscribe({
+      next: info => {
+        this.invitation.set(info);
+        if (info.email) {
+          this.registerForm.patchValue({email: info.email});
+          this.registerForm.get('email')?.disable();
+        }
+        this.state.set('ready');
+      },
+      error: () => this.state.set('invalid'),
+    });
+  }
+
+  expires(): string {
+    const info = this.invitation();
+    return info ? new Date(info.expiresAt).toLocaleString(widgetLocale(), {dateStyle: 'medium', timeStyle: 'short'}) : '';
+  }
+
   public onSubmit() {
     if (this.registerForm.invalid) return;
 
@@ -69,9 +106,10 @@ export class RegisterComponent {
     this.successMessage.set(null);
 
     const payload = {
-      email: this.registerForm.value.email!,
+      email: this.registerForm.getRawValue().email!,
       username: this.registerForm.value.username!,
-      password: this.registerForm.value.password!
+      password: this.registerForm.value.password!,
+      invitationToken: this.token!
     }
 
     this.authService.register(payload).subscribe({
@@ -81,7 +119,10 @@ export class RegisterComponent {
       },
       error: (error) => {
         this.isLoading.set(false);
-        if (error.status === 400 || error.status === 409) {
+        const message: string = error.error?.message ?? '';
+        if (message.includes('invitation')) {
+          this.errorMessage.set(message.includes('another e-mail') ? 'AUTH.REGISTER.ERRORS.INVITATION_EMAIL' : 'AUTH.REGISTER.INVALID_INVITATION');
+        } else if (error.status === 400 || error.status === 409) {
           this.errorMessage.set('AUTH.REGISTER.ERRORS.EMAIL_IN_USE');
         } else {
           this.errorMessage.set('COMMON.ERRORS.GENERIC_ERROR');
@@ -90,11 +131,24 @@ export class RegisterComponent {
     });
   }
 
+  /** The invitation goes into a short cookie first, so the provider's sign-in can make the account with it. */
+  private signUpWith(provider: 'github' | 'google') {
+    if (!this.token) return;
+    this.isLoading.set(true);
+    this.invitations.startProviderSignUp(this.token).subscribe({
+      next: () => window.location.href = `${environment.backendUrl}/oauth2/authorization/${provider}`,
+      error: () => {
+        this.isLoading.set(false);
+        this.state.set('invalid');
+      },
+    });
+  }
+
   public loginWithGithub() {
-    window.location.href = `${environment.backendUrl}/oauth2/authorization/github`;
+    this.signUpWith('github');
   }
 
   public loginWithGoogle() {
-    window.location.href = `${environment.backendUrl}/oauth2/authorization/google`;
+    this.signUpWith('google');
   }
 }

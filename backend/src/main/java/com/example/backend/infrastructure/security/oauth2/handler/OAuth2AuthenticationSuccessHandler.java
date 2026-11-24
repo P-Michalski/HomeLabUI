@@ -1,7 +1,10 @@
 package com.example.backend.infrastructure.security.oauth2.handler;
 
 import com.example.backend.api.utils.CookieService;
+import com.example.backend.application.service.InvitationService;
 import com.example.backend.application.service.RefreshTokenService;
+import com.example.backend.domain.user.Invitation;
+import jakarta.servlet.http.Cookie;
 import com.example.backend.application.service.audit.AuditService;
 import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.infrastructure.security.service.ClientInfoProvider;
@@ -39,9 +42,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     private final ClientInfoProvider clientInfo;
     private final AuditService audit;
     private final com.example.backend.application.service.OAuthLoginCodes oauthCodes;
-
-    @Value("${app.registration.enabled:true}")
-    private boolean registrationEnabled = true;
+    private final InvitationService invitations;
 
     @Value("${app.frontend.url:http://localhost:4200}")
     private String frontendUrl;
@@ -98,10 +99,26 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=oauth_account_exists");
             return;
         }
-        if (user == null && !registrationEnabled) {
-            audit.recordFor((UUID) null, email, AuditAction.LOGIN_FAILED, false, null, provider + " sign-in while registration is closed");
-            getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=registration_closed");
-            return;
+        // A first sign-in makes an account only with an invitation, which the sign-up page put in a cookie before
+        // sending the browser to the provider. The cookie is removed whatever happens next.
+        String invitationToken = invitationCookie(request);
+        if (invitationToken != null) {
+            response.addHeader(HttpHeaders.SET_COOKIE, cookieService.deleteInvitationCookie().toString());
+        }
+        Invitation invitation = null;
+        if (user == null) {
+            invitation = invitations.usable(invitationToken).orElse(null);
+            if (invitation == null) {
+                audit.recordFor((UUID) null, email, AuditAction.LOGIN_FAILED, false, null, provider + " sign-in without an invitation");
+                getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error="
+                        + (invitationToken == null ? "invitation_required" : "invitation_invalid"));
+                return;
+            }
+            if (!InvitationService.matchesEmail(invitation, email)) {
+                audit.recordFor((UUID) null, email, AuditAction.LOGIN_FAILED, false, null, provider + " sign-in with an invitation for another e-mail");
+                getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=invitation_email");
+                return;
+            }
         }
 
         if (user == null) {
@@ -121,6 +138,12 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                     .locked(false)
                     .lastLogin(ZonedDateTime.now())
                     .build();
+            try {
+                user = invitations.createFromInvitation(invitationToken, user);
+            } catch (IllegalStateException | org.springframework.dao.DataIntegrityViolationException e) {
+                getRedirectStrategy().sendRedirect(request, response, frontendUrl + "/login?error=invitation_invalid");
+                return;
+            }
         } else {
             user.setFirstName(firstName);
             user.setLastName(lastName);
@@ -134,5 +157,14 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         // logs. The app exchanges the code with a POST, which also asks for the two-step code if the account has one.
         String targetUrl = frontendUrl + "/oauth2-redirect?code=" + oauthCodes.issue(user.getId());
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
+    }
+
+    private static String invitationCookie(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) return null;
+        for (Cookie cookie : cookies) {
+            if (CookieService.INVITATION_COOKIE.equals(cookie.getName()) && !cookie.getValue().isBlank()) return cookie.getValue();
+        }
+        return null;
     }
 }

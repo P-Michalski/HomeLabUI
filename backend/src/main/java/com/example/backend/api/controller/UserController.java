@@ -9,7 +9,9 @@ import com.example.backend.application.dto.user.password.ChangePasswordRequest;
 import com.example.backend.application.dto.user.password.PasswordResetResponse;
 import com.example.backend.application.service.MfaService;
 import com.example.backend.application.service.UserPreferencesService;
+import com.example.backend.application.service.UserAdminService;
 import com.example.backend.application.service.UserService;
+import com.example.backend.application.dto.user.admin.AdminUserDtos;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +30,7 @@ public class UserController {
     private final UserService userService;
     private final MfaService mfaService;
     private final UserPreferencesService userPreferencesService;
+    private final UserAdminService userAdminService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
@@ -121,5 +124,33 @@ public class UserController {
                 .build();
 
         return ResponseEntity.ok(response);
+    }
+
+    /** Makes an account; the person sets the password with the link that comes back (it is also e-mailed). */
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<AdminUserDtos.CreatedUser> createUser(@Valid @RequestBody AdminUserDtos.CreateUserRequest request) {
+        return ResponseEntity.ok(userAdminService.create(request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID id, Authentication authentication) {
+        userAdminService.delete(id, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Which integrations the user may see and use. */
+    @GetMapping("/{id}/access")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<AdminUserDtos.IntegrationAccess> access(@PathVariable UUID id) {
+        return userAdminService.access(id);
+    }
+
+    @PutMapping("/{id}/access")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<AdminUserDtos.IntegrationAccess> updateAccess(@PathVariable UUID id,
+                                                              @Valid @RequestBody AdminUserDtos.AccessUpdateRequest request) {
+        return userAdminService.updateAccess(id, request.access());
     }
 }

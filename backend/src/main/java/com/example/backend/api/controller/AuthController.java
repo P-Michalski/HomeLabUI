@@ -2,7 +2,9 @@ package com.example.backend.api.controller;
 
 import com.example.backend.api.utils.CookieService;
 import com.example.backend.application.dto.auth.*;
+import com.example.backend.application.dto.user.admin.AdminUserDtos.InvitationInfo;
 import com.example.backend.application.service.AuthService;
+import com.example.backend.application.service.InvitationService;
 import com.example.backend.application.service.UserService;
 import com.example.backend.infrastructure.security.service.ClientInfoProvider;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +22,7 @@ public class AuthController {
     private final ClientInfoProvider clientInfo;
     private final UserService userService;
     private final CookieService cookieService;
+    private final InvitationService invitations;
 
     private ResponseEntity<AuthResponse> buildResponseWithCookie(AuthResponse response) {
         return ResponseEntity.ok()
@@ -51,10 +54,22 @@ public class AuthController {
         return response.isMfaRequired() ? ResponseEntity.ok(response) : buildResponseWithCookie(response);
     }
 
-    /** What the login page needs to know before anyone signs in. */
-    @GetMapping("/config")
-    public java.util.Map<String, Object> config() {
-        return java.util.Map.of("registrationEnabled", authService.registrationEnabled());
+    /** What the sign-up page shows about an invitation link; 400 when the link does not work. */
+    @GetMapping("/invitations/{token}")
+    public InvitationInfo invitation(@PathVariable String token) {
+        return invitations.describe(token);
+    }
+
+    /**
+     * Starts a GitHub or Google sign-up from an invitation: the token goes into a short-lived cookie, which the
+     * sign-in's success handler reads when the provider sends the browser back.
+     */
+    @PostMapping("/invitations/{token}/oauth")
+    public ResponseEntity<Void> startOAuthSignUp(@PathVariable String token) {
+        invitations.describe(token);
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookieService.createInvitationCookie(token).toString())
+                .build();
     }
 
     @PostMapping("/logout")

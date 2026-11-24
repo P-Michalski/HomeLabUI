@@ -58,6 +58,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/audit/audit-page.component').then(m => m.AuditPageComponent)
       },
       {
+        // Only administrators get answers from the server; the menu shows the link only to them.
+        path: 'users',
+        loadComponent: () => import('./features/users/users-page.component').then(m => m.UsersPageComponent)
+      },
+      {
         path: 'capacity',
         loadComponent: () => import('./features/capacity/capacity-page.component').then(m => m.CapacityPageComponent)
       },

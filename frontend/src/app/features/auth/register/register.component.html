@@ -10,11 +10,26 @@
         class="flex items-center justify-center pt-6 pb-4 border-b border-surface-200 dark:border-surface-700 mx-6 mb-2">
         <h2 class="relative text-xl font-bold text-surface-900 dark:text-surface-0 m-0">
           <i class="pi pi-user-plus text-2xl text-primary absolute top-1/2 -translate-y-1/2 -left-9"></i>
-          {{ 'AUTH.REGISTER.HEADER' | translate }}
+          {{ (state() === 'ready' ? 'AUTH.REGISTER.INVITED_HEADER' : 'AUTH.REGISTER.NO_INVITATION_TITLE') | translate }}
         </h2>
       </div>
     </ng-template>
 
+    @if (state() === 'checking') {
+      <p class="m-0 py-6 text-center text-sm text-surface-500"><i class="pi pi-spin pi-spinner"></i> {{ 'AUTH.REGISTER.CHECKING' | translate }}</p>
+    } @else if (state() !== 'ready') {
+      <div class="flex flex-col items-center gap-4 py-4 text-center">
+        <i class="pi text-4xl" [class]="state() === 'invalid' ? 'pi-exclamation-triangle text-amber-500' : 'pi-envelope text-primary'" aria-hidden="true"></i>
+        <p class="m-0 text-sm text-surface-700 dark:text-surface-300">
+          {{ (state() === 'invalid' ? 'AUTH.REGISTER.INVALID_INVITATION' : 'AUTH.REGISTER.NO_INVITATION') | translate }}
+        </p>
+        <p-button [label]="'AUTH.REGISTER.LOGIN_LINK' | translate" icon="pi pi-sign-in" routerLink="/login" styleClass="w-full" class="w-full"></p-button>
+      </div>
+    } @else {
+    @if (invitation(); as info) {
+      <p-message severity="info" styleClass="w-full mb-2 block"
+                 [text]="('AUTH.REGISTER.INVITED_AS' | translate: {role: (('AUTH.REGISTER.ROLE_' + info.role) | translate), date: expires()})"></p-message>
+    }
     @if (errorMessage()) {
       <p-message severity="error" [text]="(errorMessage()! | translate)" styleClass="w-full mb-4 block"></p-message>
     }
@@ -26,6 +41,9 @@
           <input pInputText id="email" formControlName="email" class="w-full"/>
           <label for="email">{{ 'AUTH.REGISTER.EMAIL_LABEL' | translate }}</label>
         </p-floatlabel>
+        @if (invitation()?.email) {
+          <small class="text-surface-500 mt-1 pl-1">{{ 'AUTH.REGISTER.EMAIL_LOCKED' | translate }}</small>
+        }
         @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
           <small class="text-red-500 mt-1 pl-1">{{ 'AUTH.REGISTER.ERRORS.INVALID_EMAIL' | translate }}</small>
         }
@@ -120,5 +138,6 @@
       </div>
 
     </form>
+    }
   </p-card>
 </div>

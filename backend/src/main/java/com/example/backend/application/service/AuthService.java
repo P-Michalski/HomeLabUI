@@ -35,25 +35,28 @@ public class AuthService {
     private final MfaService mfaService;
     private final AuditService audit;
     private final OAuthLoginCodes oauthCodes;
+    private final InvitationService invitations;
 
-    @org.springframework.beans.factory.annotation.Value("${app.registration.enabled:true}")
-    private boolean registrationEnabled = true;
-
-    /** Whether new accounts can be created, by the form or by a first GitHub or Google sign-in. */
-    public boolean registrationEnabled() {
-        return registrationEnabled;
-    }
-
+    /**
+     * Makes an account from an invitation, with the role the administrator gave it. Nobody can sign up without
+     * one; if anything fails, the transaction rolls back and the invitation stays unused.
+     */
     public AuthResponse register(RegisterRequest request, ClientInfo client) {
-        if (!registrationEnabled) {
-            throw new IllegalStateException("Registration is closed. Ask an administrator for an account.");
+        var invitation = invitations.usable(request.getInvitationToken())
+                .orElseThrow(() -> new IllegalStateException(InvitationService.NOT_VALID));
+        if (!InvitationService.matchesEmail(invitation, request.getEmail())) {
+            throw new IllegalStateException("This invitation is for another e-mail address.");
         }
         User user = userService.createUser(
-                request.getEmail(),
-                request.getUsername(),
+                request.getEmail().trim(),
+                request.getUsername().trim(),
                 request.getPassword(),
-                AuthProvider.LOCAL
+                AuthProvider.LOCAL,
+                invitation.getRole()
         );
+        invitations.redeem(request.getInvitationToken(), user);
+        user.setLastLogin(ZonedDateTime.now());
+        audit.recordForNewAccount(user, AuditAction.ACCOUNT_CREATED, "invitation, role " + invitation.getRole());
         return signIn(user, client);
     }
 
