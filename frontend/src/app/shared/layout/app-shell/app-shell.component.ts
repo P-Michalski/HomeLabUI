@@ -1,4 +1,4 @@
-import {Component, computed, DestroyRef, inject, OnInit} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {filter} from 'rxjs';
@@ -11,6 +11,8 @@ import {ProblemsService} from '../../../core/services/problems/problems.service'
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {LanguageService} from '../../../core/services/language.service';
 import {UserMenuComponent} from '../../components/user-menu/user-menu.component';
+import {TourComponent} from '../../components/tour/tour.component';
+import {TourService} from '../../../core/services/tour.service';
 
 export interface NavItem {
   path: string;
@@ -19,17 +21,21 @@ export interface NavItem {
   /** Extra query parameters, for links that open a dialog on the dashboard. */
   query?: Record<string, string>;
   adminOnly?: boolean;
+  /** Name the first-login tour points at. */
+  tour?: string;
 }
 
 export interface NavSection {
   label: string;
   items: NavItem[];
+  tour?: string;
 }
 
 /** The pages, grouped the way people look for them. Dashboards are listed separately, from the server. */
 export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'APP.NAV.MONITORING',
+    tour: 'monitoring',
     items: [
       {path: '/problems', icon: 'pi pi-bell', label: 'APP.MENU.PROBLEM_LOG'},
       {path: '/uptime', icon: 'pi pi-chart-bar', label: 'APP.MENU.UPTIME'},
@@ -41,6 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     label: 'APP.NAV.AUTOMATION',
+    tour: 'automation',
     items: [
       {path: '/automations', icon: 'pi pi-bolt', label: 'APP.MENU.AUTOMATIONS'},
       {path: '/notifications', icon: 'pi pi-send', label: 'APP.MENU.NOTIFICATIONS'},
@@ -48,12 +55,13 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     label: 'APP.NAV.SYSTEM',
+    tour: 'system',
     items: [
-      {path: '/dashboard', icon: 'pi pi-server', label: 'APP.DASHBOARD.INTEGRATIONS', query: {integrations: '1'}},
+      {path: '/dashboard', icon: 'pi pi-server', label: 'APP.DASHBOARD.INTEGRATIONS', query: {integrations: '1'}, tour: 'integrations'},
       {path: '/widget-builder', icon: 'pi pi-palette', label: 'APP.NAV.WIDGET_STUDIO'},
       {path: '/options', icon: 'pi pi-sliders-h', label: 'APP.MENU.APPEARANCE'},
       {path: '/security', icon: 'pi pi-shield', label: 'APP.MENU.SECURITY_PAGE'},
-      {path: '/users', icon: 'pi pi-users', label: 'APP.MENU.USERS', adminOnly: true},
+      {path: '/users', icon: 'pi pi-users', label: 'APP.MENU.USERS', adminOnly: true, tour: 'users'},
       {path: '/audit', icon: 'pi pi-list', label: 'APP.MENU.AUDIT', adminOnly: true},
     ],
   },
@@ -66,7 +74,7 @@ export const NAV_SECTIONS: NavSection[] = [
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent],
+  imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent, TourComponent],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })
@@ -78,6 +86,19 @@ export class AppShellComponent implements OnInit {
   readonly languages = inject(LanguageService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private tour = inject(TourService);
+
+  constructor() {
+    // The tour opens once, after the first sign-in, on the dashboard (where most of what it shows is) and never in
+    // kiosk mode. A short wait lets the board and the navigation render first.
+    effect(() => {
+      const user = this.auth.currentUser();
+      if (!user || user.onboardingCompleted !== false || this.layout.chromeHidden()) return;
+      setTimeout(() => {
+        if (this.onDashboard()) this.tour.startIfNew();
+      }, 1200);
+    });
+  }
 
   readonly boards = this.dashboards.boards;
   readonly activeBoardId = this.dashboards.activeDashboardId;

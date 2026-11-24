@@ -1021,6 +1021,55 @@ export default {
       REVOKED: "Revocada"
     }
   },
+  TOUR: {
+    SKIP: "Omitir",
+    BACK: "Atrás",
+    NEXT: "Siguiente",
+    START: "Empezar",
+    FINISH: "Hecho",
+    REPLAY: "Recorrido",
+    WELCOME: {
+      TITLE: "¡Bienvenido a HomeLabUI!",
+      TEXT: "En un minuto te mostramos dónde está cada cosa: tableros con widgets, integraciones con tus servicios, monitorización y ajustes. Avanza con las flechas; Esc cierra el recorrido."
+    },
+    BOARDS: {
+      TITLE: "Tableros",
+      TEXT: "Tus tableros con widgets. El más crea uno nuevo – vacío o a partir de un diseño listo – y con un clic cambias entre ellos."
+    },
+    ADD_WIDGET: {
+      TITLE: "Añadir widgets",
+      TEXT: "Editar activa el modo de edición: en él añades widgets con datos de tus integraciones, los mueves y cambias su tamaño."
+    },
+    INTEGRATIONS: {
+      TITLE: "Integraciones",
+      TEXT: "Las integraciones conectan la aplicación con los servicios de tu homelab, como Proxmox o Pi-hole. Las comparte un administrador: pídele acceso si falta algo.",
+      TEXT_ADMIN: "Las integraciones conectan la aplicación con los servicios de tu homelab, como Proxmox o Pi-hole. Añádelas aquí: basta una dirección y una clave API; los secretos se cifran y nunca vuelven al navegador."
+    },
+    MONITORING: {
+      TITLE: "Monitorización",
+      TEXT: "El registro de problemas reúne los fallos de todos los servicios; disponibilidad, línea de tiempo, mapa del homelab, capacidad y actualizaciones muestran el estado de todo."
+    },
+    AUTOMATION: {
+      TITLE: "Automatizaciones y notificaciones",
+      TEXT: "Define reglas como «si un disco se llena, envía una notificación» y los canales de las alertas: correo, Discord, ntfy y más."
+    },
+    USERS: {
+      TITLE: "Usuarios",
+      TEXT: "Como administrador, aquí creas cuentas, envías invitaciones y eliges qué integraciones ve cada persona."
+    },
+    SETTINGS: {
+      TITLE: "Apariencia y seguridad",
+      TEXT: "Aquí cambias el tema y los colores; en Seguridad activas el inicio de sesión en dos pasos y ves dónde has iniciado sesión."
+    },
+    ACCOUNT: {
+      TITLE: "Tu cuenta",
+      TEXT: "Encima de tu cuenta eliges el idioma. El menú de la cuenta abre los ajustes del perfil y vuelve a iniciar este recorrido."
+    },
+    DONE: {
+      TITLE: "¡Listo!",
+      TEXT: "Eso es todo. Empieza añadiendo un widget a un tablero; el recorrido siempre está en el menú de la cuenta."
+    }
+  },
   NAV: {
     LABEL: "Navegación principal",
     MONITORING: "Monitorización",

@@ -1021,6 +1021,55 @@ export default {
       REVOKED: "Révoquée"
     }
   },
+  TOUR: {
+    SKIP: "Passer",
+    BACK: "Retour",
+    NEXT: "Suivant",
+    START: "C’est parti",
+    FINISH: "Terminé",
+    REPLAY: "Visite guidée",
+    WELCOME: {
+      TITLE: "Bienvenue dans HomeLabUI !",
+      TEXT: "En une minute, nous vous montrons où se trouve chaque chose : tableaux de widgets, intégrations avec vos services, supervision et réglages. Les flèches font avancer, Échap ferme la visite."
+    },
+    BOARDS: {
+      TITLE: "Tableaux",
+      TEXT: "Vos tableaux de widgets. Le plus en crée un nouveau – vide ou à partir d’une disposition prête – et un clic passe de l’un à l’autre."
+    },
+    ADD_WIDGET: {
+      TITLE: "Ajouter des widgets",
+      TEXT: "Modifier active le mode édition : vous y ajoutez des widgets avec les données de vos intégrations, les déplacez et les redimensionnez."
+    },
+    INTEGRATIONS: {
+      TITLE: "Intégrations",
+      TEXT: "Les intégrations relient l’application aux services de votre homelab, comme Proxmox ou Pi-hole. Un administrateur les partage – demandez-lui l’accès s’il manque quelque chose.",
+      TEXT_ADMIN: "Les intégrations relient l’application aux services de votre homelab, comme Proxmox ou Pi-hole. Ajoutez-les ici – une adresse et une clé API suffisent ; les secrets sont chiffrés et jamais renvoyés au navigateur."
+    },
+    MONITORING: {
+      TITLE: "Supervision",
+      TEXT: "Le journal des problèmes rassemble les pannes de tous les services ; disponibilité, chronologie, carte du homelab, capacité et mises à jour montrent l’état de l’ensemble."
+    },
+    AUTOMATION: {
+      TITLE: "Automatisations et notifications",
+      TEXT: "Définissez des règles comme « si un disque se remplit, envoyer une notification » et les canaux des alertes : e-mail, Discord, ntfy et d’autres."
+    },
+    USERS: {
+      TITLE: "Utilisateurs",
+      TEXT: "En tant qu’administrateur, vous créez ici les comptes, envoyez des invitations et choisissez les intégrations que chacun voit."
+    },
+    SETTINGS: {
+      TITLE: "Apparence et sécurité",
+      TEXT: "Changez ici le thème et les couleurs ; dans Sécurité, activez la connexion en deux étapes et voyez où vous êtes connecté."
+    },
+    ACCOUNT: {
+      TITLE: "Votre compte",
+      TEXT: "Au-dessus du compte, vous choisissez la langue. Le menu du compte ouvre les réglages du profil et relance cette visite."
+    },
+    DONE: {
+      TITLE: "C’est prêt !",
+      TEXT: "C’est tout. Commencez par ajouter un widget à un tableau – la visite reste disponible dans le menu du compte."
+    }
+  },
   NAV: {
     LABEL: "Navigation principale",
     MONITORING: "Surveillance",

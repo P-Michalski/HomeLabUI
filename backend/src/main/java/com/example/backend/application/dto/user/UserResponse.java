@@ -37,6 +37,8 @@ public class UserResponse {
 
     private ZonedDateTime lastLogin;
     private ZonedDateTime createdAt;
+    /** Whether the first-login tour was finished or skipped. */
+    private boolean onboardingCompleted;
 
     public static UserResponse fromEntity(User user) {
         return UserResponse.builder()
@@ -55,6 +57,7 @@ public class UserResponse {
                 .locked(user.isLocked())
                 .lastLogin(user.getLastLogin())
                 .createdAt(user.getCreatedAt())
+                .onboardingCompleted(user.getOnboardingCompletedAt() != null)
                 .build();
     }
 }

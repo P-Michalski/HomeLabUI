@@ -155,6 +155,18 @@ public class UserService {
         return saved;
     }
 
+    /** Marks the first-login tour finished (or skipped), so it does not open again on any device. */
+    @Transactional
+    public UserResponse completeOnboarding(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+        if (user.getOnboardingCompletedAt() == null) {
+            user.setOnboardingCompletedAt(ZonedDateTime.now());
+            user = userRepository.save(user);
+        }
+        return UserResponse.fromEntity(user);
+    }
+
     @Transactional
     public void changePassword(String username, ChangePasswordRequest request) {
         User user = userRepository.findByUsername(username)

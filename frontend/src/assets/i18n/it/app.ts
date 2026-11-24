@@ -1021,6 +1021,55 @@ export default {
       REVOKED: "Revocato"
     }
   },
+  TOUR: {
+    SKIP: "Salta",
+    BACK: "Indietro",
+    NEXT: "Avanti",
+    START: "Iniziamo",
+    FINISH: "Fatto",
+    REPLAY: "Tour guidato",
+    WELCOME: {
+      TITLE: "Benvenuto in HomeLabUI!",
+      TEXT: "In un minuto ti mostriamo dove si trova tutto: dashboard con widget, integrazioni con i tuoi servizi, monitoraggio e impostazioni. Vai avanti con le frecce; Esc chiude il tour."
+    },
+    BOARDS: {
+      TITLE: "Dashboard",
+      TEXT: "Le tue dashboard con i widget. Il più ne crea una nuova – vuota o da un layout pronto – e con un clic passi dall’una all’altra."
+    },
+    ADD_WIDGET: {
+      TITLE: "Aggiungere widget",
+      TEXT: "Modifica attiva la modalità di modifica: lì aggiungi widget con i dati delle integrazioni, li sposti e li ridimensioni."
+    },
+    INTEGRATIONS: {
+      TITLE: "Integrazioni",
+      TEXT: "Le integrazioni collegano l’app ai servizi del tuo homelab, come Proxmox o Pi-hole. Le condivide un amministratore: chiedigli l’accesso se manca qualcosa.",
+      TEXT_ADMIN: "Le integrazioni collegano l’app ai servizi del tuo homelab, come Proxmox o Pi-hole. Aggiungile qui: bastano un indirizzo e una chiave API; i segreti sono cifrati e non tornano mai al browser."
+    },
+    MONITORING: {
+      TITLE: "Monitoraggio",
+      TEXT: "Il registro dei problemi raccoglie i guasti di tutti i servizi; disponibilità, cronologia, mappa dell’homelab, capacità e aggiornamenti mostrano lo stato di tutto."
+    },
+    AUTOMATION: {
+      TITLE: "Automazioni e notifiche",
+      TEXT: "Imposta regole come «se un disco si riempie, invia una notifica» e i canali degli avvisi: e-mail, Discord, ntfy e altri."
+    },
+    USERS: {
+      TITLE: "Utenti",
+      TEXT: "Come amministratore qui crei gli account, invii inviti e scegli quali integrazioni vede ogni persona."
+    },
+    SETTINGS: {
+      TITLE: "Aspetto e sicurezza",
+      TEXT: "Qui cambi tema e colori; in Sicurezza attivi l’accesso in due passaggi e vedi dove hai effettuato l’accesso."
+    },
+    ACCOUNT: {
+      TITLE: "Il tuo account",
+      TEXT: "Sopra l’account scegli la lingua. Il menu dell’account apre le impostazioni del profilo e riavvia questo tour."
+    },
+    DONE: {
+      TITLE: "Tutto pronto!",
+      TEXT: "È tutto. Inizia aggiungendo un widget a una dashboard: il tour è sempre nel menu dell’account."
+    }
+  },
   NAV: {
     LABEL: "Navigazione principale",
     MONITORING: "Monitoraggio",

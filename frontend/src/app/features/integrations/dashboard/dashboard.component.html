@@ -61,7 +61,7 @@
         <p-button [label]="'APP.DASHBOARD.DONE' | translate" [ariaLabel]="'APP.DASHBOARD.DONE' | translate" icon="pi pi-check"
                   (onClick)="toggleEditMode()"></p-button>
       } @else {
-        <p-button [label]="'APP.DASHBOARD.EDIT' | translate" [ariaLabel]="'APP.DASHBOARD.EDIT' | translate" icon="pi pi-pencil"
+        <p-button data-tour="add-widget" [label]="'APP.DASHBOARD.EDIT' | translate" [ariaLabel]="'APP.DASHBOARD.EDIT' | translate" icon="pi pi-pencil"
                   severity="secondary" [outlined]="true" (onClick)="toggleEditMode()"></p-button>
       }
     </div>

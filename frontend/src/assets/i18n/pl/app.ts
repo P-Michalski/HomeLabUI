@@ -1022,6 +1022,55 @@ export default {
       REVOKED: "Unieważnione"
     }
   },
+  TOUR: {
+    SKIP: "Pomiń",
+    BACK: "Wstecz",
+    NEXT: "Dalej",
+    START: "Zaczynamy",
+    FINISH: "Gotowe",
+    REPLAY: "Samouczek",
+    WELCOME: {
+      TITLE: "Witaj w HomeLabUI!",
+      TEXT: "W minutę pokażemy, gdzie co jest: tablice z widżetami, integracje z usługami, monitoring i ustawienia. Strzałkami przechodzisz dalej, Esc zamyka samouczek."
+    },
+    BOARDS: {
+      TITLE: "Tablice",
+      TEXT: "Twoje tablice z widżetami. Plusem tworzysz nową – pustą albo z gotowego układu – a kliknięciem przełączasz się między nimi."
+    },
+    ADD_WIDGET: {
+      TITLE: "Dodawanie widżetów",
+      TEXT: "Przyciskiem Edytuj włączasz tryb edycji: dodajesz w nim widżety z danymi integracji, przesuwasz je i zmieniasz ich rozmiar."
+    },
+    INTEGRATIONS: {
+      TITLE: "Integracje",
+      TEXT: "Integracje to połączenia z usługami w homelabie, np. Proxmoxem albo Pi-hole. Udostępnia je administrator – jeśli czegoś brakuje, poproś go o dostęp.",
+      TEXT_ADMIN: "Integracje to połączenia z usługami w homelabie, np. Proxmoxem albo Pi-hole. Tutaj je dodajesz – adres i klucz API wystarczą, a sekrety są szyfrowane i nigdy nie wracają do przeglądarki."
+    },
+    MONITORING: {
+      TITLE: "Monitoring",
+      TEXT: "Dziennik problemów zbiera awarie ze wszystkich usług, a dostępność, oś czasu, mapa homelabu, pojemność i aktualizacje pokazują stan całości."
+    },
+    AUTOMATION: {
+      TITLE: "Automatyzacje i powiadomienia",
+      TEXT: "Ustaw reguły w stylu „jeśli dysk się zapełnia, wyślij powiadomienie” oraz kanały, na które mają trafiać alerty: e-mail, Discord, ntfy i inne."
+    },
+    USERS: {
+      TITLE: "Użytkownicy",
+      TEXT: "Jako administrator zakładasz tu konta, wysyłasz zaproszenia i decydujesz, które integracje widzi każda osoba."
+    },
+    SETTINGS: {
+      TITLE: "Wygląd i bezpieczeństwo",
+      TEXT: "Tu zmienisz motyw i kolory, a w Bezpieczeństwie włączysz logowanie dwuskładnikowe i zobaczysz, gdzie jesteś zalogowany."
+    },
+    ACCOUNT: {
+      TITLE: "Twoje konto",
+      TEXT: "Nad kontem wybierasz język. Menu konta otwiera ustawienia profilu i pozwala uruchomić ten samouczek jeszcze raz."
+    },
+    DONE: {
+      TITLE: "Gotowe!",
+      TEXT: "To wszystko. Zacznij od dodania widżetu na tablicy – a samouczek znajdziesz zawsze w menu konta."
+    }
+  },
   NAV: {
     LABEL: "Główna nawigacja",
     MONITORING: "Monitoring",

@@ -51,6 +51,11 @@ public class UserController {
         return ResponseEntity.ok(userPreferencesService.updateThemeConfig(authentication.getName(), themeConfig));
     }
 
+    @PostMapping("/me/onboarding")
+    public ResponseEntity<UserResponse> completeOnboarding(Authentication authentication) {
+        return ResponseEntity.ok(userService.completeOnboarding(authentication.getName()));
+    }
+
     @PutMapping("/me/password")
     public ResponseEntity<Void> changePassword(
             Authentication authentication,

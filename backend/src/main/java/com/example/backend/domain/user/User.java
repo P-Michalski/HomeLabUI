@@ -96,6 +96,10 @@ public class User implements UserDetails {
     @Column(name = "last_login")
     private ZonedDateTime lastLogin;
 
+    /** When the first-login tour was finished or skipped; null shows it after the next sign-in. */
+    @Column(name = "onboarding_completed_at")
+    private ZonedDateTime onboardingCompletedAt;
+
     // UserDetails for Spring Security
 
     @Override

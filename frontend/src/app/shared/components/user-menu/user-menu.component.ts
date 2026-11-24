@@ -11,6 +11,7 @@ import {DividerModule} from 'primeng/divider';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
 import {TranslatePipe} from '@ngx-translate/core';
+import {TourService} from '../../../core/services/tour.service';
 
 @Component({
   selector: 'app-user-menu',
@@ -77,6 +78,15 @@ export class UserMenuComponent {
   openSecurityPage() {
     this.settingsVisible.set(false);
     this.router.navigate(['/security']);
+  }
+
+  private tour = inject(TourService);
+
+  /** Starts the tour again on the dashboard, where most of what it points at is. */
+  openTour(popover: any) {
+    this.isMenuOpen.set(false);
+    popover.hide();
+    this.router.navigate(['/dashboard']).then(() => setTimeout(() => this.tour.start(), 600));
   }
 
   openPage(popover: any, path: string) {
