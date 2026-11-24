@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "bazarr-lite",
+  "name": "Bazarr (plugin)",
+  "description": "Missing subtitles, paused providers and Bazarr's own health checks, written as a plugin.",
+  "version": "1.0",
+  "author": "HomeLabUI",
+  "icon": "pi-comment",
+  "homepage": "https://www.bazarr.media/",
+  "auth": ["CUSTOM_HEADER"],
+  "defaultHeader": "X-API-KEY",
+  "test": "/api/system/status",
+  "widgets": [
+    {
+      "key": "overview",
+      "name": "Overview",
+      "category": "Status",
+      "description": "Missing subtitles in episodes and movies, and providers Bazarr paused.",
+      "width": 8,
+      "height": 3,
+      "requests": {
+        "status": "/api/system/status",
+        "badges": "/api/badges"
+      },
+      "tiles": {
+        "heading": "Bazarr {{$status.data.bazarr_version}}",
+        "items": [
+          {"label": "Missing in episodes", "value": "{{$badges.episodes|number}}"},
+          {"label": "Missing in movies", "value": "{{$badges.movies|number}}"},
+          {"label": "Paused providers", "value": "{{$badges.providers|number}}"},
+          {"label": "Sonarr", "value": "{{$badges.sonarr_signalr}}"}
+        ]
+      }
+    },
+    {
+      "key": "health",
+      "name": "Health",
+      "category": "Status",
+      "description": "What Bazarr reports wrong with itself.",
+      "width": 8,
+      "height": 4,
+      "request": "/api/system/health",
+      "rows": {
+        "list": "data",
+        "title": "{{object}}",
+        "subtitle": "{{issue}}",
+        "status": {"field": "issue", "map": {}, "otherwise": "warning"},
+        "empty": "No issues"
+      }
+    }
+  ],
+  "problems": [
+    {
+      "widget": "health",
+      "when": {"field": "issue", "exists": true},
+      "severity": "warning",
+      "title": "Bazarr: {{object}}",
+      "detail": "{{issue}}"
+    },
+    {
+      "widget": "overview",
+      "when": {"field": "$badges.providers", "above": 0},
+      "severity": "warning",
+      "title": "Bazarr paused {{$badges.providers}} subtitle providers"
+    }
+  ]
+}

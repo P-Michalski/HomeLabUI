@@ -1,4 +1,6 @@
 export default {
+  BTN_PASSKEY: "Se connecter avec une clé d’accès",
+  ERR_PASSKEY: "Cette clé d’accès n’a pas fonctionné. Utilisez-en une autre ou connectez-vous avec votre mot de passe.",
   OAUTH_SIGNING_IN: "Connexion...",
   ERR_OAUTH_FAILED: "La connexion n'a pas abouti. Réessayez.",
   ERR_OAUTH_ACCOUNT_EXISTS: "Un compte avec cet e-mail existe déjà. Connectez-vous avec son mot de passe.",

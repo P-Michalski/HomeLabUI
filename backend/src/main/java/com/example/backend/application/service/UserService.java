@@ -40,6 +40,8 @@ public class UserService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
     private final AuditService audit;
+    private final com.example.backend.domain.user.PasskeyRepository passkeys;
+    private final com.example.backend.domain.user.MfaBackupCodeRepository backupCodes;
 
     @Transactional
     public User createUser(String email, String username, String password, AuthProvider provider) {
@@ -119,6 +121,34 @@ public class UserService {
         if (locale != null) user.setLocale(locale);
     }
 
+    /**
+     * Turns off another account's two-step login and removes its passkeys, for someone who lost their phone or
+     * security key. If the administrator requires two-step login, the account sets it up again on its next sign-in.
+     * Its sessions end, so whoever holds a lost device is signed out too.
+     */
+    @Transactional
+    public UserResponse resetTwoStepLogin(UUID userId, String adminUsername) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new IllegalStateException("User not found"));
+        if (user.getUsername().equals(adminUsername)) {
+            throw new IllegalStateException("Turn off your own two-step login in your security settings.");
+        }
+        int removed = passkeys.deleteByUserId(user.getId());
+        boolean hadApp = user.isMfaEnabled();
+        user.setMfaEnabled(false);
+        user.setMfaSecret(null);
+        user.setMfaLastStep(null);
+        backupCodes.deleteByUserId(user.getId());
+        refreshTokenRepository.deleteByUser(user);
+        userRepository.save(user);
+        audit.record(AuditAction.TWO_STEP_RESET, true, user.getUsername(),
+                (hadApp ? "authenticator app" : "no authenticator app") + ", " + removed + " passkeys");
+        // The loaded user still counts the passkeys it had.
+        UserResponse response = UserResponse.fromEntity(user);
+        response.setPasskeys(0);
+        response.setTwoStepSetupRequired(user.isTwoStepRequired());
+        return response;
+    }
+
     @Transactional
     public UserResponse updateUserAsAdmin(UUID userId, AdminUserUpdateRequest request, String adminUsername) {
         User user = userRepository.findById(userId)
@@ -141,10 +171,14 @@ public class UserService {
         if (request.getRole() != null && request.getRole() != user.getRole()) changes.add("role " + user.getRole() + " -> " + request.getRole());
         if (request.getEnabled() != null && request.getEnabled() != user.isEnabled()) changes.add(request.getEnabled() ? "enabled" : "disabled");
         if (request.getLocked() != null && request.getLocked() != user.isLocked()) changes.add(request.getLocked() ? "locked" : "unlocked");
+        if (request.getTwoStepRequired() != null && request.getTwoStepRequired() != user.isTwoStepRequired()) {
+            changes.add(request.getTwoStepRequired() ? "two-step login required" : "two-step login optional");
+        }
 
         if (request.getEnabled() != null) user.setEnabled(request.getEnabled());
         if (request.getLocked() != null) user.setLocked(request.getLocked());
         if (request.getRole() != null) user.setRole(request.getRole());
+        if (request.getTwoStepRequired() != null) user.setTwoStepRequired(request.getTwoStepRequired());
 
         if (!user.isEnabled() || user.isLocked()) {
             refreshTokenRepository.deleteByUser(user);

@@ -8,6 +8,9 @@ export interface WidgetDefinition {
   category: string;
   defaultWidth: number;
   defaultHeight: number;
+  /** For plugin widgets: the plugin and which of its widgets. */
+  plugin?: string;
+  pluginWidget?: string;
   /** Set for widgets that show one item chosen in their settings. */
   target?: 'node' | 'guest' | 'pool' | 'device' | 'disk';
   /** Set for widgets that can show several of the chosen items at once. */
@@ -2829,6 +2832,86 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultHeight: 5,
     dataView: 'alerts',
     description: 'Recent alerts: which scenario fired, for which address, and how many events it saw.'
+  },
+  {
+    type: WidgetType.DOCKGE_OVERVIEW,
+    integrationType: IntegrationType.DOCKGE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many compose stacks there are, how many run and are stopped, and the Dockge version.'
+  },
+  {
+    type: WidgetType.DOCKGE_STACKS,
+    integrationType: IntegrationType.DOCKGE,
+    name: 'Stacks',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'stacks',
+    description: 'Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.'
+  },
+  {
+    type: WidgetType.BAZARR_OVERVIEW,
+    integrationType: IntegrationType.BAZARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.'
+  },
+  {
+    type: WidgetType.BAZARR_WANTED,
+    integrationType: IntegrationType.BAZARR,
+    name: 'Missing Subtitles',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'wanted',
+    description: 'Episodes and movies that still lack subtitles, with the missing languages.'
+  },
+  {
+    type: WidgetType.HOMEBOX_OVERVIEW,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.'
+  },
+  {
+    type: WidgetType.HOMEBOX_ITEMS,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Items',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'items',
+    description: 'Every item with where it is, its maker, its price and when it was bought.'
+  },
+  {
+    type: WidgetType.HOMEBOX_WARRANTIES,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Warranties',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'warranties',
+    description: 'Items with a warranty, the ones ending soonest first.'
+  },
+  {
+    type: WidgetType.HOMEBOX_MAINTENANCE,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Maintenance',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'maintenance',
+    description: 'Scheduled maintenance, overdue tasks first.'
   },
   {
     type: WidgetType.GLANCES_HISTORY,

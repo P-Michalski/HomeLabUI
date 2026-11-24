@@ -37,4 +37,7 @@ public class AdminUserUpdateRequest {
     private Boolean enabled;
 
     private Boolean locked;
+
+    /** Require two-step login (an authenticator app or a passkey) of the account. */
+    private Boolean twoStepRequired;
 }

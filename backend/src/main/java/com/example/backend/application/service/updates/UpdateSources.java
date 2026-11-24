@@ -182,6 +182,12 @@ public final class UpdateSources {
                 .map(system -> Found.of("agent/" + text(system, "id"), "DEVICE", text(system, "name"), text(system, "agentVersion"),
                         "version of the hub").detail(text(system, "host")).howTo("BESZEL_AGENT"))
                 .toList())));
+        SOURCES.put(IntegrationType.DOCKGE, List.of(new Source(WidgetType.DOCKGE_OVERVIEW, data -> self(data, "Dockge",
+                "updateAvailable", "version", "latestVersion", null))));
+        SOURCES.put(IntegrationType.BAZARR, List.of(new Source(WidgetType.BAZARR_OVERVIEW, data -> self(data, "Bazarr",
+                "updateAvailable", "version", "latestVersion", null))));
+        SOURCES.put(IntegrationType.HOMEBOX, List.of(new Source(WidgetType.HOMEBOX_OVERVIEW, data -> self(data, "Homebox",
+                "updateAvailable", "version", "latestVersion", null))));
         SOURCES.put(IntegrationType.UNIFI, List.of(
                 new Source(WidgetType.UNIFI_OVERVIEW, data -> self(data, "UniFi Network", "updateAvailable", "version", null, null).stream()
                         .map(found -> found.howTo("UNIFI_CONTROLLER")).toList()),

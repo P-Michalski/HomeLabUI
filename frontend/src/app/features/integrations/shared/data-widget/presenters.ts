@@ -13,6 +13,10 @@ import {presentBackrest} from '../../backrest/backrest.presenter';
 import {presentBeszel} from '../../beszel/beszel.presenter';
 import {presentNetAlertX} from '../../netalertx/netalertx.presenter';
 import {presentCrowdSec} from '../../crowdsec/crowdsec.presenter';
+import {presentDockge} from '../../dockge/dockge.presenter';
+import {presentBazarr} from '../../bazarr/bazarr.presenter';
+import {presentHomebox} from '../../homebox/homebox.presenter';
+import {presentPlugin} from '../../plugin/plugin.presenter';
 import {presentPaperless} from '../../paperless/paperless.presenter';
 import {presentSeerr} from '../../seerr/seerr.presenter';
 import {presentDocker} from '../../docker/docker.presenter';
@@ -77,6 +81,10 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.BESZEL]: presentBeszel,
   [IntegrationType.NETALERTX]: presentNetAlertX,
   [IntegrationType.CROWDSEC]: presentCrowdSec,
+  [IntegrationType.DOCKGE]: presentDockge,
+  [IntegrationType.BAZARR]: presentBazarr,
+  [IntegrationType.HOMEBOX]: presentHomebox,
+  [IntegrationType.PLUGIN]: presentPlugin,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,

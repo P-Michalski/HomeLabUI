@@ -333,6 +333,19 @@ public enum WidgetType {
     CROWDSEC_OVERVIEW,
     CROWDSEC_DECISIONS,
     CROWDSEC_ALERTS,
+    // DOCKGE
+    DOCKGE_OVERVIEW,
+    DOCKGE_STACKS,
+    // BAZARR
+    BAZARR_OVERVIEW,
+    BAZARR_WANTED,
+    // HOMEBOX
+    HOMEBOX_OVERVIEW,
+    HOMEBOX_ITEMS,
+    HOMEBOX_WARRANTIES,
+    HOMEBOX_MAINTENANCE,
+    // PLUGIN: one of the plugin's widgets, named by settings.pluginWidget
+    PLUGIN,
     // SCRUTINY
     SCRUTINY_OVERVIEW,
     SCRUTINY_DISKS,

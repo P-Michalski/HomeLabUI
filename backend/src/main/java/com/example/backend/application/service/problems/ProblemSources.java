@@ -248,6 +248,30 @@ public final class ProblemSources {
                         .toList())));
         // Devices set to alert when they go offline and that did; devices nobody has marked as known yet.
         SOURCES.put(IntegrationType.NETALERTX, List.of(new Source(WidgetType.NETALERTX_DEVICES, ProblemSources::networkDeviceProblems)));
+        // A stack Dockge manages that is stopped (an unmanaged one is someone else's business).
+        SOURCES.put(IntegrationType.DOCKGE, List.of(new Source(WidgetType.DOCKGE_STACKS, data -> rows(data)
+                .filter(stack -> Boolean.TRUE.equals(stack.get("managed")) && "STOPPED".equals(text(stack, "status")))
+                .map(stack -> new Found("warning", "Stack " + text(stack, "name") + " is stopped", null))
+                .toList())));
+        // What Bazarr says is wrong with itself, a lost link to Sonarr or Radarr, and providers it had to pause.
+        SOURCES.put(IntegrationType.BAZARR, List.of(new Source(WidgetType.BAZARR_OVERVIEW, data -> one(data).<Found>mapMulti((overview, found) -> {
+            if (overview.get("health") instanceof List<?> health) health.forEach(issue -> found.accept(new Found("warning", String.valueOf(issue), null)));
+            if ("DOWN".equals(text(overview, "sonarr"))) found.accept(new Found("warning", "Bazarr lost its link to Sonarr", null));
+            if ("DOWN".equals(text(overview, "radarr"))) found.accept(new Found("warning", "Bazarr lost its link to Radarr", null));
+            if (overview.get("throttledProviders") instanceof Number count && count.longValue() > 0) {
+                found.accept(new Found("warning", "Bazarr paused " + count + " subtitle providers", "They answered with errors or limits"));
+            }
+        }).toList())));
+        // Warranties that end within a month, and maintenance that is overdue.
+        SOURCES.put(IntegrationType.HOMEBOX, List.of(
+                new Source(WidgetType.HOMEBOX_WARRANTIES, data -> rows(data)
+                        .filter(warranty -> "ENDING".equals(text(warranty, "status")))
+                        .map(warranty -> new Found("warning", "Warranty of " + text(warranty, "name") + " ends soon", "Ends " + text(warranty, "expires"), "warranty/" + text(warranty, "id")))
+                        .toList()),
+                new Source(WidgetType.HOMEBOX_MAINTENANCE, data -> rows(data)
+                        .filter(task -> "OVERDUE".equals(text(task, "status")))
+                        .map(task -> new Found("warning", text(task, "name") + " on " + text(task, "item") + " is overdue", "Due " + text(task, "scheduled"), "maintenance/" + text(task, "id")))
+                        .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
