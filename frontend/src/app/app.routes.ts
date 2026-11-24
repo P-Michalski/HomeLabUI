@@ -64,6 +64,15 @@ export const routes: Routes = [
       },
       {
         // Only administrators get answers from the server; the menu shows the link only to them.
+        path: 'backup',
+        loadComponent: () => import('./features/backup/backup-page.component').then(m => m.BackupPageComponent)
+      },
+      {
+        path: 'plugins',
+        loadComponent: () => import('./features/plugins/plugins-page.component').then(m => m.PluginsPageComponent)
+      },
+      {
+        // Only administrators get answers from the server; the menu shows the link only to them.
         path: 'secrets',
         loadComponent: () => import('./features/secrets/secrets-page.component').then(m => m.SecretsPageComponent)
       },

@@ -61,5 +61,7 @@ public enum IntegrationType {
     DOCKGE,
     BAZARR,
     HOMEBOX,
+    /** Added from a declarative plugin; settings.pluginId names it. */
+    PLUGIN,
     CUSTOM
 }

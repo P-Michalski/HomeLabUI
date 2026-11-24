@@ -28,6 +28,9 @@
               <span class="toolbar-group">
               <p-button icon="pi pi-download" severity="secondary" [text]="true" [ariaLabel]="'APP.SHARE.EXPORT' | translate"
                         [pTooltip]="'APP.SHARE.EXPORT' | translate" tooltipPosition="bottom" (onClick)="exportBoard(board)"></p-button>
+              <p-button icon="pi pi-history" severity="secondary" [text]="true" [ariaLabel]="'APP.BOARD_HISTORY.OPEN' | translate"
+                        [pTooltip]="'APP.BOARD_HISTORY.OPEN' | translate" tooltipPosition="bottom" (onClick)="historyOpen.set(true)" data-testid="board-history"></p-button>
+              <app-board-history-dialog [boardId]="board.id" [(visible)]="historyOpen" (restored)="loadDashboards(board.id)"/>
               <p-button icon="pi pi-bookmark" severity="secondary" [text]="true" [ariaLabel]="'APP.SHARE.TEMPLATE_TITLE' | translate"
                         [pTooltip]="'APP.SHARE.TEMPLATE_TITLE' | translate" tooltipPosition="bottom" (onClick)="openShare('template')"></p-button>
               @if (isAdmin()) {

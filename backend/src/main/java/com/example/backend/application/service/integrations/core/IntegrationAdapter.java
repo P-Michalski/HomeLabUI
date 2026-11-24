@@ -24,6 +24,14 @@ public interface IntegrationAdapter {
     void testConnection(Integration integration);
 
     /** Choices for widgets that show one specific item. Most widgets have none. */
+    /**
+     * Problems the integration finds itself, for integrations whose checks are not fixed in ProblemSources (plugins).
+     * Empty means the integration has no such checks; a list (also an empty one) means it was checked.
+     */
+    default java.util.Optional<List<com.example.backend.application.service.problems.ProblemSources.Found>> problems(Integration integration) {
+        return java.util.Optional.empty();
+    }
+
     default List<WidgetOptionDto> getWidgetOptions(DashboardWidget widget, Integration integration) {
         return List.of();
     }

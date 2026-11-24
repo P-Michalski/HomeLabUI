@@ -59,7 +59,7 @@ class DashboardServiceTest {
     private final DashboardTemplateCatalog catalog = mock(DashboardTemplateCatalog.class);
     private final IntegrationSecurityService security = mock(IntegrationSecurityService.class);
     private final DashboardService service =
-            new DashboardService(dashboards, widgets, catalog, mock(IntegrationService.class), security);
+            new DashboardService(dashboards, widgets, catalog, mock(IntegrationService.class), security, mock(BoardHistoryService.class));
 
     @BeforeEach
     void setUp() {

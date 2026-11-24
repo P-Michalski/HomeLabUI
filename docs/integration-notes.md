@@ -549,6 +549,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Installations in Docker or as TrueNAS apps normally have AdGuard's own updater turned off. The update widget still reports new releases but cannot install them, so updates must be done in TrueNAS or Docker.
 - The update widget reads AdGuard's official version feed, which can list a release before the TrueNAS catalog offers it.
 
+## Plugins
+
+- An integration added from a plugin (the **Plugins** page) works like a built-in one: its widgets are in the widget list and its problems in the problem log. The plugin decides which login methods it accepts.
+- Its address is the service's address; every request the plugin makes is a path on that address, so the login details never go to another server.
+- To change what the integration shows, change the plugin: download it, edit the JSON and upload it again with the same `id`. See `docs/plugins.md`.
+
 ## Custom REST API
 
 - The API must return JSON, because the Widget Studio reads values from JSON responses.
