@@ -546,6 +546,17 @@ export class AddIntegrationDialogComponent implements OnInit {
     this.visible.set(true);
   }
 
+  /**
+   * A new integration with the type, address and name already filled in, for a service found by a network scan.
+   * Only the credentials are left to the user. HTTPS addresses found by a scan usually have self-signed
+   * certificates, so the certificate check starts off for them.
+   */
+  openPrefilled(type: IntegrationType, url: string, name: string) {
+    this.form.patchValue({type, url, name});
+    if (url.startsWith('https://')) this.form.get('ignoreTls')?.setValue(true);
+    this.visible.set(true);
+  }
+
   openForEdit(details: IntegrationDetailsResponse) {
     this.editing.set(details);
     this.form.patchValue({
