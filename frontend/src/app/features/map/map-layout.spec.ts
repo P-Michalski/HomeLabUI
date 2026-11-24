@@ -47,6 +47,26 @@ describe('homelab map layout', () => {
     expect(folded.nodes.some(placed => placed.tree.node.id === 'ctr-a')).toBe(false);
   });
 
+  it('grows downwards when the tree is turned on its side', () => {
+    const trees = buildTrees(lab);
+    const across = layoutTrees(trees, new Set());
+    const down = layoutTrees(trees, new Set(), () => true, [], 'vertical');
+    const at = (id: string) => down.nodes.find(placed => placed.tree.node.id === id)!;
+
+    // Each level is one row lower; the parent sits in the middle above its children.
+    expect(at('ctr-b').y).toBeGreaterThan(at('tools').y);
+    expect(at('tools').x).toBe((at('ctr-a').x + at('ctr-b').x) / 2);
+    expect(new Set(down.nodes.filter(placed => placed.tree.depth === 3).map(placed => placed.y)).size).toBe(1);
+    // Every card fits inside the drawing, which is one row per level deep.
+    for (const placed of down.nodes) {
+      expect(placed.x + 216).toBeLessThanOrEqual(down.width);
+      expect(placed.y + 48).toBeLessThanOrEqual(down.height);
+    }
+    expect(down.height).toBe(16 * 2 + 4 * (48 + 56) + 48);
+    expect(down.width).toBeLessThan(across.width * 3);
+    expect(down.edges.find(edge => edge.id === 'tools>ctr-b')!.path).toMatch(/^M [\d.]+ [\d.]+ C/);
+  });
+
   it('keeps only the branches that need attention when asked', () => {
     const trees = buildTrees(lab);
     const layout = layoutTrees(trees, new Set(), tree => needsAttention(tree.worst));

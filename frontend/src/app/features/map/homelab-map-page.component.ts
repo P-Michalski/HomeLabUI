@@ -11,7 +11,7 @@ import {environment} from '../../../environments/environment';
 import {LiveService} from '../../core/services/live/live.service';
 import {widgetLocale} from '../../core/i18n/widget-text';
 import {
-  ancestorsOf, buildTrees, defaultFolded, findNodes, layoutTrees, MapGraph, MapNode, MapStatus, MapTree, needsAttention,
+  ancestorsOf, buildTrees, defaultFolded, findNodes, layoutTrees, MapGraph, MapNode, MapOrientation, MapStatus, MapTree, needsAttention,
   NODE_HEIGHT, NODE_WIDTH, PlacedNode, walk,
 } from './map-layout';
 import {describeFacts, KIND_ICON, safeServiceUrl, STATUS_ICON} from './map-facts';
@@ -21,6 +21,15 @@ const MIN_SCALE = 0.2;
 const MAX_SCALE = 2;
 /** The first view is not zoomed out further than this, so the cards stay readable; the fit button shows everything. */
 const READABLE_SCALE = 0.7;
+const ORIENTATION_KEY = 'map_orientation';
+
+function savedOrientation(): MapOrientation {
+  try {
+    return localStorage.getItem(ORIENTATION_KEY) === 'vertical' ? 'vertical' : 'horizontal';
+  } catch {
+    return 'horizontal';
+  }
+}
 
 /**
  * The homelab map: every machine, container, device and service the user's integrations see, as one tree from
@@ -42,11 +51,17 @@ export class HomelabMapPageComponent implements OnInit {
 
   readonly nodeWidth = NODE_WIDTH;
   readonly nodeHeight = NODE_HEIGHT;
+  readonly orientations: {value: MapOrientation; label: string}[] = [
+    {value: 'horizontal', label: 'APP.MAP.ORIENTATION_HORIZONTAL'},
+    {value: 'vertical', label: 'APP.MAP.ORIENTATION_VERTICAL'},
+  ];
 
   graph = signal<MapGraph | null>(null);
   failed = signal(false);
   loading = signal(false);
   view = signal<'graph' | 'list'>('graph');
+  /** Which way the tree grows on the map; remembered in this browser. */
+  orientation = signal<MapOrientation>(savedOrientation());
   folded = signal<Set<string>>(new Set());
   onlyProblems = signal(false);
   query = signal('');
@@ -65,7 +80,7 @@ export class HomelabMapPageComponent implements OnInit {
 
   layout = computed(() => {
     const keep = this.onlyProblems() ? (tree: MapTree) => needsAttention(tree.worst) : undefined;
-    return layoutTrees(this.trees(), this.folded(), keep, this.graph()?.links ?? []);
+    return layoutTrees(this.trees(), this.folded(), keep, this.graph()?.links ?? [], this.orientation());
   });
 
   selected = computed(() => {
@@ -128,6 +143,24 @@ export class HomelabMapPageComponent implements OnInit {
   setOnlyProblems(only: boolean) {
     this.onlyProblems.set(only);
     requestAnimationFrame(() => this.fit(READABLE_SCALE));
+  }
+
+  /** Turns the tree between growing to the right and growing downwards, and shows the whole of it again. */
+  setOrientation(orientation: MapOrientation) {
+    if (orientation === this.orientation()) return;
+    this.orientation.set(orientation);
+    try {
+      localStorage.setItem(ORIENTATION_KEY, orientation);
+    } catch {
+      // Private mode: the choice lasts until the page is closed.
+    }
+    requestAnimationFrame(() => this.fit(READABLE_SCALE));
+  }
+
+  /** The arrow on a card's fold button points to where its children are, or would be. */
+  foldIcon(folded: boolean): string {
+    if (this.orientation() === 'vertical') return folded ? 'pi-chevron-down' : 'pi-chevron-up';
+    return folded ? 'pi-chevron-right' : 'pi-chevron-left';
   }
 
   // Folding
