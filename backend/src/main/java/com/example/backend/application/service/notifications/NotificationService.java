@@ -66,7 +66,7 @@ public class NotificationService {
     public ChannelResponse test(User user, UUID id) {
         NotificationChannel channel = owned(user.getId(), id);
         validate(channel, user.getRole() == Role.ADMIN);
-        notifier.sendTest(channel, notifier.writesPolish(user.getId(), settings.findById(user.getId()).orElse(null)));
+        notifier.sendTest(channel, notifier.textsFor(user.getId(), settings.findById(user.getId()).orElse(null)));
         return ChannelResponse.from(channel);
     }
 

@@ -497,8 +497,6 @@ export default {
     USER_LIMITS: "Un amministratore può configurare il tuo server ntfy, Gotify e i webhook. Gli argomenti ntfy su ntfy.sh funzionano per tutti.",
     LANGUAGE: "Lingua dei messaggi",
     LANGUAGE_ACCOUNT: "Come il mio account",
-    LANGUAGE_PL: "Polski",
-    LANGUAGE_EN: "English",
     TITLE: "Notifiche",
     INTRO: "Ricevi sul telefono o in una chat i nuovi problemi delle tue integrazioni. Il server li invia, anche quando l'app è chiusa."
   },

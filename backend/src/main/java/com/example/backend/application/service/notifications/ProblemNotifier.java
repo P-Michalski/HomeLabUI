@@ -118,10 +118,10 @@ public class ProblemNotifier {
         List<NotificationChannel> targets = channels.findByUserIdAndEnabledTrue(userId);
         if (targets.isEmpty()) return;
 
-        boolean polish = writesPolish(userId, rules);
+        NotificationTexts texts = textsFor(userId, rules);
         List<Message> messages = new ArrayList<>();
-        if (!toAnnounce.isEmpty()) messages.add(started(toAnnounce, polish));
-        if (!endings.isEmpty()) messages.add(ended(endings, polish));
+        if (!toAnnounce.isEmpty()) messages.add(started(toAnnounce, texts));
+        if (!endings.isEmpty()) messages.add(ended(endings, texts));
         for (NotificationChannel channel : targets) {
             deliver(channel, messages);
         }
@@ -139,18 +139,15 @@ public class ProblemNotifier {
         channels.save(channel);
     }
 
-    /** The language chosen for notifications, or else the language of the user's account. */
-    boolean writesPolish(UUID userId, NotificationSettings rules) {
-        if (rules != null && rules.getLanguage() != null) return "pl".equals(rules.getLanguage());
-        return users.findById(userId).map(User::getLocale).map(locale -> locale.startsWith("pl")).orElse(false);
+    /** The language chosen for notifications, or else the language of the user's account, or else English. */
+    NotificationTexts textsFor(UUID userId, NotificationSettings rules) {
+        if (rules != null && NotificationTexts.code(rules.getLanguage()) != null) return NotificationTexts.of(rules.getLanguage());
+        return NotificationTexts.of(users.findById(userId).map(User::getLocale).orElse(null));
     }
 
     /** Sends a sample message, so the user can see that a channel works. */
-    public void sendTest(NotificationChannel channel, boolean polish) {
-        Message message = new Message("test",
-                polish ? "HomeLabUI: test powiadomienia" : "HomeLabUI: test notification",
-                polish ? "Ten kanał działa. Tu pojawią się nowe problemy z integracji." : "This channel works. New problems from your integrations will show up here.",
-                link(), Map.of());
+    public void sendTest(NotificationChannel channel, NotificationTexts texts) {
+        Message message = new Message("test", texts.testTitle(), texts.testBody(), link(), Map.of());
         try {
             sender.send(channel, message);
             channel.setLastSent(clock.instant());
@@ -163,49 +160,41 @@ public class ProblemNotifier {
         }
     }
 
-    Message started(List<Problem> list, boolean polish) {
+    Message started(List<Problem> list, NotificationTexts texts) {
         boolean bad = list.stream().anyMatch(problem -> "bad".equals(problem.getSeverity()));
         String title = list.size() == 1
-                ? (polish ? "Nowy problem: " : "New problem: ") + list.get(0).getIntegrationName()
-                : (polish ? "Nowe problemy: " : "New problems: ") + list.size();
-        return new Message(bad ? "bad" : "warning", title, lines(list, polish, true), link(), Map.of("problems", data(list)));
+                ? texts.newProblem() + list.get(0).getIntegrationName()
+                : texts.newProblems() + list.size();
+        return new Message(bad ? "bad" : "warning", title, lines(list, texts, true), link(), Map.of("problems", data(list)));
     }
 
-    Message ended(List<Problem> list, boolean polish) {
+    Message ended(List<Problem> list, NotificationTexts texts) {
         String title = list.size() == 1
-                ? (polish ? "Rozwiązane: " : "Resolved: ") + list.get(0).getIntegrationName()
-                : (polish ? "Rozwiązane problemy: " : "Resolved problems: ") + list.size();
-        return new Message("resolved", title, lines(list, polish, false), link(), Map.of("problems", data(list)));
+                ? texts.resolved() + list.get(0).getIntegrationName()
+                : texts.resolvedProblems() + list.size();
+        return new Message("resolved", title, lines(list, texts, false), link(), Map.of("problems", data(list)));
     }
 
-    private String lines(List<Problem> list, boolean polish, boolean withSeverity) {
+    private String lines(List<Problem> list, NotificationTexts texts, boolean withSeverity) {
         StringBuilder text = new StringBuilder();
         list.stream().limit(LISTED).forEach(problem -> {
             if (!text.isEmpty()) text.append('\n');
             if (withSeverity) text.append("bad".equals(problem.getSeverity()) ? "🔴 " : "🟡 ");
             else text.append("✅ ");
-            text.append(problem.getIntegrationName()).append(": ").append(describe(problem, polish));
+            text.append(problem.getIntegrationName()).append(": ").append(describe(problem, texts));
         });
         if (list.size() > LISTED) {
-            text.append('\n').append(polish ? "…i jeszcze " : "…and ").append(list.size() - LISTED).append(polish ? "" : " more");
+            text.append('\n').append(String.format(texts.andMore(), list.size() - LISTED));
         }
         return text.toString();
     }
 
     /** Unreachable integrations carry a reason code as their title; everything else is the service's own text. */
-    private static String describe(Problem problem, boolean polish) {
+    private static String describe(Problem problem, NotificationTexts texts) {
         if (!"UNREACHABLE".equals(problem.getSource())) {
             return problem.getTitle() + (problem.getDetail() == null ? "" : " (" + problem.getDetail() + ")");
         }
-        return switch (problem.getTitle()) {
-            case "AUTH" -> polish ? "odrzucono klucz lub hasło" : "the key or password was rejected";
-            case "FORBIDDEN" -> polish ? "brak uprawnień do odczytu" : "not allowed to read the data";
-            case "UNREACHABLE" -> polish ? "brak odpowiedzi" : "not answering";
-            case "NOT_FOUND" -> polish ? "nie znaleziono adresu API" : "the API address was not found";
-            case "SERVER_ERROR" -> polish ? "błąd po stronie usługi" : "the service reported an error";
-            case "BAD_RESPONSE" -> polish ? "nieczytelna odpowiedź" : "the answer could not be read";
-            default -> polish ? "nie można sprawdzić" : "cannot be checked";
-        };
+        return texts.reason(problem.getTitle());
     }
 
     private static List<Map<String, Object>> data(List<Problem> list) {
