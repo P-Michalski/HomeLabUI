@@ -64,6 +64,15 @@ export enum IntegrationType {
   HEADSCALE = 'HEADSCALE',
   TAILSCALE = 'TAILSCALE',
   WG_EASY = 'WG_EASY',
+  BACKREST = 'BACKREST',
+  BESZEL = 'BESZEL',
+  NETALERTX = 'NETALERTX',
+  CROWDSEC = 'CROWDSEC',
+  DOCKGE = 'DOCKGE',
+  BAZARR = 'BAZARR',
+  HOMEBOX = 'HOMEBOX',
+  /** Added from a declarative plugin; IntegrationResponse.plugin names it. */
+  PLUGIN = 'PLUGIN',
   CUSTOM = 'CUSTOM'
 }
 
@@ -102,4 +111,6 @@ export interface IntegrationResponse {
   authType: IntegrationAuthType;
 
   isActive: boolean;
+  /** The plugin an integration of type PLUGIN was added from. */
+  plugin?: string | null;
 }

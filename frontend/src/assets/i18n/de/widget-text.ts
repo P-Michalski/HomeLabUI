@@ -5,6 +5,113 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_DE: WidgetLanguage = {
   locale: "de-DE",
   texts: {
+    "Missing Subtitles": "Fehlende Untertitel",
+    "Inventory": "Inventar",
+    "Warranties": "Garantien",
+    "Maintenance": "Wartung",
+    "How many compose stacks there are, how many run and are stopped, and the Dockge version.": "Wie viele Compose-Stacks es gibt, wie viele laufen und gestoppt sind, und die Dockge-Version.",
+    "Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.": "Alle Compose-Stacks, gestoppte zuerst. Administratoren können die von Dockge verwalteten Stacks starten, neu starten und stoppen.",
+    "Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.": "Fehlende Untertitel in Episoden und Filmen, pausierte Anbieter und die Verbindung zu Sonarr und Radarr. Administratoren können eine Suche starten.",
+    "Episodes and movies that still lack subtitles, with the missing languages.": "Episoden und Filme, denen noch Untertitel fehlen, mit den fehlenden Sprachen.",
+    "How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.": "Wie viele Dinge im Inventar sind, was sie wert sind, bald endende Garantien und fällige Wartung.",
+    "Every item with where it is, its maker, its price and when it was bought.": "Alle Gegenstände mit Ort, Hersteller, Preis und Kaufdatum.",
+    "Items with a warranty, the ones ending soonest first.": "Gegenstände mit Garantie, die zuerst ablaufenden zuerst.",
+    "Scheduled maintenance, overdue tasks first.": "Geplante Wartung, überfällige Aufgaben zuerst.",
+    "Not started": "Nicht gestartet",
+    "Unknown": "Unbekannt",
+    "Restart this stack?": "Diesen Stack neu starten?",
+    "Stop this stack? Its containers will be stopped.": "Diesen Stack stoppen? Seine Container werden gestoppt.",
+    "Start this stack?": "Diesen Stack starten?",
+    "Not managed": "Nicht verwaltet",
+    "No stacks": "Keine Stacks",
+    "Search for missing subtitles": "Fehlende Untertitel suchen",
+    "Search the providers for every missing subtitle now?": "Jetzt bei den Anbietern nach allen fehlenden Untertiteln suchen?",
+    "Missing in episodes": "Fehlen in Episoden",
+    "Missing in movies": "Fehlen in Filmen",
+    "Paused providers": "Pausierte Anbieter",
+    "No subtitles missing": "Keine Untertitel fehlen",
+    "Sonarr: Connected": "Sonarr: verbunden",
+    "Sonarr: Disconnected": "Sonarr: getrennt",
+    "Radarr: Connected": "Radarr: verbunden",
+    "Radarr: Disconnected": "Radarr: getrennt",
+    "Value": "Wert",
+    "Warranties ending": "Endende Garantien",
+    "Maintenance due": "Fällige Wartung",
+    "No items": "Keine Gegenstände",
+    "No items with a warranty": "Keine Gegenstände mit Garantie",
+    "No maintenance scheduled": "Keine Wartung geplant",
+    "In 1 day": "In 1 Tag",
+    "1 day ago": "Vor 1 Tag",
+    "Ends soon": "Endet bald",
+    "Valid": "Gültig",
+    "Lifetime": "Lebenslang",
+    "Overdue": "Überfällig",
+    "Due soon": "Bald fällig",
+    "Scheduled": "Geplant",
+    "Disconnected": "Getrennt",
+    "New device": "Neues Gerät",
+    "Went offline": "Offline gegangen",
+    "Back online": "Wieder online",
+    "Address changed": "Adresse geändert",
+    "Known device": "Bekanntes Gerät",
+    "Mark this device as known? It will no longer be listed as new.": "Dieses Gerät als bekannt markieren? Es wird nicht mehr als neu aufgeführt.",
+    "Favorites": "Favoriten",
+    "No new devices": "Keine neuen Geräte",
+    "No events": "Keine Ereignisse",
+    "Detected": "Erkannt",
+    "Added by hand": "Von Hand hinzugefügt",
+    "Community list": "Community-Liste",
+    "From the console": "Aus der Konsole",
+    "Unban": "Sperre aufheben",
+    "Remove this decision? The address will be let in again.": "Diese Entscheidung entfernen? Die Adresse wird wieder durchgelassen.",
+    "Active decisions": "Aktive Entscheidungen",
+    "Blocked addresses": "Gesperrte Adressen",
+    "Alerts today": "Alarme heute",
+    "Most detected": "Am häufigsten erkannt",
+    "Last alert": "Letzter Alarm",
+    "Nobody is blocked": "Niemand ist gesperrt",
+    "Ban": "Sperre",
+    "New Devices": "Neue Geräte",
+    "Events": "Ereignisse",
+    "Decisions": "Entscheidungen",
+    "Counts of the devices on the network: online, offline, new and favorites.": "Anzahl der Geräte im Netzwerk: online, offline, neu und Favoriten.",
+    "Every device on the network with its address and maker, offline and new ones first.": "Jedes Gerät im Netzwerk mit Adresse und Hersteller, Offline- und neue Geräte zuerst.",
+    "Devices nobody has marked as known yet, newest first, with a button to mark one as known.": "Geräte, die noch niemand als bekannt markiert hat, die neuesten zuerst, mit einer Schaltfläche zum Markieren.",
+    "Recent network events: devices that connected, left, appeared or changed their address.": "Letzte Netzwerkereignisse: Geräte, die sich verbunden, getrennt, neu gezeigt oder ihre Adresse geändert haben.",
+    "Active decisions, blocked addresses, alerts in the last day and the most detected scenario.": "Aktive Entscheidungen, gesperrte Adressen, Alarme des letzten Tages und das am häufigsten erkannte Szenario.",
+    "Active bans with their reason, origin and time left. Administrators can remove a ban.": "Aktive Sperren mit Grund, Herkunft und Restzeit. Administratoren können eine Sperre aufheben.",
+    "Recent alerts: which scenario fired, for which address, and how many events it saw.": "Letzte Alarme: welches Szenario ausgelöst hat, für welche Adresse und wie viele Ereignisse es sah.",
+    "Succeeded": "Erfolgreich",
+    "Finished with warnings": "Mit Warnungen beendet",
+    "Never ran": "Noch nie gelaufen",
+    "Only by hand": "Nur von Hand",
+    "Back up now": "Jetzt sichern",
+    "Start a backup of this plan now?": "Jetzt eine Sicherung dieses Plans starten?",
+    "Plans": "Pläne",
+    "Never": "Nie",
+    "Next backup": "Nächste Sicherung",
+    "Backups in 30 days": "Sicherungen in 30 Tagen",
+    "Added in 30 days": "In 30 Tagen hinzugefügt",
+    "No backup plans": "Keine Sicherungspläne",
+    "Waiting for the agent": "Wartet auf den Agenten",
+    "Agent update": "Agent-Update",
+    "Average CPU": "CPU im Mittel",
+    "Busiest memory": "Höchster Speicher",
+    "Hub": "Hub",
+    "No systems": "Keine Systeme",
+    "OK": "OK",
+    "Backup Plans": "Sicherungspläne",
+    "Recent Backups": "Letzte Sicherungen",
+    "Backups": "Sicherungen",
+    "Systems": "Systeme",
+    "Docker": "Docker",
+    "Plans, failing plans, the last and next backup, and how much was backed up in 30 days.": "Pläne, fehlgeschlagene Pläne, die letzte und nächste Sicherung und wie viel in 30 Tagen gesichert wurde.",
+    "Each plan with its schedule and how its last backup went, failing ones first, with a button to back up now.": "Jeder Plan mit Zeitplan und Ergebnis der letzten Sicherung, fehlgeschlagene zuerst, mit einer Schaltfläche zum sofortigen Sichern.",
+    "The latest backups of all plans with their result, duration and size.": "Die letzten Sicherungen aller Pläne mit Ergebnis, Dauer und Größe.",
+    "Machines up and down, average CPU, the fullest memory, firing alerts and the hub version.": "Laufende und ausgefallene Maschinen, mittlere CPU, der vollste Speicher, ausgelöste Alarme und die Hub-Version.",
+    "Every machine with its CPU, memory and disk use, machines that are down first.": "Jede Maschine mit CPU-, Speicher- und Festplattennutzung, ausgefallene zuerst.",
+    "Containers on all machines with their CPU and memory, the largest first.": "Container auf allen Maschinen mit CPU und Speicher, die größten zuerst.",
+    "Alert rules for each machine and whether they are firing.": "Alarmregeln für jede Maschine und ob sie ausgelöst sind.",
     "Nodes online, users and keys that expire soon.": "Knoten online, Benutzer und bald ablaufende Schlüssel.",
     "Nodes of the tailnet with their user, address, last contact and key expiry.": "Knoten des Tailnets mit Benutzer, Adresse, letztem Kontakt und Ablauf des Schlüssels.",
     "Devices online, users, keys that expire soon and client updates.": "Geräte online, Benutzer, bald ablaufende Schlüssel und Client-Updates.",
@@ -992,6 +1099,62 @@ export const WIDGET_LANGUAGE_DE: WidgetLanguage = {
     warning: "Warnung"
   },
   rules: [
+    [
+      "Expires (\\d{4}-\\d{2}-\\d{2})",
+      "Läuft ab am $1"
+    ],
+    [
+      "Expired (\\d{4}-\\d{2}-\\d{2})",
+      "Abgelaufen am $1"
+    ],
+    [
+      "Due (\\d{4}-\\d{2}-\\d{2})",
+      "Fällig am $1"
+    ],
+    [
+      "(\\d+) locations",
+      "$1 Orte"
+    ],
+    [
+      "(\\d+) with warranty",
+      "$1 mit Garantie"
+    ],
+    [
+      "In (\\d+) days",
+      "In $1 Tagen"
+    ],
+    [
+      "(\\d+) days ago",
+      "Vor $1 Tagen"
+    ],
+    [
+      "Bought (.+)",
+      "Gekauft $1"
+    ],
+    [
+      "(\\d+) down",
+      "$1 ausgefallen"
+    ],
+    [
+      "(\\d+) events",
+      "$1 Ereignisse"
+    ],
+    [
+      "(\\d+) failed",
+      "$1 fehlgeschlagen"
+    ],
+    [
+      "(\\d+) paused",
+      "$1 pausiert"
+    ],
+    [
+      "Disk (.+)",
+      "Festplatte $1"
+    ],
+    [
+      "For (\\d+) min",
+      "Seit $1 Min."
+    ],
     [
       "(\\d+) of (\\d+) queues working",
       "$1 von $2 Warteschlangen arbeiten"

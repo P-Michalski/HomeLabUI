@@ -58,9 +58,17 @@ const SECTIONS = {
   'Headscale': ['HEADSCALE'],
   'Tailscale': ['TAILSCALE'],
   'WireGuard (wg-easy)': ['WG_EASY'],
+  'Backrest': ['BACKREST'],
+  'Beszel': ['BESZEL'],
+  'NetAlertX': ['NETALERTX'],
+  'CrowdSec': ['CROWDSEC'],
+  'Dockge': ['DOCKGE'],
+  'Bazarr': ['BAZARR'],
+  'Homebox': ['HOMEBOX'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],
+  'Plugins': ['PLUGIN'],
   'Custom REST API': ['CUSTOM'],
 };
 // General notes and test reports are for maintainers, not for someone filling in the form.

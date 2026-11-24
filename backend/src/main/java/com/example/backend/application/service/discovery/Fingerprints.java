@@ -31,9 +31,9 @@ public final class Fingerprints {
 
     /** Ports looked at by default: the usual ports of every service the app can integrate with, and 80/443. */
     public static final List<Integer> DEFAULT_PORTS = List.of(
-            80, 81, 443, 1883, 2283, 2375, 2376, 3000, 3001, 3493, 4533, 5000, 5055, 5380, 5678, 7655, 7878, 8000,
+            80, 81, 443, 1883, 2283, 2375, 2376, 3000, 3001, 3493, 4533, 5000, 5001, 5055, 5380, 5678, 6767, 7655, 7745, 7878, 8000,
             8006, 8007, 8010, 8080, 8081, 8085, 8086, 8090, 8096, 8123, 8222, 8384, 8443, 8686, 8883, 8971, 8989,
-            9000, 9090, 9091, 9093, 9443, 9696, 11434, 13378, 19999, 51821, 61208);
+            9000, 9090, 9091, 9093, 9443, 9696, 9898, 11434, 13378, 19999, 20212, 51821, 61208);
 
     /** Ports that usually speak HTTPS first. */
     public static final List<Integer> HTTPS_FIRST = List.of(443, 2376, 8006, 8007, 8443, 8971, 9443);
@@ -92,6 +92,12 @@ public final class Fingerprints {
             rule(IntegrationType.NAVIDROME, "Navidrome", "navidrome"),
             rule(IntegrationType.N8N, "n8n", "n8n.io", "<title>n8n"),
             rule(IntegrationType.UPSNAP, "UpSnap", "upsnap"),
+            rule(IntegrationType.BESZEL, "Beszel", "beszel"),
+            rule(IntegrationType.BACKREST, "Backrest", "backrest"),
+            rule(IntegrationType.NETALERTX, "NetAlertX", "netalertx"),
+            rule(IntegrationType.DOCKGE, "Dockge", "dockge"),
+            rule(IntegrationType.BAZARR, "Bazarr", "bazarr"),
+            rule(IntegrationType.HOMEBOX, "Homebox", "homebox-frontend", "<title>homebox"),
             rule(IntegrationType.SPEEDTEST_TRACKER, "Speedtest Tracker", "speedtest tracker"),
             rule(IntegrationType.SCRUTINY, "Scrutiny", "scrutiny"),
             rule(IntegrationType.HEALTHCHECKS, "Healthchecks", "healthchecks"),

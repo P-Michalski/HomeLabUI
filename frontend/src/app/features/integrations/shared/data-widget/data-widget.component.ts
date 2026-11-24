@@ -45,7 +45,7 @@ import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
 export class DataWidgetComponent {
   /** A widget on a dashboard. Leave empty and set preview to show a widget that is not added yet. */
   widgetId = input<string>('');
-  preview = input<{integrationId: string; type: string} | null>(null);
+  preview = input<{integrationId: string; type: string; pluginWidget?: string} | null>(null);
   view = input.required<string>();
   integrationType = input.required<IntegrationType>();
 
@@ -157,7 +157,7 @@ export class DataWidgetComponent {
     this.request?.unsubscribe();
     const preview = this.preview();
     const request = preview
-      ? this.dataService.previewWidgetData<unknown>(preview.integrationId, preview.type)
+      ? this.dataService.previewWidgetData<unknown>(preview.integrationId, preview.type, preview.pluginWidget)
       : this.dataService.getWidgetData<unknown>(this.widgetId(), fresh);
     this.request = request.subscribe({
       next: data => {

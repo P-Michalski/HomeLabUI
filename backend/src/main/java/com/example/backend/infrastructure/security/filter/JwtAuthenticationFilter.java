@@ -1,6 +1,7 @@
 package com.example.backend.infrastructure.security.filter;
 
 import com.example.backend.application.service.RefreshTokenService;
+import com.example.backend.domain.user.User;
 import com.example.backend.infrastructure.security.service.CurrentSession;
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.regex.Pattern;
 
 @Component
 @RequiredArgsConstructor
@@ -29,6 +31,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenService jwtTokenService;
     private final UserDetailsService userDetailsService;
     private final RefreshTokenService refreshTokenService;
+
+    /** What an account that still has to set up two-step login may reach: its profile and security settings. */
+    private static final Pattern TWO_STEP_SETUP_PATHS = Pattern.compile(
+            "^/api/(auth/.*|users/me|users/me/(theme|onboarding|password|security-events|mfa(/.*)?|passkeys(/.*)?|sessions(/.*)?))$");
+
+    static boolean allowedDuringTwoStepSetup(String path) {
+        return path != null && TWO_STEP_SETUP_PATHS.matcher(path).matches();
+    }
 
     @Override
     protected void doFilterInternal(
@@ -84,6 +94,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new WebAuthenticationDetailsSource().buildDetails(request)
                 );
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+                // An administrator requires two-step login and the account has none yet: only its own settings work.
+                if (userDetails instanceof User user && user.needsTwoStepSetup() && !allowedDuringTwoStepSetup(request.getRequestURI())) {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\": \"TWO_STEP_SETUP_REQUIRED\"}");
+                    return;
+                }
             }
         }
 

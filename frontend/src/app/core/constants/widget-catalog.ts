@@ -8,6 +8,9 @@ export interface WidgetDefinition {
   category: string;
   defaultWidth: number;
   defaultHeight: number;
+  /** For plugin widgets: the plugin and which of its widgets. */
+  plugin?: string;
+  pluginWidget?: string;
   /** Set for widgets that show one item chosen in their settings. */
   target?: 'node' | 'guest' | 'pool' | 'device' | 'disk';
   /** Set for widgets that can show several of the chosen items at once. */
@@ -2689,6 +2692,226 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultHeight: 5,
     dataView: 'clients',
     description: 'WireGuard clients, their last handshake and traffic. Administrators can turn them on and off.'
+  },
+  {
+    type: WidgetType.BACKREST_OVERVIEW,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Plans, failing plans, the last and next backup, and how much was backed up in 30 days.'
+  },
+  {
+    type: WidgetType.BACKREST_PLANS,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Backup Plans',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'plans',
+    description: 'Each plan with its schedule and how its last backup went, failing ones first, with a button to back up now.'
+  },
+  {
+    type: WidgetType.BACKREST_BACKUPS,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Recent Backups',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'backups',
+    description: 'The latest backups of all plans with their result, duration and size.'
+  },
+  {
+    type: WidgetType.BESZEL_OVERVIEW,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Machines up and down, average CPU, the fullest memory, firing alerts and the hub version.'
+  },
+  {
+    type: WidgetType.BESZEL_SYSTEMS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Systems',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'systems',
+    description: 'Every machine with its CPU, memory and disk use, machines that are down first.'
+  },
+  {
+    type: WidgetType.BESZEL_CONTAINERS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Containers',
+    category: 'Docker',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Containers on all machines with their CPU and memory, the largest first.'
+  },
+  {
+    type: WidgetType.BESZEL_ALERTS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Alerts',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'alerts',
+    description: 'Alert rules for each machine and whether they are firing.'
+  },
+  {
+    type: WidgetType.NETALERTX_OVERVIEW,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Counts of the devices on the network: online, offline, new and favorites.'
+  },
+  {
+    type: WidgetType.NETALERTX_DEVICES,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Devices',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'devices',
+    description: 'Every device on the network with its address and maker, offline and new ones first.'
+  },
+  {
+    type: WidgetType.NETALERTX_NEW_DEVICES,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'New Devices',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'new-devices',
+    description: 'Devices nobody has marked as known yet, newest first, with a button to mark one as known.'
+  },
+  {
+    type: WidgetType.NETALERTX_EVENTS,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Events',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'events',
+    description: 'Recent network events: devices that connected, left, appeared or changed their address.'
+  },
+  {
+    type: WidgetType.CROWDSEC_OVERVIEW,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Active decisions, blocked addresses, alerts in the last day and the most detected scenario.'
+  },
+  {
+    type: WidgetType.CROWDSEC_DECISIONS,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Decisions',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'decisions',
+    description: 'Active bans with their reason, origin and time left. Administrators can remove a ban.'
+  },
+  {
+    type: WidgetType.CROWDSEC_ALERTS,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Alerts',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'alerts',
+    description: 'Recent alerts: which scenario fired, for which address, and how many events it saw.'
+  },
+  {
+    type: WidgetType.DOCKGE_OVERVIEW,
+    integrationType: IntegrationType.DOCKGE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many compose stacks there are, how many run and are stopped, and the Dockge version.'
+  },
+  {
+    type: WidgetType.DOCKGE_STACKS,
+    integrationType: IntegrationType.DOCKGE,
+    name: 'Stacks',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'stacks',
+    description: 'Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.'
+  },
+  {
+    type: WidgetType.BAZARR_OVERVIEW,
+    integrationType: IntegrationType.BAZARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.'
+  },
+  {
+    type: WidgetType.BAZARR_WANTED,
+    integrationType: IntegrationType.BAZARR,
+    name: 'Missing Subtitles',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'wanted',
+    description: 'Episodes and movies that still lack subtitles, with the missing languages.'
+  },
+  {
+    type: WidgetType.HOMEBOX_OVERVIEW,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.'
+  },
+  {
+    type: WidgetType.HOMEBOX_ITEMS,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Items',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'items',
+    description: 'Every item with where it is, its maker, its price and when it was bought.'
+  },
+  {
+    type: WidgetType.HOMEBOX_WARRANTIES,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Warranties',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'warranties',
+    description: 'Items with a warranty, the ones ending soonest first.'
+  },
+  {
+    type: WidgetType.HOMEBOX_MAINTENANCE,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Maintenance',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'maintenance',
+    description: 'Scheduled maintenance, overdue tasks first.'
   },
   {
     type: WidgetType.GLANCES_HISTORY,

@@ -54,5 +54,14 @@ public enum IntegrationType {
     HEADSCALE,
     TAILSCALE,
     WG_EASY,
+    BACKREST,
+    BESZEL,
+    NETALERTX,
+    CROWDSEC,
+    DOCKGE,
+    BAZARR,
+    HOMEBOX,
+    /** Added from a declarative plugin; settings.pluginId names it. */
+    PLUGIN,
     CUSTOM
 }

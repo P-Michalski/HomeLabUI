@@ -11,6 +11,8 @@ public record IntegrationResponse(
         IntegrationType type,
         String url,
         IntegrationAuthType authType,
-        boolean isActive
+        boolean isActive,
+        /** The plugin an integration of type PLUGIN was added from; null otherwise. */
+        String plugin
 ) {
 }

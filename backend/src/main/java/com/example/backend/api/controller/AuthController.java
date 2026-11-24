@@ -5,6 +5,7 @@ import com.example.backend.application.dto.auth.*;
 import com.example.backend.application.dto.user.admin.AdminUserDtos.InvitationInfo;
 import com.example.backend.application.service.AuthService;
 import com.example.backend.application.service.InvitationService;
+import com.example.backend.application.service.PasskeyService;
 import com.example.backend.application.service.UserService;
 import com.example.backend.infrastructure.security.service.ClientInfoProvider;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,7 @@ public class AuthController {
     private final UserService userService;
     private final CookieService cookieService;
     private final InvitationService invitations;
+    private final PasskeyService passkeyService;
 
     private ResponseEntity<AuthResponse> buildResponseWithCookie(AuthResponse response) {
         return ResponseEntity.ok()
@@ -45,6 +47,18 @@ public class AuthController {
         }
 
         return buildResponseWithCookie(response);
+    }
+
+    /** A challenge for signing in with a passkey. */
+    @PostMapping("/passkey/options")
+    public PasskeyDtos.LoginOptions passkeyOptions() {
+        return passkeyService.loginOptions();
+    }
+
+    /** Signs in with the passkey the browser returned for that challenge. */
+    @PostMapping("/passkey/login")
+    public ResponseEntity<AuthResponse> passkeyLogin(@Valid @RequestBody PasskeyDtos.LoginRequest request, HttpServletRequest http) {
+        return buildResponseWithCookie(authService.loginWithPasskey(request.challengeId(), request.credential(), clientInfo.of(http)));
     }
 
     /** Finishes a GitHub or Google sign-in with the one-time code from the redirect. */

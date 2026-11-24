@@ -82,7 +82,8 @@ public class WidgetDataController {
 
     /** Shows what a widget would display, before it is added to a dashboard. Nothing is saved. */
     @GetMapping("/preview")
-    public ResponseEntity<?> previewWidgetData(@RequestParam UUID integrationId, @RequestParam WidgetType type) {
+    public ResponseEntity<?> previewWidgetData(@RequestParam UUID integrationId, @RequestParam WidgetType type,
+                                               @RequestParam(required = false) String pluginWidget) {
         User currentUser = getCurrentUser();
         integrationSecurityService.verifyCanRead(currentUser, integrationId);
         if (type == WidgetType.CUSTOM) {
@@ -95,7 +96,7 @@ public class WidgetDataController {
                 .userId(currentUser.getId())
                 .integration(integration)
                 .type(type)
-                .settings(Map.of())
+                .settings(pluginWidget == null ? Map.of() : Map.of(com.example.backend.application.service.plugins.PluginAdapter.WIDGET_SETTING, pluginWidget))
                 .build();
         return ResponseEntity.ok(getAdapter(preview).getWidgetData(preview, integration));
     }
