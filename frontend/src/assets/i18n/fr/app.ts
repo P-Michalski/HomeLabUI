@@ -130,6 +130,7 @@ export default {
     TOOLTIP: "Mode kiosque : plein écran, tableaux à tour de rôle"
   },
   MENU: {
+    BACKUP: "Sauvegarde",
     PLUGINS: "Plugins",
     SECRETS: "Secrets",
     ACCOUNT: "Compte : {{name}}",
@@ -701,6 +702,61 @@ export default {
       QUERY_PARAM: "Clé d’API dans l’adresse"
     }
   },
+  BACKUP: {
+    TITLE: "Sauvegarde",
+    INTRO: "Enregistrez toute la configuration dans un fichier et restaurez-la ici ou sur une nouvelle instance.",
+    EXPORT_HEADING: "Créer une sauvegarde",
+    EXPORT_INTRO: "Plugins, intégrations, comptes, accès, tableaux de bord, automatisations et notifications. Non inclus : mots de passe et connexions en deux étapes, historique et journaux.",
+    WITH_SECRETS: "Inclure les secrets des intégrations et canaux, chiffrés avec une phrase secrète",
+    PASSPHRASE: "Phrase secrète",
+    PASSPHRASE_AGAIN: "Répéter la phrase secrète",
+    PASSPHRASE_HINT: "Au moins {{count}} caractères. Sans elle, les secrets sont illisibles : gardez-la à part du fichier.",
+    DOWNLOAD: "Télécharger la sauvegarde",
+    DOWNLOADED: "Sauvegarde téléchargée",
+    RESTORE_HEADING: "Restaurer",
+    RESTORE_INTRO: "Choisissez un fichier de sauvegarde. Vous voyez ce que ferait la restauration avant tout changement ; les éléments sont associés par nom.",
+    FILE: "Fichier de sauvegarde",
+    NOT_A_BACKUP: "Ce n’est pas une sauvegarde HomeLabUI.",
+    MADE: "Créée le {{date}} par {{user}}",
+    HAS_SECRETS: "Contient des secrets : la phrase secrète est nécessaire.",
+    NO_SECRETS: "Sans secrets : intégrations et canaux sont restaurés sans eux.",
+    MODE: "Ce qui existe déjà",
+    MERGE: "Le garder, ajouter seulement ce qui manque",
+    REPLACE: "Le remplacer par la sauvegarde",
+    PREVIEW: "Aperçu",
+    WOULD: "La restauration ferait :",
+    DID: "Restauré :",
+    CREATED: "Ajoutés",
+    UPDATED: "Remplacés",
+    KEPT: "Conservés",
+    RESTORE: "Restaurer",
+    CONFIRM: "Restaurer cette sauvegarde maintenant ?",
+    RESTORED: "Sauvegarde restaurée",
+    FAILED: "Cela n’a pas fonctionné. Réessayez.",
+    SECTION: {
+      plugins: "Plugins",
+      integrations: "Intégrations",
+      users: "Comptes",
+      permissions: "Accès",
+      dashboards: "Tableaux de bord",
+      automations: "Automatisations",
+      notificationSettings: "Réglages des notifications",
+      notificationChannels: "Canaux de notification"
+    }
+  },
+  BOARD_HISTORY: {
+    OPEN: "Versions précédentes",
+    TITLE: "Versions précédentes de ce tableau de bord",
+    INTRO: "Le tableau de bord avant chaque session de modification (les 30 dernières). Revenir en arrière garde aussi l’état actuel.",
+    WIDGETS: "{{count}} widgets",
+    BEFORE_RESTORE: "avant le retour",
+    RESTORE: "Revenir",
+    EMPTY: "Pas encore de versions. Elles sont enregistrées quand le tableau change.",
+    CONFIRM: "Remettre le tableau de bord comme le {{date}} ?",
+    DONE: "Terminé : {{restored}} widgets rétablis.",
+    DONE_SKIPPED: "Terminé : {{restored}} widgets rétablis ; {{skipped}} omis car leur intégration a été supprimée.",
+    FAILED: "Cela n’a pas fonctionné. Réessayez."
+  },
   AUDIT: {
     TITLE: "Journal d'audit",
     INTRO: "Qui s'est connecté, a modifié quoi ou a lancé quelle action, et d'où. Les entrées sont conservées un an.",
@@ -724,6 +780,8 @@ export default {
     PREVIOUS: "Page précédente",
     NEXT: "Page suivante",
     ACTIONS: {
+      BACKUP_EXPORTED: "Sauvegarde créée",
+      BACKUP_RESTORED: "Sauvegarde restaurée",
       PLUGIN_SAVED: "Plugin installé ou remplacé",
       PLUGIN_DELETED: "Plugin supprimé",
       SECRET_ROTATED: "Secret remplacé",

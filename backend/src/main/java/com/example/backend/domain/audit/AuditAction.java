@@ -38,6 +38,8 @@ public enum AuditAction {
     PLUGIN_DELETED(AuditCategory.INTEGRATION),
     SECRET_POLICY_CHANGED(AuditCategory.INTEGRATION),
     SECRETS_REENCRYPTED(AuditCategory.ADMIN),
+    BACKUP_EXPORTED(AuditCategory.ADMIN),
+    BACKUP_RESTORED(AuditCategory.ADMIN),
     NETWORK_SCANNED(AuditCategory.INTEGRATION),
 
     WIDGET_ACTION(AuditCategory.ACTION),

@@ -131,6 +131,7 @@ export default {
     TOOLTIP: "Kiosk mode: full screen, boards in turn"
   },
   MENU: {
+    BACKUP: "Backup",
     PLUGINS: "Plugins",
     SECRETS: "Secrets",
     ACCOUNT: "Account: {{name}}",
@@ -702,6 +703,61 @@ export default {
       QUERY_PARAM: "API key in the address"
     }
   },
+  BACKUP: {
+    TITLE: "Backup",
+    INTRO: "Save the whole configuration in one file and restore it here or on a new instance.",
+    EXPORT_HEADING: "Make a backup",
+    EXPORT_INTRO: "Plugins, integrations, accounts, access, dashboards, automations and notification settings. Not included: passwords and two-step logins of accounts, history and logs.",
+    WITH_SECRETS: "Include the secrets of integrations and channels, encrypted with a passphrase",
+    PASSPHRASE: "Passphrase",
+    PASSPHRASE_AGAIN: "Passphrase again",
+    PASSPHRASE_HINT: "At least {{count}} characters. Without it, the secrets cannot be read back: keep it apart from the file.",
+    DOWNLOAD: "Download backup",
+    DOWNLOADED: "Backup downloaded",
+    RESTORE_HEADING: "Restore",
+    RESTORE_INTRO: "Choose a backup file. You see what the restore would do before anything changes; things are matched by name.",
+    FILE: "Backup file",
+    NOT_A_BACKUP: "This is not a HomeLabUI backup file.",
+    MADE: "Made {{date}} by {{user}}",
+    HAS_SECRETS: "Secrets are included and need the passphrase.",
+    NO_SECRETS: "No secrets: integrations and channels are restored without them.",
+    MODE: "What exists already",
+    MERGE: "Keep it, add only what is missing",
+    REPLACE: "Replace it with the backup",
+    PREVIEW: "Preview",
+    WOULD: "The restore would:",
+    DID: "Restored:",
+    CREATED: "Added",
+    UPDATED: "Replaced",
+    KEPT: "Kept",
+    RESTORE: "Restore",
+    CONFIRM: "Restore this backup now?",
+    RESTORED: "Backup restored",
+    FAILED: "That did not work. Try again.",
+    SECTION: {
+      plugins: "Plugins",
+      integrations: "Integrations",
+      users: "Accounts",
+      permissions: "Access",
+      dashboards: "Dashboards",
+      automations: "Automations",
+      notificationSettings: "Notification settings",
+      notificationChannels: "Notification channels"
+    }
+  },
+  BOARD_HISTORY: {
+    OPEN: "Earlier versions",
+    TITLE: "Earlier versions of this dashboard",
+    INTRO: "The dashboard as it was before each editing session (the last 30). Going back keeps the current state as a version too.",
+    WIDGETS: "{{count}} widgets",
+    BEFORE_RESTORE: "before going back",
+    RESTORE: "Go back",
+    EMPTY: "No earlier versions yet. They are saved when the dashboard changes.",
+    CONFIRM: "Put the dashboard back as it was on {{date}}?",
+    DONE: "Done: {{restored}} widgets are back.",
+    DONE_SKIPPED: "Done: {{restored}} widgets are back; {{skipped}} were left out because their integration was deleted.",
+    FAILED: "That did not work. Try again."
+  },
   AUDIT: {
     TITLE: "Audit log",
     INTRO: "Who signed in, changed what, or ran which action, and from where. Entries are kept for a year.",
@@ -725,6 +781,8 @@ export default {
     PREVIOUS: "Previous page",
     NEXT: "Next page",
     ACTIONS: {
+      BACKUP_EXPORTED: "Backup made",
+      BACKUP_RESTORED: "Backup restored",
       PLUGIN_SAVED: "Plugin installed or replaced",
       PLUGIN_DELETED: "Plugin removed",
       SECRET_ROTATED: "Secret replaced",
