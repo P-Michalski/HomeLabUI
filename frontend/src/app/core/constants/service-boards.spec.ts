@@ -4,7 +4,8 @@ import {WIDGET_CATALOG} from './widget-catalog';
 
 describe('ready-made service boards', () => {
   it('has a board for every service the app integrates with', () => {
-    const services = Object.values(IntegrationType).filter(type => type !== IntegrationType.CUSTOM);
+    // Custom REST API is not a service, and plugins bring their own widgets at run time.
+    const services = Object.values(IntegrationType).filter(type => type !== IntegrationType.CUSTOM && type !== IntegrationType.PLUGIN);
     const missing = services.filter(type => !serviceBoardTypes().includes(type));
     expect(missing).toEqual([]);
     expect(services.filter(type => !SERVICE_ICONS[type])).toEqual([]);

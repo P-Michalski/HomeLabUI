@@ -55,7 +55,7 @@ export class Oauth2RedirectComponent implements OnInit {
         }
         this.authService.setSession(response.token!);
         this.authService.fetchCurrentUser().subscribe({
-          next: () => this.router.navigate(['/dashboard']),
+          next: user => this.router.navigate([user?.twoStepSetupRequired ? '/security' : '/dashboard']),
           error: () => this.router.navigate(['/login'], {queryParams: {error: 'oauth_failed'}}),
         });
       },

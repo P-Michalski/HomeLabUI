@@ -64,6 +64,12 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   WG_EASY: 'WireGuard',
   BACKREST: 'Backrest',
   BESZEL: 'Beszel',
+  NETALERTX: 'NetAlertX',
+  CROWDSEC: 'CrowdSec',
+  DOCKGE: 'Dockge',
+  BAZARR: 'Bazarr',
+  HOMEBOX: 'Homebox',
+  PLUGIN: 'Plugin',
   CUSTOM: 'Custom REST API',
 };
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';

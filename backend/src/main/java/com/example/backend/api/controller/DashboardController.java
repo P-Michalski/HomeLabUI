@@ -34,6 +34,7 @@ public class DashboardController {
     private final DashboardService dashboardService;
     private final BoardSharingService sharingService;
     private final AuditService audit;
+    private final com.example.backend.application.service.integrations.BoardHistoryService history;
 
     private User getCurrentUser() {
         return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -67,6 +68,18 @@ public class DashboardController {
     public ResponseEntity<Void> deleteDashboard(@PathVariable UUID id) {
         dashboardService.deleteDashboard(id, getCurrentUser().getId());
         return ResponseEntity.noContent().build();
+    }
+
+    /** Earlier states of the board, newest first. */
+    @GetMapping("/boards/{id}/versions")
+    public List<com.example.backend.application.service.integrations.BoardHistoryService.VersionInfo> versions(@PathVariable UUID id) {
+        return history.list(id, getCurrentUser().getId());
+    }
+
+    /** Puts the board back as it was; its current state is kept as a version first. */
+    @PostMapping("/boards/{id}/versions/{versionId}/restore")
+    public com.example.backend.application.service.integrations.BoardHistoryService.RestoreResult restoreVersion(@PathVariable UUID id, @PathVariable UUID versionId) {
+        return history.restore(id, versionId, getCurrentUser().getId());
     }
 
     @GetMapping("/boards/{id}/widgets")

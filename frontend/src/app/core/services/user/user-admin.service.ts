@@ -18,6 +18,11 @@ export interface ManagedUser {
   locked: boolean;
   lastLogin: string | null;
   createdAt: string | null;
+  mfaEnabled?: boolean;
+  passkeys?: number;
+  /** The administrator requires two-step login of the account. */
+  twoStepRequired?: boolean;
+  twoStepSetupRequired?: boolean;
 }
 
 export interface CreateUserRequest {
@@ -82,12 +87,17 @@ export class UserAdminService {
     return this.http.post<CreatedUser>(this.users, request);
   }
 
-  update(id: string, change: Partial<Pick<ManagedUser, 'role' | 'enabled' | 'locked'>>): Observable<ManagedUser> {
+  update(id: string, change: Partial<Pick<ManagedUser, 'role' | 'enabled' | 'locked' | 'twoStepRequired'>>): Observable<ManagedUser> {
     return this.http.put<ManagedUser>(`${this.users}/${id}`, change);
   }
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.users}/${id}`);
+  }
+
+  /** Turns off the user's two-step login and removes their passkeys, for a lost phone or key. */
+  resetTwoStep(id: string): Observable<ManagedUser> {
+    return this.http.post<ManagedUser>(`${this.users}/${id}/two-step/reset`, {});
   }
 
   passwordResetLink(id: string): Observable<{resetLink: string}> {

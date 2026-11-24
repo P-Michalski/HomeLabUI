@@ -466,6 +466,53 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Agents older than the hub show up in the update center with instructions: an agent is updated where it runs (a new `henrygd/beszel-agent` image, or `beszel-agent update`). The hub's own new versions are not reported by its API.
 - Developed and tested against Beszel 0.21.2 with four agents in Docker containers in Proxmox LXC containers, and two memory alerts, both firing.
 
+## NetAlertX
+
+- [NetAlertX](https://github.com/netalertx/NetAlertX) (formerly Pi.Alert) scans the network and keeps a list of every device it has seen. Use the address of its **API port**, by default `http://<host>:20212`, not the web interface on 20211.
+- Choose **API Token** with the token from **Settings → General → API token** (`API_TOKEN` in `app.conf`); it is sent as a bearer token.
+- **Devices** lists every device (archived ones are left out), devices that went down and new ones first. **New Devices** lists the devices nobody has marked as known yet; administrators can mark one as known, which NetAlertX then stops listing as new. **Events** shows recent connections, disconnections, new devices and address changes.
+- A device set to alert when it goes offline, and that did, is an error in the problem log. New devices are warnings; more than five new devices become one warning, so a first scan does not flood the log.
+- NetAlertX stores times in UTC.
+- NetAlertX's API does not report new versions, so there is no update information for it.
+- Developed and tested against NetAlertX 26.10 in Docker (host network, `NET_RAW`) inside an unprivileged Proxmox LXC container, scanning the lab network with ARP. Keep `/data/config` and `/data/db` on volumes: newer images keep the configuration there.
+
+## CrowdSec
+
+- [CrowdSec](https://www.crowdsec.net/) detects attacks in logs (scenarios) and decides who to block (decisions). The integration reads the **Local API**, by default `http://<host>:8080`.
+- Add a machine for the dashboard with `cscli machines add homelabui --password '<password>' -f /dev/null` and choose **Machine and Password** with that name and password. A machine can read alerts and delete decisions; a bouncer key cannot read alerts, so it is not enough.
+- **Decisions** shows active bans with their reason, origin (detected, added by hand or a community list) and time left; administrators can remove a ban. **Alerts** shows recent alerts with the scenario, the source address, its country and network when CrowdSec knows them, and how many events triggered it.
+- Alerts are what CrowdSec already handled, so they are not added to the problem log.
+- The Local API reports no version, so there is no update information for it. Network discovery does not recognise the Local API, which has no page of its own.
+- Developed and tested against CrowdSec 1.8.2 in Docker, with bans added by hand and a real `crowdsecurity/ssh-bf` alert from failed SSH logins in a demo log.
+
+## Dockge
+
+- [Dockge](https://github.com/louislam/dockge) manages Docker Compose stacks. Use the address of its web page, by default `http://<host>:5001`.
+- Dockge has no API keys, so the app signs in like the web page does: choose **Username and Password** with a Dockge account. It talks to Dockge over its Socket.IO WebSocket, opens a connection for each refresh and closes it again.
+- **Stacks** lists every stack in the stacks folder, stopped ones first. Administrators can start a stopped stack and restart or stop a running one. Stacks Dockge does not manage (started from another folder) are shown, but cannot be controlled from here.
+- A stopped stack that Dockge manages is a warning in the problem log.
+- Dockge reports its newest version itself, so the update centre shows when a new image is out.
+- Developed and tested against Dockge 1.5.0 in Docker, with one running and one stopped stack and one stack it does not manage.
+
+## Bazarr
+
+- [Bazarr](https://www.bazarr.media/) finds subtitles for the series of Sonarr and the movies of Radarr. Use the address of its web page, by default `http://<host>:6767`.
+- Choose **API Key** with the key from **Settings → General → Security**; it is sent in the `X-API-KEY` header.
+- **Overview** shows how many subtitles are missing in episodes and movies, providers Bazarr paused after errors or limits, and whether its live link to Sonarr and Radarr works. Administrators can start Bazarr's search for every missing subtitle; it runs in the background. **Missing Subtitles** lists the episodes and movies that still lack subtitles, with the languages.
+- Problems Bazarr reports about itself, a lost link to Sonarr or Radarr and paused providers are warnings in the problem log.
+- The newest stable release comes from Bazarr's own release list, so the update centre shows when a new version is out.
+- Developed and tested against Bazarr 1.6.2 in Docker, linked to the lab's Sonarr and Radarr.
+
+## Homebox
+
+- [Homebox](https://github.com/sysadminsmedia/homebox) is an inventory of the things at home, here the homelab's hardware. Use the address of its web page, by default `http://<host>:7745`. Homebox 0.27 or newer is needed: older versions have a different API.
+- Create an API key under **Profile → API keys** and choose **API Key**; it is sent as a bearer token. Keys expire after 30 days unless a later date is chosen.
+- **Overview** shows how many items and locations there are, what they are worth, warranties ending within 30 days and maintenance due within 14 days. **Items** lists the items with their location, maker, price and purchase date. **Warranties** lists items with a warranty, the soonest to end first. **Maintenance** lists scheduled maintenance, overdue tasks first.
+- The item list has no warranty dates, so the app reads the items one by one, at most 100 of them.
+- A warranty ending within 30 days and overdue maintenance are warnings in the problem log.
+- Homebox reports its newest version itself, so the update centre shows when a new image is out.
+- Developed and tested against Homebox 0.27.1 in Docker, with the lab's servers, UPS and switch as items.
+
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.
@@ -501,6 +548,12 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Log in with the AdGuard Home username and password, not the credentials of the host system such as TrueNAS.
 - Installations in Docker or as TrueNAS apps normally have AdGuard's own updater turned off. The update widget still reports new releases but cannot install them, so updates must be done in TrueNAS or Docker.
 - The update widget reads AdGuard's official version feed, which can list a release before the TrueNAS catalog offers it.
+
+## Plugins
+
+- An integration added from a plugin (the **Plugins** page) works like a built-in one: its widgets are in the widget list and its problems in the problem log. The plugin decides which login methods it accepts.
+- Its address is the service's address; every request the plugin makes is a path on that address, so the login details never go to another server.
+- To change what the integration shows, change the plugin: download it, edit the JSON and upload it again with the same `id`. See `docs/plugins.md`.
 
 ## Custom REST API
 

@@ -1,4 +1,6 @@
 export default {
+  BTN_PASSKEY: "Sign in with a passkey",
+  ERR_PASSKEY: "That passkey did not work. Use another one or sign in with your password.",
   OAUTH_SIGNING_IN: 'Signing in...',
   ERR_OAUTH_FAILED: 'The sign-in did not finish. Try again.',
   ERR_OAUTH_ACCOUNT_EXISTS: 'An account with this e-mail already exists. Sign in with its password.',

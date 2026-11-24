@@ -24,7 +24,15 @@ public final class ProblemSources {
     }
 
     /** One thing that needs attention. Severity is "bad" or "warning". */
-    public record Found(String severity, String title, String detail) {
+    /**
+     * One problem a source found. The problem log tells problems apart by their title with the numbers left out,
+     * unless a key is given: for things whose titles can match (two unnamed devices from one maker), the key says
+     * which one it is.
+     */
+    public record Found(String severity, String title, String detail, String key) {
+        public Found(String severity, String title, String detail) {
+            this(severity, title, detail, null);
+        }
     }
 
     public record Source(WidgetType widgetType, Function<Object, List<Found>> read) {
@@ -238,6 +246,32 @@ public final class ProblemSources {
                         .map(alert -> new Found("warning", text(alert, "name") + " alert on " + text(alert, "system"),
                                 alert.get("value") == null ? null : "Threshold " + text(alert, "value")))
                         .toList())));
+        // Devices set to alert when they go offline and that did; devices nobody has marked as known yet.
+        SOURCES.put(IntegrationType.NETALERTX, List.of(new Source(WidgetType.NETALERTX_DEVICES, ProblemSources::networkDeviceProblems)));
+        // A stack Dockge manages that is stopped (an unmanaged one is someone else's business).
+        SOURCES.put(IntegrationType.DOCKGE, List.of(new Source(WidgetType.DOCKGE_STACKS, data -> rows(data)
+                .filter(stack -> Boolean.TRUE.equals(stack.get("managed")) && "STOPPED".equals(text(stack, "status")))
+                .map(stack -> new Found("warning", "Stack " + text(stack, "name") + " is stopped", null))
+                .toList())));
+        // What Bazarr says is wrong with itself, a lost link to Sonarr or Radarr, and providers it had to pause.
+        SOURCES.put(IntegrationType.BAZARR, List.of(new Source(WidgetType.BAZARR_OVERVIEW, data -> one(data).<Found>mapMulti((overview, found) -> {
+            if (overview.get("health") instanceof List<?> health) health.forEach(issue -> found.accept(new Found("warning", String.valueOf(issue), null)));
+            if ("DOWN".equals(text(overview, "sonarr"))) found.accept(new Found("warning", "Bazarr lost its link to Sonarr", null));
+            if ("DOWN".equals(text(overview, "radarr"))) found.accept(new Found("warning", "Bazarr lost its link to Radarr", null));
+            if (overview.get("throttledProviders") instanceof Number count && count.longValue() > 0) {
+                found.accept(new Found("warning", "Bazarr paused " + count + " subtitle providers", "They answered with errors or limits"));
+            }
+        }).toList())));
+        // Warranties that end within a month, and maintenance that is overdue.
+        SOURCES.put(IntegrationType.HOMEBOX, List.of(
+                new Source(WidgetType.HOMEBOX_WARRANTIES, data -> rows(data)
+                        .filter(warranty -> "ENDING".equals(text(warranty, "status")))
+                        .map(warranty -> new Found("warning", "Warranty of " + text(warranty, "name") + " ends soon", "Ends " + text(warranty, "expires"), "warranty/" + text(warranty, "id")))
+                        .toList()),
+                new Source(WidgetType.HOMEBOX_MAINTENANCE, data -> rows(data)
+                        .filter(task -> "OVERDUE".equals(text(task, "status")))
+                        .map(task -> new Found("warning", text(task, "name") + " on " + text(task, "item") + " is overdue", "Due " + text(task, "scheduled"), "maintenance/" + text(task, "id")))
+                        .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))
@@ -271,7 +305,7 @@ public final class ProblemSources {
 
     /**
      * The part of a title that identifies a problem. Numbers are left out, so "Node memory at 89.0%" and
-     * "Node memory at 89.1%" stay one ongoing problem. Must match stableTitle in the frontend.
+     * "Node memory at 89.1%" stay one ongoing problem.
      */
     public static String stableTitle(String title) {
         return title.replaceAll("\\d+(?:[.,]\\d+)*", "#");
@@ -388,6 +422,32 @@ public final class ProblemSources {
     static String date(Object epochSeconds) {
         if (!(epochSeconds instanceof Number number) || number.longValue() <= 0) return "-";
         return SHORT_DATE_TIME.format(Instant.ofEpochSecond(number.longValue()).atZone(ZoneId.systemDefault()));
+    }
+
+    /** More new devices than this become one problem instead of one each, so a first scan does not flood the log. */
+    static final int NEW_DEVICES_LISTED = 5;
+
+    static List<Found> networkDeviceProblems(Object data) {
+        List<Map<String, Object>> devices = rows(data).toList();
+        List<Found> found = new ArrayList<>();
+        devices.stream().filter(device -> Boolean.TRUE.equals(device.get("alertDown")) && !Boolean.TRUE.equals(device.get("online")))
+                .forEach(device -> found.add(new Found("bad", deviceName(device) + " is offline", text(device, "ip"), "device/" + text(device, "mac"))));
+        List<Map<String, Object>> fresh = devices.stream().filter(device -> Boolean.TRUE.equals(device.get("isNew"))).toList();
+        if (fresh.size() > NEW_DEVICES_LISTED) {
+            found.add(new Found("warning", fresh.size() + " new devices on the network", "Mark the ones you know as known in NetAlertX or on the dashboard"));
+        } else {
+            fresh.forEach(device -> found.add(new Found("warning", "New device on the network: " + deviceName(device),
+                    String.join(", ", java.util.stream.Stream.of(text(device, "ip"), text(device, "mac")).filter(Objects::nonNull).toList()),
+                    "new-device/" + text(device, "mac"))));
+        }
+        return found;
+    }
+
+    private static String deviceName(Map<String, Object> device) {
+        for (String key : List.of("name", "vendor", "ip", "mac")) {
+            if (text(device, key) != null && !text(device, key).isBlank()) return text(device, key);
+        }
+        return "Unknown device";
     }
 
     /** For services that give times in milliseconds. */

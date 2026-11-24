@@ -36,6 +36,7 @@ public class AuthService {
     private final AuditService audit;
     private final OAuthLoginCodes oauthCodes;
     private final InvitationService invitations;
+    private final PasskeyService passkeys;
 
     /**
      * Makes an account from an invitation, with the role the administrator gave it. Nobody can sign up without
@@ -93,6 +94,22 @@ public class AuthService {
         user.setLastLogin(ZonedDateTime.now());
         userRepository.save(user);
         audit.recordFor(user, action, true, null, null);
+        return signIn(user, client);
+    }
+
+    /**
+     * Signs in with a passkey. The passkey stands for both the password and the second step: the authenticator
+     * checked the user (PIN, fingerprint or face) before it signed.
+     */
+    public AuthResponse loginWithPasskey(String challengeId, java.util.Map<String, Object> credential, ClientInfo client) {
+        User user = passkeys.authenticate(challengeId, credential);
+        if (!user.isEnabled() || user.isLocked()) {
+            audit.recordFor(user, AuditAction.LOGIN_FAILED, false, null, user.isLocked() ? "account locked" : "account disabled");
+            throw user.isLocked() ? new LockedException("Account has been locked") : new DisabledException("Account is disabled");
+        }
+        user.setLastLogin(ZonedDateTime.now());
+        userRepository.save(user);
+        audit.recordFor(user, AuditAction.LOGIN_PASSKEY, true, null, null);
         return signIn(user, client);
     }
 

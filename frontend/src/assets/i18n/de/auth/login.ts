@@ -1,4 +1,6 @@
 export default {
+  BTN_PASSKEY: "Mit einem Passkey anmelden",
+  ERR_PASSKEY: "Dieser Passkey hat nicht funktioniert. Verwende einen anderen oder melde dich mit deinem Passwort an.",
   OAUTH_SIGNING_IN: "Anmeldung läuft...",
   ERR_OAUTH_FAILED: "Die Anmeldung wurde nicht abgeschlossen. Versuche es erneut.",
   ERR_OAUTH_ACCOUNT_EXISTS: "Ein Konto mit dieser E-Mail existiert bereits. Melde dich mit seinem Passwort an.",

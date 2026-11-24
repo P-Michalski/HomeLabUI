@@ -246,8 +246,36 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.BESZEL]: [
     {label: 'Email and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
   ],
+  // The API token from Settings → General, sent as a bearer token to the API port (20212).
+  [IntegrationType.NETALERTX]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // A machine added with "cscli machines add": its name and password.
+  [IntegrationType.CROWDSEC]: [
+    {label: 'Machine and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // Dockge has no API keys: the app signs in to its Socket.IO interface like the web page does.
+  [IntegrationType.DOCKGE]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // The API key from Settings → General.
+  [IntegrationType.BAZARR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  // An API key from Profile → API keys, sent as a bearer token.
+  [IntegrationType.HOMEBOX]: [
+    {label: 'API Key', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
   [IntegrationType.WG_EASY]: [
     {label: 'Username and Password', value: IntegrationAuthType.BASIC}
+  ],
+  // Plugins are added on the Plugins page; editing one offers the methods a plugin may use.
+  [IntegrationType.PLUGIN]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
+    {label: 'Bearer Token', value: IntegrationAuthType.BEARER_TOKEN},
+    {label: 'Custom Header', value: IntegrationAuthType.CUSTOM_HEADER},
+    {label: 'Query Parameter', value: IntegrationAuthType.QUERY_PARAM}
   ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
@@ -292,6 +320,7 @@ const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.HEALTHCHECKS]: 'X-Api-Key',
   [IntegrationType.PAPERLESS]: 'Authorization',
   [IntegrationType.JELLYSEERR]: 'X-Api-Key',
+  [IntegrationType.BAZARR]: 'X-API-KEY',
 };
 
 // Services that read their API key from one specific query parameter, so there is nothing to ask the user.
@@ -391,6 +420,11 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'WireGuard (wg-easy)', value: IntegrationType.WG_EASY},
     {label: 'Backrest', value: IntegrationType.BACKREST},
     {label: 'Beszel', value: IntegrationType.BESZEL},
+    {label: 'NetAlertX', value: IntegrationType.NETALERTX},
+    {label: 'CrowdSec', value: IntegrationType.CROWDSEC},
+    {label: 'Dockge', value: IntegrationType.DOCKGE},
+    {label: 'Bazarr', value: IntegrationType.BAZARR},
+    {label: 'Homebox', value: IntegrationType.HOMEBOX},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 

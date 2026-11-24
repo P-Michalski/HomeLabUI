@@ -1,7 +1,7 @@
 import {Component, computed, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {HttpErrorResponse} from '@angular/common/http';
-import {TranslatePipe} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
 import {DialogModule} from 'primeng/dialog';
 import {TooltipModule} from 'primeng/tooltip';
@@ -31,6 +31,7 @@ interface ShownLink {
 })
 export class UsersPageComponent implements OnInit {
   private api = inject(UserAdminService);
+  private translate = inject(TranslateService);
   private auth = inject(AuthService);
 
   readonly roles: UserRole[] = ['USER', 'ADMIN'];
@@ -114,6 +115,29 @@ export class UsersPageComponent implements OnInit {
 
   toggleLocked(user: ManagedUser) {
     this.change(user, {locked: !user.locked});
+  }
+
+  toggleTwoStepRequired(user: ManagedUser) {
+    this.change(user, {twoStepRequired: !user.twoStepRequired});
+  }
+
+  hasTwoStep(user: ManagedUser): boolean {
+    return !!user.mfaEnabled || (user.passkeys ?? 0) > 0;
+  }
+
+  resetTwoStep(user: ManagedUser) {
+    if (!confirm(this.translate.instant('APP.USERS.TWO_STEP_RESET_CONFIRM', {name: user.username}))) return;
+    this.busy.set(user.id);
+    this.api.resetTwoStep(user.id).subscribe({
+      next: saved => {
+        this.users.update(list => list.map(item => item.id === saved.id ? saved : item));
+        this.busy.set(null);
+      },
+      error: error => {
+        this.busy.set(null);
+        this.error.set(this.messageOf(error));
+      },
+    });
   }
 
   private change(user: ManagedUser, change: Partial<ManagedUser>) {

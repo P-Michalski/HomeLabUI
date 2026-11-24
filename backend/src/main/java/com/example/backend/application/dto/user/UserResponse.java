@@ -40,6 +40,14 @@ public class UserResponse {
     /** Whether the first-login tour was finished or skipped. */
     private boolean onboardingCompleted;
 
+    /** Two-step login with an authenticator app. */
+    private boolean mfaEnabled;
+    private int passkeys;
+    /** The administrator requires two-step login of this account. */
+    private boolean twoStepRequired;
+    /** Required but not set up yet: until it is, the account can only open its security settings. */
+    private boolean twoStepSetupRequired;
+
     public static UserResponse fromEntity(User user) {
         return UserResponse.builder()
                 .id(user.getId())
@@ -58,6 +66,10 @@ public class UserResponse {
                 .lastLogin(user.getLastLogin())
                 .createdAt(user.getCreatedAt())
                 .onboardingCompleted(user.getOnboardingCompletedAt() != null)
+                .mfaEnabled(user.isMfaEnabled())
+                .passkeys(user.getPasskeyCount())
+                .twoStepRequired(user.isTwoStepRequired())
+                .twoStepSetupRequired(user.needsTwoStepSetup())
                 .build();
     }
 }

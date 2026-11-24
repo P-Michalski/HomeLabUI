@@ -5,6 +5,82 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_IT: WidgetLanguage = {
   locale: "it-IT",
   texts: {
+    "Missing Subtitles": "Sottotitoli mancanti",
+    "Inventory": "Inventario",
+    "Warranties": "Garanzie",
+    "Maintenance": "Manutenzione",
+    "How many compose stacks there are, how many run and are stopped, and the Dockge version.": "Quanti stack Compose ci sono, quanti sono in esecuzione e fermi, e la versione di Dockge.",
+    "Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.": "Tutti gli stack Compose, prima quelli fermi. Gli amministratori possono avviare, riavviare e fermare gli stack gestiti da Dockge.",
+    "Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.": "Sottotitoli mancanti in episodi e film, provider in pausa e il collegamento con Sonarr e Radarr. Gli amministratori possono avviare una ricerca.",
+    "Episodes and movies that still lack subtitles, with the missing languages.": "Episodi e film ancora senza sottotitoli, con le lingue mancanti.",
+    "How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.": "Quanti oggetti ci sono nell’inventario, quanto valgono, le garanzie in scadenza e la manutenzione da fare.",
+    "Every item with where it is, its maker, its price and when it was bought.": "Tutti gli oggetti con posizione, produttore, prezzo e data di acquisto.",
+    "Items with a warranty, the ones ending soonest first.": "Oggetti in garanzia, prima quelli che scadono prima.",
+    "Scheduled maintenance, overdue tasks first.": "Manutenzione pianificata, prima le attività in ritardo.",
+    "Not started": "Non avviato",
+    "Unknown": "Sconosciuto",
+    "Restart this stack?": "Riavviare questo stack?",
+    "Stop this stack? Its containers will be stopped.": "Fermare questo stack? I suoi container verranno fermati.",
+    "Start this stack?": "Avviare questo stack?",
+    "Not managed": "Non gestito",
+    "No stacks": "Nessuno stack",
+    "Search for missing subtitles": "Cerca i sottotitoli mancanti",
+    "Search the providers for every missing subtitle now?": "Cercare ora presso i provider tutti i sottotitoli mancanti?",
+    "Missing in episodes": "Mancanti negli episodi",
+    "Missing in movies": "Mancanti nei film",
+    "Paused providers": "Provider in pausa",
+    "No subtitles missing": "Nessun sottotitolo mancante",
+    "Sonarr: Connected": "Sonarr: connesso",
+    "Sonarr: Disconnected": "Sonarr: disconnesso",
+    "Radarr: Connected": "Radarr: connesso",
+    "Radarr: Disconnected": "Radarr: disconnesso",
+    "Value": "Valore",
+    "Warranties ending": "Garanzie in scadenza",
+    "Maintenance due": "Manutenzione da fare",
+    "No items": "Nessun oggetto",
+    "No items with a warranty": "Nessun oggetto in garanzia",
+    "No maintenance scheduled": "Nessuna manutenzione pianificata",
+    "In 1 day": "Tra 1 giorno",
+    "1 day ago": "1 giorno fa",
+    "Ends soon": "Scade presto",
+    "Valid": "Valida",
+    "Lifetime": "A vita",
+    "Overdue": "In ritardo",
+    "Due soon": "A breve",
+    "Scheduled": "Pianificato",
+    "Disconnected": "Disconnesso",
+    "New device": "Nuovo dispositivo",
+    "Went offline": "Andato offline",
+    "Back online": "Di nuovo online",
+    "Address changed": "Indirizzo cambiato",
+    "Known device": "Dispositivo noto",
+    "Mark this device as known? It will no longer be listed as new.": "Segnare questo dispositivo come noto? Non sarà più elencato come nuovo.",
+    "Favorites": "Preferiti",
+    "No new devices": "Nessun nuovo dispositivo",
+    "No events": "Nessun evento",
+    "Detected": "Rilevato",
+    "Added by hand": "Aggiunto a mano",
+    "Community list": "Lista della community",
+    "From the console": "Dalla console",
+    "Unban": "Rimuovi ban",
+    "Remove this decision? The address will be let in again.": "Rimuovere questa decisione? L’indirizzo potrà di nuovo entrare.",
+    "Active decisions": "Decisioni attive",
+    "Blocked addresses": "Indirizzi bloccati",
+    "Alerts today": "Avvisi di oggi",
+    "Most detected": "Il più rilevato",
+    "Last alert": "Ultimo avviso",
+    "Nobody is blocked": "Nessuno è bloccato",
+    "Ban": "Ban",
+    "New Devices": "Nuovi dispositivi",
+    "Events": "Eventi",
+    "Decisions": "Decisioni",
+    "Counts of the devices on the network: online, offline, new and favorites.": "Numero di dispositivi in rete: online, offline, nuovi e preferiti.",
+    "Every device on the network with its address and maker, offline and new ones first.": "Ogni dispositivo in rete con indirizzo e produttore, prima quelli offline e nuovi.",
+    "Devices nobody has marked as known yet, newest first, with a button to mark one as known.": "Dispositivi che nessuno ha ancora segnato come noti, i più recenti prima, con un pulsante per segnarli.",
+    "Recent network events: devices that connected, left, appeared or changed their address.": "Eventi di rete recenti: dispositivi che si sono connessi, disconnessi, sono comparsi o hanno cambiato indirizzo.",
+    "Active decisions, blocked addresses, alerts in the last day and the most detected scenario.": "Decisioni attive, indirizzi bloccati, avvisi dell’ultimo giorno e lo scenario più rilevato.",
+    "Active bans with their reason, origin and time left. Administrators can remove a ban.": "Ban attivi con motivo, origine e tempo rimasto. Gli amministratori possono rimuovere un ban.",
+    "Recent alerts: which scenario fired, for which address, and how many events it saw.": "Avvisi recenti: quale scenario è scattato, per quale indirizzo e quanti eventi ha visto.",
     "Succeeded": "Riuscito",
     "Finished with warnings": "Terminato con avvisi",
     "Never ran": "Mai eseguito",
@@ -1023,6 +1099,46 @@ export const WIDGET_LANGUAGE_IT: WidgetLanguage = {
     warning: "avviso"
   },
   rules: [
+    [
+      "Expires (\\d{4}-\\d{2}-\\d{2})",
+      "Scade il $1"
+    ],
+    [
+      "Expired (\\d{4}-\\d{2}-\\d{2})",
+      "Scaduto il $1"
+    ],
+    [
+      "Due (\\d{4}-\\d{2}-\\d{2})",
+      "Scadenza il $1"
+    ],
+    [
+      "(\\d+) locations",
+      "$1 posizioni"
+    ],
+    [
+      "(\\d+) with warranty",
+      "$1 in garanzia"
+    ],
+    [
+      "In (\\d+) days",
+      "Tra $1 giorni"
+    ],
+    [
+      "(\\d+) days ago",
+      "$1 giorni fa"
+    ],
+    [
+      "Bought (.+)",
+      "Acquistato il $1"
+    ],
+    [
+      "(\\d+) down",
+      "$1 non raggiungibili"
+    ],
+    [
+      "(\\d+) events",
+      "$1 eventi"
+    ],
     [
       "(\\d+) failed",
       "$1 falliti"

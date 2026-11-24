@@ -5,6 +5,82 @@ import type {WidgetLanguage} from '../../../app/core/i18n/widget-text';
 export const WIDGET_LANGUAGE_PT: WidgetLanguage = {
   locale: "pt-PT",
   texts: {
+    "Missing Subtitles": "Legendas em falta",
+    "Inventory": "Inventário",
+    "Warranties": "Garantias",
+    "Maintenance": "Manutenção",
+    "How many compose stacks there are, how many run and are stopped, and the Dockge version.": "Quantas stacks Compose existem, quantas estão a correr e paradas, e a versão do Dockge.",
+    "Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.": "Todas as stacks Compose, as paradas primeiro. Os administradores podem iniciar, reiniciar e parar as stacks geridas pelo Dockge.",
+    "Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.": "Legendas em falta em episódios e filmes, fornecedores em pausa e a ligação ao Sonarr e Radarr. Os administradores podem iniciar uma pesquisa.",
+    "Episodes and movies that still lack subtitles, with the missing languages.": "Episódios e filmes que ainda não têm legendas, com os idiomas em falta.",
+    "How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.": "Quantas coisas há no inventário, quanto valem, garantias a terminar em breve e manutenção pendente.",
+    "Every item with where it is, its maker, its price and when it was bought.": "Todos os artigos com a localização, o fabricante, o preço e a data de compra.",
+    "Items with a warranty, the ones ending soonest first.": "Artigos com garantia, primeiro os que terminam mais cedo.",
+    "Scheduled maintenance, overdue tasks first.": "Manutenção agendada, primeiro as tarefas em atraso.",
+    "Not started": "Não iniciada",
+    "Unknown": "Desconhecido",
+    "Restart this stack?": "Reiniciar esta stack?",
+    "Stop this stack? Its containers will be stopped.": "Parar esta stack? Os seus contentores serão parados.",
+    "Start this stack?": "Iniciar esta stack?",
+    "Not managed": "Não gerida",
+    "No stacks": "Sem stacks",
+    "Search for missing subtitles": "Procurar legendas em falta",
+    "Search the providers for every missing subtitle now?": "Procurar agora nos fornecedores todas as legendas em falta?",
+    "Missing in episodes": "Em falta em episódios",
+    "Missing in movies": "Em falta em filmes",
+    "Paused providers": "Fornecedores em pausa",
+    "No subtitles missing": "Não falta nenhuma legenda",
+    "Sonarr: Connected": "Sonarr: ligado",
+    "Sonarr: Disconnected": "Sonarr: desligado",
+    "Radarr: Connected": "Radarr: ligado",
+    "Radarr: Disconnected": "Radarr: desligado",
+    "Value": "Valor",
+    "Warranties ending": "Garantias a terminar",
+    "Maintenance due": "Manutenção pendente",
+    "No items": "Sem artigos",
+    "No items with a warranty": "Sem artigos com garantia",
+    "No maintenance scheduled": "Sem manutenção agendada",
+    "In 1 day": "Daqui a 1 dia",
+    "1 day ago": "Há 1 dia",
+    "Ends soon": "Termina em breve",
+    "Valid": "Válida",
+    "Lifetime": "Vitalícia",
+    "Overdue": "Em atraso",
+    "Due soon": "Em breve",
+    "Scheduled": "Agendado",
+    "Disconnected": "Desligado",
+    "New device": "Dispositivo novo",
+    "Went offline": "Ficou offline",
+    "Back online": "De novo online",
+    "Address changed": "Endereço alterado",
+    "Known device": "Dispositivo conhecido",
+    "Mark this device as known? It will no longer be listed as new.": "Marcar este dispositivo como conhecido? Deixará de aparecer como novo.",
+    "Favorites": "Favoritos",
+    "No new devices": "Sem dispositivos novos",
+    "No events": "Sem eventos",
+    "Detected": "Detetado",
+    "Added by hand": "Adicionado manualmente",
+    "Community list": "Lista da comunidade",
+    "From the console": "Da consola",
+    "Unban": "Remover bloqueio",
+    "Remove this decision? The address will be let in again.": "Remover esta decisão? O endereço voltará a ter acesso.",
+    "Active decisions": "Decisões ativas",
+    "Blocked addresses": "Endereços bloqueados",
+    "Alerts today": "Alertas de hoje",
+    "Most detected": "O mais detetado",
+    "Last alert": "Último alerta",
+    "Nobody is blocked": "Ninguém está bloqueado",
+    "Ban": "Bloqueio",
+    "New Devices": "Dispositivos novos",
+    "Events": "Eventos",
+    "Decisions": "Decisões",
+    "Counts of the devices on the network: online, offline, new and favorites.": "Número de dispositivos na rede: online, offline, novos e favoritos.",
+    "Every device on the network with its address and maker, offline and new ones first.": "Cada dispositivo da rede com o endereço e o fabricante, primeiro os offline e novos.",
+    "Devices nobody has marked as known yet, newest first, with a button to mark one as known.": "Dispositivos que ninguém marcou ainda como conhecidos, os mais recentes primeiro, com um botão para os marcar.",
+    "Recent network events: devices that connected, left, appeared or changed their address.": "Eventos recentes da rede: dispositivos que se ligaram, saíram, apareceram ou mudaram de endereço.",
+    "Active decisions, blocked addresses, alerts in the last day and the most detected scenario.": "Decisões ativas, endereços bloqueados, alertas do último dia e o cenário mais detetado.",
+    "Active bans with their reason, origin and time left. Administrators can remove a ban.": "Bloqueios ativos com o motivo, a origem e o tempo restante. Os administradores podem remover um bloqueio.",
+    "Recent alerts: which scenario fired, for which address, and how many events it saw.": "Alertas recentes: que cenário disparou, para que endereço e quantos eventos viu.",
     "Succeeded": "Concluída",
     "Finished with warnings": "Concluída com avisos",
     "Never ran": "Nunca executado",
@@ -1023,6 +1099,46 @@ export const WIDGET_LANGUAGE_PT: WidgetLanguage = {
     warning: "aviso"
   },
   rules: [
+    [
+      "Expires (\\d{4}-\\d{2}-\\d{2})",
+      "Expira a $1"
+    ],
+    [
+      "Expired (\\d{4}-\\d{2}-\\d{2})",
+      "Expirou a $1"
+    ],
+    [
+      "Due (\\d{4}-\\d{2}-\\d{2})",
+      "Prazo a $1"
+    ],
+    [
+      "(\\d+) locations",
+      "$1 localizações"
+    ],
+    [
+      "(\\d+) with warranty",
+      "$1 com garantia"
+    ],
+    [
+      "In (\\d+) days",
+      "Daqui a $1 dias"
+    ],
+    [
+      "(\\d+) days ago",
+      "Há $1 dias"
+    ],
+    [
+      "Bought (.+)",
+      "Comprado a $1"
+    ],
+    [
+      "(\\d+) down",
+      "$1 em baixo"
+    ],
+    [
+      "(\\d+) events",
+      "$1 eventos"
+    ],
     [
       "(\\d+) failed",
       "$1 falharam"
