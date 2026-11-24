@@ -124,6 +124,9 @@ public class MfaService {
         if (!user.isMfaEnabled() || user.getMfaSecret() == null) {
             throw new IllegalStateException("Two-step login is not on.");
         }
+        if (user.isTwoStepRequired() && user.getPasskeyCount() == 0) {
+            throw new IllegalStateException("Your administrator requires two-step login. Add a passkey first if you want to turn the authenticator app off.");
+        }
         if (checkCode(user, code) == CodeCheck.INVALID) {
             audit.recordFor(user, AuditAction.MFA_DISABLED, false, null, "invalid code");
             throw new IllegalStateException("Invalid code.");

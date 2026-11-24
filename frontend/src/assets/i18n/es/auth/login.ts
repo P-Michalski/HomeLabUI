@@ -1,4 +1,6 @@
 export default {
+  BTN_PASSKEY: "Iniciar sesión con una llave de acceso",
+  ERR_PASSKEY: "Esa llave de acceso no funcionó. Usa otra o inicia sesión con tu contraseña.",
   OAUTH_SIGNING_IN: "Iniciando sesión...",
   ERR_OAUTH_FAILED: "El inicio de sesión no terminó. Inténtalo de nuevo.",
   ERR_OAUTH_ACCOUNT_EXISTS: "Ya existe una cuenta con este correo. Inicia sesión con su contraseña.",

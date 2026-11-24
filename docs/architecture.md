@@ -177,12 +177,15 @@ sequenceDiagram
 
 GitHub and Google sign-ins end with a one-time code in the redirect, exchanged by a POST that also asks for the two-step code.
 
+A passkey sign-in skips the password and the code: `POST /api/auth/passkey/options` returns a one-time challenge, the browser has the authenticator sign it after checking the user (fingerprint, face or PIN), and `POST /api/auth/passkey/login` checks the signature, origin, relying party, user verification and signature counter (`PasskeyService`, webauthn4j) before opening a session the same way.
+
 ## 4. Data model (main tables)
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "signed in as"
     users ||--o{ mfa_backup_codes : has
+    users ||--o{ passkeys : has
     users ||--o{ dashboards : owns
     dashboards ||--o{ dashboard_widgets : contains
     integrations ||--o{ dashboard_widgets : "shown by"
@@ -275,7 +278,7 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 | 5 | **Shared cache keyed by source** with single flight | The same widget in many tabs and for many users is one call to the service; services in a homelab are small and should not be hammered. | Data can be up to 10 s old on a plain GET (the retry button asks fresh). |
 | 6 | **Background checks on the server** (not in the browser) | Problems are found and notifications sent while no browser is open; one check serves all users. | Checks run even when nobody looks; at 40 integrations every minute this is light. |
 | 7 | **Problem fingerprints with numbers removed** | A changing value in an alert title does not open a new problem every minute. | Two genuinely different problems differing only in numbers would merge. |
-| 8 | **Secrets encrypted in the database (AES-GCM)** and never sent back to the browser | A copy of the database or an API response does not reveal service passwords and tokens. | The key (`ENCRYPTION_KEY`) must be kept and backed up separately. |
+| 8 | **Secrets encrypted in the database (AES-GCM)** and never sent back to the browser | A copy of the database or an API response does not reveal service passwords and tokens. | The key (`ENCRYPTION_KEY`) must be kept and backed up separately. It can be replaced: previous keys stay readable until the Secrets page re-encrypts everything. |
 | 9 | **Flyway migrations** | The schema evolves in reviewed, numbered steps that run on start. | Migrations must stay compatible with data already in the field. |
 | 10 | **English texts as translation keys for widget content** | Presenters stay readable and each translation is a dictionary plus a few rules for plurals and numbers. Polish has its own rules (three plural forms); German, French, Spanish, Italian and Portuguese are plain data (`WidgetLanguage`): texts, rule templates with `$1`/`{1}`, singular and plural nouns, month names and the thousands separator. A spec checks that every language has every key of the app texts and every widget text. | A changed English text needs its entry changed in every language. |
 | 11 | **Actions go through the widget's adapter, with an allow-list** | Widget buttons and automations use the same checked code: only listed commands, validated IDs, the execute permission. | Each new action needs adapter code. |

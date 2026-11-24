@@ -2,6 +2,8 @@ package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.audit.AuditEventResponse;
 import com.example.backend.application.dto.auth.SessionResponse;
+import com.example.backend.application.dto.auth.PasskeyDtos;
+import com.example.backend.application.service.PasskeyService;
 import com.example.backend.application.service.RefreshTokenService;
 import com.example.backend.application.service.audit.AuditService;
 import com.example.backend.application.service.live.LiveHub;
@@ -13,7 +15,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,6 +36,7 @@ public class AccountSecurityController {
     private final RefreshTokenService sessions;
     private final AuditService audit;
     private final LiveHub liveHub;
+    private final PasskeyService passkeyService;
 
     private static User currentUser() {
         return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -59,6 +66,33 @@ public class AccountSecurityController {
         audit.record(AuditAction.OTHER_SESSIONS_ENDED, true, null, ended + " sessions");
         liveHub.closeEndedSessions(currentUser().getId());
         return Map.of("ended", ended);
+    }
+
+    @GetMapping("/passkeys")
+    public List<PasskeyDtos.PasskeyInfo> passkeys() {
+        return passkeyService.list(currentUser().getId());
+    }
+
+    /** Starts adding a passkey: the options for navigator.credentials.create. */
+    @PostMapping("/passkeys/options")
+    public PasskeyDtos.CreationOptions passkeyOptions() {
+        return passkeyService.registrationOptions(currentUser());
+    }
+
+    @PostMapping("/passkeys")
+    public PasskeyDtos.PasskeyInfo addPasskey(@Valid @RequestBody PasskeyDtos.RegisterRequest request) {
+        return passkeyService.register(currentUser(), request.name(), request.credential());
+    }
+
+    @PutMapping("/passkeys/{id}")
+    public PasskeyDtos.PasskeyInfo renamePasskey(@PathVariable UUID id, @Valid @RequestBody PasskeyDtos.RenameRequest request) {
+        return passkeyService.rename(currentUser(), id, request.name());
+    }
+
+    @DeleteMapping("/passkeys/{id}")
+    public ResponseEntity<Void> deletePasskey(@PathVariable UUID id) {
+        passkeyService.delete(currentUser(), id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/security-events")

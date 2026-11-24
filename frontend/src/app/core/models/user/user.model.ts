@@ -20,6 +20,11 @@ export interface UserResponse {
   locked: boolean;
   /** Whether the first-login tour was finished or skipped. */
   onboardingCompleted?: boolean;
+  passkeys?: number;
+  /** An administrator requires two-step login of the account. */
+  twoStepRequired?: boolean;
+  /** Required but not set up yet: until it is, only the security settings work. */
+  twoStepSetupRequired?: boolean;
 }
 
 

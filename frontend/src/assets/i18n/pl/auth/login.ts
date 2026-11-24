@@ -1,4 +1,6 @@
 export default {
+  BTN_PASSKEY: "Zaloguj kluczem dostępu",
+  ERR_PASSKEY: "Ten klucz dostępu nie zadziałał. Użyj innego albo zaloguj się hasłem.",
   OAUTH_SIGNING_IN: 'Trwa logowanie...',
   ERR_OAUTH_FAILED: 'Logowanie się nie powiodło. Spróbuj ponownie.',
   ERR_OAUTH_ACCOUNT_EXISTS: 'Konto z tym adresem e-mail już istnieje. Zaloguj się jego hasłem.',
