@@ -1,11 +1,11 @@
-<div class="hl-page min-h-full bg-gray-100 p-4 pb-8 md:p-6">
-  <div class="mx-auto flex max-w-[1600px] flex-col gap-3">
+<!-- The map view fills the height the app shell gives it, so only the map moves and the page itself never scrolls
+     next to it; the list view is as long as it needs to be. -->
+<div class="hl-page flex min-h-full flex-col bg-gray-100 p-4 md:p-6" [class.map-page--graph]="view() === 'graph' && graph()">
+  <div class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.MAP.TITLE' | translate }}</h1>
         <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.MAP.INTRO' | translate }}</p>
-      </div>
-      <div class="flex items-center gap-2">
       </div>
     </div>
 
@@ -36,6 +36,16 @@
         <p-button icon="pi pi-angle-double-up" severity="secondary" [text]="true" size="small" (onClick)="foldAll()"
                   [ariaLabel]="'APP.MAP.FOLD_ALL' | translate" [pTooltip]="'APP.MAP.FOLD_ALL' | translate"/>
         @if (view() === 'graph') {
+          <div class="mr-2 flex gap-1" role="radiogroup" [attr.aria-label]="'APP.MAP.ORIENTATION' | translate">
+            @for (o of orientations; track o.value) {
+              <button type="button" role="radio" class="map-orientation" [attr.data-orientation]="o.value"
+                      [attr.aria-checked]="orientation() === o.value" [class.map-orientation--active]="orientation() === o.value"
+                      [attr.aria-label]="o.label | translate" [pTooltip]="o.label | translate" tooltipPosition="bottom"
+                      (click)="setOrientation(o.value)">
+                <i class="pi pi-sitemap" [class.map-orientation__sideways]="o.value === 'horizontal'" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
           <p-button icon="pi pi-search-minus" severity="secondary" [text]="true" size="small" (onClick)="zoomBy(1 / 1.2)"
                     [ariaLabel]="'APP.MAP.ZOOM_OUT' | translate" [pTooltip]="'APP.MAP.ZOOM_OUT' | translate"/>
           <p-button icon="pi pi-search-plus" severity="secondary" [text]="true" size="small" (onClick)="zoomBy(1.2)"
@@ -74,7 +84,7 @@
       }
 
       @if (view() === 'graph') {
-        <div #viewport class="map-viewport relative overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
+        <div #viewport class="map-viewport relative min-h-0 flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
              tabindex="0" [attr.aria-label]="'APP.MAP.CANVAS' | translate" role="application"
              (wheel)="onWheel($event)" (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
              (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)" (keydown)="onKeyPan($event)">
@@ -116,7 +126,7 @@
                       @if (placed.tree.children.length) {
                         <button type="button" class="map-card__fold" tabindex="-1" (click)="toggleFold(n.id, $event)"
                                 [attr.aria-label]="(placed.folded ? 'APP.MAP.UNFOLD' : 'APP.MAP.FOLD') | translate">
-                          <i class="pi" [class]="placed.folded ? 'pi-chevron-right' : 'pi-chevron-left'"></i>
+                          <i class="pi" [class]="foldIcon(placed.folded)"></i>
                         </button>
                       }
                     </div>

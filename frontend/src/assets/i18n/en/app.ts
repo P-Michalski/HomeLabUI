@@ -530,8 +530,6 @@ export default {
     USER_LIMITS: "Your own ntfy server, Gotify and webhooks can be set up by an administrator. ntfy topics on ntfy.sh work for everyone.",
     LANGUAGE: "Message language",
     LANGUAGE_ACCOUNT: "Same as my account",
-    LANGUAGE_PL: "Polski",
-    LANGUAGE_EN: "English",
     TITLE: "Notifications",
     INTRO: "Get new problems from your integrations on your phone or in a chat. The server sends them, also while the app is closed."
   },
@@ -931,6 +929,9 @@ export default {
     ZOOM_IN: "Zoom in",
     ZOOM_OUT: "Zoom out",
     FIT: "Fit to the window",
+    ORIENTATION: "Tree direction",
+    ORIENTATION_HORIZONTAL: "Horizontal tree (left to right)",
+    ORIENTATION_VERTICAL: "Vertical tree (top to bottom)",
     REFRESH: "Read the integrations again",
     SUMMARY_MACHINES: "machines and devices",
     SUMMARY_CONTAINERS: "containers",

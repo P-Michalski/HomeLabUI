@@ -96,6 +96,38 @@ class ProblemNotifierTest {
     }
 
     @Test
+    void writesInEveryLanguageOfTheApp() {
+        rules.setDelayMinutes(0);
+        rules.setLanguage("de");
+        problem("bad", "Website");
+        notifier.notifyDue();
+        assertEquals("Neues Problem: Uptime Kuma", sent.get(0).title());
+
+        // A locale such as "fr-FR" picks French; an unknown language falls back to English.
+        assertEquals("Nouveau problème : ", NotificationTexts.of("fr-FR").newProblem());
+        assertEquals("New problem: ", NotificationTexts.of("ja").newProblem());
+        assertEquals(null, NotificationTexts.code("xx"));
+    }
+
+    @Test
+    void everyLanguageHasEveryText() {
+        for (String language : NotificationTexts.LANGUAGES) {
+            NotificationTexts texts = NotificationTexts.of(language);
+            assertEquals(language, NotificationTexts.code(language));
+            for (var component : NotificationTexts.class.getRecordComponents()) {
+                try {
+                    String value = (String) component.getAccessor().invoke(texts);
+                    assertTrue(value != null && !value.isBlank(), language + "." + component.getName());
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            }
+            assertTrue(String.format(texts.andMore(), 7).contains("7"), language);
+            assertTrue(!texts.reason("AUTH").equals(texts.reason("OTHER")), language);
+        }
+    }
+
+    @Test
     void groupsProblemsThatStartTogether() {
         problem("bad", "Website");
         problem("bad", "Database");

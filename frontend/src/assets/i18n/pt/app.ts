@@ -529,8 +529,6 @@ export default {
     USER_LIMITS: "Um administrador pode configurar o seu próprio servidor ntfy, o Gotify e os webhooks. Os tópicos ntfy em ntfy.sh funcionam para todos.",
     LANGUAGE: "Idioma das mensagens",
     LANGUAGE_ACCOUNT: "O mesmo da minha conta",
-    LANGUAGE_PL: "Polski",
-    LANGUAGE_EN: "English",
     TITLE: "Notificações",
     INTRO: "Receba no telemóvel ou num chat os novos problemas das suas integrações. O servidor envia-os, mesmo com a aplicação fechada."
   },
@@ -930,6 +928,9 @@ export default {
     ZOOM_IN: "Aproximar",
     ZOOM_OUT: "Afastar",
     FIT: "Ajustar à janela",
+    ORIENTATION: "Direção da árvore",
+    ORIENTATION_HORIZONTAL: "Árvore horizontal (da esquerda para a direita)",
+    ORIENTATION_VERTICAL: "Árvore vertical (de cima para baixo)",
     REFRESH: "Voltar a ler as integrações",
     SUMMARY_MACHINES: "máquinas e dispositivos",
     SUMMARY_CONTAINERS: "contentores",

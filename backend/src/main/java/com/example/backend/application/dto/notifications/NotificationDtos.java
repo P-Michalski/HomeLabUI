@@ -41,8 +41,8 @@ public final class NotificationDtos {
             @NotNull @Pattern(regexp = "bad|warning") String minSeverity,
             @Min(0) @Max(1440) int delayMinutes,
             boolean notifyResolved,
-            /* "pl", "en", or null for the account's language. */
-            @Pattern(regexp = "pl|en") String language) {
+            /* One of the app's languages (en, pl, de, fr, es, it, pt), or null for the account's language. */
+            @Pattern(regexp = "en|pl|de|fr|es|it|pt") String language) {
         public static SettingsDto from(NotificationSettings settings) {
             return new SettingsDto(settings.getMinSeverity(), settings.getDelayMinutes(), settings.isNotifyResolved(), settings.getLanguage());
         }
