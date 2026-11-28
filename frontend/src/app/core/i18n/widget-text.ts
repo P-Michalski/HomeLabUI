@@ -1,10 +1,4 @@
 import {signal} from '@angular/core';
-import {WIDGET_TEXT_PL} from '../../../assets/i18n/pl/widget-text';
-import {WIDGET_LANGUAGE_DE} from '../../../assets/i18n/de/widget-text';
-import {WIDGET_LANGUAGE_FR} from '../../../assets/i18n/fr/widget-text';
-import {WIDGET_LANGUAGE_ES} from '../../../assets/i18n/es/widget-text';
-import {WIDGET_LANGUAGE_IT} from '../../../assets/i18n/it/widget-text';
-import {WIDGET_LANGUAGE_PT} from '../../../assets/i18n/pt/widget-text';
 
 /**
  * Translates the texts shown inside widgets and in the widget catalogue.
@@ -16,6 +10,12 @@ import {WIDGET_LANGUAGE_PT} from '../../../assets/i18n/pt/widget-text';
  * or other data from the services, is shown unchanged.
  */
 export const widgetTextLanguage = signal<string>('en');
+
+/**
+ * The Polish dictionary, read with loadWidgetLanguage('pl'). The dictionaries are large, so each language is a
+ * separate file the browser downloads only when that language is chosen; English needs none.
+ */
+let WIDGET_TEXT_PL: Record<string, string> = {};
 
 type Forms = [one: string, few: string, many: string];
 
@@ -252,8 +252,40 @@ export interface WidgetLanguage {
   thousands: string;
 }
 
-const LANGUAGES: Record<string, WidgetLanguage> = {de: WIDGET_LANGUAGE_DE, fr: WIDGET_LANGUAGE_FR, es: WIDGET_LANGUAGE_ES,
-  it: WIDGET_LANGUAGE_IT, pt: WIDGET_LANGUAGE_PT};
+/** The data-described languages read so far, by code. */
+const LANGUAGES: Record<string, WidgetLanguage> = {};
+
+const LOADERS: Record<string, () => Promise<void>> = {
+  pl: () => import('../../../assets/i18n/pl/widget-text').then(m => { WIDGET_TEXT_PL = m.WIDGET_TEXT_PL; }),
+  de: () => import('../../../assets/i18n/de/widget-text').then(m => { LANGUAGES['de'] = m.WIDGET_LANGUAGE_DE; }),
+  fr: () => import('../../../assets/i18n/fr/widget-text').then(m => { LANGUAGES['fr'] = m.WIDGET_LANGUAGE_FR; }),
+  es: () => import('../../../assets/i18n/es/widget-text').then(m => { LANGUAGES['es'] = m.WIDGET_LANGUAGE_ES; }),
+  it: () => import('../../../assets/i18n/it/widget-text').then(m => { LANGUAGES['it'] = m.WIDGET_LANGUAGE_IT; }),
+  pt: () => import('../../../assets/i18n/pt/widget-text').then(m => { LANGUAGES['pt'] = m.WIDGET_LANGUAGE_PT; }),
+};
+const loading = new Map<string, Promise<void>>();
+
+/**
+ * Downloads a language's widget dictionary once; English and unknown codes resolve at once. Set
+ * widgetTextLanguage only after it resolves, so widgets switch language in one step instead of half-translated.
+ */
+export function loadWidgetLanguage(code: string): Promise<void> {
+  const loader = LOADERS[code];
+  if (!loader) return Promise.resolve();
+  let promise = loading.get(code);
+  if (!promise) {
+    promise = loader().catch(error => {
+      // A failed download (for example while offline) can be tried again on the next switch.
+      loading.delete(code);
+      throw error;
+    });
+    loading.set(code, promise);
+  }
+  return promise;
+}
+
+/** Locales by language code; kept here, not in the dictionaries, so pages can format before one is read. */
+const LOCALES: Record<string, string> = {pl: 'pl-PL', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-PT'};
 
 /** The rules of a data-described language, compiled once. */
 const compiled = new Map<string, Rule[]>();
@@ -328,8 +360,7 @@ function localizeFormats(text: string): string {
 
 /** The locale for a language code: pages and widgets format their own dates and numbers with it. */
 export function localeFor(code: string): string {
-  if (code === 'pl') return 'pl-PL';
-  return LANGUAGES[code]?.locale ?? 'en-GB';
+  return LOCALES[code] ?? 'en-GB';
 }
 
 /** The locale widgets format their own dates and numbers with. */

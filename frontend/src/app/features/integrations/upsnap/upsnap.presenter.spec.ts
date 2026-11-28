@@ -1,10 +1,11 @@
 import {deviceActions, presentUpSnap} from './upsnap.presenter';
-import {translateWidgetText, widgetTextLanguage} from '../../../core/i18n/widget-text';
+import {loadWidgetLanguage, translateWidgetText, widgetTextLanguage} from '../../../core/i18n/widget-text';
 
 const pc = {id: 'pc0000000000001', name: 'Gaming PC', ip: '192.168.1.50', mac: 'aa:bb:cc:dd:ee:ff', status: 'offline', groups: ['Office'],
   ports: [{name: 'SSH', number: 22, open: true}, {name: 'RDP', number: 3389, open: false}], canShutdown: true, canSleep: false};
 
 describe('UpSnap presenter', () => {
+  beforeAll(() => loadWidgetLanguage('pl'));
   afterEach(() => widgetTextLanguage.set('en'));
 
   it('offers only waking for an offline device', () => {

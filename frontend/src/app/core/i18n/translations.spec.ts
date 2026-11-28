@@ -11,7 +11,9 @@ import {WIDGET_LANGUAGE_FR} from '../../../assets/i18n/fr/widget-text';
 import {WIDGET_LANGUAGE_ES} from '../../../assets/i18n/es/widget-text';
 import {WIDGET_LANGUAGE_IT} from '../../../assets/i18n/it/widget-text';
 import {WIDGET_LANGUAGE_PT} from '../../../assets/i18n/pt/widget-text';
-import {localeFor, translateWidgetText, widgetTextLanguage} from './widget-text';
+import {loadWidgetLanguage, localeFor, translateWidgetText, widgetTextLanguage} from './widget-text';
+import {StaticTranslateLoader} from '../../../assets/i18n/static-translate.loader';
+import {firstValueFrom} from 'rxjs';
 
 /** Every key path of a translation object, such as "APP.MENU.LOGOUT". */
 function keys(value: unknown, prefix = ''): string[] {
@@ -31,6 +33,7 @@ const LANGUAGES = {pl: plApp, de: deApp, fr: frApp, es: esApp, it: itApp, pt: pt
 const WIDGET_LANGUAGES = {de: WIDGET_LANGUAGE_DE, fr: WIDGET_LANGUAGE_FR, es: WIDGET_LANGUAGE_ES, it: WIDGET_LANGUAGE_IT, pt: WIDGET_LANGUAGE_PT};
 
 describe('Translations', () => {
+  beforeAll(() => Promise.all(['pl', 'de', 'fr'].map(loadWidgetLanguage)));
   afterEach(() => widgetTextLanguage.set('en'));
 
   for (const [code, translation] of Object.entries(LANGUAGES)) {
@@ -67,7 +70,22 @@ describe('Translations', () => {
     expect(translateWidgetText('Cameras')).toBe('Kamery');
   });
 
-  it('gives each language its own locale', () => {
+  it('gives each language its own locale, the same its widget dictionary names', () => {
     expect(['en', 'pl', 'de', 'fr', 'es', 'it', 'pt'].map(localeFor)).toEqual(['en-GB', 'pl-PL', 'de-DE', 'fr-FR', 'es-ES', 'it-IT', 'pt-PT']);
+    for (const [code, language] of Object.entries(WIDGET_LANGUAGES)) expect(language.locale).toBe(localeFor(code));
+  });
+
+  it('downloads every language but English when it is asked for, and falls back to English', async () => {
+    const loader = new StaticTranslateLoader();
+    for (const [code, translation] of Object.entries(LANGUAGES)) {
+      expect(await firstValueFrom(loader.getTranslation(code))).toBe(translation);
+    }
+    expect(await firstValueFrom(loader.getTranslation('en'))).toBe(enApp);
+    expect(await firstValueFrom(loader.getTranslation('xx'))).toBe(enApp);
+  });
+
+  it('leaves widget texts in English for a language whose dictionary is not read', () => {
+    widgetTextLanguage.set('xx');
+    expect(translateWidgetText('Cameras')).toBe('Cameras');
   });
 });
