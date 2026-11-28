@@ -62,6 +62,21 @@ public class User implements UserDetails {
     @ToString.Exclude
     private String mfaSecret;
 
+    /** The TOTP time step of the last accepted code. A code is valid once: later logins need a later step. */
+    @Column(name = "mfa_last_step")
+    private Long mfaLastStep;
+
+    /** Set by an administrator: the account must have an authenticator app or a passkey before it can do anything else. */
+    @Column(name = "two_step_required", nullable = false)
+    @Builder.Default
+    private boolean twoStepRequired = false;
+
+    /** How many passkeys the account has; read with the user, never written. */
+    @org.hibernate.annotations.Formula("(select count(*) from passkeys p where p.user_id = id)")
+    @Setter(AccessLevel.NONE)
+    @Builder.Default
+    private int passkeyCount = 0;
+
     @Column(name = "avatar_url")
     private String avatarUrl;
 
@@ -91,6 +106,20 @@ public class User implements UserDetails {
 
     @Column(name = "last_login")
     private ZonedDateTime lastLogin;
+
+    /** When the first-login tour was finished or skipped; null shows it after the next sign-in. */
+    @Column(name = "onboarding_completed_at")
+    private ZonedDateTime onboardingCompletedAt;
+
+    /** Signs in with a second step: an authenticator app or a passkey. */
+    public boolean hasTwoStepLogin() {
+        return mfaEnabled || passkeyCount > 0;
+    }
+
+    /** The administrator requires two-step login and the account has none yet. */
+    public boolean needsTwoStepSetup() {
+        return twoStepRequired && !hasTwoStepLogin();
+    }
 
     // UserDetails for Spring Security
 

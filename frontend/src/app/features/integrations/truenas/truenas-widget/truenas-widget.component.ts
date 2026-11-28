@@ -2,7 +2,8 @@ import {Component, computed, DestroyRef, effect, inject, input, signal, untracke
 import {NgTemplateOutlet} from '@angular/common';
 import {interval, Subscription} from 'rxjs';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
-import {HistoryChartComponent} from '../../shared/history-chart/history-chart.component';
+import {LiveService} from '../../../../core/services/live/live.service';
+import {CHART_SIZES, HistoryChartComponent} from '../../shared/history-chart/history-chart.component';
 import {formatBytes, formatDuration, formatPercent, formatRate} from '../../shared/format';
 
 export type TrueNasView = 'system' | 'live' | 'history' | 'pools' | 'pool-details' | 'datasets' | 'disks' | 'disk-health'
@@ -37,6 +38,8 @@ export class TrueNasWidgetComponent {
   settings = input<Record<string, any> | undefined>();
 
   private dataService = inject(WidgetDataService);
+  private live = inject(LiveService);
+  private liveUpdates?: Subscription;
   private request?: Subscription;
   private timer?: Subscription;
 
@@ -50,6 +53,7 @@ export class TrueNasWidgetComponent {
   readonly percent = formatPercent;
   readonly duration = formatDuration;
   readonly rate = formatRate;
+  readonly CHART_SIZES = CHART_SIZES;
   readonly rawPercent = (value: number) => formatPercent(value);
   readonly celsius = (value: number) => `${Math.round(value)} °C`;
 
@@ -111,6 +115,7 @@ export class TrueNasWidgetComponent {
   private stop() {
     this.request?.unsubscribe();
     this.timer?.unsubscribe();
+    this.liveUpdates?.unsubscribe();
   }
 
   private restart(needsTarget: boolean) {
@@ -122,8 +127,24 @@ export class TrueNasWidgetComponent {
     }
 
     this.loadData();
-    const period = this.view() === 'live' ? LIVE_REFRESH_INTERVAL_MS : REFRESH_INTERVAL_MS;
-    this.timer = interval(period).subscribe(() => this.loadData());
+    if (this.view() === 'live') {
+      // The live view refreshes every 5 seconds, faster than the server's shared refresh, so it keeps asking itself.
+      this.timer = interval(LIVE_REFRESH_INTERVAL_MS).subscribe(() => this.loadData());
+      return;
+    }
+    // Other views get changes from the live stream and only poll while it is down.
+    this.timer = interval(REFRESH_INTERVAL_MS).subscribe(() => {
+      if (!this.live.connected()) this.loadData();
+    });
+    this.liveUpdates = this.live.watch(this.widgetId()).subscribe(update => {
+      if (update.error) {
+        this.loadError.set({status: update.error.status, error: update.error});
+        this.loadFailed.set(true);
+      } else {
+        this.data.set(update.data);
+        this.loadFailed.set(false);
+      }
+    });
   }
 
   retry() {
@@ -133,7 +154,7 @@ export class TrueNasWidgetComponent {
 
   private loadData() {
     this.request?.unsubscribe();
-    this.request = this.dataService.getWidgetData<unknown>(this.widgetId()).subscribe({
+    this.request = this.dataService.getWidgetData<unknown>(this.widgetId(), this.view() === 'live').subscribe({
       next: data => {
         this.data.set(data);
         this.loadFailed.set(false);

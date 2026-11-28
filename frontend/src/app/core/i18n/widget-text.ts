@@ -1,5 +1,10 @@
 import {signal} from '@angular/core';
 import {WIDGET_TEXT_PL} from '../../../assets/i18n/pl/widget-text';
+import {WIDGET_LANGUAGE_DE} from '../../../assets/i18n/de/widget-text';
+import {WIDGET_LANGUAGE_FR} from '../../../assets/i18n/fr/widget-text';
+import {WIDGET_LANGUAGE_ES} from '../../../assets/i18n/es/widget-text';
+import {WIDGET_LANGUAGE_IT} from '../../../assets/i18n/it/widget-text';
+import {WIDGET_LANGUAGE_PT} from '../../../assets/i18n/pt/widget-text';
 
 /**
  * Translates the texts shown inside widgets and in the widget catalogue.
@@ -61,6 +66,11 @@ const NOUNS: Record<string, Forms> = {
   'CPU': ['CPU', 'CPU', 'CPU'],
   'device': ['urządzenie', 'urządzenia', 'urządzeń'],
   'port': ['port', 'porty', 'portów'],
+  'test': ['test', 'testy', 'testów'],
+  'disk': ['dysk', 'dyski', 'dysków'],
+  'snapshot': ['snapshot', 'snapshoty', 'snapshotów'],
+  'group': ['grupa', 'grupy', 'grup'],
+  'client': ['klient', 'klienci', 'klientów'],
 };
 const PLURAL_NOUNS: Record<string, string> = {
   'PRs': 'PR', 'containers': 'container', 'feeds': 'feed', 'folders': 'folder', 'grabs': 'grab', 'indexers': 'indexer',
@@ -69,7 +79,7 @@ const PLURAL_NOUNS: Record<string, string> = {
   'services': 'service', 'songs': 'song', 'targets': 'target', 'torrents': 'torrent', 'updates': 'update', 'watches': 'watch',
   'workflows': 'workflow', 'movies': 'movie', 'artists': 'artist', 'hosts': 'host', 'users': 'user', 'address rules': 'address rule',
   'cores': 'core', 'comments': 'comment', 'photos': 'photo', 'videos': 'video', 'errors': 'error', 'days': 'day', 'CPUs': 'CPU',
-  'devices': 'device', 'ports': 'port',
+  'devices': 'device', 'ports': 'port', 'tests': 'test', 'disks': 'disk', 'snapshots': 'snapshot', 'groups': 'group', 'clients': 'client',
 };
 
 /** "5 running" reads badly with Polish grammar, so these become "działa: 5". */
@@ -92,7 +102,66 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
     return null;
   }],
   [/^(\d+) of (\d+) queues working$/, m => `pracujące kolejki: ${m[1]} z ${m[2]}`],
+  [/^(\d+) of (\d+) up$/, m => `działa: ${m[1]} z ${m[2]}`],
+  [/^(\d+)% battery$/, m => `bateria ${m[1]}%`],
+  [/^(\d+)% load$/, m => `obciążenie ${m[1]}%`],
+  [/^(\d+) UPS$/, m => `zasilacze: ${m[1]}`],
+  [/^Every (.+)$/, m => `Co ${m[1]}`],
+  [/^(.+) will be full in about (\d+) days$/, m => `${m[1]} zapełni się za około ${m[2]} dni`],
+  [/^(\d+)% used$/, m => `zajęte ${m[1]}%`],
+  [/^Lasted (\d+) min$/, m => `Trwał ${m[1]} min`],
+  [/^Lasted (\d+) h (\d+) min$/, m => `Trwał ${m[1]} h ${m[2]} min`],
+  [/^Lasted (\d+) days$/, m => `Trwał ${m[1]} dni`],
+  [/^(\d+) packages$/, m => `pakiety: ${m[1]}`],
+  [/^(\d+) Proxmox packages$/, m => `pakiety Proxmoxa: ${m[1]}`],
+  [/^Cannot reach (.+)\.$/, m => `Brak połączenia z ${m[1]}.`],
+  [/^Failed \(exit (\d+)\)$/, m => `Błąd (kod ${m[1]})`],
+  [/^(\d+)\/(\d+) running$/, m => `działa ${m[1]}/${m[2]}`],
+  [/^(\d+) of (\d+) running$/, m => `działa: ${m[1]} z ${m[2]}`],
+  [/^(\d+) applications$/, m => `aplikacje: ${m[1]}`],
+  [/^(\d+) providers$/, m => `dostawcy: ${m[1]}`],
+  [/^(\d+) of (\d+) firing$/, m => `aktywne: ${m[1]} z ${m[2]}`],
+  [/^(\d+) dashboards$/, m => `dashboardy: ${m[1]}`],
+  [/^Detecting (.+)\/s$/, m => `Wykrywanie ${m[1]}/s`],
+  [/^(\d+) reconnects in the last hour$/, m => `ponowne połączenia w ostatniej godzinie: ${m[1]}`],
+  [/^(\d+) retained$/, m => `zachowane: ${m[1]}`],
+  [/^Key expires (.+)$/, m => `Klucz wygasa ${m[1]}`],
+  [/^Seen (.+)$/, m => `Widziany ${m[1]}`],
+  [/^Disable (.+)\? It will not be able to connect\.$/, m => `Wyłączyć ${m[1]}? Nie będzie mógł się połączyć.`],
+  [/^Enable (.+)\?$/, m => `Włączyć ${m[1]}?`],
+  [/^(\d+) retained topics$/, m => `tematy z zachowaną wiadomością: ${m[1]}`],
+  [/^Binary, (.+)$/, m => `Dane binarne, ${m[1]}`],
+  [/^Last active (.+)$/, m => `Ostatnio aktywny ${m[1]}`],
+  [/^(.+) \(outdated\)$/, m => `${m[1]} (nieaktualna)`],
+  [/^Restart (.+)\?$/, m => `Uruchomić ponownie ${m[1]}?`],
+  [/^Last seen (.+)$/, m => `Ostatnio widziany ${m[1]}`],
+  [/^(\d+) in the inbox$/, m => `w skrzynce: ${m[1]}`],
+  [/^(\d+) movies$/, m => `filmy: ${m[1]}`],
+  [/^(\d+) series$/, m => `seriale: ${m[1]}`],
+  [/^Seasons (.+)$/, m => `Sezony ${m[1]}`],
+  [/^Season (.+)$/, m => `Sezon ${m[1]}`],
+  [/^Movie, 4K$/, () => 'Film, 4K'],
+  [/^Take (.+) out of the inbox\?$/, m => `Wyjąć ${m[1]} ze skrzynki?`],
+  [/^Dismiss (.+) from the list\?$/, m => `Usunąć ${m[1]} z listy?`],
+  [/^Approve (.+)\?$/, m => `Zatwierdzić ${m[1]}?`],
+  [/^Decline (.+)\?$/, m => `Odrzucić ${m[1]}?`],
+  [/^Added (\d.+)$/, m => `Dodano ${m[1]}`],
+  [/^Self-test: (.+)$/, m => `Autotest: ${WIDGET_TEXT_PL[m[1]] ?? m[1]}`],
+  [/^Last ping (.+)$/, m => `Ostatni ping ${m[1]}`],
+  [/^Next ping (.+)$/, m => `Następny ping ${m[1]}`],
+  [/^Pause (.+)\? It will not alert until it is resumed or pinged\.$/, m => `Wstrzymać ${m[1]}? Nie wyśle alertu, dopóki nie zostanie wznowione lub nie dostanie pingu.`],
+  [/^Resume (.+)\?$/, m => `Wznowić ${m[1]}?`],
   [/^(\d+) of (\d+) online$/, m => `włączone: ${m[1]} z ${m[2]}`],
+  [/^(\d+) of (\d+) healthy$/, m => `sprawne: ${m[1]} z ${m[2]}`],
+  [/^Raw (.+)$/, m => `Surowa ${m[1]}`],
+  [/^Garbage collection (.+)$/, m => `Czyszczenie ${m[1]}`],
+  [/^Full around (.+)$/, m => `Zapełni się około ${m[1]}`],
+  [/^(\d+) on WiFi$/, m => `przez WiFi: ${m[1]}`],
+  [/^(\d+) disconnected$/, m => `rozłączone: ${m[1]}`],
+  [/^Firmware (.+)$/, m => `Firmware ${m[1]}`],
+  [/^(.+) used at most$/, m => `najwyżej ${m[1]} zajęte`],
+  [/^Start garbage collection on (.+)\?$/, m => `Uruchomić czyszczenie na ${m[1]}?`],
+  [/^Verify all backups on (.+)\?$/, m => `Zweryfikować wszystkie kopie na ${m[1]}?`],
   [/^(\d+)\/(\d+) ports$/, m => `porty: ${m[1]}/${m[2]}`],
   [/^(.+) left$/, m => `zostało ${m[1]}`],
   [/^(.+) to sync$/, m => `do synchronizacji: ${m[1]}`],
@@ -111,6 +180,20 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Unloads (.+)$/, m => `Zwolni pamięć ${m[1]}`],
   [/^Updated (.+)$/, m => `Zaktualizowano ${m[1]}`],
   [/^Update to (.+)$/, m => `Aktualizuj do ${m[1]}`],
+  [/^Expires (\d{4}-\d{2}-\d{2})$/, m => `Wygasa ${m[1]}`],
+  [/^Expired (\d{4}-\d{2}-\d{2})$/, m => `Wygasł ${m[1]}`],
+  [/^Due (\d{4}-\d{2}-\d{2})$/, m => `Termin ${m[1]}`],
+  [/^(\d+) locations$/, m => `miejsca: ${m[1]}`],
+  [/^(\d+) with warranty$/, m => `z gwarancją: ${m[1]}`],
+  [/^In (\d+) days$/, m => `Za ${m[1]} dni`],
+  [/^(\d+) days ago$/, m => `${m[1]} dni temu`],
+  [/^Bought (.+)$/, m => `Kupiony ${m[1]}`],
+  [/^(\d+) down$/, m => `niedostępne: ${m[1]}`],
+  [/^(\d+) events$/, m => `zdarzenia: ${m[1]}`],
+  [/^(\d+) failed$/, m => `nieudane: ${m[1]}`],
+  [/^(\d+) paused$/, m => `wstrzymane: ${m[1]}`],
+  [/^Disk (.+)$/, m => `Dysk ${m[1]}`],
+  [/^For (\d+) min$/, m => `Przez ${m[1]} min`],
   [/^Version (.+)$/, m => `Wersja ${m[1]}`],
   [/^Read (.+)$/, m => `Odczyt ${m[1]}`],
   [/^Write (.+)$/, m => `Zapis ${m[1]}`],
@@ -141,16 +224,82 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(.+) (open|closed)$/, m => `${m[1]} ${m[2] === 'open' ? 'otwarty' : 'zamknięty'}`],
 ];
 
-export function translateWidgetText<T>(text: T): T {
+type Rule = [RegExp, (m: RegExpMatchArray) => string | null];
+
+/**
+ * A language other than Polish, described as data. Polish has its own rules above because of its three
+ * plural forms and the "działa: 5" word order; the other languages fit this simpler shape.
+ */
+export interface WidgetLanguage {
+  /** Used for dates and numbers that pages format themselves. */
+  locale: string;
+  /** English text → translation, for whole texts. */
+  texts: Record<string, string>;
+  /**
+   * Texts built from numbers or names: an English regular expression (without ^ and $) → a template.
+   * $1, $2 are the captured parts as they are; {1}, {2} are the captured parts translated with texts.
+   */
+  rules: [string, string][];
+  /** "5 containers": singular and plural of each counted noun, keyed by the English singular. */
+  nouns: Record<string, [one: string, other: string]>;
+  /** "5 running": a template with $n for the number. */
+  states: Record<string, string>;
+  /** French also uses the singular for 0. */
+  singularZero?: boolean;
+  /** Short month names for "11 Nov, 09:43". */
+  months: Record<string, string>;
+  /** Thousands separator for "12,345". */
+  thousands: string;
+}
+
+const LANGUAGES: Record<string, WidgetLanguage> = {de: WIDGET_LANGUAGE_DE, fr: WIDGET_LANGUAGE_FR, es: WIDGET_LANGUAGE_ES,
+  it: WIDGET_LANGUAGE_IT, pt: WIDGET_LANGUAGE_PT};
+
+/** The rules of a data-described language, compiled once. */
+const compiled = new Map<string, Rule[]>();
+
+function rulesOf(code: string, language: WidgetLanguage): Rule[] {
+  let rules = compiled.get(code);
+  if (rules) return rules;
+  const fill = (template: string, m: RegExpMatchArray) => template
+    .replace(/\{(\d)\}/g, (_, i) => language.texts[m[Number(i)]] ?? m[Number(i)])
+    .replace(/\$(\d)/g, (_, i) => m[Number(i)]);
+  rules = [
+    [/^([\d][\d,.\s]*) (.+)$/, m => {
+      const noun = language.nouns[m[2]] ? m[2] : PLURAL_NOUNS[m[2]];
+      const forms = noun ? language.nouns[noun] : undefined;
+      if (forms) {
+        const n = count(m[1]);
+        return `${m[1]} ${n === 1 || (language.singularZero && n === 0) ? forms[0] : forms[1]}`;
+      }
+      return language.states[m[2]] ? language.states[m[2]].replace('$n', m[1]) : null;
+    }],
+    ...language.rules.map(([pattern, template]): Rule => [new RegExp(`^${pattern}$`), m => fill(template, m)]),
+    // Widget titles such as "Proxmox: Cluster Overview": the service name stays, the widget name is translated.
+    [/^([^:]{1,40}): (.+)$/, m => language.texts[m[2]] ? `${m[1]}: ${language.texts[m[2]]}` : null],
+  ];
+  compiled.set(code, rules);
+  return rules;
+}
+
+/** The whole-text dictionary of the current language; empty for English. */
+export function widgetTexts(): Record<string, string> {
   const language = widgetTextLanguage();
-  if (typeof text !== 'string' || !text || language !== 'pl') return text;
-  const exact = WIDGET_TEXT_PL[text];
+  return language === 'pl' ? WIDGET_TEXT_PL : LANGUAGES[language]?.texts ?? {};
+}
+
+export function translateWidgetText<T>(text: T): T {
+  const code = widgetTextLanguage();
+  if (typeof text !== 'string' || !text || code === 'en') return text;
+  const language = LANGUAGES[code];
+  if (code !== 'pl' && !language) return text;
+  const exact = widgetTexts()[text];
   if (exact) return exact as T;
   // Details joined from several parts ("critical · firing · 11 Nov") are translated part by part.
   if (text.includes(' · ')) {
     return text.split(' · ').map(part => translateWidgetText(part)).join(' · ') as T;
   }
-  for (const [pattern, to] of RULES) {
+  for (const [pattern, to] of code === 'pl' ? RULES : rulesOf(code, language)) {
     const match = text.match(pattern);
     const translated = match ? to(match) : null;
     if (translated !== null) return localizeFormats(translated) as T;
@@ -165,18 +314,27 @@ const MONTHS_PL: Record<string, string> = {
 
 /**
  * Widgets format dates and numbers the British way ("11 Nov, 09:43", "12,345"). In Polish the month
- * becomes "11 lis, 09:43" and thousands are grouped with a space ("12 345"). Version numbers, addresses
- * and other dotted values are left alone.
+ * becomes "11 lis, 09:43" and thousands are grouped with a space ("12 345"); other languages bring their own
+ * month names and separator. Version numbers, addresses and other dotted values are left alone.
  */
 function localizeFormats(text: string): string {
+  const language = LANGUAGES[widgetTextLanguage()];
+  const months = language?.months ?? MONTHS_PL;
+  const thousands = language?.thousands ?? ' ';
   return text
-    .replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/g, (_, day, month) => `${day} ${MONTHS_PL[month]}`)
-    .replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d.,])/g, (_, before, number) => `${before}${number.replace(/,/g, ' ')}`);
+    .replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b/g, (_, day, month) => `${day} ${months[month] ?? month}`)
+    .replace(/(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d.,])/g, (_, before, number) => `${before}${number.replace(/,/g, thousands)}`);
+}
+
+/** The locale for a language code: pages and widgets format their own dates and numbers with it. */
+export function localeFor(code: string): string {
+  if (code === 'pl') return 'pl-PL';
+  return LANGUAGES[code]?.locale ?? 'en-GB';
 }
 
 /** The locale widgets format their own dates and numbers with. */
 export function widgetLocale(): string {
-  return widgetTextLanguage() === 'pl' ? 'pl-PL' : 'en-GB';
+  return localeFor(widgetTextLanguage());
 }
 
 /** "11 Nov, 09:43" or "11 lis, 09:43", for chart axes and lists that build their own labels. */

@@ -1,8 +1,9 @@
 import {Component, computed, DestroyRef, inject, input, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {interval, timer} from 'rxjs';
+import {filter, interval, timer} from 'rxjs';
 import {formatBytes, formatDuration, formatPercent} from '../../shared/format';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
+import {LiveService} from '../../../../core/services/live/live.service';
 import {
   ProxmoxClusterOverview,
   ProxmoxGuest,
@@ -77,6 +78,7 @@ export class ProxmoxWidgetComponent implements OnInit {
   view = input.required<ProxmoxView>();
 
   private dataService = inject(WidgetDataService);
+  private live = inject(LiveService);
   private destroyRef = inject(DestroyRef);
 
   private data = signal<unknown>(null);
@@ -103,16 +105,27 @@ export class ProxmoxWidgetComponent implements OnInit {
     return [
       {label: 'Nodes', value: `${o.nodesOnline}/${o.nodesTotal}`, icon: 'pi-server', iconColor: o.nodesOnline < o.nodesTotal ? 'text-red-500' : 'text-green-500'},
       {label: 'Quorum', value: o.quorate ? 'OK' : 'Lost', icon: 'pi-sitemap', iconColor: o.quorate ? 'text-green-500' : 'text-red-500'},
-      {label: 'VMs', value: `${o.vmsRunning}/${o.vmsTotal}`, icon: 'pi-desktop', iconColor: 'text-blue-500'},
-      {label: 'Containers', value: `${o.containersRunning}/${o.containersTotal}`, icon: 'pi-box', iconColor: 'text-purple-500'},
-      {label: 'CPU', value: this.percentLabel(o.cpuUsage * 100), icon: 'pi-microchip', iconColor: 'text-orange-500'},
-      {label: 'Memory', value: this.percentLabel(this.percent(o.memoryUsed, o.memoryTotal)), icon: 'pi-chart-bar', iconColor: 'text-teal-500'},
+      {label: 'VMs', value: `${o.vmsRunning}/${o.vmsTotal}`, icon: 'pi-desktop', iconColor: 'text-gray-400'},
+      {label: 'Containers', value: `${o.containersRunning}/${o.containersTotal}`, icon: 'pi-box', iconColor: 'text-gray-400'},
+      {label: 'CPU', value: this.percentLabel(o.cpuUsage * 100), icon: 'pi-microchip', iconColor: 'text-gray-400'},
+      {label: 'Memory', value: this.percentLabel(this.percent(o.memoryUsed, o.memoryTotal)), icon: 'pi-chart-bar', iconColor: 'text-gray-400'},
     ];
   });
 
   ngOnInit() {
     this.loadData();
-    interval(REFRESH_INTERVAL_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
+    interval(REFRESH_INTERVAL_MS).pipe(filter(() => !this.live.connected()), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadData());
+    // Pushed data is used as it comes, without asking the server again.
+    this.live.watch(this.widgetId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(update => {
+      if (update.error) {
+        this.loadError.set({status: update.error.status, error: update.error});
+        this.loadFailed.set(true);
+      } else {
+        this.now = Date.now();
+        this.data.set(update.data);
+        this.loadFailed.set(false);
+      }
+    });
   }
 
   retry() {

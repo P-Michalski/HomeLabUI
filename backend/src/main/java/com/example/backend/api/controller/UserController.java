@@ -1,13 +1,17 @@
 package com.example.backend.api.controller;
 
 import com.example.backend.application.dto.user.*;
+import com.example.backend.application.dto.user.mfa.BackupCodesResponse;
 import com.example.backend.application.dto.user.mfa.MfaEnableRequest;
+import com.example.backend.application.dto.user.mfa.MfaStatusResponse;
 import com.example.backend.application.dto.user.mfa.MfaSetupResponse;
 import com.example.backend.application.dto.user.password.ChangePasswordRequest;
 import com.example.backend.application.dto.user.password.PasswordResetResponse;
 import com.example.backend.application.service.MfaService;
 import com.example.backend.application.service.UserPreferencesService;
+import com.example.backend.application.service.UserAdminService;
 import com.example.backend.application.service.UserService;
+import com.example.backend.application.dto.user.admin.AdminUserDtos;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +30,7 @@ public class UserController {
     private final UserService userService;
     private final MfaService mfaService;
     private final UserPreferencesService userPreferencesService;
+    private final UserAdminService userAdminService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
@@ -44,6 +49,11 @@ public class UserController {
             Authentication authentication,
             @RequestBody Map<String, Object> themeConfig) {
         return ResponseEntity.ok(userPreferencesService.updateThemeConfig(authentication.getName(), themeConfig));
+    }
+
+    @PostMapping("/me/onboarding")
+    public ResponseEntity<UserResponse> completeOnboarding(Authentication authentication) {
+        return ResponseEntity.ok(userService.completeOnboarding(authentication.getName()));
     }
 
     @PutMapping("/me/password")
@@ -65,12 +75,24 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/me/mfa")
+    public ResponseEntity<MfaStatusResponse> mfaStatus(Authentication authentication) {
+        return ResponseEntity.ok(mfaService.status(authentication.getName()));
+    }
+
+    /** Turns two-step login on and returns the backup codes, which are shown only this once. */
     @PostMapping("/me/mfa/enable")
-    public ResponseEntity<Void> enableMfa(
+    public ResponseEntity<BackupCodesResponse> enableMfa(
             Authentication authentication,
             @Valid @RequestBody MfaEnableRequest request) {
-        mfaService.enableMfa(authentication.getName(), request.getCode());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(new BackupCodesResponse(mfaService.enableMfa(authentication.getName(), request.getCode())));
+    }
+
+    @PostMapping("/me/mfa/backup-codes")
+    public ResponseEntity<BackupCodesResponse> regenerateBackupCodes(
+            Authentication authentication,
+            @Valid @RequestBody MfaEnableRequest request) {
+        return ResponseEntity.ok(new BackupCodesResponse(mfaService.regenerateBackupCodes(authentication.getName(), request.getCode())));
     }
 
     @PostMapping("/me/mfa/disable")
@@ -96,6 +118,13 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUserAsAdmin(id, request, authentication.getName()));
     }
 
+    /** Turns off a user's two-step login and removes their passkeys, for a lost device. */
+    @PostMapping("/{id}/two-step/reset")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserResponse> resetTwoStepLogin(@PathVariable UUID id, Authentication authentication) {
+        return ResponseEntity.ok(userService.resetTwoStepLogin(id, authentication.getName()));
+    }
+
     @PostMapping("/{id}/password-reset-request")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PasswordResetResponse> requestPasswordReset(@PathVariable UUID id) {
@@ -107,5 +136,33 @@ public class UserController {
                 .build();
 
         return ResponseEntity.ok(response);
+    }
+
+    /** Makes an account; the person sets the password with the link that comes back (it is also e-mailed). */
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<AdminUserDtos.CreatedUser> createUser(@Valid @RequestBody AdminUserDtos.CreateUserRequest request) {
+        return ResponseEntity.ok(userAdminService.create(request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID id, Authentication authentication) {
+        userAdminService.delete(id, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Which integrations the user may see and use. */
+    @GetMapping("/{id}/access")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<AdminUserDtos.IntegrationAccess> access(@PathVariable UUID id) {
+        return userAdminService.access(id);
+    }
+
+    @PutMapping("/{id}/access")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<AdminUserDtos.IntegrationAccess> updateAccess(@PathVariable UUID id,
+                                                              @Valid @RequestBody AdminUserDtos.AccessUpdateRequest request) {
+        return userAdminService.updateAccess(id, request.access());
     }
 }

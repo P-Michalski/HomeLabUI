@@ -4,15 +4,17 @@ import {
   computed,
   HostListener,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   OnInit,
   signal,
+  untracked,
   ViewChild,
   viewChild
 } from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {SelectModule} from 'primeng/select';
 import {TooltipModule} from 'primeng/tooltip';
 import {TieredMenu, TieredMenuModule} from 'primeng/tieredmenu';
@@ -62,6 +64,8 @@ import {BoardShareDialogComponent} from '../board-share-dialog/board-share-dialo
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {DashboardSummary, DashboardWidgetRequest} from '../../../core/models/integrations/dashboard.model';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
+import {PluginService, pluginWidgetDefinitions} from '../../../core/services/plugins/plugin.service';
+import {BoardHistoryDialogComponent} from '../board-history/board-history-dialog.component';
 import {Subscription} from 'rxjs';
 
 // Rows keep a constant height so widget content fits the same way on every monitor and zoom level.
@@ -86,7 +90,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
   settings?: Record<string, any>;
 }
 
-import {UserMenuComponent} from '../../../shared/components/user-menu/user-menu.component';
+import {LayoutService} from '../../../core/services/layout.service';
 import {ProblemsBarComponent} from '../../../shared/components/problems-bar/problems-bar.component';
 import {IntegrationEditorService} from '../../../core/services/integrations/integration-editor.service';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -94,12 +98,15 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LanguageService} from '../../../core/services/language.service';
 
 import {translateWidgetText} from '../../../core/i18n/widget-text';
+import {LiveService} from '../../../core/services/live/live.service';
+import {IconPickerComponent} from '../../../shared/components/icon-picker/icon-picker.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    BoardHistoryDialogComponent,
+    IconPickerComponent,
     CommonModule,
-    RouterLink,
     FormsModule,
     ToolbarModule,
     ButtonModule,
@@ -125,7 +132,6 @@ import {translateWidgetText} from '../../../core/i18n/widget-text';
     ProxmoxDetailWidgetComponent,
     TrueNasWidgetComponent,
     DataWidgetComponent,
-    UserMenuComponent,
     ProblemsBarComponent,
     TranslatePipe,
     SelectModule,
@@ -140,6 +146,8 @@ import {translateWidgetText} from '../../../core/i18n/widget-text';
 })
 export class DashboardComponent implements OnInit, AfterViewInit {
   private dashboardService = inject(DashboardService);
+  /** Whether widgets get changes pushed by the server or ask for them every 30 seconds. */
+  readonly live = inject(LiveService);
   private widgetDataService = inject(WidgetDataService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
@@ -182,7 +190,32 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     ];
   });
 
-  dashboards = signal<DashboardSummary[]>([]);
+  /** Shared with the side navigation, which lists them too. */
+  readonly dashboards = this.dashboardService.boards;
+  private readonly layout = inject(LayoutService);
+  private pluginService = inject(PluginService);
+  /** The widgets of every installed plugin, to draw plugin widgets. */
+  private pluginWidgets = computed(() => pluginWidgetDefinitions(this.pluginService.plugins()));
+  /** The board whose widgets are on screen; the navigation can switch the active one. */
+  private shownBoardId: string | null = null;
+  private readonly newBoardRequestsSeen = this.dashboardService.newBoardRequests();
+
+  constructor() {
+    // A board chosen in the side navigation.
+    effect(() => {
+      const id = this.activeDashboardId();
+      untracked(() => {
+        if (id && id !== this.shownBoardId && this.dashboards().some(board => board.id === id)) this.selectDashboard(id);
+      });
+    });
+    // "New dashboard" in the side navigation.
+    effect(() => {
+      if (this.dashboardService.newBoardRequests() !== this.newBoardRequestsSeen) untracked(() => this.showNewDashboardModal.set(true));
+    });
+    // Kiosk mode takes the whole screen, without the navigation.
+    effect(() => this.layout.chromeHidden.set(this.kiosk.active()));
+    inject(DestroyRef).onDestroy(() => this.layout.chromeHidden.set(false));
+  }
   readonly activeDashboardId = this.dashboardService.activeDashboardId;
   showNewDashboardModal = signal(false);
   shareVisible = signal(false);
@@ -204,6 +237,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private resizeGrid?: () => void;
 
   ngOnInit() {
+    this.pluginService.load();
     this.options.set({
       gridType: 'verticalFixed',
       fixedRowHeight: GRID_ROW_HEIGHT_PX,
@@ -240,6 +274,12 @@ export class DashboardComponent implements OnInit, AfterViewInit {
       if (!item?.integrationId) return;
       this.showIntegrationsModal.set(true);
       this.integrationsManager()?.editById(item.integrationId);
+    });
+    // "Integrations" in the side navigation opens the manager here.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      if (params.get('integrations') !== '1') return;
+      this.showIntegrationsModal.set(true);
+      void this.router.navigate([], {queryParams: {}, replaceUrl: true});
     });
     // A wall screen can bookmark /dashboard?kiosk=1 (and &rotate=60) to start straight in kiosk mode.
     const query = this.route.snapshot.queryParamMap;
@@ -289,7 +329,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
-  private loadDashboards(selectId?: string) {
+  /** The board's earlier states, to go back to one. */
+  historyOpen = signal(false);
+
+  loadDashboards(selectId?: string) {
     this.dashboardService.getDashboards().subscribe(dashboards => {
       this.dashboards.set(dashboards);
       const wanted = selectId ?? this.activeDashboardId();
@@ -298,6 +341,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   selectDashboard(id: string) {
+    this.shownBoardId = id;
     this.dashboardService.selectDashboard(id);
     this.confirmingDelete.set(false);
     this.boardError.set(null);
@@ -323,6 +367,21 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         input.value = board.name;
         this.boardError.set('APP.DASHBOARD.RENAME_FAILED');
       },
+    });
+  }
+
+  iconPickerOpen = signal(false);
+
+  /** The board's icon name without the "pi-" prefix, for the picker. */
+  iconName(board: DashboardSummary): string | null {
+    return board.icon ? board.icon.replace(/^pi-/, '') : null;
+  }
+
+  setBoardIcon(board: DashboardSummary, icon: string | null) {
+    this.boardError.set(null);
+    this.dashboardService.setBoardIcon(board.id, icon ? `pi-${icon}` : null).subscribe({
+      next: saved => this.dashboards.update(list => list.map(item => item.id === saved.id ? saved : item)),
+      error: () => this.boardError.set('APP.ICONS.SAVE_FAILED'),
     });
   }
 
@@ -464,11 +523,14 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   widgetDefinition(item: DashboardGridsterItem) {
+    if (item.type === WidgetType.PLUGIN) {
+      return this.pluginWidgets().find(widget => widget.plugin === item.settings?.['plugin'] && widget.pluginWidget === item.settings?.['pluginWidget']);
+    }
     return WIDGET_CATALOG.find(w => w.type === item.type);
   }
 
   targetFieldLabel(item: DashboardGridsterItem): string {
-    const labels = {node: 'APP.WIDGET.TARGET_NODE', guest: 'APP.WIDGET.TARGET_GUEST', pool: 'APP.WIDGET.TARGET_POOL', device: 'APP.WIDGET.TARGET_DEVICE'};
+    const labels = {node: 'APP.WIDGET.TARGET_NODE', guest: 'APP.WIDGET.TARGET_GUEST', pool: 'APP.WIDGET.TARGET_POOL', device: 'APP.WIDGET.TARGET_DEVICE', disk: 'APP.WIDGET.TARGET_DISK'};
     const target = this.widgetDefinition(item)?.target;
     return target ? labels[target] : '';
   }

@@ -1,0 +1,153 @@
+<div class="hl-page min-h-full bg-gray-100 p-4 pb-16 md:p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.UPDATES.TITLE' | translate }}</h1>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.UPDATES.INTRO' | translate }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+      </div>
+    </div>
+
+    @if (report(); as data) {
+      <div class="grid grid-cols-3 gap-2">
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPDATES.TOTAL' | translate }}</div>
+          <div class="text-xl font-bold text-gray-900">{{ data.total }}</div>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPDATES.IMPORTANT' | translate }}</div>
+          <div class="text-xl font-bold" [class]="data.important ? 'text-amber-600' : 'text-gray-900'">{{ data.important }}</div>
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+          <div class="text-xs text-gray-500">{{ 'APP.UPDATES.INSTALLABLE' | translate }}</div>
+          <div class="text-xl font-bold text-gray-900">{{ data.installable }}</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="search" class="w-56 rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800"
+               [placeholder]="'APP.PROBLEMS.FILTER' | translate" [attr.aria-label]="'APP.PROBLEMS.FILTER' | translate"
+               [value]="text()" (input)="text.set($any($event.target).value)"/>
+        <select class="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800" [attr.aria-label]="'APP.UPDATES.KIND' | translate"
+                [value]="kind()" (change)="kind.set($any($event.target).value)">
+          <option value="ALL">{{ 'APP.UPDATES.ALL_KINDS' | translate }}</option>
+          @for (k of kinds; track k) {
+            <option [value]="k">{{ ('APP.UPDATES.KINDS.' + k) | translate }}</option>
+          }
+        </select>
+        <label class="flex cursor-pointer items-center gap-1.5 text-sm text-gray-700">
+          <input type="checkbox" [checked]="onlyImportant()" (change)="onlyImportant.set($any($event.target).checked)"/>
+          {{ 'APP.UPDATES.ONLY_IMPORTANT' | translate }}
+        </label>
+        <span class="ml-auto text-xs text-gray-400">{{ 'APP.UPDATES.CHECKED_AT' | translate: {time: updatedAt()} }}</span>
+        <p-button icon="pi pi-refresh" severity="secondary" [text]="true" size="small" [loading]="loading()" (onClick)="load(true)"
+                  [ariaLabel]="'APP.UPDATES.CHECK_NOW' | translate" [label]="'APP.UPDATES.CHECK_NOW' | translate"/>
+      </div>
+
+      @if (!shown().length) {
+        <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+          <i class="pi pi-check-circle text-green-600"></i>
+          {{ (data.total ? 'APP.UPDATES.NOTHING_MATCHES' : 'APP.UPDATES.ALL_CURRENT') | translate }}
+        </div>
+      }
+
+      @for (integration of shown(); track integration.integrationId) {
+        <section class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm" [attr.aria-label]="integration.name">
+          <div class="mb-2 flex flex-wrap items-baseline gap-2">
+            <h2 class="m-0 text-base font-semibold text-gray-900">{{ integration.name }}</h2>
+            @if (typeLabel(integration); as type) {
+              <span class="text-xs text-gray-500">{{ type }}</span>
+            }
+            @if (integration.state === 'FAILED') {
+              <span class="text-xs text-red-600"><i class="pi pi-exclamation-triangle text-xs"></i> {{ tr(integration.message) || ('APP.UPDATES.FAILED' | translate) }}</span>
+            } @else {
+              <span class="text-xs text-gray-500">{{ 'APP.UPDATES.COUNT' | translate: {count: integration.updates.length} }}</span>
+            }
+          </div>
+          <ul class="m-0 flex list-none flex-col divide-y divide-gray-100 p-0">
+            @for (update of integration.updates; track update.key) {
+              @let rowId = id(integration, update);
+              <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <i class="pi text-gray-400" [class]="kindIcon[update.kind]" [title]="('APP.UPDATES.KINDS.' + update.kind) | translate" aria-hidden="true"></i>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-gray-800">{{ update.target }}</span>
+                    @if (update.important) {
+                      <span class="rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-800">{{ 'APP.UPDATES.MAJOR' | translate }}</span>
+                    }
+                    <span class="sr-only">{{ ('APP.UPDATES.KINDS.' + update.kind) | translate }}</span>
+                  </div>
+                  <div class="text-xs text-gray-500">
+                    @if (update.current) {<span>{{ update.current }}</span> → }<span class="font-semibold text-gray-700">{{ tr(update.available) || ('APP.UPDATES.NEWER' | translate) }}</span>
+                    @if (update.detail) {<span> · {{ tr(update.detail) }}</span>}
+                  </div>
+                  @if (installError()?.id === rowId) {
+                    <div class="text-xs text-red-600" role="alert">{{ 'APP.UPDATES.INSTALL_FAILED' | translate }} {{ tr(installError()?.message ?? null) }}</div>
+                  }
+                </div>
+                @if (notes(update); as url) {
+                  <a [href]="url" target="_blank" rel="noopener noreferrer" class="text-xs text-primary">
+                    <i class="pi pi-external-link text-xs"></i> {{ 'APP.UPDATES.NOTES' | translate }}</a>
+                }
+                @let job = jobFor(integration, update);
+                @if (job?.state === 'RUNNING') {
+                  <span class="text-xs text-gray-600" role="status"><i class="pi pi-spin pi-spinner text-xs"></i> {{ 'APP.UPDATES.JOB.RUNNING' | translate }}</span>
+                } @else if (update.installable && integration.canInstall) {
+                  <p-button size="small" [severity]="confirming() === rowId ? 'warn' : 'secondary'" [outlined]="confirming() !== rowId"
+                            [icon]="confirming() === rowId ? 'pi pi-exclamation-triangle' : 'pi pi-download'" [loading]="installing() === rowId"
+                            [label]="(confirming() === rowId ? (update.important ? 'APP.UPDATES.CONFIRM_IMPORTANT' : 'APP.UPDATES.CONFIRM') : 'APP.UPDATES.INSTALL') | translate"
+                            (onClick)="install(integration, update)"/>
+                } @else if (update.installable) {
+                  <span class="text-xs text-gray-500">{{ 'APP.UPDATES.NO_RIGHT' | translate }}</span>
+                } @else if (update.howTo) {
+                  <button type="button" class="cursor-pointer rounded border-0 bg-transparent p-0 text-xs text-primary"
+                          [attr.aria-expanded]="openHowTo() === rowId" (click)="toggleHowTo(rowId)">
+                    <i class="pi pi-question-circle text-xs"></i> {{ 'APP.UPDATES.HOW' | translate }}</button>
+                }
+                @if (job && job.state !== 'RUNNING') {
+                  <div class="basis-full pl-7 text-xs" role="status"
+                       [class]="job.state === 'FAILED' ? 'text-red-600' : job.state === 'DONE' ? 'text-green-700' : 'text-amber-700'">
+                    {{ ('APP.UPDATES.JOB.' + job.state) | translate }} ({{ jobTime(job) }})@if (job.message) {: {{ tr(job.message) }}}
+                  </div>
+                }
+                @if (openHowTo() === rowId && update.howTo) {
+                  <div class="basis-full rounded bg-gray-50 p-2 pl-7 text-xs text-gray-700">{{ ('APP.UPDATES.HOWTO.' + update.howTo) | translate }}</div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (jobs().length) {
+        <section class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm" [attr.aria-label]="'APP.UPDATES.RECENT' | translate">
+          <h2 class="m-0 mb-1 text-sm font-semibold text-gray-700">{{ 'APP.UPDATES.RECENT' | translate }}</h2>
+          <ul class="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+            @for (job of jobs().slice(0, 10); track job.id) {
+              <li class="flex flex-wrap gap-x-2">
+                <span class="text-gray-500">{{ jobTime(job) }}</span>
+                <span class="font-medium text-gray-800">{{ job.integrationName }} · {{ job.target }}</span>
+                <span class="text-gray-500">{{ job.from || '?' }} → {{ tr(job.to) || '?' }}</span>
+                <span [class]="job.state === 'FAILED' ? 'text-red-600' : job.state === 'DONE' ? 'text-green-700' : job.state === 'RUNNING' ? 'text-gray-600' : 'text-amber-700'">
+                  {{ ('APP.UPDATES.JOB.' + job.state) | translate }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (current().length) {
+        <p class="m-0 text-sm text-gray-500"><i class="pi pi-check-circle text-green-600"></i>
+          {{ 'APP.UPDATES.UP_TO_DATE' | translate }} {{ names(current()) }}</p>
+      }
+      <p class="m-0 text-xs text-gray-500">{{ 'APP.UPDATES.HELP' | translate }}</p>
+    } @else if (failed()) {
+      <div class="rounded-lg border border-red-200 bg-white p-6 text-center text-sm text-red-600">{{ 'APP.UPDATES.LOAD_FAILED' | translate }}</div>
+    } @else {
+      <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+        <i class="pi pi-spin pi-spinner"></i> {{ 'APP.UPDATES.LOADING' | translate }}
+      </div>
+    }
+  </div>
+</div>

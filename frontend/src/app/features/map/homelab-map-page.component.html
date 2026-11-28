@@ -1,0 +1,270 @@
+<!-- The map view fills the height the app shell gives it, so only the map moves and the page itself never scrolls
+     next to it; the list view is as long as it needs to be. -->
+<div class="hl-page flex min-h-full flex-col bg-gray-100 p-4 md:p-6" [class.map-page--graph]="view() === 'graph' && graph()">
+  <div class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.MAP.TITLE' | translate }}</h1>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.MAP.INTRO' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <input type="search" class="w-72 rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800"
+             [placeholder]="'APP.MAP.SEARCH' | translate" [attr.aria-label]="'APP.MAP.SEARCH' | translate"
+             [value]="query()" (input)="search($any($event.target).value)" (keydown.enter)="showFirstMatch()"/>
+      @if (query()) {
+        <span class="text-xs text-gray-500" aria-live="polite">{{ 'APP.MAP.FOUND' | translate: {count: found().size} }}</span>
+      }
+      <label class="flex cursor-pointer items-center gap-1.5 text-sm text-gray-700">
+        <input type="checkbox" [checked]="onlyProblems()" (change)="setOnlyProblems($any($event.target).checked)"/>
+        {{ 'APP.MAP.ONLY_PROBLEMS' | translate }}
+      </label>
+      <div class="ml-auto flex flex-wrap items-center gap-1">
+        <div class="mr-2 flex gap-1" role="radiogroup" [attr.aria-label]="'APP.MAP.VIEW' | translate">
+          @for (v of ['graph', 'list']; track v) {
+            <button type="button" role="radio" [attr.aria-checked]="view() === v" (click)="view.set($any(v))"
+                    class="cursor-pointer rounded border-0 px-3 py-1.5 text-sm font-semibold"
+                    [class]="view() === v ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:bg-gray-50'">
+              <i class="pi text-xs" [class]="v === 'graph' ? 'pi-share-alt' : 'pi-list'"></i>
+              {{ (v === 'graph' ? 'APP.MAP.VIEW_GRAPH' : 'APP.MAP.VIEW_LIST') | translate }}
+            </button>
+          }
+        </div>
+        <p-button icon="pi pi-angle-double-down" severity="secondary" [text]="true" size="small" (onClick)="unfoldAll()"
+                  [ariaLabel]="'APP.MAP.UNFOLD_ALL' | translate" [pTooltip]="'APP.MAP.UNFOLD_ALL' | translate"/>
+        <p-button icon="pi pi-angle-double-up" severity="secondary" [text]="true" size="small" (onClick)="foldAll()"
+                  [ariaLabel]="'APP.MAP.FOLD_ALL' | translate" [pTooltip]="'APP.MAP.FOLD_ALL' | translate"/>
+        @if (view() === 'graph') {
+          <div class="mr-2 flex gap-1" role="radiogroup" [attr.aria-label]="'APP.MAP.ORIENTATION' | translate">
+            @for (o of orientations; track o.value) {
+              <button type="button" role="radio" class="map-orientation" [attr.data-orientation]="o.value"
+                      [attr.aria-checked]="orientation() === o.value" [class.map-orientation--active]="orientation() === o.value"
+                      [attr.aria-label]="o.label | translate" [pTooltip]="o.label | translate" tooltipPosition="bottom"
+                      (click)="setOrientation(o.value)">
+                <i class="pi pi-sitemap" [class.map-orientation__sideways]="o.value === 'horizontal'" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+          <p-button icon="pi pi-search-minus" severity="secondary" [text]="true" size="small" (onClick)="zoomBy(1 / 1.2)"
+                    [ariaLabel]="'APP.MAP.ZOOM_OUT' | translate" [pTooltip]="'APP.MAP.ZOOM_OUT' | translate"/>
+          <p-button icon="pi pi-search-plus" severity="secondary" [text]="true" size="small" (onClick)="zoomBy(1.2)"
+                    [ariaLabel]="'APP.MAP.ZOOM_IN' | translate" [pTooltip]="'APP.MAP.ZOOM_IN' | translate"/>
+          <p-button icon="pi pi-expand" severity="secondary" [text]="true" size="small" (onClick)="fit()"
+                    [ariaLabel]="'APP.MAP.FIT' | translate" [pTooltip]="'APP.MAP.FIT' | translate"/>
+        }
+        <p-button icon="pi pi-refresh" severity="secondary" [text]="true" size="small" [loading]="loading()" (onClick)="load(true)"
+                  [ariaLabel]="'APP.MAP.REFRESH' | translate" [pTooltip]="'APP.MAP.REFRESH' | translate"/>
+      </div>
+    </div>
+
+    @if (graph(); as data) {
+      @let s = summary();
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600">
+        <span><b class="text-gray-900">{{ s.machines }}</b> {{ 'APP.MAP.SUMMARY_MACHINES' | translate }}</span>
+        <span><b class="text-gray-900">{{ s.containers }}</b> {{ 'APP.MAP.SUMMARY_CONTAINERS' | translate }}</span>
+        <span><b class="text-gray-900">{{ s.services }}</b> {{ 'APP.MAP.SUMMARY_SERVICES' | translate }}</span>
+        <span [class.text-red-600]="s.attention > 0"><b>{{ s.attention }}</b> {{ 'APP.MAP.SUMMARY_ATTENTION' | translate }}</span>
+        <span class="ml-auto flex flex-wrap items-center gap-3 text-xs" aria-hidden="true">
+          @for (st of ['OK', 'WARNING', 'ERROR', 'OFF', 'UNKNOWN']; track st) {
+            <span class="flex items-center gap-1" [class]="statusClass(st)"><i class="pi status-icon" [class]="iconFor(st)"></i>
+              {{ ('APP.MAP.STATUS.' + st) | translate }}</span>
+          }
+          <span class="text-gray-400">{{ 'APP.MAP.UPDATED' | translate: {time: updatedAt()} }}</span>
+        </span>
+      </div>
+
+      @if (failedSources().length) {
+        <div class="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
+          <i class="pi pi-exclamation-triangle"></i> {{ 'APP.MAP.SOURCES_FAILED' | translate }}
+          @for (source of failedSources(); track source.integrationId) {
+            <span class="ml-1"><b>{{ source.name }}</b>@if (source.message) {: {{ source.message }}}@if (!$last) {;}</span>
+          }
+        </div>
+      }
+
+      @if (view() === 'graph') {
+        <div #viewport class="map-viewport relative min-h-0 flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm"
+             tabindex="0" [attr.aria-label]="'APP.MAP.CANVAS' | translate" role="application"
+             (wheel)="onWheel($event)" (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+             (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)" (keydown)="onKeyPan($event)">
+          @let l = layout();
+          @if (!l.nodes.length) {
+            <p class="m-0 p-6 text-center text-sm text-gray-500">{{ (onlyProblems() ? 'APP.MAP.NO_PROBLEMS_SHOWN' : 'APP.MAP.EMPTY') | translate }}</p>
+          }
+          <svg class="block h-full w-full select-none" xmlns="http://www.w3.org/2000/svg">
+            <g [attr.transform]="transform()">
+              @for (edge of l.edges; track edge.id) {
+                <path [attr.d]="edge.path" class="map-edge" [class.map-edge--network]="edge.kind === 'network'"/>
+              }
+              @for (placed of l.nodes; track placed.tree.node.id) {
+                @let n = placed.tree.node;
+                <g [attr.transform]="'translate(' + placed.x + ' ' + placed.y + ')'" class="map-node" role="button" tabindex="0"
+                   [attr.aria-label]="n.label + ', ' + (('APP.MAP.KIND.' + n.kind) | translate) + ', ' + (('APP.MAP.STATUS.' + placed.tree.worst) | translate)"
+                   [attr.aria-pressed]="selectedId() === n.id"
+                   (click)="select(n)" (keydown.enter)="select(n)" (keydown.space)="$event.preventDefault(); select(n)">
+                  <foreignObject [attr.width]="nodeWidth" [attr.height]="nodeHeight">
+                    <div class="map-card" [class]="statusClass(n.status)" [class.map-card--selected]="selectedId() === n.id"
+                         [class.map-card--found]="isFound(n.id)" [class.map-card--service]="n.kind === 'SERVICE'">
+                      <i class="pi map-card__kind" [class]="kindIconFor(n.kind)"></i>
+                      <div class="map-card__text">
+                        <div class="map-card__label" [title]="n.label">{{ n.label }}</div>
+                        <div class="map-card__sub">
+                          @if (placed.folded) {
+                            {{ 'APP.MAP.HIDDEN' | translate: {count: placed.hidden} }}
+                          } @else {
+                            {{ subtitle(placed) || (('APP.MAP.KIND.' + n.kind) | translate) }}
+                          }
+                        </div>
+                      </div>
+                      @let shown = placed.folded ? placed.tree.worst : n.status;
+                      <i class="pi status-icon" [class]="iconFor(shown) + ' ' + statusClass(shown)"
+                         [title]="('APP.MAP.STATUS.' + shown) | translate"></i>
+                      @if (n.problems.length) {
+                        <span class="map-card__badge">{{ n.problems.length }}</span>
+                      }
+                      @if (placed.tree.children.length) {
+                        <button type="button" class="map-card__fold" tabindex="-1" (click)="toggleFold(n.id, $event)"
+                                [attr.aria-label]="(placed.folded ? 'APP.MAP.UNFOLD' : 'APP.MAP.FOLD') | translate">
+                          <i class="pi" [class]="foldIcon(placed.folded)"></i>
+                        </button>
+                      }
+                    </div>
+                  </foreignObject>
+                </g>
+              }
+            </g>
+          </svg>
+
+          @if (selected(); as node) {
+            <ng-container *ngTemplateOutlet="details; context: {$implicit: node}"/>
+          }
+        </div>
+        <p class="m-0 text-xs text-gray-500">{{ 'APP.MAP.HELP' | translate }}</p>
+      } @else {
+        <div class="flex flex-col gap-3 md:flex-row">
+          <div class="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+            <ul class="m-0 list-none p-0" role="tree" [attr.aria-label]="'APP.MAP.TITLE' | translate">
+              @for (tree of trees(); track tree.node.id) {
+                <ng-container *ngTemplateOutlet="branch; context: {$implicit: tree}"/>
+              }
+            </ul>
+          </div>
+          @if (selected(); as node) {
+            <div class="relative md:w-80">
+              <ng-container *ngTemplateOutlet="details; context: {$implicit: node}"/>
+            </div>
+          }
+        </div>
+      }
+    } @else if (failed()) {
+      <div class="rounded-lg border border-red-200 bg-white p-6 text-center text-sm text-red-600">
+        {{ 'APP.MAP.FAILED' | translate }}
+        <p-button [label]="'APP.MAP.REFRESH' | translate" icon="pi pi-refresh" severity="secondary" size="small" class="ml-2" (onClick)="load(true)"/>
+      </div>
+    } @else {
+      <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+        <i class="pi pi-spin pi-spinner"></i> {{ 'APP.MAP.LOADING' | translate }}
+      </div>
+    }
+  </div>
+</div>
+
+<ng-template #branch let-tree>
+  @let n = tree.node;
+  @if (!onlyProblems() || tree.worst === 'WARNING' || tree.worst === 'ERROR' || tree.worst === 'UNKNOWN') {
+    <li role="treeitem" [attr.aria-expanded]="tree.children.length ? !folded().has(n.id) : null" [attr.aria-selected]="selectedId() === n.id">
+      <div class="flex items-center gap-2 rounded px-1 py-0.5" [class.bg-amber-50]="isFound(n.id)">
+        @if (tree.children.length) {
+          <button type="button" class="map-list-fold" (click)="toggleFold(n.id)"
+                  [attr.aria-label]="(folded().has(n.id) ? 'APP.MAP.UNFOLD' : 'APP.MAP.FOLD') | translate">
+            <i class="pi" [class]="folded().has(n.id) ? 'pi-chevron-right' : 'pi-chevron-down'"></i>
+          </button>
+        } @else {
+          <span class="inline-block w-6"></span>
+        }
+        @let shown = folded().has(n.id) ? tree.worst : n.status;
+        <i class="pi status-icon" [class]="iconFor(shown) + ' ' + statusClass(shown)" aria-hidden="true"></i>
+        <button type="button" class="map-list-label" (click)="select(n)">
+          <i class="pi text-xs text-gray-400" [class]="kindIconFor(n.kind)" aria-hidden="true"></i>
+          <span class="font-medium text-gray-800">{{ n.label }}</span>
+          <span class="text-xs text-gray-500">{{ ('APP.MAP.KIND.' + n.kind) | translate }}@if (n.ips.length) { · {{ n.ips.join(', ') }}}</span>
+          <span class="sr-only">, {{ ('APP.MAP.STATUS.' + shown) | translate }}</span>
+          @if (n.problems.length) {
+            <span class="map-card__badge map-card__badge--inline">{{ n.problems.length }}</span>
+          }
+        </button>
+      </div>
+      @if (tree.children.length && !folded().has(n.id)) {
+        <ul class="m-0 list-none border-l border-gray-200 py-0 pl-4" role="group">
+          @for (child of tree.children; track child.node.id) {
+            <ng-container *ngTemplateOutlet="branch; context: {$implicit: child}"/>
+          }
+        </ul>
+      }
+    </li>
+  }
+</ng-template>
+
+<ng-template #details let-node>
+  <aside class="map-details rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg" [attr.aria-label]="node.label"
+         (pointerdown)="$event.stopPropagation()" (wheel)="$event.stopPropagation()">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <i class="pi status-icon" [class]="iconFor(node.status) + ' ' + statusClass(node.status)" aria-hidden="true"></i>
+          <h2 class="m-0 truncate text-base font-bold text-gray-900">{{ node.label }}</h2>
+        </div>
+        <div class="text-xs text-gray-500">{{ ('APP.MAP.KIND.' + node.kind) | translate }} · {{ ('APP.MAP.STATUS.' + node.status) | translate }}</div>
+      </div>
+      <p-button icon="pi pi-times" severity="secondary" [text]="true" size="small" (onClick)="closeDetails()" [ariaLabel]="'APP.MAP.CLOSE' | translate"/>
+    </div>
+
+    <dl class="m-0 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+      @if (node.ips.length) {
+        <dt class="text-gray-500">{{ 'APP.MAP.ADDRESSES' | translate }}</dt>
+        <dd class="m-0 break-all text-gray-800">{{ node.ips.join(', ') }}</dd>
+      }
+      @for (fact of selectedFacts(); track fact.key) {
+        <dt class="text-gray-500">{{ fact.key | translate }}</dt>
+        <dd class="m-0 break-words text-gray-800">{{ fact.translate ? (fact.value | translate) : fact.value }}</dd>
+      }
+      <dt class="text-gray-500">{{ 'APP.MAP.SEEN_BY' | translate }}</dt>
+      <dd class="m-0 text-gray-800">
+        @for (ref of node.integrations; track ref.id) {
+          <span>{{ ref.name }}@if (!$last) {, }</span>
+        }
+      </dd>
+    </dl>
+
+    <h3 class="m-0 mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ 'APP.MAP.PROBLEMS' | translate }}</h3>
+    @if (node.problems.length) {
+      <ul class="m-0 mt-1 flex list-none flex-col gap-1 p-0">
+        @for (problem of node.problems; track problem.id) {
+          <li class="flex items-start gap-1.5" [class.opacity-60]="problem.acknowledged">
+            <i class="pi mt-0.5 status-icon" aria-hidden="true"
+               [class]="problem.severity === 'warning' ? 'pi-exclamation-triangle status-warning' : 'pi-times-circle status-error'"></i>
+            <span class="min-w-0">
+              <span class="block text-gray-800">{{ problem.title }}</span>
+              @if (problem.detail) {
+                <span class="block text-xs text-gray-500">{{ problem.detail }}</span>
+              }
+              @if (problem.acknowledged) {
+                <span class="block text-xs text-gray-500">{{ 'APP.MAP.ACKNOWLEDGED' | translate }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <a routerLink="/problems" class="mt-1 inline-block text-xs text-primary">{{ 'APP.MAP.SHOW_PROBLEMS' | translate }}</a>
+    } @else {
+      <p class="m-0 mt-1 text-gray-500">{{ 'APP.MAP.NO_PROBLEMS' | translate }}</p>
+    }
+
+    @if (selectedUrl(); as url) {
+      <a [href]="url" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center gap-1 text-sm text-primary">
+        <i class="pi pi-external-link text-xs"></i>{{ 'APP.MAP.OPEN_SERVICE' | translate }}
+      </a>
+    }
+  </aside>
+</ng-template>

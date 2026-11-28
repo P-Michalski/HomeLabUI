@@ -4,7 +4,10 @@ import com.example.backend.application.dto.user.AdminUserUpdateRequest;
 import com.example.backend.application.dto.user.password.ChangePasswordRequest;
 import com.example.backend.application.dto.user.UserProfileUpdateRequest;
 import com.example.backend.application.dto.user.UserResponse;
+import com.example.backend.application.service.audit.AuditService;
+import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.domain.auth.RefreshTokenRepository;
+import com.example.backend.infrastructure.security.service.CurrentSession;
 import com.example.backend.domain.tokens.PasswordResetToken;
 import com.example.backend.domain.tokens.PasswordResetTokenRepository;
 import com.example.backend.domain.user.AuthProvider;
@@ -36,9 +39,17 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
+    private final AuditService audit;
+    private final com.example.backend.domain.user.PasskeyRepository passkeys;
+    private final com.example.backend.domain.user.MfaBackupCodeRepository backupCodes;
 
     @Transactional
     public User createUser(String email, String username, String password, AuthProvider provider) {
+        return createUser(email, username, password, provider, Role.USER);
+    }
+
+    @Transactional
+    public User createUser(String email, String username, String password, AuthProvider provider, Role role) {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalStateException("Email is already in use");
         }
@@ -49,7 +60,7 @@ public class UserService {
                 .email(email)
                 .username(username)
                 .password(password != null ? passwordEncoder.encode(password) : null)
-                .role(Role.USER)
+                .role(role)
                 .provider(provider)
                 .enabled(true)
                 .locked(false)
@@ -110,6 +121,34 @@ public class UserService {
         if (locale != null) user.setLocale(locale);
     }
 
+    /**
+     * Turns off another account's two-step login and removes its passkeys, for someone who lost their phone or
+     * security key. If the administrator requires two-step login, the account sets it up again on its next sign-in.
+     * Its sessions end, so whoever holds a lost device is signed out too.
+     */
+    @Transactional
+    public UserResponse resetTwoStepLogin(UUID userId, String adminUsername) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new IllegalStateException("User not found"));
+        if (user.getUsername().equals(adminUsername)) {
+            throw new IllegalStateException("Turn off your own two-step login in your security settings.");
+        }
+        int removed = passkeys.deleteByUserId(user.getId());
+        boolean hadApp = user.isMfaEnabled();
+        user.setMfaEnabled(false);
+        user.setMfaSecret(null);
+        user.setMfaLastStep(null);
+        backupCodes.deleteByUserId(user.getId());
+        refreshTokenRepository.deleteByUser(user);
+        userRepository.save(user);
+        audit.record(AuditAction.TWO_STEP_RESET, true, user.getUsername(),
+                (hadApp ? "authenticator app" : "no authenticator app") + ", " + removed + " passkeys");
+        // The loaded user still counts the passkeys it had.
+        UserResponse response = UserResponse.fromEntity(user);
+        response.setPasskeys(0);
+        response.setTwoStepSetupRequired(user.isTwoStepRequired());
+        return response;
+    }
+
     @Transactional
     public UserResponse updateUserAsAdmin(UUID userId, AdminUserUpdateRequest request, String adminUsername) {
         User user = userRepository.findById(userId)
@@ -128,15 +167,38 @@ public class UserService {
         applyProfile(user, request.getFirstName(), request.getLastName(), request.getAvatarUrl(),
                 request.getDescription(), request.getLocale());
 
+        List<String> changes = new java.util.ArrayList<>();
+        if (request.getRole() != null && request.getRole() != user.getRole()) changes.add("role " + user.getRole() + " -> " + request.getRole());
+        if (request.getEnabled() != null && request.getEnabled() != user.isEnabled()) changes.add(request.getEnabled() ? "enabled" : "disabled");
+        if (request.getLocked() != null && request.getLocked() != user.isLocked()) changes.add(request.getLocked() ? "locked" : "unlocked");
+        if (request.getTwoStepRequired() != null && request.getTwoStepRequired() != user.isTwoStepRequired()) {
+            changes.add(request.getTwoStepRequired() ? "two-step login required" : "two-step login optional");
+        }
+
         if (request.getEnabled() != null) user.setEnabled(request.getEnabled());
         if (request.getLocked() != null) user.setLocked(request.getLocked());
         if (request.getRole() != null) user.setRole(request.getRole());
+        if (request.getTwoStepRequired() != null) user.setTwoStepRequired(request.getTwoStepRequired());
 
         if (!user.isEnabled() || user.isLocked()) {
             refreshTokenRepository.deleteByUser(user);
         }
 
-        return UserResponse.fromEntity(userRepository.save(user));
+        UserResponse saved = UserResponse.fromEntity(userRepository.save(user));
+        audit.record(AuditAction.USER_UPDATED, true, user.getUsername(), changes.isEmpty() ? "profile" : String.join(", ", changes));
+        return saved;
+    }
+
+    /** Marks the first-login tour finished (or skipped), so it does not open again on any device. */
+    @Transactional
+    public UserResponse completeOnboarding(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+        if (user.getOnboardingCompletedAt() == null) {
+            user.setOnboardingCompletedAt(ZonedDateTime.now());
+            user = userRepository.save(user);
+        }
+        return UserResponse.fromEntity(user);
     }
 
     @Transactional
@@ -149,6 +211,7 @@ public class UserService {
         }
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            audit.recordFor(user, AuditAction.PASSWORD_CHANGED, false, null, "wrong current password");
             throw new IllegalStateException("Current password is incorrect.");
         }
 
@@ -159,7 +222,14 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        refreshTokenRepository.deleteByUser(user);
+        // Other devices are signed out; the one that changed the password stays signed in.
+        int ended = refreshTokenRepository.deleteOtherSessions(user.getId(), currentSessionOrNone());
+        audit.recordFor(user, AuditAction.PASSWORD_CHANGED, true, null, ended > 0 ? "signed out " + ended + " other sessions" : null);
+    }
+
+    private static UUID currentSessionOrNone() {
+        UUID current = CurrentSession.id();
+        return current == null ? new UUID(0, 0) : current;
     }
 
     @Transactional
@@ -171,7 +241,9 @@ public class UserService {
             throw new IllegalStateException("Cannot generate password reset token for " + user.getProvider() + " connected user.");
         }
 
-        return createAndSendPasswordResetLink(user);
+        String link = createAndSendPasswordResetLink(user);
+        audit.record(AuditAction.PASSWORD_RESET_LINK_CREATED, true, user.getUsername(), null);
+        return link;
     }
 
     @Transactional
@@ -190,6 +262,7 @@ public class UserService {
 
         passwordResetTokenRepository.delete(resetToken);
         refreshTokenRepository.deleteByUser(user);
+        audit.recordFor(user, AuditAction.PASSWORD_RESET, true, null, null);
     }
 
     @Transactional

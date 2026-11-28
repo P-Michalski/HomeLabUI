@@ -3,6 +3,8 @@ import {WidgetExportDto, WidgetType} from './widget.model';
 export interface DashboardSummary {
   id: string;
   name: string;
+  /** A PrimeIcons class such as "pi-server", shown in the navigation; null shows the first letter. */
+  icon?: string | null;
 }
 
 export interface DashboardTemplate {

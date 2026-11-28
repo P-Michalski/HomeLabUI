@@ -9,6 +9,10 @@
     <div class="flex items-center gap-2">
       <input #searchBox pInputText type="search" class="min-w-0 flex-1" [placeholder]="'APP.INTEGRATIONS.SEARCH_PLACEHOLDER' | translate"
              [attr.aria-label]="'APP.INTEGRATIONS.SEARCH' | translate" [value]="search()" (input)="search.set(searchBox.value)"/>
+      @if (isAdmin()) {
+        <p-button [label]="'APP.DISCOVERY.OPEN' | translate" icon="pi pi-wifi" severity="secondary" [outlined]="true" size="small"
+                  (onClick)="discoveryOpen.set(true)"></p-button>
+      }
       <p-button [label]="'APP.INTEGRATIONS.ADD' | translate" icon="pi pi-plus" size="small" (onClick)="add()"></p-button>
     </div>
 
@@ -59,3 +63,4 @@
 </p-dialog>
 
 <app-add-integration-dialog (integrationSaved)="onSaved()"></app-add-integration-dialog>
+<app-discovery-dialog [visible]="discoveryOpen()" (visibleChange)="discoveryOpen.set($event)" [typeLabel]="typeName" (add)="addFound($event)"></app-discovery-dialog>

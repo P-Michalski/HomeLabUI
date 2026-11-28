@@ -12,4 +12,6 @@ public interface IntegrationPermissionRepository extends JpaRepository<Integrati
     Optional<IntegrationPermission> findByUserIdAndIntegrationId(UUID userId, UUID integrationId);
 
     List<IntegrationPermission> findAllByUserIdAndCanReadTrue(UUID userId);
+
+    List<IntegrationPermission> findAllByUserId(UUID userId);
 }

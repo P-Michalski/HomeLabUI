@@ -1,73 +1,82 @@
-<div class="hl-page flex flex-col h-screen w-full bg-gray-100"
+<div class="hl-page flex flex-col h-full w-full bg-gray-100"
      [class.cursor-none]="kiosk.active() && !kiosk.controlsVisible()">
 
   @if (!kiosk.active()) {
-  <p-toolbar class="dashboard-toolbar border-none rounded-none shadow-sm bg-white">
+  <p-toolbar class="dashboard-toolbar">
     <div class="p-toolbar-group-start min-w-0 flex-[1_1_16rem] gap-2">
-      <div class="flex min-w-0 items-center gap-1 overflow-x-auto" role="tablist" [attr.aria-label]="'APP.DASHBOARD.BOARDS' | translate">
-        @for (board of dashboards(); track board.id) {
-          @if (editMode() && board.id === activeDashboardId()) {
-            <input #boardName type="text" maxlength="60" [attr.aria-label]="'APP.DASHBOARD.BOARD_NAME' | translate"
-                   class="w-40 shrink-0 rounded border border-gray-300 bg-white px-2 py-1 text-sm font-semibold text-gray-800"
+      <div class="flex min-w-0 items-center gap-1">
+        @if (activeBoard(); as board) {
+          @if (editMode()) {
+            <button type="button" class="board-icon-button" (click)="iconPickerOpen.set(true)"
+                    [attr.aria-label]="'APP.ICONS.CHANGE' | translate" [pTooltip]="'APP.ICONS.CHANGE' | translate" tooltipPosition="bottom">
+              @if (board.icon) {
+                <i class="pi" [class]="board.icon" aria-hidden="true"></i>
+              } @else {
+                <span aria-hidden="true">{{ (board.name.trim().charAt(0) || '?').toUpperCase() }}</span>
+              }
+            </button>
+            <app-icon-picker [visible]="iconPickerOpen()" (visibleChange)="iconPickerOpen.set($event)" [current]="iconName(board)"
+                             [letter]="(board.name.trim().charAt(0) || '?').toUpperCase()" (picked)="setBoardIcon(board, $event)"/>
+            <input #boardName pInputText type="text" maxlength="60" [attr.aria-label]="'APP.DASHBOARD.BOARD_NAME' | translate"
+                   class="board-name-input"
                    [value]="board.name" (blur)="renameDashboard(board, boardName)" (keydown.enter)="boardName.blur()"/>
             @if (confirmingDelete()) {
               <span class="whitespace-nowrap text-sm text-red-600">{{ 'APP.DASHBOARD.DELETE_CONFIRM' | translate }}</span>
-              <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-red-50 px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-100"
-                      (click)="deleteDashboard(board)">{{ 'APP.COMMON.DELETE' | translate }}</button>
-              <button type="button" class="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-2 py-1 text-sm text-gray-500 hover:bg-gray-100"
-                      (click)="confirmingDelete.set(false)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
+              <p-button [label]="'APP.COMMON.DELETE' | translate" severity="danger" size="small" (onClick)="deleteDashboard(board)"></p-button>
+              <p-button [label]="'APP.COMMON.CANCEL' | translate" severity="secondary" [text]="true" size="small" (onClick)="confirmingDelete.set(false)"></p-button>
             } @else {
-              <button type="button" [attr.aria-label]="'APP.SHARE.EXPORT' | translate" [title]="'APP.SHARE.EXPORT' | translate"
-                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
-                      (click)="exportBoard(board)"><i class="pi pi-download"></i></button>
-              <button type="button" [attr.aria-label]="'APP.SHARE.TEMPLATE_TITLE' | translate" [title]="'APP.SHARE.TEMPLATE_TITLE' | translate"
-                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
-                      (click)="openShare('template')"><i class="pi pi-bookmark"></i></button>
+              <span class="toolbar-group">
+              <p-button icon="pi pi-download" severity="secondary" [text]="true" [ariaLabel]="'APP.SHARE.EXPORT' | translate"
+                        [pTooltip]="'APP.SHARE.EXPORT' | translate" tooltipPosition="bottom" (onClick)="exportBoard(board)"></p-button>
+              <p-button icon="pi pi-history" severity="secondary" [text]="true" [ariaLabel]="'APP.BOARD_HISTORY.OPEN' | translate"
+                        [pTooltip]="'APP.BOARD_HISTORY.OPEN' | translate" tooltipPosition="bottom" (onClick)="historyOpen.set(true)" data-testid="board-history"></p-button>
+              <app-board-history-dialog [boardId]="board.id" [(visible)]="historyOpen" (restored)="loadDashboards(board.id)"/>
+              <p-button icon="pi pi-bookmark" severity="secondary" [text]="true" [ariaLabel]="'APP.SHARE.TEMPLATE_TITLE' | translate"
+                        [pTooltip]="'APP.SHARE.TEMPLATE_TITLE' | translate" tooltipPosition="bottom" (onClick)="openShare('template')"></p-button>
               @if (isAdmin()) {
-                <button type="button" [attr.aria-label]="'APP.SHARE.COPY_TITLE' | translate" [title]="'APP.SHARE.COPY_TITLE' | translate"
-                        class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-gray-700"
-                        (click)="openShare('copy')"><i class="pi pi-users"></i></button>
+                <p-button icon="pi pi-users" severity="secondary" [text]="true" [ariaLabel]="'APP.SHARE.COPY_TITLE' | translate"
+                          [pTooltip]="'APP.SHARE.COPY_TITLE' | translate" tooltipPosition="bottom" (onClick)="openShare('copy')"></p-button>
               }
               @if (dashboards().length > 1) {
-                <button type="button" [attr.aria-label]="'APP.DASHBOARD.DELETE_BOARD' | translate" [title]="'APP.DASHBOARD.DELETE_BOARD' | translate"
-                        class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
-                        (click)="confirmingDelete.set(true)"><i class="pi pi-trash"></i></button>
+                <p-button icon="pi pi-trash" severity="danger" [text]="true" [ariaLabel]="'APP.DASHBOARD.DELETE_BOARD' | translate"
+                          [pTooltip]="'APP.DASHBOARD.DELETE_BOARD' | translate" tooltipPosition="bottom" (onClick)="confirmingDelete.set(true)"></p-button>
               }
+              </span>
             }
           } @else {
-            <button type="button" role="tab" [attr.aria-selected]="board.id === activeDashboardId()"
-                    class="max-w-56 shrink-0 cursor-pointer truncate rounded border-0 px-3 py-1.5 text-base font-semibold"
-                    [ngClass]="board.id === activeDashboardId() ? 'bg-gray-100 text-gray-900' : 'bg-transparent text-gray-500 hover:bg-gray-50 hover:text-gray-700'"
-                    [title]="board.name" (click)="selectDashboard(board.id)">{{ board.name }}</button>
+            <h1 class="board-title" [title]="board.name">{{ board.name }}</h1>
           }
-        }
-        @if (editMode()) {
-          <button type="button" [attr.aria-label]="'APP.DASHBOARD.NEW_BOARD' | translate" [title]="'APP.DASHBOARD.NEW_BOARD' | translate"
-                  class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                  (click)="showNewDashboardModal.set(true)"><i class="pi pi-plus"></i></button>
         }
       </div>
       @if (boardError()) {
         <span class="whitespace-nowrap text-xs text-red-600">{{ boardError()! | translate }}</span>
       }
     </div>
-    <div class="p-toolbar-group-end gap-2 flex flex-wrap items-center">
+    <div class="p-toolbar-group-end flex flex-wrap items-center gap-2">
+      <!-- Status first, then actions; at most one filled button, the one that ends what the user is doing. -->
+      <span class="live-chip" role="status" [class.live-chip--on]="live.connected()"
+            [pTooltip]="(live.connected() ? 'APP.LIVE.ON_TOOLTIP' : 'APP.LIVE.OFF_TOOLTIP') | translate" tooltipPosition="bottom">
+        <span class="live-chip__dot" aria-hidden="true"></span>
+        <span class="live-chip__label">{{ (live.connected() ? 'APP.LIVE.ON' : 'APP.LIVE.OFF') | translate }}</span>
+      </span>
+      <span class="toolbar-group">
+        <app-problems-bar (openBoard)="selectDashboard($event)"></app-problems-bar>
+        @if (!editMode()) {
+          <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
+                    [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
+                    (onClick)="enterKiosk()"></p-button>
+        }
+      </span>
+      <span class="toolbar-divider" aria-hidden="true"></span>
       @if (editMode()) {
-        <p-button label="Widget Studio" ariaLabel="Widget Studio" icon="pi pi-palette" severity="help"
-                  routerLink="/widget-builder"></p-button>
-        <p-button [label]="'APP.DASHBOARD.INTEGRATIONS' | translate" [ariaLabel]="'APP.DASHBOARD.INTEGRATIONS' | translate" icon="pi pi-server" severity="secondary"
-                  (onClick)="showIntegrationsModal.set(true)"></p-button>
-        <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-th-large" (onClick)="openAddWidgetDialog()"></p-button>
+        <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-plus"
+                  severity="secondary" [outlined]="true" (onClick)="openAddWidgetDialog()"></p-button>
+        <p-button [label]="'APP.DASHBOARD.DONE' | translate" [ariaLabel]="'APP.DASHBOARD.DONE' | translate" icon="pi pi-check"
+                  (onClick)="toggleEditMode()"></p-button>
+      } @else {
+        <p-button data-tour="add-widget" [label]="'APP.DASHBOARD.EDIT' | translate" [ariaLabel]="'APP.DASHBOARD.EDIT' | translate" icon="pi pi-pencil"
+                  severity="secondary" [outlined]="true" (onClick)="toggleEditMode()"></p-button>
       }
-      <app-problems-bar (openBoard)="selectDashboard($event)"></app-problems-bar>
-      @if (!editMode()) {
-        <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
-                  [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
-                  (onClick)="enterKiosk()"></p-button>
-      }
-      <p-button [label]="(editMode() ? 'APP.DASHBOARD.DONE' : 'APP.DASHBOARD.EDIT') | translate" [ariaLabel]="(editMode() ? 'APP.DASHBOARD.DONE' : 'APP.DASHBOARD.EDIT') | translate" [icon]="editMode() ? 'pi pi-check' : 'pi pi-pencil'"
-                [severity]="editMode() ? 'success' : 'secondary'" (onClick)="toggleEditMode()"></p-button>
-      <app-user-menu></app-user-menu>
     </div>
   </p-toolbar>
   } @else {
@@ -117,19 +126,15 @@
                 <div class="ml-2 -my-1 flex shrink-0 items-center gap-1 cursor-default"
                      (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
                   <button type="button" [attr.aria-label]="'APP.WIDGET.SETTINGS' | translate" [title]="'APP.WIDGET.SETTINGS' | translate"
-                          class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
-                          (click)="openWidgetSettings(item, $event)">
+                          class="widget-tool" (click)="openWidgetSettings(item, $event)">
                     <i class="pi pi-cog"></i>
                   </button>
                   <button type="button" [attr.aria-label]="'APP.WIDGET.MORE' | translate" [title]="'APP.WIDGET.MORE_TIP' | translate"
-                          aria-haspopup="menu"
-                          class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
-                          (click)="openWidgetMenu(item, $event)">
+                          aria-haspopup="menu" class="widget-tool" (click)="openWidgetMenu(item, $event)">
                     <i class="pi pi-ellipsis-v"></i>
                   </button>
                   <button type="button" [attr.aria-label]="'APP.WIDGET.REMOVE' | translate" [title]="'APP.WIDGET.REMOVE' | translate"
-                          class="flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
-                          (click)="removeWidget(item.id)">
+                          class="widget-tool widget-tool--danger" (click)="removeWidget(item.id)">
                     <i class="pi pi-times"></i>
                   </button>
                 </div>

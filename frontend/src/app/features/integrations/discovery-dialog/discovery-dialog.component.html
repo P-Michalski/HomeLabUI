@@ -1,0 +1,114 @@
+<p-dialog [header]="'APP.DISCOVERY.TITLE' | translate" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true"
+          [style]="{width: '760px', maxWidth: '95vw'}" (onShow)="onShow()" (onHide)="onHide()">
+  <div class="flex flex-col gap-3">
+    <p class="m-0 text-sm text-gray-600">{{ 'APP.DISCOVERY.INTRO' | translate }}</p>
+
+    <form class="flex flex-wrap items-end gap-2" (submit)="$event.preventDefault(); start()">
+      <label class="flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-semibold">
+        {{ 'APP.DISCOVERY.TARGET' | translate }}
+        <input class="rounded border border-gray-300 bg-white px-2 py-1.5 font-mono text-sm font-normal text-gray-800" name="target"
+               [value]="target()" (input)="target.set($any($event.target).value)" placeholder="192.168.1.0/24" autocomplete="off"
+               [disabled]="running()"/>
+      </label>
+      <label class="flex w-44 flex-col gap-1 text-sm font-semibold">
+        {{ 'APP.DISCOVERY.EXTRA_PORTS' | translate }}
+        <input class="rounded border border-gray-300 bg-white px-2 py-1.5 font-mono text-sm font-normal text-gray-800" name="ports"
+               [value]="extraPorts()" (input)="extraPorts.set($any($event.target).value)" placeholder="8443, 9999" autocomplete="off"
+               [disabled]="running()"/>
+      </label>
+      @if (running()) {
+        <p-button [label]="'APP.DISCOVERY.STOP' | translate" icon="pi pi-stop-circle" severity="secondary" [outlined]="true" (onClick)="stop()"/>
+      } @else {
+        <p-button type="submit" [label]="'APP.DISCOVERY.SCAN' | translate" icon="pi pi-search" [disabled]="!target().trim()"/>
+      }
+    </form>
+
+    @if (networks().length > 1 && !running()) {
+      <div class="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+        {{ 'APP.DISCOVERY.SUGGESTED' | translate }}
+        @for (network of networks(); track network) {
+          <button type="button" class="cursor-pointer rounded-full border border-gray-300 bg-transparent px-2 py-0.5 font-mono text-xs text-gray-700 hover:bg-gray-100"
+                  [class.border-primary]="network === target()" (click)="target.set(network)">{{ network }}</button>
+        }
+      </div>
+    }
+    <p class="m-0 text-xs text-gray-500">{{ 'APP.DISCOVERY.GENTLE' | translate }}</p>
+
+    @if (error(); as message) {
+      <p class="m-0 text-sm text-red-600" role="alert">{{ message | translate }}</p>
+    }
+
+    @if (scan(); as s) {
+      <div class="flex flex-col gap-1" aria-live="polite">
+        <div class="flex flex-wrap justify-between gap-2 text-xs text-gray-600">
+          <span>
+            @if (s.status === 'RUNNING') {
+              <i class="pi pi-spin pi-spinner"></i> {{ 'APP.DISCOVERY.SCANNING' | translate: {target: s.target} }}
+            } @else if (s.status === 'CANCELLED') {
+              {{ 'APP.DISCOVERY.STOPPED' | translate }}
+            } @else {
+              <i class="pi pi-check"></i> {{ 'APP.DISCOVERY.FINISHED' | translate }}
+            }
+          </span>
+          <span>{{ 'APP.DISCOVERY.PROGRESS' | translate: {done: s.hostsDone, total: s.hostsTotal, alive: s.hostsAlive} }}</span>
+        </div>
+        <div class="h-1.5 overflow-hidden rounded bg-gray-200" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+          <div class="h-full bg-primary transition-all" [style.width.%]="progress()"></div>
+        </div>
+      </div>
+
+      <h3 class="m-0 mt-1 text-sm font-semibold text-gray-800">
+        {{ 'APP.DISCOVERY.RECOGNISED' | translate: {count: recognised().length, new: newCount()} }}
+      </h3>
+      @if (recognised().length) {
+        <ul class="m-0 flex max-h-[40vh] list-none flex-col gap-1.5 overflow-y-auto p-0">
+          @for (item of recognised(); track item.url) {
+            <li class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+              <i class="pi pi-server text-gray-400" aria-hidden="true"></i>
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold text-gray-800">{{ label(item) }}</div>
+                <div class="truncate font-mono text-xs text-gray-600">{{ item.url }}</div>
+              </div>
+              @if (item.existingIntegration) {
+                <span class="shrink-0 rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700"
+                      [title]="item.existingIntegration">
+                  <i class="pi pi-check text-xs"></i> {{ 'APP.DISCOVERY.ALREADY' | translate }}
+                </span>
+              } @else {
+                <p-button [label]="'APP.DISCOVERY.ADD' | translate" icon="pi pi-plus" size="small" (onClick)="add.emit(item)"
+                          [ariaLabel]="('APP.DISCOVERY.ADD' | translate) + ': ' + label(item) + ' ' + item.url"/>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (s.status !== 'RUNNING') {
+        <p class="m-0 text-sm text-gray-500">{{ 'APP.DISCOVERY.NOTHING' | translate }}</p>
+      }
+
+      @if (other().length) {
+        <button type="button" class="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left text-sm font-semibold text-gray-700"
+                [attr.aria-expanded]="showOther()" (click)="showOther.set(!showOther())">
+          <i class="pi text-xs" [class]="showOther() ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+          {{ 'APP.DISCOVERY.OTHER' | translate: {count: other().length} }}
+        </button>
+        @if (showOther()) {
+          <ul class="m-0 flex max-h-[25vh] list-none flex-col gap-1 overflow-y-auto p-0">
+            @for (item of other(); track item.url) {
+              <li class="flex items-center gap-3 rounded border border-gray-200 px-3 py-1.5 text-sm">
+                <div class="min-w-0 flex-1">
+                  <span class="text-gray-800">{{ item.title || ('APP.DISCOVERY.NO_TITLE' | translate) }}</span>
+                  <a class="ml-2 font-mono text-xs text-primary" [href]="item.url" target="_blank" rel="noopener noreferrer">{{ item.url }}</a>
+                </div>
+                @if (item.existingIntegration) {
+                  <span class="text-xs text-green-700"><i class="pi pi-check text-xs"></i> {{ 'APP.DISCOVERY.ALREADY' | translate }}</span>
+                } @else {
+                  <p-button [label]="'APP.DISCOVERY.ADD_CUSTOM' | translate" severity="secondary" [text]="true" size="small" (onClick)="add.emit(item)"/>
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+</p-dialog>

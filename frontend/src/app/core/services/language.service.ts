@@ -18,7 +18,12 @@ export class LanguageService {
 
   readonly availableLanguages: AppLanguage[] = [
     {code: 'en', name: 'English', flagUrl: 'https://flagcdn.com/w40/gb.png'},
-    {code: 'pl', name: 'Polski', flagUrl: 'https://flagcdn.com/w40/pl.png'}
+    {code: 'pl', name: 'Polski', flagUrl: 'https://flagcdn.com/w40/pl.png'},
+    {code: 'de', name: 'Deutsch', flagUrl: 'https://flagcdn.com/w40/de.png'},
+    {code: 'fr', name: 'Français', flagUrl: 'https://flagcdn.com/w40/fr.png'},
+    {code: 'es', name: 'Español', flagUrl: 'https://flagcdn.com/w40/es.png'},
+    {code: 'it', name: 'Italiano', flagUrl: 'https://flagcdn.com/w40/it.png'},
+    {code: 'pt', name: 'Português', flagUrl: 'https://flagcdn.com/w40/pt.png'}
   ];
 
   currentLanguage = signal<string>(this.getInitialLanguage());

@@ -35,6 +35,10 @@ public class Dashboard {
     @Column(nullable = false, length = 60)
     private String name;
 
+    /** A PrimeIcons name such as "pi-server", shown in the navigation; null shows the first letter of the name. */
+    @Column(length = 40)
+    private String icon;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private ZonedDateTime createdAt;

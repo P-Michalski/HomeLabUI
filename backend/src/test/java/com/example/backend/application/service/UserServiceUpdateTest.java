@@ -36,7 +36,9 @@ class UserServiceUpdateTest {
         userRepository = mock(UserRepository.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
         service = new UserService(userRepository, mock(PasswordEncoder.class), refreshTokenRepository,
-                mock(PasswordResetTokenRepository.class), mock(EmailService.class));
+                mock(PasswordResetTokenRepository.class), mock(EmailService.class),
+                mock(com.example.backend.application.service.audit.AuditService.class),
+                mock(com.example.backend.domain.user.PasskeyRepository.class), mock(com.example.backend.domain.user.MfaBackupCodeRepository.class));
 
         member = User.builder().id(UUID.randomUUID()).username("member").email("member@example.com")
                 .firstName("Ada").lastName("Nowak").avatarUrl("https://example.com/a.png").locale("pl")
@@ -101,5 +103,18 @@ class UserServiceUpdateTest {
         assertEquals("Ola", member.getFirstName());
         assertEquals("https://example.com/a.png", member.getAvatarUrl());
         assertEquals("pl", member.getLocale());
+    }
+
+    @Test
+    void finishingTheTourIsRememberedOnce() {
+        assertFalse(com.example.backend.application.dto.user.UserResponse.fromEntity(member).isOnboardingCompleted());
+
+        var first = service.completeOnboarding("member");
+        var when = member.getOnboardingCompletedAt();
+        var again = service.completeOnboarding("member");
+
+        assertTrue(first.isOnboardingCompleted());
+        assertTrue(again.isOnboardingCompleted());
+        assertEquals(when, member.getOnboardingCompletedAt());
     }
 }

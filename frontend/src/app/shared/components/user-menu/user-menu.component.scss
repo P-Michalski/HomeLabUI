@@ -1,13 +1,18 @@
+:host {
+  display: block;
+}
+
 .user-trigger {
   display: flex;
+  width: 100%;
   align-items: center;
-  gap: 0.5rem;
-  height: 2.5rem;
-  padding: 0 0.5rem 0 0.25rem;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
   font: inherit;
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 0.6rem;
   background: transparent;
   transition: background-color 0.15s, border-color 0.15s;
 
@@ -20,6 +25,11 @@
     outline: 2px solid var(--p-primary-color);
     outline-offset: 2px;
   }
+}
+
+.user-trigger--compact {
+  justify-content: center;
+  padding-inline: 0;
 }
 
 .lang-option {

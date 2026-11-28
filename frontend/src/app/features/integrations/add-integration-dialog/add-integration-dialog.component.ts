@@ -1,6 +1,6 @@
 import {Component, computed, DestroyRef, inject, model, OnInit, output, signal, viewChild} from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
+import {AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
@@ -171,6 +171,112 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.HOME_ASSISTANT]: [
     {label: 'Long-Lived Access Token', value: IntegrationAuthType.BEARER_TOKEN}
   ],
+  [IntegrationType.SPEEDTEST_TRACKER]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // Scrutiny has no login of its own; Basic Auth is for a reverse proxy in front of it.
+  [IntegrationType.SCRUTINY]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC}
+  ],
+  // A PBS API token is a token ID and a secret, like Proxmox VE's; the backend sends them in PBS's header format.
+  [IntegrationType.PROXMOX_BACKUP_SERVER]: [
+    {label: 'API Token', value: IntegrationAuthType.PROXMOX_API_TOKEN}
+  ],
+  // UniFi Network signs in with a local account, like its own web interface.
+  [IntegrationType.UNIFI]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // Reading a NUT server is anonymous: upsd only limits who may connect (LISTEN, firewall).
+  [IntegrationType.NUT]: [
+    {label: 'None', value: IntegrationAuthType.NONE}
+  ],
+  // A project API key; the read-only key is enough unless checks should be paused from the dashboard.
+  [IntegrationType.HEALTHCHECKS]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  // Paperless-ngx reads its API token from "Authorization: Token ...", which the backend builds from the key.
+  [IntegrationType.PAPERLESS]: [
+    {label: 'API Token', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  [IntegrationType.JELLYSEERR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  // The Docker Engine API on TCP needs TLS with a client certificate (port 2376); plain http (2375) has no login at all.
+  [IntegrationType.DOCKER]: [
+    {label: 'Client Certificate (TLS)', value: IntegrationAuthType.CLIENT_CERTIFICATE},
+    {label: 'None (insecure, port 2375)', value: IntegrationAuthType.NONE}
+  ],
+  [IntegrationType.AUTHENTIK]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // A service account token with the Viewer role.
+  [IntegrationType.GRAFANA]: [
+    {label: 'Service Account Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // Vaultwarden has no API keys for its admin panel: the integration signs in with the admin token, as the panel does.
+  [IntegrationType.VAULTWARDEN]: [
+    {label: 'Admin Token', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // Port 5000 has no login; port 8971 needs a Frigate user, and the integration signs in like the web interface.
+  [IntegrationType.FRIGATE]: [
+    {label: 'None (port 5000)', value: IntegrationAuthType.NONE},
+    {label: 'Username and Password (port 8971)', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // MQTT sends the username and password in its own CONNECT packet; the backend reads them from the Basic Auth fields.
+  [IntegrationType.MQTT]: [
+    {label: 'Username and Password', value: IntegrationAuthType.BASIC},
+    {label: 'None', value: IntegrationAuthType.NONE}
+  ],
+  // An API key from "headscale apikeys create".
+  [IntegrationType.HEADSCALE]: [
+    {label: 'API Key', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // An API access token from the Tailscale admin console; the address is https://api.tailscale.com.
+  [IntegrationType.TAILSCALE]: [
+    {label: 'API Access Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // wg-easy 15 takes the admin's username and password as Basic Auth; wg-easy 14 only needs the password.
+  // Backrest needs no login until users are added in its settings; then it accepts HTTP Basic auth.
+  [IntegrationType.BACKREST]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Username and Password', value: IntegrationAuthType.BASIC}
+  ],
+  // Beszel is PocketBase: the app signs in as a Beszel user and keeps the session.
+  [IntegrationType.BESZEL]: [
+    {label: 'Email and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // The API token from Settings → General, sent as a bearer token to the API port (20212).
+  [IntegrationType.NETALERTX]: [
+    {label: 'API Token', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  // A machine added with "cscli machines add": its name and password.
+  [IntegrationType.CROWDSEC]: [
+    {label: 'Machine and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // Dockge has no API keys: the app signs in to its Socket.IO interface like the web page does.
+  [IntegrationType.DOCKGE]: [
+    {label: 'Username and Password', value: IntegrationAuthType.SESSION_COOKIE_FLOW}
+  ],
+  // The API key from Settings → General.
+  [IntegrationType.BAZARR]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
+  // An API key from Profile → API keys, sent as a bearer token.
+  [IntegrationType.HOMEBOX]: [
+    {label: 'API Key', value: IntegrationAuthType.BEARER_TOKEN}
+  ],
+  [IntegrationType.WG_EASY]: [
+    {label: 'Username and Password', value: IntegrationAuthType.BASIC}
+  ],
+  // Plugins are added on the Plugins page; editing one offers the methods a plugin may use.
+  [IntegrationType.PLUGIN]: [
+    {label: 'None', value: IntegrationAuthType.NONE},
+    {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
+    {label: 'Bearer Token', value: IntegrationAuthType.BEARER_TOKEN},
+    {label: 'Custom Header', value: IntegrationAuthType.CUSTOM_HEADER},
+    {label: 'Query Parameter', value: IntegrationAuthType.QUERY_PARAM}
+  ],
   [IntegrationType.CUSTOM]: [
     {label: 'None', value: IntegrationAuthType.NONE},
     {label: 'Basic Auth', value: IntegrationAuthType.BASIC},
@@ -179,6 +285,22 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
     {label: 'Query Parameter', value: IntegrationAuthType.QUERY_PARAM}
   ]
 };
+
+/** Integrations that are not reached over HTTP, with the address scheme they use. */
+export const NON_HTTP_SCHEMES: Partial<Record<IntegrationType, string>> = {
+  [IntegrationType.NUT]: 'nut',
+  [IntegrationType.MQTT]: 'mqtts?',
+};
+
+/** http(s):// for web services; nut:// for a NUT server; mqtt(s):// for an MQTT broker. Reads the type from the same form. */
+export function urlForType(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  if (!value) return null;
+  const type = control.parent?.get('type')?.value as IntegrationType | undefined;
+  const scheme = type ? NON_HTTP_SCHEMES[type] : undefined;
+  const pattern = scheme ? new RegExp(`^${scheme}://[^\\s/]+`) : /^https?:\/\/.+/;
+  return pattern.test(value) ? null : {pattern: true};
+}
 
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
@@ -195,6 +317,10 @@ const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.IMMICH]: 'x-api-key',
   [IntegrationType.SYNCTHING]: 'X-API-Key',
   [IntegrationType.PULSE]: 'X-API-Token',
+  [IntegrationType.HEALTHCHECKS]: 'X-Api-Key',
+  [IntegrationType.PAPERLESS]: 'Authorization',
+  [IntegrationType.JELLYSEERR]: 'X-Api-Key',
+  [IntegrationType.BAZARR]: 'X-API-KEY',
 };
 
 // Services that read their API key from one specific query parameter, so there is nothing to ask the user.
@@ -274,7 +400,31 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Navidrome', value: IntegrationType.NAVIDROME},
     {label: 'n8n', value: IntegrationType.N8N},
     {label: 'UpSnap', value: IntegrationType.UPSNAP},
+    {label: 'Speedtest Tracker', value: IntegrationType.SPEEDTEST_TRACKER},
+    {label: 'Scrutiny', value: IntegrationType.SCRUTINY},
+    {label: 'Proxmox Backup Server', value: IntegrationType.PROXMOX_BACKUP_SERVER},
+    {label: 'UniFi Network', value: IntegrationType.UNIFI},
     {label: 'Home Assistant', value: IntegrationType.HOME_ASSISTANT},
+    {label: 'NUT (Network UPS Tools)', value: IntegrationType.NUT},
+    {label: 'Healthchecks', value: IntegrationType.HEALTHCHECKS},
+    {label: 'Paperless-ngx', value: IntegrationType.PAPERLESS},
+    {label: 'Jellyseerr / Seerr', value: IntegrationType.JELLYSEERR},
+    {label: 'Docker Engine', value: IntegrationType.DOCKER},
+    {label: 'authentik', value: IntegrationType.AUTHENTIK},
+    {label: 'Grafana', value: IntegrationType.GRAFANA},
+    {label: 'Vaultwarden', value: IntegrationType.VAULTWARDEN},
+    {label: 'Frigate', value: IntegrationType.FRIGATE},
+    {label: 'MQTT broker', value: IntegrationType.MQTT},
+    {label: 'Headscale', value: IntegrationType.HEADSCALE},
+    {label: 'Tailscale', value: IntegrationType.TAILSCALE},
+    {label: 'WireGuard (wg-easy)', value: IntegrationType.WG_EASY},
+    {label: 'Backrest', value: IntegrationType.BACKREST},
+    {label: 'Beszel', value: IntegrationType.BESZEL},
+    {label: 'NetAlertX', value: IntegrationType.NETALERTX},
+    {label: 'CrowdSec', value: IntegrationType.CROWDSEC},
+    {label: 'Dockge', value: IntegrationType.DOCKGE},
+    {label: 'Bazarr', value: IntegrationType.BAZARR},
+    {label: 'Homebox', value: IntegrationType.HOMEBOX},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
@@ -318,7 +468,7 @@ export class AddIntegrationDialogComponent implements OnInit {
   form = this.fb.group({
     name: ['', Validators.required],
     type: [IntegrationType.ADGUARD_HOME, Validators.required],
-    url: ['', [Validators.required, Validators.pattern('https?://.+')]],
+    url: ['', [Validators.required, urlForType]],
     authType: [IntegrationAuthType.BASIC, Validators.required],
 
     authCredentials: this.fb.group({
@@ -328,7 +478,10 @@ export class AddIntegrationDialogComponent implements OnInit {
       headerName: ['X-API-Key'],
       headerValue: [''],
       paramName: ['apikey'],
-      paramValue: ['']
+      paramValue: [''],
+      caCertificate: [''],
+      clientCertificate: [''],
+      clientKey: ['']
     }),
 
     ignoreTls: [false],
@@ -342,7 +495,8 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get usesSingleSecret(): boolean {
     const type = this.form.get('type')?.value;
-    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS || type === IntegrationType.PIHOLE;
+    return type === IntegrationType.UPTIME_KUMA || type === IntegrationType.TRUENAS || type === IntegrationType.PIHOLE
+      || type === IntegrationType.VAULTWARDEN;
   }
 
   /** Setup notes for the chosen type, so users can see where to find the key without leaving the form. */
@@ -411,7 +565,9 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get secretLabel(): string {
     if (this.usesSingleSecret) {
-      return this.form.get('type')?.value === IntegrationType.PIHOLE ? 'APP.INTEGRATION_FORM.PASSWORD' : 'APP.INTEGRATION_FORM.API_KEY';
+      const type = this.form.get('type')?.value;
+      if (type === IntegrationType.VAULTWARDEN) return 'APP.INTEGRATION_FORM.ADMIN_TOKEN';
+      return type === IntegrationType.PIHOLE ? 'APP.INTEGRATION_FORM.PASSWORD' : 'APP.INTEGRATION_FORM.API_KEY';
     }
     return this.selectedAuthType === IntegrationAuthType.PROXMOX_API_TOKEN ? 'Secret' : 'APP.INTEGRATION_FORM.PASSWORD';
   }
@@ -432,6 +588,17 @@ export class AddIntegrationDialogComponent implements OnInit {
   }
 
   openForNew() {
+    this.visible.set(true);
+  }
+
+  /**
+   * A new integration with the type, address and name already filled in, for a service found by a network scan.
+   * Only the credentials are left to the user. HTTPS addresses found by a scan usually have self-signed
+   * certificates, so the certificate check starts off for them.
+   */
+  openPrefilled(type: IntegrationType, url: string, name: string) {
+    this.form.patchValue({type, url, name});
+    if (url.startsWith('https://')) this.form.get('ignoreTls')?.setValue(true);
     this.visible.set(true);
   }
 
@@ -462,8 +629,11 @@ export class AddIntegrationDialogComponent implements OnInit {
 
           // Proxmox and TrueNAS ship with a self-signed certificate.
           if (!this.isEditing()) {
-            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS);
+            this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS || type === IntegrationType.PROXMOX_BACKUP_SERVER || type === IntegrationType.UNIFI);
           }
+
+          // The address rule depends on the type (nut:// for NUT).
+          this.form.get('url')?.updateValueAndValidity({emitEvent: false});
 
           // A new integration starts with the first method of its type. When editing, the saved method
           // stays, unless the integration type no longer supports it.
@@ -521,6 +691,13 @@ export class AddIntegrationDialogComponent implements OnInit {
           paramValue: creds?.paramValue || ''
         };
         break;
+      case IntegrationAuthType.CLIENT_CERTIFICATE:
+        cleanedCredentials = {
+          caCertificate: (creds?.caCertificate || '').trim(),
+          clientCertificate: (creds?.clientCertificate || '').trim(),
+          clientKey: (creds?.clientKey || '').trim()
+        };
+        break;
       case IntegrationAuthType.NONE:
       default:
         cleanedCredentials = {};
@@ -555,6 +732,11 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   get nameError(): string | null {
     return this.validationVisible() && this.form.get('name')?.invalid ? 'APP.INTEGRATION_FORM.NAME_REQUIRED' : null;
+  }
+
+  /** An example address in the scheme of the chosen type. */
+  get urlPlaceholder(): string {
+    return this.form.get('type')?.value === IntegrationType.NUT ? 'nut://192.168.1.100:3493' : 'http://192.168.1.100:8080';
   }
 
   get urlError(): string | null {

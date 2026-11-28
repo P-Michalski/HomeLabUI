@@ -1,0 +1,85 @@
+<div class="hl-page min-h-full bg-gray-100 p-4 pb-16 md:p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.CAPACITY.TITLE' | translate }}</h1>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.CAPACITY.INTRO' | translate }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+      </div>
+    </div>
+
+    @if (report(); as data) {
+      @if (!data.resources.length) {
+        <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">{{ 'APP.CAPACITY.EMPTY' | translate }}</div>
+      } @else {
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+            <div class="text-xs text-gray-500">{{ 'APP.CAPACITY.STORAGES' | translate }}</div>
+            <div class="text-xl font-bold text-gray-900">{{ data.resources.length }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+            <div class="text-xs text-gray-500">{{ 'APP.CAPACITY.WARNING' | translate }}</div>
+            <div class="text-xl font-bold" [class]="counts().warning ? 'text-amber-600' : 'text-gray-900'">{{ counts().warning }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 bg-white p-3 text-center shadow-sm">
+            <div class="text-xs text-gray-500">{{ 'APP.CAPACITY.BAD' | translate }}</div>
+            <div class="text-xl font-bold" [class]="counts().bad ? 'text-red-600' : 'text-gray-900'">{{ counts().bad }}</div>
+          </div>
+        </div>
+      }
+
+      <ul class="m-0 flex list-none flex-col gap-2 p-0">
+        @for (r of data.resources; track id(r)) {
+          <li class="rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+            <button type="button" class="flex w-full cursor-pointer flex-col gap-1.5 border-0 bg-transparent p-0 text-left"
+                    [attr.aria-expanded]="expanded() === id(r)" (click)="toggle(r)">
+              <span class="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+                <span class="min-w-0">
+                  <span class="font-semibold text-gray-900">{{ r.kind === 'DISK' ? ('APP.CAPACITY.LIBRARY_DISK' | translate) : r.label }}</span>
+                  <span class="ml-2 text-xs text-gray-500">{{ r.integrationName }} · {{ ('APP.CAPACITY.KIND.' + r.kind) | translate }}</span>
+                </span>
+                <span class="text-sm text-gray-700">{{ size(r.used) }} / {{ size(r.total) }} · <b>{{ percent(r.percent) }}</b></span>
+              </span>
+              <span class="block h-2 w-full overflow-hidden rounded-full bg-gray-200" role="img"
+                    [attr.aria-label]="('APP.CAPACITY.USED' | translate) + ' ' + percent(r.percent)">
+                <span class="block h-full rounded-full" [class]="barClass(r)" [style.width.%]="r.percent"></span>
+              </span>
+              <span class="text-sm" [class]="r.status === 'BAD' ? 'text-red-600' : r.status === 'WARNING' ? 'text-amber-700' : 'text-gray-600'">
+                @switch (r.trend) {
+                  @case ('GROWING') {
+                    @let d = days(r);
+                    <i class="pi pi-arrow-up-right text-xs" aria-hidden="true"></i>
+                    {{ 'APP.CAPACITY.GROWS' | translate: {amount: size(r.perDay ?? 0)} }} ·
+                    {{ 'APP.CAPACITY.FULL_ON' | translate: {date: date(r.fullAt)} }} ({{ d.key | translate: {count: d.count} }})
+                  }
+                  @case ('STEADY') {<i class="pi pi-minus text-xs" aria-hidden="true"></i> {{ 'APP.CAPACITY.STEADY' | translate }}}
+                  @case ('SHRINKING') {<i class="pi pi-arrow-down-right text-xs" aria-hidden="true"></i> {{ 'APP.CAPACITY.SHRINKING' | translate: {amount: size(-(r.perDay ?? 0))} }}}
+                  @default {<i class="pi pi-hourglass text-xs" aria-hidden="true"></i> {{ 'APP.CAPACITY.COLLECTING' | translate }}}
+                }
+                @if (r.serviceEstimate) {
+                  <span class="text-gray-500"> · {{ 'APP.CAPACITY.SERVICE_ESTIMATE' | translate: {date: date(r.serviceEstimate)} }}</span>
+                }
+              </span>
+            </button>
+            @if (expanded() === id(r)) {
+              <div class="mt-2">
+                @if (r.times.length >= 2) {
+                  <app-history-chart [title]="'APP.CAPACITY.CHART' | translate" [times]="r.times" [series]="chart(r).series"
+                                     [format]="formatPercent" [maxValue]="100" [fill]="true"></app-history-chart>
+                } @else {
+                  <div class="py-3 text-center text-sm text-gray-500">{{ 'APP.CAPACITY.TOO_LITTLE' | translate }}</div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      <p class="m-0 text-xs text-gray-500">{{ 'APP.CAPACITY.HELP' | translate }}</p>
+    } @else if (failed()) {
+      <div class="rounded-lg border border-red-200 bg-white p-6 text-center text-sm text-red-600">{{ 'APP.CAPACITY.FAILED' | translate }}</div>
+    } @else {
+      <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500"><i class="pi pi-spin pi-spinner"></i></div>
+    }
+  </div>
+</div>

@@ -19,13 +19,16 @@ export class WidgetDataService {
   /** Fires after any widget action succeeds, so widgets showing the same service can refresh. */
   readonly actionExecuted$ = this.actionExecutedSubject.asObservable();
 
-  getWidgetData<T>(widgetId: string): Observable<T> {
-    return this.http.get<T>(`${this.apiUrl}/${widgetId}/data`);
+  /** The widget's data. The server shares answers for a few seconds between tabs; fresh skips that, for retries. */
+  getWidgetData<T>(widgetId: string, fresh = false): Observable<T> {
+    return this.http.get<T>(`${this.apiUrl}/${widgetId}/data`, fresh ? {params: {fresh: true}} : {});
   }
 
   /** What a widget would show, without adding it to a dashboard. */
-  previewWidgetData<T>(integrationId: string, type: string): Observable<T> {
-    return this.http.get<T>(`${this.apiUrl}/preview`, {params: new HttpParams().set('integrationId', integrationId).set('type', type)});
+  previewWidgetData<T>(integrationId: string, type: string, pluginWidget?: string): Observable<T> {
+    let params = new HttpParams().set('integrationId', integrationId).set('type', type);
+    if (pluginWidget) params = params.set('pluginWidget', pluginWidget);
+    return this.http.get<T>(`${this.apiUrl}/preview`, {params});
   }
 
   getWidgetOptions(widgetId: string): Observable<WidgetOption[]> {

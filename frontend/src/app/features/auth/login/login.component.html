@@ -63,18 +63,17 @@
                   [disabled]="loginForm.invalid"
                   class="mt-1 w-full" styleClass="w-full"></p-button>
 
-        <div class="text-center mt-1 text-sm text-surface-600 dark:text-surface-400">
-          {{ 'AUTH.LOGIN.NO_ACCOUNT' | translate }} <a routerLink="/register"
-                                                       class="text-primary hover:underline font-semibold cursor-pointer"
-                                                       haptic="selection">
-          {{ 'AUTH.LOGIN.REGISTER_LINK' | translate }}</a>
-        </div>
+        <p class="m-0 mt-1 text-center text-sm text-surface-600 dark:text-surface-400">{{ 'AUTH.LOGIN.NO_ACCOUNT' | translate }}</p>
 
         <p-divider align="center" styleClass="my-1">
           <span class="text-surface-500 text-sm">{{ 'COMMON.OR' | translate }}</span>
         </p-divider>
 
         <div class="flex flex-col gap-3">
+          @if (passkeySupported) {
+            <p-button [label]="('AUTH.LOGIN.BTN_PASSKEY' | translate)" icon="pi pi-key" [outlined]="true" haptic="selection"
+                      [loading]="passkeyLoading()" styleClass="w-full" (onClick)="signInWithPasskey()"></p-button>
+          }
           <p-button [label]="('AUTH.LOGIN.BTN_GITHUB' | translate)" icon="pi pi-github" severity="contrast"
                     [outlined]="true" haptic="selection"
                     styleClass="w-full" (onClick)="loginWithGithub()"></p-button>
@@ -107,10 +106,18 @@
     @if (currentStep() === 'MFA') {
       <form [formGroup]="mfaForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4 items-center text-center mt-2">
         <p class="text-surface-600 dark:text-surface-400 text-sm mb-2">{{ 'AUTH.MFA.DESC' | translate }}</p>
-        <p-inputOtp formControlName="mfaCode" [length]="6" styleClass="mb-4" autofocus></p-inputOtp>
+        @if (useBackupCode()) {
+          <input pInputText formControlName="backupCode" autocomplete="one-time-code" class="w-full text-center font-mono"
+                 [attr.aria-label]="'AUTH.MFA.BACKUP_LABEL' | translate" [placeholder]="'AUTH.MFA.BACKUP_PLACEHOLDER' | translate"/>
+        } @else {
+          <p-inputOtp formControlName="mfaCode" [length]="6" styleClass="mb-4" autofocus></p-inputOtp>
+        }
         <p-button type="submit" [label]="('AUTH.MFA.BTN_VERIFY' | translate)" [loading]="isLoading()"
-                  [disabled]="mfaForm.invalid"
+                  [disabled]="useBackupCode() ? !mfaForm.value.backupCode : mfaForm.controls.mfaCode.invalid"
                   styleClass="w-full"></p-button>
+        <button type="button" class="cursor-pointer border-0 bg-transparent text-sm text-primary hover:underline" (click)="toggleBackupCode()">
+          {{ (useBackupCode() ? 'AUTH.MFA.USE_APP' : 'AUTH.MFA.USE_BACKUP') | translate }}
+        </button>
         <p-button [label]="('AUTH.MFA.BTN_BACK' | translate)" icon="pi pi-arrow-left" severity="secondary"
                   [text]="true"
                   haptic="soft"

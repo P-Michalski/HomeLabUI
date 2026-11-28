@@ -43,12 +43,29 @@ public class Integration {
     // albo: {"token": "abcde"}
     // albo: {"headerName": "X-API-Key", "token": "abcde"}
     @Convert(converter = AttributeEncryptor.class)
-    @Column(name = "auth_credentials", length = 2048)
+    // TEXT: client certificates and keys (PEM) do not fit in a short column once encrypted.
+    @Column(name = "auth_credentials", columnDefinition = "TEXT")
     private String authCredentials;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> settings;
+
+    /** When the secret (password, key or token) was last set; the age shown in the secret overview. */
+    @Column(name = "credentials_changed_at")
+    private ZonedDateTime credentialsChangedAt;
+
+    /** When the secret stops working, if known. */
+    @Column(name = "credentials_expire_at")
+    private ZonedDateTime credentialsExpireAt;
+
+    /** MANUAL when an administrator entered the expiry, SERVICE when the service reported it. */
+    @Column(name = "credentials_expiry_source", length = 10)
+    private String credentialsExpirySource;
+
+    /** Replace the secret every this many days; null for no rotation policy. */
+    @Column(name = "rotation_days")
+    private Integer rotationDays;
 
     @Builder.Default
     @Column(name = "is_active", nullable = false)

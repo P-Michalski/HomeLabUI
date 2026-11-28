@@ -2,6 +2,7 @@ import {computed, inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {catchError, interval, Observable, of, startWith, Subscription, switchMap} from 'rxjs';
 import {environment} from '../../../../environments/environment';
+import {LiveService} from '../live/live.service';
 
 const READ_EVERY_MS = 30_000;
 /** The source name of "this integration could not be checked"; its title holds the error reason. */
@@ -28,12 +29,14 @@ export interface Problem {
  * Shows the problem log kept by the backend.
  *
  * The backend checks every integration once a minute, also while no browser is open. While a dashboard or
- * the log is open, this service reads the open problems every 30 seconds; "check now" asks the backend
- * to check right away. Accepted problems stay in the log but no longer count as new.
+ * the log is open, the backend sends the open problems over the live stream whenever they change; only while the
+ * stream is down does this service read them every 30 seconds. "Check now" asks the backend to check right away.
+ * Accepted problems stay in the log but no longer count as new.
  */
 @Injectable({providedIn: 'root'})
 export class ProblemsService {
   private http = inject(HttpClient);
+  private live = inject(LiveService);
   private api = `${environment.apiUrl}/problems`;
   private polling?: Subscription;
   private users = 0;
@@ -48,6 +51,14 @@ export class ProblemsService {
   readonly acknowledged = computed(() => sortBySeverity(this.open().filter(problem => !!problem.acknowledgedAt)));
   readonly count = computed(() => this.active().length);
   readonly badCount = computed(() => this.active().filter(problem => problem.severity === 'bad').length);
+
+  constructor() {
+    this.live.problems$.subscribe(open => {
+      this.open.set(open);
+      this.lastCheck.set(new Date());
+      this.checked.set(true);
+    });
+  }
 
   /** Starts reading while at least one view (dashboard, kiosk, problem log) needs it. */
   start() {
@@ -95,7 +106,11 @@ export class ProblemsService {
 
   private poll(checkFirst: boolean) {
     this.polling?.unsubscribe();
-    this.polling = interval(READ_EVERY_MS).pipe(startWith(-1), switchMap((tick: number) => this.read(checkFirst && tick === -1))).subscribe(open => {
+    // The first read always happens; later ones only while the live stream is down.
+    this.polling = interval(READ_EVERY_MS).pipe(
+      startWith(-1),
+      switchMap((tick: number) => tick === -1 || !this.live.connected() ? this.read(checkFirst && tick === -1) : of(null)),
+    ).subscribe(open => {
       if (open) {
         this.open.set(open);
         this.lastCheck.set(new Date());

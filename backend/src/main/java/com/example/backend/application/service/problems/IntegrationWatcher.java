@@ -1,5 +1,6 @@
 package com.example.backend.application.service.problems;
 
+import com.example.backend.application.service.secrets.SecretService;
 import com.example.backend.application.dto.problems.ProblemDtos.CheckedSource;
 import com.example.backend.application.dto.problems.ProblemDtos.Report;
 import com.example.backend.application.dto.problems.ProblemDtos.SyncRequest;
@@ -26,6 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
@@ -43,6 +46,7 @@ import java.util.function.Consumer;
 @Service
 public class IntegrationWatcher {
     public static final String UNREACHABLE = "UNREACHABLE";
+    public static final String PLUGIN_SOURCE = "PLUGIN";
     private static final int PARALLEL_CHECKS = 8;
     private static final Duration CHECK_TIMEOUT = Duration.ofSeconds(45);
     /** "Check now" from several open dashboards at once runs one check, not one each. */
@@ -232,13 +236,36 @@ public class IntegrationWatcher {
                 Object data = jsonMapper.convertValue(adapter.getWidgetData(probe, integration), Object.class);
                 checked.add(new CheckedSource(integration.getId(), source.widgetType().name()));
                 for (ProblemSources.Found found : source.read().apply(data)) {
-                    reports.add(new Report(integration.getId() + "|" + source.widgetType().name() + "|" + ProblemSources.stableTitle(found.title()),
+                    String identity = found.key() != null ? "key:" + found.key() : ProblemSources.stableTitle(found.title());
+                    reports.add(new Report(integration.getId() + "|" + source.widgetType().name() + "|" + identity,
                             integration.getId(), integration.getName(), source.widgetType().name(), found.severity(), found.title(), found.detail()));
                 }
             } catch (RuntimeException e) {
                 if (failure == null) failure = Failure.of(e);
             }
         }
+
+        // Checks the integration defines itself (plugins).
+        try {
+            adapter.problems(integration).ifPresent(found -> {
+                for (ProblemSources.Found problem : found) {
+                    String identity = problem.key() != null ? "key:" + problem.key() : ProblemSources.stableTitle(problem.title());
+                    reports.add(new Report(integration.getId() + "|" + PLUGIN_SOURCE + "|" + identity, integration.getId(), integration.getName(),
+                            PLUGIN_SOURCE, problem.severity(), problem.title(), problem.detail()));
+                }
+                checked.add(new CheckedSource(integration.getId(), PLUGIN_SOURCE));
+            });
+        } catch (RuntimeException e) {
+            if (failure == null) failure = Failure.of(e);
+        }
+
+        // The secret: expired, expiring soon or due for rotation. Known without asking the service.
+        ZonedDateTime now = ZonedDateTime.ofInstant(clock.instant(), ZoneId.systemDefault());
+        SecretService.problem(integration, now).ifPresent(problem -> reports.add(new Report(
+                integration.getId() + "|" + SecretService.SOURCE + "|key:secret",
+                integration.getId(), integration.getName(), SecretService.SOURCE,
+                problem.severity(), problem.title(), problem.detail())));
+        checked.add(new CheckedSource(integration.getId(), SecretService.SOURCE));
 
         long millis = Duration.between(start, clock.instant()).toMillis();
         if (failure != null) {

@@ -1,18 +1,20 @@
-<figure class="m-0 min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" [class]="fill() ? 'flex h-full flex-col' : ''">
-  <figcaption class="flex flex-wrap items-center justify-between gap-x-3 text-xs font-medium text-gray-500">
-    <span>{{ title() | wt }}</span>
-    @if (series().length > 1) {
-      <span class="flex items-center gap-3">
-        @for (line of series(); track line.label; let i = $index) {
-          <span class="flex items-center gap-1">
-            <span class="h-0.5 w-3 rounded" [class]="seriesFills[i]"></span>{{ line.label | wt }}
-          </span>
-        }
-      </span>
-    }
+<figure class="m-0 min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5" [class]="fill() ? 'flex h-full flex-col' : ''">
+  <!-- Title and the top of the scale share the first line; the legend, when there is one, gets a short second
+       line of its own, so neither ever sits on the plot or runs out of the card. -->
+  <figcaption class="flex min-w-0 items-baseline justify-between gap-2 text-xs font-medium text-gray-500">
+    <span class="min-w-0 truncate">{{ title() | wt }}</span>
+    <span class="shrink-0 font-mono text-[10px] leading-none text-gray-500">{{ format()(top()) }}</span>
   </figcaption>
-
-  <div class="relative mt-1 cursor-crosshair" [class]="fill() ? 'min-h-16 flex-1' : 'h-16'" role="img" [attr.aria-label]="summary()"
+  @if (series().length > 1) {
+    <div class="mt-0.5 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-[10px] leading-tight text-gray-500">
+      @for (line of series(); track line.label; let i = $index) {
+        <span class="flex min-w-0 items-center gap-1" [title]="line.label | wt">
+          <span class="h-0.5 w-2.5 shrink-0 rounded" [class]="seriesFills[i]"></span><span class="truncate">{{ line.label | wt }}</span>
+        </span>
+      }
+    </div>
+  }
+  <div class="relative mt-1 cursor-crosshair" [class]="fill() ? 'min-h-8 flex-1' : 'h-14'" role="img" [attr.aria-label]="summary()"
        (pointermove)="onPointerMove($event)" (pointerleave)="hoverIndex.set(null)">
     <svg class="absolute inset-0 h-full w-full overflow-visible" [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
       <line x1="0" x2="100" y1="40" y2="40" class="stroke-gray-300" stroke-width="1" vector-effect="non-scaling-stroke"></line>
@@ -22,8 +24,6 @@
                   vector-effect="non-scaling-stroke" [class]="seriesStrokes[i]"></polyline>
       }
     </svg>
-
-    <span class="pointer-events-none absolute right-0 top-0 font-mono text-[10px] leading-none text-gray-500">{{ format()(top()) }}</span>
 
     @if (hover(); as point) {
       <div class="pointer-events-none absolute inset-y-0 w-px bg-gray-400" [style.left.%]="point.leftPercent"></div>
@@ -46,8 +46,8 @@
     }
   </div>
 
-  <div class="mt-0.5 flex justify-between font-mono text-[10px] text-gray-400">
-    <span>{{ startLabel() }}</span>
-    <span>{{ endLabel() }}</span>
+  <div class="mt-0.5 flex min-w-0 shrink-0 justify-between gap-2 whitespace-nowrap font-mono text-[10px] leading-tight text-gray-400">
+    <span class="min-w-0 truncate">{{ startLabel() }}</span>
+    <span class="min-w-0 truncate text-right">{{ endLabel() }}</span>
   </div>
 </figure>

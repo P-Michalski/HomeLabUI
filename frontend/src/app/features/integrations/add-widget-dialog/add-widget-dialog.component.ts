@@ -11,6 +11,8 @@ import {TreeNode} from 'primeng/api';
 import {STANDALONE_WIDGETS, StandaloneWidgetDefinition, WIDGET_CATALOG, WidgetDefinition} from '../../../core/constants/widget-catalog';
 import {Router} from '@angular/router';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
+import {IntegrationType} from '../../../core/models/integrations/integration.model';
+import {PluginService, pluginWidgetDefinitions} from '../../../core/services/plugins/plugin.service';
 import {DataWidgetComponent} from '../shared/data-widget/data-widget.component';
 import {INTEGRATION_LABELS} from '../new-dashboard-dialog/new-dashboard-dialog.component';
 
@@ -30,8 +32,7 @@ interface Selection {
 
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 
-import {translateWidgetText} from '../../../core/i18n/widget-text';
-import {WIDGET_TEXT_PL} from '../../../../assets/i18n/pl/widget-text';
+import {translateWidgetText, widgetTexts} from '../../../core/i18n/widget-text';
 import {WidgetTextPipe} from '../../../shared/pipes/widget-text.pipe';
 
 @Component({
@@ -56,6 +57,9 @@ export class AddWidgetDialogComponent implements OnInit {
   private integrationService = inject(IntegrationService);
   private dashboardService = inject(DashboardService);
   private router = inject(Router);
+  private pluginService = inject(PluginService);
+  /** The widgets of every installed plugin. */
+  private pluginWidgets = computed(() => pluginWidgetDefinitions(this.pluginService.plugins()));
   private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
   private i18n = inject(TranslateService);
 
@@ -69,15 +73,16 @@ export class AddWidgetDialogComponent implements OnInit {
   private choices = computed<WidgetChoice[]>(() =>
     [...this.integrations()]
       .sort((a, b) => a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}))
-      .flatMap(integration => WIDGET_CATALOG
-        .filter(widget => widget.integrationType === integration.type)
+      .flatMap(integration => (integration.type === IntegrationType.PLUGIN
+        ? this.pluginWidgets().filter(widget => widget.plugin === integration.plugin)
+        : WIDGET_CATALOG.filter(widget => widget.integrationType === integration.type))
         .map(widget => ({
           key: `${integration.id}:${widget.type}`,
           integration,
           widget,
-          // Both languages, so a search finds a widget by its English or its Polish name.
+          // English and the current language, so a search finds a widget by either name.
           searchText: [widget.name, widget.description, widget.category, integration.name, INTEGRATION_LABELS[integration.type],
-            WIDGET_TEXT_PL[widget.name], widget.description && WIDGET_TEXT_PL[widget.description], WIDGET_TEXT_PL[widget.category]]
+            widgetTexts()[widget.name], widget.description && widgetTexts()[widget.description], widgetTexts()[widget.category]]
             .join(' ')
             .toLowerCase(),
         }))));
@@ -121,6 +126,7 @@ export class AddWidgetDialogComponent implements OnInit {
   }
 
   public loadData() {
+    this.pluginService.load();
     this.integrationService.getAllowedIntegrations().subscribe(integrations => this.integrations.set(integrations));
   }
 
@@ -165,7 +171,7 @@ export class AddWidgetDialogComponent implements OnInit {
       positionY: 0,
       width: choice.widget.defaultWidth,
       height: choice.widget.defaultHeight,
-      settings: {}
+      settings: choice.widget.pluginWidget ? {plugin: choice.widget.plugin, pluginWidget: choice.widget.pluginWidget} : {}
     }).subscribe(() => {
       this.widgetAdded.emit();
       this.close();

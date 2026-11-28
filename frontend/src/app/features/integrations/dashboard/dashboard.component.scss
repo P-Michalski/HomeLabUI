@@ -109,6 +109,107 @@ gridster {
   opacity: 0.7;
 }
 
+// The toolbar lines up with the side navigation's header: same height, same border, the card colour.
+:host ::ng-deep .dashboard-toolbar.p-toolbar {
+  min-height: 3.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--hl-gray-200));
+  border-radius: 0;
+  background: rgb(var(--hl-card));
+  box-shadow: none;
+}
+
+.board-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  padding: 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--p-text-color);
+}
+
+.board-name-input {
+  width: 14rem;
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.toolbar-divider {
+  height: 1.5rem;
+  width: 1px;
+  background: rgb(var(--hl-gray-200));
+}
+
+// "Live": a quiet status pill, not a button.
+.live-chip {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.65rem;
+  border: 1px solid rgb(var(--hl-gray-200));
+  border-radius: 999px;
+  color: rgb(var(--hl-gray-500));
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.live-chip__dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--hl-gray-400));
+}
+
+.live-chip--on {
+  color: var(--p-text-color);
+
+  .live-chip__dot {
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgb(34 197 94 / 0.2);
+  }
+}
+
+// Widget header tools: small, quiet, and coloured only on hover.
+.widget-tool {
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-button-border-radius, 0.375rem);
+  background: transparent;
+  color: rgb(var(--hl-gray-400));
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(var(--hl-gray-100));
+    color: var(--p-text-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.widget-tool--danger:hover {
+  color: rgb(var(--hl-red-500));
+}
+
 // On a phone the toolbar buttons show only their icons, so the bar stays one row in edit mode too.
 @media (max-width: 640px) {
   :host ::ng-deep .dashboard-toolbar .p-toolbar-group-end .p-button-label {
@@ -117,5 +218,41 @@ gridster {
 
   :host ::ng-deep .dashboard-toolbar .p-toolbar-group-end .p-button {
     gap: 0;
+  }
+
+  .live-chip__label,
+  .toolbar-divider {
+    display: none;
+  }
+
+  .board-name-input {
+    width: 9rem;
+  }
+}
+
+// The board's icon in edit mode: the same square as in the navigation, a button that opens the icon list.
+.board-icon-button {
+  display: flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgb(var(--hl-gray-300));
+  border-radius: 0.5rem;
+  background: rgb(var(--hl-gray-100));
+  color: rgb(var(--hl-gray-700));
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+    color: var(--p-primary-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
   }
 }

@@ -1,10 +1,9 @@
-import {Component, computed, ElementRef, HostListener, inject, signal} from '@angular/core';
+import {Component, computed, ElementRef, HostListener, inject, input, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Router} from '@angular/router';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
 import {UserProfileComponent} from '../user-profile/user-profile.component';
-import {UserSecurityComponent} from '../user-security/user-security.component';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {PopoverModule} from 'primeng/popover';
 import {AvatarModule} from 'primeng/avatar';
@@ -12,7 +11,7 @@ import {DividerModule} from 'primeng/divider';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
 import {TranslatePipe} from '@ngx-translate/core';
-import {LanguageService} from '../../../core/services/language.service';
+import {TourService} from '../../../core/services/tour.service';
 
 @Component({
   selector: 'app-user-menu',
@@ -25,7 +24,6 @@ import {LanguageService} from '../../../core/services/language.service';
     AvatarModule,
     DividerModule,
     UserProfileComponent,
-    UserSecurityComponent,
     HapticDirective
   ],
   templateUrl: './user-menu.component.html',
@@ -36,7 +34,9 @@ export class UserMenuComponent {
   private eRef = inject(ElementRef);
   private haptics = inject(HapticsService);
   private router = inject(Router);
-  languageService = inject(LanguageService);
+
+  /** Only the avatar, for the folded side navigation. */
+  compact = input(false);
 
   user = this.authService.currentUser;
   userInitials = computed(() => {
@@ -73,6 +73,20 @@ export class UserMenuComponent {
     this.isMenuOpen.set(false);
     popover.hide();
     this.router.navigate(['/options']);
+  }
+
+  openSecurityPage() {
+    this.settingsVisible.set(false);
+    this.router.navigate(['/security']);
+  }
+
+  private tour = inject(TourService);
+
+  /** Starts the tour again on the dashboard, where most of what it points at is. */
+  openTour(popover: any) {
+    this.isMenuOpen.set(false);
+    popover.hide();
+    this.router.navigate(['/dashboard']).then(() => setTimeout(() => this.tour.start(), 600));
   }
 
   openPage(popover: any, path: string) {

@@ -6,7 +6,8 @@ export enum IntegrationAuthType {
   QUERY_PARAM = 'QUERY_PARAM',
   PROXMOX_API_TOKEN = 'PROXMOX_API_TOKEN',
   SESSION_COOKIE_FLOW = 'SESSION_COOKIE_FLOW',
-  WEBSOCKET_AUTH = 'WEBSOCKET_AUTH'
+  WEBSOCKET_AUTH = 'WEBSOCKET_AUTH',
+  CLIENT_CERTIFICATE = 'CLIENT_CERTIFICATE'
 }
 
 export enum IntegrationType {
@@ -45,7 +46,33 @@ export enum IntegrationType {
   NAVIDROME = 'NAVIDROME',
   N8N = 'N8N',
   UPSNAP = 'UPSNAP',
+  SPEEDTEST_TRACKER = 'SPEEDTEST_TRACKER',
+  SCRUTINY = 'SCRUTINY',
+  PROXMOX_BACKUP_SERVER = 'PROXMOX_BACKUP_SERVER',
+  UNIFI = 'UNIFI',
   HOME_ASSISTANT = 'HOME_ASSISTANT',
+  NUT = 'NUT',
+  HEALTHCHECKS = 'HEALTHCHECKS',
+  PAPERLESS = 'PAPERLESS',
+  JELLYSEERR = 'JELLYSEERR',
+  DOCKER = 'DOCKER',
+  AUTHENTIK = 'AUTHENTIK',
+  GRAFANA = 'GRAFANA',
+  VAULTWARDEN = 'VAULTWARDEN',
+  FRIGATE = 'FRIGATE',
+  MQTT = 'MQTT',
+  HEADSCALE = 'HEADSCALE',
+  TAILSCALE = 'TAILSCALE',
+  WG_EASY = 'WG_EASY',
+  BACKREST = 'BACKREST',
+  BESZEL = 'BESZEL',
+  NETALERTX = 'NETALERTX',
+  CROWDSEC = 'CROWDSEC',
+  DOCKGE = 'DOCKGE',
+  BAZARR = 'BAZARR',
+  HOMEBOX = 'HOMEBOX',
+  /** Added from a declarative plugin; IntegrationResponse.plugin names it. */
+  PLUGIN = 'PLUGIN',
   CUSTOM = 'CUSTOM'
 }
 
@@ -84,4 +111,6 @@ export interface IntegrationResponse {
   authType: IntegrationAuthType;
 
   isActive: boolean;
+  /** The plugin an integration of type PLUGIN was added from. */
+  plugin?: string | null;
 }

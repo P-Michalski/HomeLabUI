@@ -1,0 +1,350 @@
+<div class="hl-page min-h-full bg-gray-100 p-4 pb-16 md:p-6">
+  <div class="mx-auto flex max-w-6xl flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.USERS.TITLE' | translate }}</h1>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.USERS.INTRO' | translate }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <p-button [label]="'APP.USERS.INVITE' | translate" icon="pi pi-link" severity="secondary" [outlined]="true" (onClick)="openInvite()"/>
+        <p-button [label]="'APP.USERS.ADD' | translate" icon="pi pi-user-plus" (onClick)="openCreate()"/>
+      </div>
+    </div>
+
+    @if (error(); as message) {
+      <div class="flex items-start justify-between gap-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <span><i class="pi pi-exclamation-circle"></i> {{ message | translate }}</span>
+        <button type="button" class="cursor-pointer border-0 bg-transparent text-red-700" (click)="error.set(null)"
+                [attr.aria-label]="'APP.USERS.CLOSE' | translate"><i class="pi pi-times"></i></button>
+      </div>
+    }
+
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex gap-1" role="tablist">
+        @for (t of ['users', 'invitations']; track t) {
+          <button type="button" role="tab" [attr.aria-selected]="tab() === t" (click)="tab.set($any(t))"
+                  class="cursor-pointer rounded border-0 px-3 py-1.5 text-sm font-semibold"
+                  [class]="tab() === t ? 'bg-white text-gray-900 shadow-sm' : 'bg-transparent text-gray-500 hover:bg-gray-50'">
+            <i class="pi text-xs" [class]="t === 'users' ? 'pi-users' : 'pi-link'"></i>
+            {{ (t === 'users' ? 'APP.USERS.TAB_USERS' : 'APP.USERS.TAB_INVITATIONS') | translate }}
+            <span class="ml-1 text-xs text-gray-500">{{ t === 'users' ? users().length : pendingInvitations() }}</span>
+          </button>
+        }
+      </div>
+      @if (tab() === 'users') {
+        <input type="search" class="ml-auto w-64 rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800"
+               [placeholder]="'APP.USERS.SEARCH' | translate" [attr.aria-label]="'APP.USERS.SEARCH' | translate"
+               [value]="query()" (input)="query.set($any($event.target).value)"/>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+        <i class="pi pi-spin pi-spinner"></i> {{ 'APP.USERS.LOADING' | translate }}
+      </div>
+    } @else if (tab() === 'users') {
+      <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_USER' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_ROLE' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_STATE' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_LAST_LOGIN' | translate }}</th>
+              <th class="px-3 py-2 text-right font-semibold"><span class="sr-only">{{ 'APP.USERS.COL_ACTIONS' | translate }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of shownUsers(); track user.id) {
+              <tr class="border-b border-gray-100 last:border-0" [class.opacity-60]="busy() === user.id">
+                <td class="px-3 py-2">
+                  <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-700" aria-hidden="true">{{ initials(user) }}</span>
+                    <div class="min-w-0">
+                      <div class="truncate font-semibold text-gray-900">
+                        {{ displayName(user) }}
+                        @if (isMe(user)) {
+                          <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-normal text-gray-600">{{ 'APP.USERS.YOU' | translate }}</span>
+                        }
+                      </div>
+                      <div class="truncate text-xs text-gray-500">
+                        {{ user.username }} · {{ user.email }}
+                        @if (user.provider !== 'LOCAL') {
+                          · <i class="pi text-xs" [class]="user.provider === 'GITHUB' ? 'pi-github' : 'pi-google'" aria-hidden="true"></i>
+                          {{ user.provider === 'GITHUB' ? 'GitHub' : 'Google' }}
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-2">
+                  <select class="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800" [disabled]="isMe(user)"
+                          [attr.aria-label]="('APP.USERS.COL_ROLE' | translate) + ': ' + user.username"
+                          [value]="user.role" (change)="setRole(user, $any($event.target).value)">
+                    @for (role of roles; track role) {
+                      <option [value]="role" [selected]="role === user.role">{{ ('APP.USERS.ROLE.' + role) | translate }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="px-3 py-2">
+                  <div class="flex flex-wrap gap-1">
+                    @if (!user.enabled) {
+                      <span class="rounded bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-700"><i class="pi pi-ban text-xs"></i> {{ 'APP.USERS.STATE_DISABLED' | translate }}</span>
+                    }
+                    @if (user.locked) {
+                      <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700"><i class="pi pi-lock text-xs"></i> {{ 'APP.USERS.STATE_LOCKED' | translate }}</span>
+                    }
+                    @if (user.enabled && !user.locked) {
+                      <span class="rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700"><i class="pi pi-check text-xs"></i> {{ 'APP.USERS.STATE_ACTIVE' | translate }}</span>
+                    }
+                    @if (hasTwoStep(user)) {
+                      <span class="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700"
+                            [pTooltip]="'APP.USERS.TWO_STEP_DETAIL' | translate: {app: (user.mfaEnabled ? 'APP.USERS.YES' : 'APP.USERS.NO') | translate, passkeys: user.passkeys ?? 0}"
+                            tooltipPosition="top"><i class="pi pi-shield text-xs"></i> {{ 'APP.USERS.STATE_TWO_STEP' | translate }}</span>
+                    } @else if (user.twoStepRequired) {
+                      <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"><i class="pi pi-exclamation-triangle text-xs"></i> {{ 'APP.USERS.STATE_TWO_STEP_MISSING' | translate }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="px-3 py-2 text-gray-600">
+                  {{ user.lastLogin ? date(user.lastLogin) : ('APP.USERS.NEVER' | translate) }}
+                </td>
+                <td class="px-3 py-2">
+                  <div class="flex justify-end gap-0.5">
+                    <p-button icon="pi pi-key" severity="secondary" [text]="true" size="small" [disabled]="user.role === 'ADMIN'"
+                              [ariaLabel]="'APP.USERS.ACCESS' | translate" [pTooltip]="(user.role === 'ADMIN' ? 'APP.USERS.ACCESS_ADMIN' : 'APP.USERS.ACCESS') | translate"
+                              tooltipPosition="top" (onClick)="openAccess(user)"/>
+                    @if (user.provider === 'LOCAL') {
+                      <p-button icon="pi pi-envelope" severity="secondary" [text]="true" size="small"
+                                [ariaLabel]="'APP.USERS.RESET_LINK' | translate" [pTooltip]="'APP.USERS.RESET_LINK' | translate"
+                                tooltipPosition="top" (onClick)="resetLink(user)"/>
+                    }
+                    <p-button [icon]="user.enabled ? 'pi pi-ban' : 'pi pi-check-circle'" severity="secondary" [text]="true" size="small" [disabled]="isMe(user)"
+                              [ariaLabel]="(user.enabled ? 'APP.USERS.DISABLE' : 'APP.USERS.ENABLE') | translate"
+                              [pTooltip]="(user.enabled ? 'APP.USERS.DISABLE' : 'APP.USERS.ENABLE') | translate" tooltipPosition="top" (onClick)="toggleEnabled(user)"/>
+                    <p-button [icon]="user.locked ? 'pi pi-lock-open' : 'pi pi-lock'" severity="secondary" [text]="true" size="small" [disabled]="isMe(user)"
+                              [ariaLabel]="(user.locked ? 'APP.USERS.UNLOCK' : 'APP.USERS.LOCK') | translate"
+                              [pTooltip]="(user.locked ? 'APP.USERS.UNLOCK' : 'APP.USERS.LOCK') | translate" tooltipPosition="top" (onClick)="toggleLocked(user)"/>
+                    <p-button icon="pi pi-shield" [severity]="user.twoStepRequired ? 'info' : 'secondary'" [text]="true" size="small"
+                              [ariaLabel]="(user.twoStepRequired ? 'APP.USERS.TWO_STEP_OPTIONAL' : 'APP.USERS.TWO_STEP_REQUIRE') | translate"
+                              [pTooltip]="(user.twoStepRequired ? 'APP.USERS.TWO_STEP_OPTIONAL' : 'APP.USERS.TWO_STEP_REQUIRE') | translate"
+                              tooltipPosition="top" (onClick)="toggleTwoStepRequired(user)" data-testid="two-step-required-toggle"/>
+                    @if (hasTwoStep(user) && !isMe(user)) {
+                      <p-button icon="pi pi-replay" severity="secondary" [text]="true" size="small"
+                                [ariaLabel]="'APP.USERS.TWO_STEP_RESET' | translate" [pTooltip]="'APP.USERS.TWO_STEP_RESET' | translate"
+                                tooltipPosition="top" (onClick)="resetTwoStep(user)"/>
+                    }
+                    <p-button icon="pi pi-trash" severity="danger" [text]="true" size="small" [disabled]="isMe(user)"
+                              [ariaLabel]="'APP.USERS.DELETE' | translate" [pTooltip]="'APP.USERS.DELETE' | translate"
+                              tooltipPosition="top" (onClick)="deleting.set(user)"/>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500">{{ 'APP.USERS.NO_MATCH' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="m-0 text-xs text-gray-500">{{ 'APP.USERS.ROLES_HELP' | translate }}</p>
+    } @else {
+      <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <table class="w-full border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_FOR' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_ROLE' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_STATE' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_EXPIRES' | translate }}</th>
+              <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.COL_CREATED_BY' | translate }}</th>
+              <th class="px-3 py-2"><span class="sr-only">{{ 'APP.USERS.COL_ACTIONS' | translate }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (invitation of invitations(); track invitation.id) {
+              <tr class="border-b border-gray-100 last:border-0" [class.text-gray-400]="invitation.status !== 'PENDING'">
+                <td class="px-3 py-2">{{ invitation.email || ('APP.USERS.ANYONE_WITH_LINK' | translate) }}</td>
+                <td class="px-3 py-2">{{ ('APP.USERS.ROLE.' + invitation.role) | translate }}</td>
+                <td class="px-3 py-2">
+                  {{ ('APP.USERS.INVITATION.' + invitation.status) | translate }}
+                  @if (invitation.usedBy) {
+                    <span class="text-xs text-gray-500">({{ invitation.usedBy }})</span>
+                  }
+                </td>
+                <td class="px-3 py-2">{{ date(invitation.expiresAt) }}</td>
+                <td class="px-3 py-2">{{ invitation.createdBy ?? '—' }}</td>
+                <td class="px-3 py-2 text-right">
+                  @if (invitation.status === 'PENDING') {
+                    <p-button [label]="'APP.USERS.REVOKE' | translate" icon="pi pi-times" severity="secondary" [text]="true" size="small" (onClick)="revoke(invitation)"/>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500">{{ 'APP.USERS.NO_INVITATIONS' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="m-0 text-xs text-gray-500">{{ 'APP.USERS.INVITATIONS_HELP' | translate }}</p>
+    }
+  </div>
+</div>
+
+<!-- New account -->
+<p-dialog [header]="'APP.USERS.ADD' | translate" [visible]="createOpen()" (visibleChange)="createOpen.set($event)" [modal]="true"
+          [style]="{width: 'min(28rem, 95vw)'}" [draggable]="false">
+  <form class="flex flex-col gap-3" (ngSubmit)="create()" #createForm="ngForm">
+    <p class="m-0 text-sm text-gray-600">{{ 'APP.USERS.ADD_INTRO' | translate }}</p>
+    <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.EMAIL' | translate }}
+      <input name="email" type="email" required maxlength="100" [(ngModel)]="newUser.email" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800" autocomplete="off"/>
+    </label>
+    <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.USERNAME' | translate }}
+      <input name="username" required minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" [(ngModel)]="newUser.username"
+             class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800" autocomplete="off"/>
+      <span class="text-xs font-normal text-gray-500">{{ 'APP.USERS.USERNAME_HELP' | translate }}</span>
+    </label>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.FIRST_NAME' | translate }}
+        <input name="firstName" maxlength="50" [(ngModel)]="newUser.firstName" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800"/>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.LAST_NAME' | translate }}
+        <input name="lastName" maxlength="50" [(ngModel)]="newUser.lastName" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800"/>
+      </label>
+    </div>
+    <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.COL_ROLE' | translate }}
+      <select name="role" [(ngModel)]="newUser.role" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800">
+        @for (role of roles; track role) {
+          <option [ngValue]="role">{{ ('APP.USERS.ROLE.' + role) | translate }}</option>
+        }
+      </select>
+    </label>
+    @if (dialogError(); as message) {
+      <p class="m-0 text-sm text-red-600" role="alert">{{ message | translate }}</p>
+    }
+    <div class="flex justify-end gap-2">
+      <p-button [label]="'APP.USERS.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="createOpen.set(false)"/>
+      <p-button type="submit" [label]="'APP.USERS.CREATE' | translate" icon="pi pi-check" [disabled]="!createForm.valid"/>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Invitation -->
+<p-dialog [header]="'APP.USERS.INVITE' | translate" [visible]="inviteOpen()" (visibleChange)="inviteOpen.set($event)" [modal]="true"
+          [style]="{width: 'min(28rem, 95vw)'}" [draggable]="false">
+  <form class="flex flex-col gap-3" (ngSubmit)="sendInvite()" #inviteForm="ngForm">
+    <p class="m-0 text-sm text-gray-600">{{ 'APP.USERS.INVITE_INTRO' | translate }}</p>
+    <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.INVITE_EMAIL' | translate }}
+      <input name="email" type="email" maxlength="100" [(ngModel)]="invite.email" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800" autocomplete="off"/>
+      <span class="text-xs font-normal text-gray-500">{{ 'APP.USERS.INVITE_EMAIL_HELP' | translate }}</span>
+    </label>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.COL_ROLE' | translate }}
+        <select name="role" [(ngModel)]="invite.role" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800">
+          @for (role of roles; track role) {
+            <option [ngValue]="role">{{ ('APP.USERS.ROLE.' + role) | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-semibold">{{ 'APP.USERS.VALID_FOR' | translate }}
+        <select name="validDays" [(ngModel)]="invite.validDays" class="rounded border border-gray-300 bg-white px-2 py-1.5 font-normal text-gray-800">
+          @for (days of validities; track days) {
+            <option [ngValue]="days">{{ (days === 1 ? 'APP.USERS.DAY' : 'APP.USERS.DAYS') | translate: {count: days} }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (dialogError(); as message) {
+      <p class="m-0 text-sm text-red-600" role="alert">{{ message | translate }}</p>
+    }
+    <div class="flex justify-end gap-2">
+      <p-button [label]="'APP.USERS.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="inviteOpen.set(false)"/>
+      <p-button type="submit" [label]="'APP.USERS.MAKE_LINK' | translate" icon="pi pi-link" [disabled]="!inviteForm.valid"/>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- A link to hand over, shown once -->
+<p-dialog [header]="(shownLink()?.title ?? '') | translate" [visible]="!!shownLink()" (visibleChange)="!$event && shownLink.set(null)" [modal]="true"
+          [style]="{width: 'min(34rem, 95vw)'}" [draggable]="false">
+  @if (shownLink(); as shown) {
+    <div class="flex flex-col gap-3">
+      <p class="m-0 text-sm text-gray-600">{{ shown.hint | translate }}</p>
+      <div class="flex gap-2">
+        <input readonly class="min-w-0 flex-1 rounded border border-gray-300 bg-gray-50 px-2 py-1.5 font-mono text-xs text-gray-800"
+               [value]="shown.link" [attr.aria-label]="'APP.USERS.LINK' | translate" (focus)="$any($event.target).select()"/>
+        <p-button [label]="(copied() ? 'APP.USERS.COPIED' : 'APP.USERS.COPY') | translate" [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
+                  severity="secondary" [outlined]="true" (onClick)="copyLink()"/>
+      </div>
+      <p class="m-0 text-xs text-amber-700"><i class="pi pi-info-circle"></i> {{ 'APP.USERS.LINK_ONCE' | translate }}</p>
+      <div class="flex justify-end">
+        <p-button [label]="'APP.USERS.DONE' | translate" (onClick)="shownLink.set(null)"/>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- Access to integrations -->
+<p-dialog [header]="('APP.USERS.ACCESS_TITLE' | translate: {name: accessFor()?.username ?? ''})" [visible]="!!accessFor()"
+          (visibleChange)="!$event && accessFor.set(null)" [modal]="true" [style]="{width: 'min(36rem, 95vw)'}" [draggable]="false">
+  <div class="flex flex-col gap-3">
+    <p class="m-0 text-sm text-gray-600">{{ 'APP.USERS.ACCESS_INTRO' | translate }}</p>
+    <div class="flex flex-wrap gap-2">
+      <p-button [label]="'APP.USERS.ACCESS_ALL_READ' | translate" severity="secondary" [outlined]="true" size="small" (onClick)="setAllAccess(true, false)"/>
+      <p-button [label]="'APP.USERS.ACCESS_ALL' | translate" severity="secondary" [outlined]="true" size="small" (onClick)="setAllAccess(true, true)"/>
+      <p-button [label]="'APP.USERS.ACCESS_NONE' | translate" severity="secondary" [outlined]="true" size="small" (onClick)="setAllAccess(false, false)"/>
+    </div>
+    <div class="max-h-[50vh] overflow-y-auto rounded border border-gray-200">
+      <table class="w-full border-collapse text-sm">
+        <thead class="sticky top-0 bg-white">
+          <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
+            <th class="px-3 py-2 font-semibold">{{ 'APP.USERS.INTEGRATION' | translate }}</th>
+            <th class="px-3 py-2 text-center font-semibold">{{ 'APP.USERS.CAN_READ' | translate }}</th>
+            <th class="px-3 py-2 text-center font-semibold">{{ 'APP.USERS.CAN_EXECUTE' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of access(); track item.integrationId) {
+            <tr class="border-b border-gray-100 last:border-0">
+              <td class="px-3 py-1.5">
+                <span class="font-medium text-gray-800">{{ item.name }}</span>
+                <span class="ml-1 text-xs text-gray-500">{{ item.type }}</span>
+              </td>
+              <td class="px-3 py-1.5 text-center">
+                <input type="checkbox" [checked]="item.canRead" (change)="setAccess(item, 'canRead', $any($event.target).checked)"
+                       [attr.aria-label]="('APP.USERS.CAN_READ' | translate) + ': ' + item.name"/>
+              </td>
+              <td class="px-3 py-1.5 text-center">
+                <input type="checkbox" [checked]="item.canExecute" (change)="setAccess(item, 'canExecute', $any($event.target).checked)"
+                       [attr.aria-label]="('APP.USERS.CAN_EXECUTE' | translate) + ': ' + item.name"/>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="px-3 py-4 text-center text-gray-500">{{ 'APP.USERS.LOADING' | translate }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (dialogError(); as message) {
+      <p class="m-0 text-sm text-red-600" role="alert">{{ message | translate }}</p>
+    }
+    <div class="flex justify-end gap-2">
+      <p-button [label]="'APP.USERS.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="accessFor.set(null)"/>
+      <p-button [label]="'APP.USERS.SAVE' | translate" icon="pi pi-check" (onClick)="saveAccess()"/>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Deleting -->
+<p-dialog [header]="'APP.USERS.DELETE' | translate" [visible]="!!deleting()" (visibleChange)="!$event && deleting.set(null)" [modal]="true"
+          [style]="{width: 'min(28rem, 95vw)'}" [draggable]="false">
+  @if (deleting(); as user) {
+    <div class="flex flex-col gap-3">
+      <p class="m-0 text-sm text-gray-700">{{ 'APP.USERS.DELETE_CONFIRM' | translate: {name: user.username} }}</p>
+      <p class="m-0 text-xs text-gray-500">{{ 'APP.USERS.DELETE_HINT' | translate }}</p>
+      <div class="flex justify-end gap-2">
+        <p-button [label]="'APP.USERS.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="deleting.set(null)"/>
+        <p-button [label]="'APP.USERS.DELETE' | translate" icon="pi pi-trash" severity="danger" (onClick)="confirmDelete()"/>
+      </div>
+    </div>
+  }
+</p-dialog>

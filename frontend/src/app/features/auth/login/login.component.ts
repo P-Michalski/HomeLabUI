@@ -1,3 +1,4 @@
+import {ActivatedRoute} from '@angular/router';
 import {environment} from '../../../../environments/environment';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
@@ -16,6 +17,7 @@ import {LanguagePickerComponent} from '../../../shared/components/language-picke
 import {TranslateModule} from '@ngx-translate/core';
 import {HapticDirective} from '../../../shared/directives/haptic.directive';
 import {HapticsService} from '../../../core/services/haptics.service';
+import {passkeyCancelled, PasskeyService} from '../../../core/services/auth/passkey.service';
 
 type LoginStep = 'LOGIN' | 'MFA' | 'FORGOT_PASSWORD';
 
@@ -46,13 +48,29 @@ export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   private haptics = inject(HapticsService);
+  private passkeys = inject(PasskeyService);
+
+  /** Passkeys need a browser that supports them and a secure address (HTTPS or localhost). */
+  public passkeySupported = this.passkeys.supported();
+  public passkeyLoading = signal(false);
 
   public currentStep = signal<LoginStep>('LOGIN');
   public isLoading = signal(false);
   public errorMessage = signal<string | null>(null);
   public successMessage = signal<string | null>(null);
 
+  private route = inject(ActivatedRoute);
+
   ngOnInit() {
+    const oauthErrors: Record<string, string> = {
+      oauth_failed: 'AUTH.LOGIN.ERR_OAUTH_FAILED',
+      oauth_account_exists: 'AUTH.LOGIN.ERR_OAUTH_ACCOUNT_EXISTS',
+      invitation_required: 'AUTH.LOGIN.ERR_INVITATION_REQUIRED',
+      invitation_invalid: 'AUTH.LOGIN.ERR_INVITATION_INVALID',
+      invitation_email: 'AUTH.LOGIN.ERR_INVITATION_EMAIL',
+    };
+    const error = this.route.snapshot.queryParamMap.get('error');
+    if (error && oauthErrors[error]) this.errorMessage.set(oauthErrors[error]);
     this.mfaForm.get('mfaCode')?.valueChanges.subscribe(value => {
       this.haptics.soft();
       if (value && value.toString().length === 6) {
@@ -71,15 +89,24 @@ export class LoginComponent implements OnInit {
   });
 
   public mfaForm = this.fb.group({
-    mfaCode: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]]
+    mfaCode: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]],
+    backupCode: ['']
   });
+
+  /** Someone without the phone can sign in with one of the backup codes instead. */
+  public useBackupCode = signal(false);
+
+  toggleBackupCode() {
+    this.useBackupCode.update(value => !value);
+    this.errorMessage.set(null);
+  }
 
   public forgotPasswordForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]]
   })
 
   onSubmit() {
-    if (this.currentStep() === 'MFA' && this.mfaForm.invalid) return;
+    if (this.currentStep() === 'MFA' && (this.useBackupCode() ? !this.mfaForm.value.backupCode?.trim() : this.mfaForm.controls.mfaCode.invalid)) return;
     if (this.currentStep() === 'LOGIN' && this.loginForm.invalid) return;
 
     this.isLoading.set(true);
@@ -88,7 +115,8 @@ export class LoginComponent implements OnInit {
     const payload = {
       login: this.loginForm.value.login!,
       password: this.loginForm.value.password!,
-      mfaCode: this.currentStep() === 'MFA' ? this.mfaForm.value.mfaCode! : undefined
+      mfaCode: this.currentStep() !== 'MFA' ? undefined
+        : this.useBackupCode() ? this.mfaForm.value.backupCode!.trim() : this.mfaForm.value.mfaCode!
     };
 
     this.authService.login(payload).subscribe({
@@ -101,7 +129,7 @@ export class LoginComponent implements OnInit {
           return;
         }
 
-        this.router.navigate(['/dashboard']);
+        this.afterSignIn();
       },
       error: (error) => {
         this.isLoading.set(false);
@@ -112,6 +140,29 @@ export class LoginComponent implements OnInit {
           this.haptics.error();
           this.errorMessage.set('COMMON.ERRORS.GENERIC_ERROR');
         }
+      }
+    });
+  }
+
+  /** An account whose administrator requires two-step login, and which has none yet, goes to set it up first. */
+  private afterSignIn() {
+    this.router.navigate([this.authService.currentUser()?.twoStepSetupRequired ? '/security' : '/dashboard']);
+  }
+
+  public signInWithPasskey() {
+    this.passkeyLoading.set(true);
+    this.errorMessage.set(null);
+    this.passkeys.signIn().subscribe({
+      next: () => {
+        this.passkeyLoading.set(false);
+        this.haptics.success();
+        this.afterSignIn();
+      },
+      error: error => {
+        this.passkeyLoading.set(false);
+        if (passkeyCancelled(error)) return;
+        this.haptics.error();
+        this.errorMessage.set(error?.status === 429 ? 'COMMON.ERRORS.GENERIC_ERROR' : 'AUTH.LOGIN.ERR_PASSKEY');
       }
     });
   }

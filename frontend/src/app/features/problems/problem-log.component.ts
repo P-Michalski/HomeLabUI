@@ -1,12 +1,11 @@
 import {Component, computed, inject, OnDestroy, OnInit, signal} from '@angular/core';
-import {Router, RouterLink} from '@angular/router';
+import {Router} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {FormsModule} from '@angular/forms';
 import {Problem, ProblemsService} from '../../core/services/problems/problems.service';
 import {ProblemItemComponent} from '../../shared/components/problems-bar/problem-item.component';
-import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
 import {widgetLocale} from '../../core/i18n/widget-text';
 import {ActivatedRoute} from '@angular/router';
 
@@ -20,7 +19,7 @@ const TABS: Tab[] = ['active', 'accepted', 'history'];
 @Component({
   selector: 'app-problem-log',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ButtonModule, SelectButtonModule, FormsModule, ProblemItemComponent, UserMenuComponent],
+  imports: [TranslatePipe, ButtonModule, SelectButtonModule, FormsModule, ProblemItemComponent],
   templateUrl: './problem-log.component.html',
 })
 export class ProblemLogComponent implements OnInit, OnDestroy {

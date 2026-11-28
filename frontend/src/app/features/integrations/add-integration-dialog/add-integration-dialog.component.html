@@ -45,7 +45,7 @@
     <!-- URL -->
     <div class="flex flex-col gap-1">
       <label class="font-semibold">{{ 'APP.INTEGRATION_FORM.URL' | translate }}</label>
-      <input pInputText formControlName="url" placeholder="http://192.168.1.100:8080" class="w-full"/>
+      <input pInputText formControlName="url" [placeholder]="urlPlaceholder" class="w-full"/>
       @if (urlError; as message) {
         <small class="text-red-600">{{ message | translate }}</small>
       }
@@ -122,6 +122,22 @@
               <p-password formControlName="paramValue" [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.PARAM_VALUE') | translate" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
             </div>
+          </div>
+        }
+
+        <!-- CLIENT CERTIFICATE: PEM text, as Docker's tools write it -->
+        @if (selectedAuthType === 'CLIENT_CERTIFICATE') {
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-semibold" for="integration-ca">{{ 'APP.INTEGRATION_FORM.CA_CERTIFICATE' | translate }}</label>
+            <textarea pTextarea id="integration-ca" formControlName="caCertificate" rows="3" class="w-full font-mono text-xs"
+                      placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+            <label class="text-sm font-semibold" for="integration-client-cert">{{ 'APP.INTEGRATION_FORM.CLIENT_CERTIFICATE' | translate }}</label>
+            <textarea pTextarea id="integration-client-cert" formControlName="clientCertificate" rows="3" class="w-full font-mono text-xs"
+                      placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+            <label class="text-sm font-semibold" for="integration-client-key">{{ 'APP.INTEGRATION_FORM.CLIENT_KEY' | translate }}</label>
+            <textarea pTextarea id="integration-client-key" formControlName="clientKey" rows="3" class="w-full font-mono text-xs"
+                      [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.CLIENT_KEY_PLACEHOLDER') | translate" autocomplete="off" spellcheck="false"></textarea>
+            <small class="text-gray-500">{{ 'APP.INTEGRATION_FORM.CERTIFICATE_HINT' | translate }}</small>
           </div>
         }
 

@@ -1,6 +1,7 @@
 import {HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest} from '@angular/common/http';
 import {BehaviorSubject, catchError, filter, switchMap, take, throwError} from 'rxjs';
 import {inject} from '@angular/core';
+import {Router} from '@angular/router';
 import {AuthService} from '../services/auth/auth.service';
 import {environment} from '../../../environments/environment';
 
@@ -9,6 +10,7 @@ const refreshTokenSubject = new BehaviorSubject<string | null>(null);
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  const router = inject(Router);
   const token = localStorage.getItem('access_token');
 
   let authReq = req;
@@ -20,8 +22,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && !authReq.url.includes('/auth/login')) {
+      // A 401 from the sign-in endpoints means wrong details, not an expired session: nothing to refresh.
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthUrl) {
         return handle401Error(authReq, next, authService);
+      }
+      // An administrator requires two-step login and the account has none yet: the server allows only the
+      // security settings until it is set up.
+      if (error instanceof HttpErrorResponse && error.status === 403 && error.error?.error === 'TWO_STEP_SETUP_REQUIRED'
+        && !router.url.startsWith('/security')) {
+        router.navigate(['/security']);
       }
       return throwError(() => error);
     })

@@ -3,6 +3,30 @@ import {Presenter} from './widget-content';
 import {presentHomeAssistant} from '../../homeassistant/homeassistant.presenter';
 import {presentN8n} from '../../n8n/n8n.presenter';
 import {presentUpSnap} from '../../upsnap/upsnap.presenter';
+import {presentSpeedtest} from '../../speedtest/speedtest.presenter';
+import {presentScrutiny} from '../../scrutiny/scrutiny.presenter';
+import {presentPbs} from '../../pbs/pbs.presenter';
+import {presentUnifi} from '../../unifi/unifi.presenter';
+import {presentNut} from '../../nut/nut.presenter';
+import {presentHealthchecks} from '../../healthchecks/healthchecks.presenter';
+import {presentBackrest} from '../../backrest/backrest.presenter';
+import {presentBeszel} from '../../beszel/beszel.presenter';
+import {presentNetAlertX} from '../../netalertx/netalertx.presenter';
+import {presentCrowdSec} from '../../crowdsec/crowdsec.presenter';
+import {presentDockge} from '../../dockge/dockge.presenter';
+import {presentBazarr} from '../../bazarr/bazarr.presenter';
+import {presentHomebox} from '../../homebox/homebox.presenter';
+import {presentPlugin} from '../../plugin/plugin.presenter';
+import {presentPaperless} from '../../paperless/paperless.presenter';
+import {presentSeerr} from '../../seerr/seerr.presenter';
+import {presentDocker} from '../../docker/docker.presenter';
+import {presentAuthentik} from '../../authentik/authentik.presenter';
+import {presentGrafana} from '../../grafana/grafana.presenter';
+import {presentVaultwarden} from '../../vaultwarden/vaultwarden.presenter';
+import {presentFrigate} from '../../frigate/frigate.presenter';
+import {presentMqtt} from '../../mqtt/mqtt.presenter';
+import {presentTailnet} from '../../tailnet/tailnet.presenter';
+import {presentWgEasy} from '../../wg-easy/wg-easy.presenter';
 import {presentNavidrome} from '../../navidrome/navidrome.presenter';
 import {presentAudiobookshelf} from '../../audiobookshelf/audiobookshelf.presenter';
 import {presentMiniflux} from '../../miniflux/miniflux.presenter';
@@ -36,6 +60,31 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.HOME_ASSISTANT]: presentHomeAssistant,
   [IntegrationType.N8N]: presentN8n,
   [IntegrationType.UPSNAP]: presentUpSnap,
+  [IntegrationType.SPEEDTEST_TRACKER]: presentSpeedtest,
+  [IntegrationType.SCRUTINY]: presentScrutiny,
+  [IntegrationType.PROXMOX_BACKUP_SERVER]: presentPbs,
+  [IntegrationType.UNIFI]: presentUnifi,
+  [IntegrationType.NUT]: presentNut,
+  [IntegrationType.HEALTHCHECKS]: presentHealthchecks,
+  [IntegrationType.PAPERLESS]: presentPaperless,
+  [IntegrationType.JELLYSEERR]: presentSeerr,
+  [IntegrationType.DOCKER]: presentDocker,
+  [IntegrationType.AUTHENTIK]: presentAuthentik,
+  [IntegrationType.GRAFANA]: presentGrafana,
+  [IntegrationType.VAULTWARDEN]: presentVaultwarden,
+  [IntegrationType.FRIGATE]: presentFrigate,
+  [IntegrationType.MQTT]: presentMqtt,
+  [IntegrationType.HEADSCALE]: (view, data) => presentTailnet(view, data),
+  [IntegrationType.TAILSCALE]: (view, data) => presentTailnet(view, data),
+  [IntegrationType.WG_EASY]: presentWgEasy,
+  [IntegrationType.BACKREST]: presentBackrest,
+  [IntegrationType.BESZEL]: presentBeszel,
+  [IntegrationType.NETALERTX]: presentNetAlertX,
+  [IntegrationType.CROWDSEC]: presentCrowdSec,
+  [IntegrationType.DOCKGE]: presentDockge,
+  [IntegrationType.BAZARR]: presentBazarr,
+  [IntegrationType.HOMEBOX]: presentHomebox,
+  [IntegrationType.PLUGIN]: presentPlugin,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
   [IntegrationType.MINIFLUX]: presentMiniflux,

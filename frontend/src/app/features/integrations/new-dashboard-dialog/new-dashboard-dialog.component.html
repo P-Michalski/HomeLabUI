@@ -1,4 +1,4 @@
-<p-dialog [header]="'APP.NEW_BOARD.TITLE' | translate" [(visible)]="visible" [modal]="true" [style]="{ width: '720px', maxWidth: '94vw' }">
+<p-dialog [header]="'APP.NEW_BOARD.TITLE' | translate" [(visible)]="visible" [modal]="true" [style]="{ width: '900px', maxWidth: '96vw' }">
   <div class="flex flex-col gap-5">
     <section class="flex flex-col gap-2">
       <label class="text-sm font-semibold text-gray-700" for="new-dashboard-name">{{ 'APP.NEW_BOARD.SCRATCH' | translate }}</label>
@@ -10,66 +10,119 @@
     </section>
 
     <section class="flex flex-col gap-2">
-      <div class="text-sm font-semibold text-gray-700">{{ 'APP.NEW_BOARD.TEMPLATES' | translate }}</div>
-      <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
-        @for (template of templates(); track template.id) {
-          <article class="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h3 class="m-0 flex items-center gap-2 text-base font-bold text-gray-800">
-              <i [class]="template.icon + ' text-gray-500'"></i><span class="min-w-0 flex-1 truncate">{{ template.name }}</span>
-              @if (template.mine) {
-                @if (confirmingDeleteTemplate() === template.id) {
-                  <button type="button" class="cursor-pointer rounded border-0 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-100"
-                          (click)="deleteTemplate(template)">{{ 'APP.COMMON.DELETE' | translate }}</button>
-                  <button type="button" class="cursor-pointer rounded border-0 bg-transparent px-1 py-0.5 text-xs text-gray-500 hover:bg-gray-100"
-                          (click)="confirmingDeleteTemplate.set(null)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
-                } @else {
-                  <button type="button" class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
-                          [attr.aria-label]="'APP.SHARE.DELETE_TEMPLATE' | translate" [title]="'APP.SHARE.DELETE_TEMPLATE' | translate"
-                          (click)="confirmingDeleteTemplate.set(template.id)"><i class="pi pi-trash text-xs"></i></button>
-                }
-              }
-            </h3>
-            @if (template.custom) {
-              <div class="-mt-1 text-xs text-gray-500">
-                @if (template.mine) {
-                  {{ (template.shared ? 'APP.SHARE.MINE_SHARED' : 'APP.SHARE.MINE_PRIVATE') | translate }}
-                } @else {
-                  {{ 'APP.SHARE.FROM' | translate: {owner: template.owner} }}
-                }
-              </div>
-            }
-            <p class="m-0 flex-1 text-sm text-gray-600">{{ template.description }}</p>
-            <div class="text-xs text-gray-500">{{ 'APP.NEW_BOARD.WIDGETS' | translate: {count: template.widgetCount} }} · {{ requirements(template) }}</div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex-1 text-sm font-semibold text-gray-700">{{ 'APP.NEW_BOARD.TEMPLATES' | translate }}</div>
+        <input pInputText type="search" class="w-full text-sm sm:w-64" [placeholder]="'APP.NEW_BOARD.SEARCH' | translate"
+               [attr.aria-label]="'APP.NEW_BOARD.SEARCH' | translate" [value]="search()" (input)="search.set($any($event.target).value)"/>
+      </div>
 
-            @for (type of template.requiredIntegrations; track type) {
-              @if (integrationsOfType(type).length > 1) {
-                <div class="flex flex-col gap-1">
-                  <label class="text-xs font-medium text-gray-600" [for]="template.id + '-' + type">{{ 'APP.NEW_BOARD.WHICH' | translate: {name: integrationLabel(type)} }}</label>
-                  <select class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm" [id]="template.id + '-' + type"
-                          (change)="chooseIntegration(type, $any($event.target).value)">
-                    @for (integration of integrationsOfType(type); track integration.id) {
-                      <option [value]="integration.id" [selected]="integration.id === chosenIntegrations()[type]">{{ integration.name }}</option>
-                    }
-                  </select>
+      <!-- Narrow screens: the filters as one list. -->
+      <select class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1.5 text-sm md:hidden"
+              [attr.aria-label]="'APP.NEW_BOARD.SHOW' | translate" (change)="pickFilter($any($event.target).value)">
+        <option value="ready" [selected]="isFilter('ready')">{{ 'APP.NEW_BOARD.FILTER_READY' | translate }} ({{ counts().ready }})</option>
+        <option value="all" [selected]="isFilter('all')">{{ 'APP.NEW_BOARD.FILTER_ALL' | translate }} ({{ counts().all }})</option>
+        @if (counts().custom) {
+          <option value="custom" [selected]="isFilter('custom')">{{ 'APP.NEW_BOARD.FILTER_CUSTOM' | translate }} ({{ counts().custom }})</option>
+        }
+        <option value="set" [selected]="isFilter('set')">{{ 'APP.NEW_BOARD.FILTER_SETS' | translate }} ({{ counts().set }})</option>
+        <optgroup [label]="'APP.NEW_BOARD.FILTER_SERVICES' | translate">
+          @for (service of serviceFilters(); track service.type) {
+            <option [value]="'service:' + service.type" [selected]="isFilter({service: service.type})">{{ service.name }}{{ service.have ? ' ✓' : '' }}</option>
+          }
+        </optgroup>
+      </select>
+
+      <div class="flex gap-3">
+        <nav class="hidden max-h-[26rem] w-48 shrink-0 flex-col gap-0.5 overflow-y-auto pr-1 md:flex" [attr.aria-label]="'APP.NEW_BOARD.SHOW' | translate">
+          <ng-container *ngTemplateOutlet="filterButton; context: {value: 'ready', label: 'APP.NEW_BOARD.FILTER_READY', count: counts().ready}"/>
+          <ng-container *ngTemplateOutlet="filterButton; context: {value: 'all', label: 'APP.NEW_BOARD.FILTER_ALL', count: counts().all}"/>
+          @if (counts().custom) {
+            <ng-container *ngTemplateOutlet="filterButton; context: {value: 'custom', label: 'APP.NEW_BOARD.FILTER_CUSTOM', count: counts().custom}"/>
+          }
+          <ng-container *ngTemplateOutlet="filterButton; context: {value: 'set', label: 'APP.NEW_BOARD.FILTER_SETS', count: counts().set}"/>
+          <div class="mt-2 px-2 pb-1 text-[0.7rem] font-bold uppercase tracking-wide text-gray-500">{{ 'APP.NEW_BOARD.FILTER_SERVICES' | translate }}</div>
+          @for (service of serviceFilters(); track service.type) {
+            <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 py-1 text-left text-sm text-gray-700 hover:bg-gray-100"
+                    [class.board-filter--on]="isFilter({service: service.type})" [attr.aria-pressed]="isFilter({service: service.type})"
+                    (click)="setFilter({service: service.type})">
+              <span class="min-w-0 flex-1 truncate">{{ service.name }}</span>
+              @if (service.have) {
+                <i class="pi pi-check text-xs text-green-600" [attr.aria-label]="'APP.NEW_BOARD.HAVE' | translate"></i>
+              }
+            </button>
+          }
+        </nav>
+
+        <div class="grid min-w-0 flex-1 content-start gap-2 grid-cols-[repeat(auto-fill,minmax(230px,1fr))] max-h-[26rem] overflow-y-auto pr-1">
+          @for (choice of visibleChoices(); track choice.key) {
+            <article class="flex flex-col gap-1.5 rounded-lg border border-gray-200 bg-gray-50 p-3">
+              <h3 class="m-0 flex items-center gap-2 text-sm font-bold text-gray-800">
+                <i [class]="choice.icon + ' text-gray-500'" aria-hidden="true"></i><span class="min-w-0 flex-1 truncate">{{ choice.name }}</span>
+                @if (choice.template?.mine) {
+                  @if (confirmingDeleteTemplate() === choice.template!.id) {
+                    <button type="button" class="cursor-pointer rounded border-0 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-100"
+                            (click)="deleteTemplate(choice.template!)">{{ 'APP.COMMON.DELETE' | translate }}</button>
+                    <button type="button" class="cursor-pointer rounded border-0 bg-transparent px-1 py-0.5 text-xs text-gray-500 hover:bg-gray-100"
+                            (click)="confirmingDeleteTemplate.set(null)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
+                  } @else {
+                    <button type="button" class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 hover:text-red-500"
+                            [attr.aria-label]="'APP.SHARE.DELETE_TEMPLATE' | translate" [title]="'APP.SHARE.DELETE_TEMPLATE' | translate"
+                            (click)="confirmingDeleteTemplate.set(choice.template!.id)"><i class="pi pi-trash text-xs"></i></button>
+                  }
+                }
+              </h3>
+              @if (choice.template?.custom) {
+                <div class="-mt-1 text-xs text-gray-500">
+                  @if (choice.template!.mine) {
+                    {{ (choice.template!.shared ? 'APP.SHARE.MINE_SHARED' : 'APP.SHARE.MINE_PRIVATE') | translate }}
+                  } @else {
+                    {{ 'APP.SHARE.FROM' | translate: {owner: choice.template!.owner} }}
+                  }
                 </div>
               }
-            }
+              <p class="m-0 flex-1 text-xs text-gray-600">{{ describe(choice) }}</p>
+              <div class="text-xs text-gray-500">
+                {{ 'APP.NEW_BOARD.WIDGETS' | translate: {count: choice.widgetCount} }}@if (choice.kind !== 'service') { · {{ missingOf(choice.required) }}}
+              </div>
 
-            @if (template.missingIntegrations.length === template.requiredIntegrations.length) {
-              <div class="text-center text-xs text-orange-600">{{ 'APP.NEW_BOARD.ADD_FIRST' | translate: {names: missing(template)} }}</div>
-            } @else {
-              @if (template.missingIntegrations.length > 0) {
-                <div class="text-center text-xs text-gray-500">{{ 'APP.NEW_BOARD.WITHOUT' | translate: {names: missing(template)} }}</div>
+              @for (type of choice.required; track type) {
+                @if (integrationsOfType(type).length > 1) {
+                  <div class="flex flex-col gap-1">
+                    <label class="text-xs font-medium text-gray-600" [for]="choice.key + '-' + type">{{ 'APP.NEW_BOARD.WHICH' | translate: {name: integrationLabel(type)} }}</label>
+                    <select class="w-full cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-sm" [id]="choice.key + '-' + type"
+                            (change)="chooseIntegration(type, $any($event.target).value)">
+                      @for (integration of integrationsOfType(type); track integration.id) {
+                        <option [value]="integration.id" [selected]="integration.id === chosenIntegrations()[type]">{{ integration.name }}</option>
+                      }
+                    </select>
+                  </div>
+                }
               }
-              <p-button [label]="'APP.NEW_BOARD.ADD' | translate" icon="pi pi-download" severity="secondary" styleClass="w-full"
-                        [disabled]="busy()" (onClick)="addTemplate(template)"></p-button>
-            }
-          </article>
-        } @empty {
-          <div class="py-4 text-center text-sm text-gray-400">{{ 'APP.NEW_BOARD.NONE' | translate }}</div>
-        }
+
+              @if (choice.missing.length === choice.required.length) {
+                <div class="text-center text-xs text-orange-600">{{ 'APP.NEW_BOARD.ADD_FIRST' | translate: {names: missingNames(choice)} }}</div>
+              } @else {
+                @if (choice.missing.length > 0) {
+                  <div class="text-center text-xs text-gray-500">{{ 'APP.NEW_BOARD.WITHOUT' | translate: {names: missingNames(choice)} }}</div>
+                }
+                <p-button [label]="'APP.NEW_BOARD.ADD' | translate" icon="pi pi-download" severity="secondary" size="small" styleClass="w-full"
+                          [disabled]="busy()" (onClick)="addChoice(choice)"></p-button>
+              }
+            </article>
+          } @empty {
+            <div class="col-span-full py-6 text-center text-sm text-gray-400">{{ 'APP.NEW_BOARD.NONE' | translate }}</div>
+          }
+        </div>
       </div>
     </section>
+
+    <ng-template #filterButton let-value="value" let-label="label" let-count="count">
+      <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 py-1 text-left text-sm text-gray-700 hover:bg-gray-100"
+              [class.board-filter--on]="isFilter(value)" [attr.aria-pressed]="isFilter(value)" (click)="setFilter(value)">
+        <span class="min-w-0 flex-1 truncate">{{ label | translate }}</span>
+        <span class="text-xs text-gray-500">{{ count }}</span>
+      </button>
+    </ng-template>
 
     <section class="flex flex-col gap-2">
       <div class="text-sm font-semibold text-gray-700">{{ 'APP.SHARE.FROM_FILE' | translate }}</div>

@@ -8,8 +8,11 @@ export interface WidgetDefinition {
   category: string;
   defaultWidth: number;
   defaultHeight: number;
+  /** For plugin widgets: the plugin and which of its widgets. */
+  plugin?: string;
+  pluginWidget?: string;
   /** Set for widgets that show one item chosen in their settings. */
-  target?: 'node' | 'guest' | 'pool' | 'device';
+  target?: 'node' | 'guest' | 'pool' | 'device' | 'disk';
   /** Set for widgets that can show several of the chosen items at once. */
   multiTarget?: boolean;
   /** Set for widgets whose charts can show different time ranges. */
@@ -2174,6 +2177,741 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     target: 'device',
     dataView: 'device',
     description: 'One chosen device, with a button to wake or shut it down.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_LATEST,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Latest Test',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'latest',
+    description: 'Download, upload, ping and jitter of the newest test, with a button to run one.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_HISTORY,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Speed History',
+    category: 'History',
+    defaultWidth: 10,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Download and upload of each test over a chosen period.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_STATS,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Averages',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    hasHistory: true,
+    dataView: 'stats',
+    description: 'Average, lowest and highest speeds and ping over a chosen period.'
+  },
+  {
+    type: WidgetType.SPEEDTEST_RESULTS,
+    integrationType: IntegrationType.SPEEDTEST_TRACKER,
+    name: 'Recent Tests',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'results',
+    description: 'The latest tests, failed ones marked.'
+  },
+  {
+    type: WidgetType.SCRUTINY_OVERVIEW,
+    integrationType: IntegrationType.SCRUTINY,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'How many disks are healthy or failing, and the hottest one.'
+  },
+  {
+    type: WidgetType.SCRUTINY_DISKS,
+    integrationType: IntegrationType.SCRUTINY,
+    name: 'Disks',
+    category: 'Disks',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'disks',
+    description: 'Every disk with its SMART result and temperature, failing ones first.'
+  },
+  {
+    type: WidgetType.SCRUTINY_DISK_DETAILS,
+    integrationType: IntegrationType.SCRUTINY,
+    name: 'Disk Details',
+    category: 'Disks',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    target: 'disk',
+    dataView: 'details',
+    description: 'Failing and critical SMART attributes of a chosen disk.'
+  },
+  {
+    type: WidgetType.PBS_OVERVIEW,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Datastores, backup groups, snapshots, the newest backup and failed tasks.'
+  },
+  {
+    type: WidgetType.PBS_DATASTORES,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Datastores',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'datastores',
+    description: 'Space used per datastore, with garbage collection and verify buttons.'
+  },
+  {
+    type: WidgetType.PBS_BACKUP_GROUPS,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Backup Groups',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'groups',
+    description: 'Every backed up machine or folder, the longest without a backup first.'
+  },
+  {
+    type: WidgetType.PBS_TASKS,
+    integrationType: IntegrationType.PROXMOX_BACKUP_SERVER,
+    name: 'Recent Tasks',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'tasks',
+    description: 'The latest backups, verifies, prunes and garbage collections.'
+  },
+  {
+    type: WidgetType.UNIFI_OVERVIEW,
+    integrationType: IntegrationType.UNIFI,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Internet, wired and WiFi health, devices online and connected clients.'
+  },
+  {
+    type: WidgetType.UNIFI_DEVICES,
+    integrationType: IntegrationType.UNIFI,
+    name: 'Devices',
+    category: 'Devices',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'devices',
+    description: 'Gateways, switches and access points, offline ones first, with a restart button.'
+  },
+  {
+    type: WidgetType.UNIFI_CLIENTS,
+    integrationType: IntegrationType.UNIFI,
+    name: 'Clients',
+    category: 'Clients',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'clients',
+    description: 'Connected clients with their network, signal and traffic.'
+  },
+  {
+    type: WidgetType.NUT_UPS_LIST,
+    integrationType: IntegrationType.NUT,
+    name: 'UPS List',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'list',
+    description: 'Every UPS on the NUT server with its state, battery, runtime and load.'
+  },
+  {
+    type: WidgetType.NUT_UPS,
+    integrationType: IntegrationType.NUT,
+    name: 'UPS',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    target: 'device',
+    dataView: 'ups',
+    description: 'One chosen UPS: state, battery, load in watts, voltages and the last self-test.'
+  },
+  {
+    type: WidgetType.NUT_HISTORY,
+    integrationType: IntegrationType.NUT,
+    name: 'Battery and Load History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'Battery charge and load of each UPS over time, recorded every 5 minutes.'
+  },
+  {
+    type: WidgetType.HEALTHCHECKS_OVERVIEW,
+    integrationType: IntegrationType.HEALTHCHECKS,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many checks are up, late, down and paused.'
+  },
+  {
+    type: WidgetType.HEALTHCHECKS_CHECKS,
+    integrationType: IntegrationType.HEALTHCHECKS,
+    name: 'Checks',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'checks',
+    description: 'Cron jobs and scheduled tasks, late and failing ones first, with their last ping and a pause button.'
+  },
+  {
+    type: WidgetType.PAPERLESS_OVERVIEW,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Documents, inbox, correspondents, tags and document types.'
+  },
+  {
+    type: WidgetType.PAPERLESS_INBOX,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Inbox',
+    category: 'Documents',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'inbox',
+    description: 'Documents that still need sorting, with a button to take them out of the inbox.'
+  },
+  {
+    type: WidgetType.PAPERLESS_RECENT,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Recently Added',
+    category: 'Documents',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'recent',
+    description: 'The newest documents with their correspondent and tags.'
+  },
+  {
+    type: WidgetType.PAPERLESS_TASKS,
+    integrationType: IntegrationType.PAPERLESS,
+    name: 'Consumption',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'tasks',
+    description: 'Files being added, and files that could not be added and why.'
+  },
+  {
+    type: WidgetType.JELLYSEERR_OVERVIEW,
+    integrationType: IntegrationType.JELLYSEERR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Requests waiting, processing, available and declined, and open issues.'
+  },
+  {
+    type: WidgetType.JELLYSEERR_REQUESTS,
+    integrationType: IntegrationType.JELLYSEERR,
+    name: 'Requests',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'requests',
+    description: 'The newest movie and series requests, who asked and what happened to them.'
+  },
+  {
+    type: WidgetType.JELLYSEERR_PENDING,
+    integrationType: IntegrationType.JELLYSEERR,
+    name: 'Waiting for Approval',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'pending',
+    description: 'Requests that wait for approval, with approve and decline buttons.'
+  },
+  {
+    type: WidgetType.DOCKER_OVERVIEW,
+    integrationType: IntegrationType.DOCKER,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Containers running, stopped and unhealthy, images, CPUs and memory of the host.'
+  },
+  {
+    type: WidgetType.DOCKER_CONTAINERS,
+    integrationType: IntegrationType.DOCKER,
+    name: 'Containers',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Every container with its state, health, image and ports, with start, stop and restart buttons.'
+  },
+  {
+    type: WidgetType.DOCKER_STACKS,
+    integrationType: IntegrationType.DOCKER,
+    name: 'Compose Projects',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'stacks',
+    description: 'Docker Compose projects and how many of their containers run.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_OVERVIEW,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Users, applications, sessions, failed sign-ins of the last day and connected outposts.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_SIGN_INS,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Sign-ins',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'sign-ins',
+    description: 'Recent sign-ins and failed sign-ins with the address they came from.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_APPLICATIONS,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Applications',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'applications',
+    description: 'Applications behind authentik and their providers.'
+  },
+  {
+    type: WidgetType.AUTHENTIK_OUTPOSTS,
+    integrationType: IntegrationType.AUTHENTIK,
+    name: 'Outposts',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'outposts',
+    description: 'Outposts, whether they are connected and whether their version is current.'
+  },
+  {
+    type: WidgetType.GRAFANA_OVERVIEW,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Firing and pending alert rules, working datasources, dashboards and the version.'
+  },
+  {
+    type: WidgetType.GRAFANA_ALERTS,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Alert Rules',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'alerts',
+    description: 'Grafana alert rules and their state, firing first.'
+  },
+  {
+    type: WidgetType.GRAFANA_DATASOURCES,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Datasources',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'datasources',
+    description: 'Datasources and whether Grafana can query them.'
+  },
+  {
+    type: WidgetType.GRAFANA_DASHBOARDS,
+    integrationType: IntegrationType.GRAFANA,
+    name: 'Dashboards',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'dashboards',
+    description: 'Dashboards by folder, with their tags.'
+  },
+  {
+    type: WidgetType.VAULTWARDEN_OVERVIEW,
+    integrationType: IntegrationType.VAULTWARDEN,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Users, invitations, two-step login and organizations.'
+  },
+  {
+    type: WidgetType.VAULTWARDEN_USERS,
+    integrationType: IntegrationType.VAULTWARDEN,
+    name: 'Users',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'users',
+    description: 'Accounts, their status and whether they use two-step login.'
+  },
+  {
+    type: WidgetType.FRIGATE_OVERVIEW,
+    integrationType: IntegrationType.FRIGATE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Cameras with a picture, detections today, detector speed, storage and the version.'
+  },
+  {
+    type: WidgetType.FRIGATE_CAMERAS,
+    integrationType: IntegrationType.FRIGATE,
+    name: 'Cameras',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'cameras',
+    description: 'Cameras, their frame rate, connection quality and whether detection is on.'
+  },
+  {
+    type: WidgetType.FRIGATE_EVENTS,
+    integrationType: IntegrationType.FRIGATE,
+    name: 'Detections',
+    category: 'Activity',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'events',
+    description: 'Recent detected objects with the camera, zones and score.'
+  },
+  {
+    type: WidgetType.MQTT_OVERVIEW,
+    integrationType: IntegrationType.MQTT,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Connected clients, message rate, topics, devices online and broker uptime.'
+  },
+  {
+    type: WidgetType.MQTT_DEVICES,
+    integrationType: IntegrationType.MQTT,
+    name: 'Devices',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'devices',
+    description: 'Devices that report online or offline on an availability topic.'
+  },
+  {
+    type: WidgetType.MQTT_TOPICS,
+    integrationType: IntegrationType.MQTT,
+    name: 'Retained Topics',
+    category: 'Activity',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'topics',
+    description: 'Topics with a retained message and the start of its value.'
+  },
+  {
+    type: WidgetType.HEADSCALE_OVERVIEW,
+    integrationType: IntegrationType.HEADSCALE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Nodes online, users and keys that expire soon.'
+  },
+  {
+    type: WidgetType.HEADSCALE_NODES,
+    integrationType: IntegrationType.HEADSCALE,
+    name: 'Nodes',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'nodes',
+    description: 'Nodes of the tailnet with their user, address, last contact and key expiry.'
+  },
+  {
+    type: WidgetType.TAILSCALE_OVERVIEW,
+    integrationType: IntegrationType.TAILSCALE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Devices online, users, keys that expire soon and client updates.'
+  },
+  {
+    type: WidgetType.TAILSCALE_DEVICES,
+    integrationType: IntegrationType.TAILSCALE,
+    name: 'Devices',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'nodes',
+    description: 'Devices of the tailnet with their user, address, client version and key expiry.'
+  },
+  {
+    type: WidgetType.WG_EASY_OVERVIEW,
+    integrationType: IntegrationType.WG_EASY,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Connected clients, traffic and the wg-easy version.'
+  },
+  {
+    type: WidgetType.WG_EASY_CLIENTS,
+    integrationType: IntegrationType.WG_EASY,
+    name: 'Clients',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'clients',
+    description: 'WireGuard clients, their last handshake and traffic. Administrators can turn them on and off.'
+  },
+  {
+    type: WidgetType.BACKREST_OVERVIEW,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Plans, failing plans, the last and next backup, and how much was backed up in 30 days.'
+  },
+  {
+    type: WidgetType.BACKREST_PLANS,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Backup Plans',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'plans',
+    description: 'Each plan with its schedule and how its last backup went, failing ones first, with a button to back up now.'
+  },
+  {
+    type: WidgetType.BACKREST_BACKUPS,
+    integrationType: IntegrationType.BACKREST,
+    name: 'Recent Backups',
+    category: 'Backups',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'backups',
+    description: 'The latest backups of all plans with their result, duration and size.'
+  },
+  {
+    type: WidgetType.BESZEL_OVERVIEW,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Machines up and down, average CPU, the fullest memory, firing alerts and the hub version.'
+  },
+  {
+    type: WidgetType.BESZEL_SYSTEMS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Systems',
+    category: 'Monitoring',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'systems',
+    description: 'Every machine with its CPU, memory and disk use, machines that are down first.'
+  },
+  {
+    type: WidgetType.BESZEL_CONTAINERS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Containers',
+    category: 'Docker',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Containers on all machines with their CPU and memory, the largest first.'
+  },
+  {
+    type: WidgetType.BESZEL_ALERTS,
+    integrationType: IntegrationType.BESZEL,
+    name: 'Alerts',
+    category: 'Alerts',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'alerts',
+    description: 'Alert rules for each machine and whether they are firing.'
+  },
+  {
+    type: WidgetType.NETALERTX_OVERVIEW,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Counts of the devices on the network: online, offline, new and favorites.'
+  },
+  {
+    type: WidgetType.NETALERTX_DEVICES,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Devices',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 6,
+    dataView: 'devices',
+    description: 'Every device on the network with its address and maker, offline and new ones first.'
+  },
+  {
+    type: WidgetType.NETALERTX_NEW_DEVICES,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'New Devices',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'new-devices',
+    description: 'Devices nobody has marked as known yet, newest first, with a button to mark one as known.'
+  },
+  {
+    type: WidgetType.NETALERTX_EVENTS,
+    integrationType: IntegrationType.NETALERTX,
+    name: 'Events',
+    category: 'Network',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'events',
+    description: 'Recent network events: devices that connected, left, appeared or changed their address.'
+  },
+  {
+    type: WidgetType.CROWDSEC_OVERVIEW,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Active decisions, blocked addresses, alerts in the last day and the most detected scenario.'
+  },
+  {
+    type: WidgetType.CROWDSEC_DECISIONS,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Decisions',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'decisions',
+    description: 'Active bans with their reason, origin and time left. Administrators can remove a ban.'
+  },
+  {
+    type: WidgetType.CROWDSEC_ALERTS,
+    integrationType: IntegrationType.CROWDSEC,
+    name: 'Alerts',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'alerts',
+    description: 'Recent alerts: which scenario fired, for which address, and how many events it saw.'
+  },
+  {
+    type: WidgetType.DOCKGE_OVERVIEW,
+    integrationType: IntegrationType.DOCKGE,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many compose stacks there are, how many run and are stopped, and the Dockge version.'
+  },
+  {
+    type: WidgetType.DOCKGE_STACKS,
+    integrationType: IntegrationType.DOCKGE,
+    name: 'Stacks',
+    category: 'Containers',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'stacks',
+    description: 'Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.'
+  },
+  {
+    type: WidgetType.BAZARR_OVERVIEW,
+    integrationType: IntegrationType.BAZARR,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.'
+  },
+  {
+    type: WidgetType.BAZARR_WANTED,
+    integrationType: IntegrationType.BAZARR,
+    name: 'Missing Subtitles',
+    category: 'Library',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'wanted',
+    description: 'Episodes and movies that still lack subtitles, with the missing languages.'
+  },
+  {
+    type: WidgetType.HOMEBOX_OVERVIEW,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Overview',
+    category: 'Status',
+    defaultWidth: 8,
+    defaultHeight: 2,
+    dataView: 'overview',
+    description: 'How many things are in the inventory, what they are worth, warranties ending soon and maintenance due.'
+  },
+  {
+    type: WidgetType.HOMEBOX_ITEMS,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Items',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'items',
+    description: 'Every item with where it is, its maker, its price and when it was bought.'
+  },
+  {
+    type: WidgetType.HOMEBOX_WARRANTIES,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Warranties',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'warranties',
+    description: 'Items with a warranty, the ones ending soonest first.'
+  },
+  {
+    type: WidgetType.HOMEBOX_MAINTENANCE,
+    integrationType: IntegrationType.HOMEBOX,
+    name: 'Maintenance',
+    category: 'Inventory',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'maintenance',
+    description: 'Scheduled maintenance, overdue tasks first.'
   },
   {
     type: WidgetType.GLANCES_HISTORY,

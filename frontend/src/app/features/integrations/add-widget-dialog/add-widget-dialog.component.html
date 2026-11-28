@@ -45,7 +45,7 @@
 
               @if (previewKey() === choice.key && choice.widget.dataView) {
                 <div class="h-52 overflow-hidden rounded border bg-white p-2">
-                  <app-data-widget [preview]="{integrationId: choice.integration.id, type: choice.widget.type}"
+                  <app-data-widget [preview]="{integrationId: choice.integration.id, type: choice.widget.type, pluginWidget: choice.widget.pluginWidget}"
                                    [view]="choice.widget.dataView" [integrationType]="choice.widget.integrationType"></app-data-widget>
                 </div>
               } @else {
