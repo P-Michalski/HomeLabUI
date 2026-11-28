@@ -71,6 +71,14 @@ public class User implements UserDetails {
     @Builder.Default
     private boolean twoStepRequired = false;
 
+    /**
+     * The account still has the well-known first-start credentials (the built-in administrator): until it sets its
+     * own login, e-mail and password, it can do nothing else.
+     */
+    @Column(name = "credentials_change_required", nullable = false)
+    @Builder.Default
+    private boolean credentialsChangeRequired = false;
+
     /** How many passkeys the account has; read with the user, never written. */
     @org.hibernate.annotations.Formula("(select count(*) from passkeys p where p.user_id = id)")
     @Setter(AccessLevel.NONE)

@@ -267,6 +267,10 @@ public class UserService {
 
     @Transactional
     public void requestPasswordResetByUser(String email) {
+        // Without a mail server the link could not reach anyone; an administrator makes one on the Users page.
+        if (!emailService.available()) {
+            throw new IllegalStateException("Password reset by e-mail is not available. Ask an administrator for a link.");
+        }
         Optional<User> userOpt = userRepository.findByEmail(email);
         if (userOpt.isEmpty()) return;
 

@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Set up your administrator account",
+  INTRO: "You signed in with the default credentials from the documentation. Choose your own login, e-mail address and password – the default ones stop working.",
+  USERNAME: "Login",
+  EMAIL: "E-mail address",
+  PASSWORD: "New password",
+  CONFIRM: "Repeat the password",
+  PASSWORD_RULES: "At least 8 characters with an uppercase letter, a lowercase letter, a digit and one of @$!%*?&.",
+  MISMATCH: "The passwords are not the same.",
+  SUBMIT: "Save and continue",
+  LOGOUT: "Sign out",
+  ERR_DEFAULT_USERNAME: "Choose a login other than the default one.",
+  ERR_DEFAULT_EMAIL: "Enter your own e-mail address.",
+  ERR_DEFAULT_PASSWORD: "Choose a password other than the default one.",
+  ERR_USERNAME_TAKEN: "This login is already used by another account.",
+  ERR_EMAIL_TAKEN: "This e-mail address is already used by another account.",
+};

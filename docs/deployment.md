@@ -1,12 +1,15 @@
 # Running HomeLabUI on a server
 
+**Installing with Docker (recommended):** see [installation.md](installation.md) – one command installs the whole stack (PostgreSQL, backend, frontend with nginx) with secrets generated for your server. This page describes the settings and features in more depth, and how to run without Docker.
+
+## Without Docker
+
 The frontend calls the API at `/api` on its own address. In development, `ng serve` forwards `/api` to the backend on port 8080 (`frontend/proxy.conf.json`). On a server, put one reverse proxy in front of both, so the browser sees a single origin:
 
 - `/` serves the built frontend (`frontend/dist/frontend/browser`), falling back to `index.html` for app routes.
 - `/api/` goes to the backend.
-- `/oauth2/` and `/login/oauth2/` go to the backend too, if GitHub or Google sign-in is used.
 
-Example for nginx:
+Example for nginx (the Docker image uses the same rules, see `frontend/docker/nginx.conf.template`):
 
 ```nginx
 server {
@@ -21,7 +24,7 @@ server {
     # Live updates are one long Server-Sent Events response per tab: it must not be buffered or cut short.
     location /api/live {
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
@@ -29,26 +32,35 @@ server {
         proxy_read_timeout 15m;
     }
 
-    location ~ ^/(api|oauth2|login/oauth2)/ {
+    location /api/ {
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-Backend settings in `.env` for a server:
+`Host $http_host` (with the port) matters: the backend compares it with the browser's `Origin` to recognise a same-origin request; with `$host` an app on a non-standard port is refused unless its address is in `CORS_ALLOWED_ORIGINS`.
+
+Backend settings (environment variables; `.env.example` in the repository root lists them all):
 
 | Variable | Set it to |
 |---|---|
-| `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset links and the OAuth return go there. It defaults to `http://localhost:4200`. |
-| `CORS_ALLOWED_ORIGINS` | Only needed when the app is served from another host or port than the API. A comma-separated list of origins. It defaults to `http://localhost:4200`. |
+| `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | Secrets, generated once per installation (`install.sh` does it). |
+| `DB_HOST`, `DB_PORT`, `POSTGRES_DB`, `POSTGRES_USER` | Where the database is. They default to `localhost`, `5438`, `homelabdb` and no user. |
+| `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset, account set-up and invitation links go there. It defaults to `http://localhost:4200`. |
+| `CORS_ALLOWED_ORIGINS` | Other addresses the app is opened at, comma-separated. It defaults to `http://localhost:4200`. |
 | `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |
-| `TRUSTED_PROXIES` | Addresses of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
+| `TRUSTED_PROXIES` | Addresses or networks (CIDR, e.g. `172.30.231.0/24`) of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
 | `ENCRYPTION_KEYS_PREVIOUS` | Optional. Earlier values of `ENCRYPTION_KEY`, comma-separated, while the key is being replaced (see *Secrets* below). They are only read, never written. |
 | `AUDIT_RETENTION_DAYS` | Optional. How many days the audit log keeps its entries; `0` keeps them forever. It defaults to `365`. |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional. Needed for password-reset e-mails and e-mail notifications; without them the app still starts. |
+
+The **first administrator** is created on the first start with the login `Admin`, the e-mail `admin@homelabui.local` and the password `Zaq12wsxcde3!` – the same everywhere. The first sign-in must replace all three; until then the account can do nothing else.
+
+The **mail server** (SMTP) is not an environment variable: an administrator sets it in the app under **Notifications > E-mail server** (the password is stored encrypted with `ENCRYPTION_KEY`). Without it, the app shows password-reset and set-up links for the administrator to pass on, and "Forgot password?" is hidden on the sign-in page.
+
+Accounts are made only by an administrator on the **Users** page or from a one-time invitation link an administrator creates; nobody can sign up on their own.
 
 ## Problem checks
 
@@ -96,7 +108,7 @@ Problem automations run after the background check (every minute) that saw the c
 
 ## Notifications
 
-Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the same `MAIL_*` settings as password reset. Links in notifications point to `FRONTEND_URL`.
+Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the mail server an administrator sets under **Notifications > E-mail server**. Links in notifications point to `FRONTEND_URL`.
 
 ## Uptime history
 

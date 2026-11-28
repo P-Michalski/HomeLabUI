@@ -1,0 +1,103 @@
+# =============================================================================
+#  HomeLabUI – production stack
+# =============================================================================
+#  Three containers on one private network:
+#    postgres  – the database (not reachable from outside the stack)
+#    backend   – the API (not reachable from outside the stack)
+#    frontend  – nginx: serves the web app and forwards /api to the backend;
+#                the only published port (HTTP_PORT, default 8080)
+#
+#  Every setting comes from the .env file next to this file. The installer
+#  (install.sh) writes it with freshly generated secrets; see .env.example.
+#
+#  Start:   docker compose up -d
+#  Update:  docker compose pull && docker compose up -d
+#  Build the images from source instead of pulling them:
+#           docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# =============================================================================
+
+name: homelabui
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-homelabdb}
+      POSTGRES_USER: ${POSTGRES_USER:-homelabui}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set - run install.sh or copy .env.example to .env}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - homelabui
+    logging: *logging
+
+  backend:
+    image: ${HOMELABUI_REGISTRY:-ghcr.io/p-michalski}/homelabui-backend:${HOMELABUI_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-homelabdb}
+      POSTGRES_USER: ${POSTGRES_USER:-homelabui}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set - run install.sh or copy .env.example to .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is not set - run install.sh or copy .env.example to .env}
+      ENCRYPTION_KEYS_PREVIOUS: ${ENCRYPTION_KEYS_PREVIOUS:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+      PASSKEYS_RP_ID: ${PASSKEYS_RP_ID:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # This stack's nginx talks to the backend from the stack network, so that network is always trusted;
+      # add your own reverse proxy (Traefik, Caddy, NPM...) in EXTRA_TRUSTED_PROXIES.
+      TRUSTED_PROXIES: ${HOMELABUI_SUBNET:-172.30.231.0/24},${EXTRA_TRUSTED_PROXIES:-127.0.0.1}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-365}
+      HOMELAB_AUTOMATIONS_ZONE: ${TZ:-UTC}
+      TZ: ${TZ:-UTC}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError}
+    networks:
+      - homelabui
+    logging: *logging
+
+  frontend:
+    image: ${HOMELABUI_REGISTRY:-ghcr.io/p-michalski}/homelabui-frontend:${HOMELABUI_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-8080}:8080"
+    networks:
+      - homelabui
+    logging: *logging
+
+networks:
+  homelabui:
+    name: homelabui
+    ipam:
+      config:
+        # A fixed subnet, so the backend trusts exactly this stack's nginx (TRUSTED_PROXIES).
+        # Change HOMELABUI_SUBNET in .env if it collides with a network you already have.
+        - subnet: ${HOMELABUI_SUBNET:-172.30.231.0/24}
+
+volumes:
+  postgres-data:
+    name: homelabui-postgres-data

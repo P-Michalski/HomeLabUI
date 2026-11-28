@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Configure a sua conta de administrador",
+  INTRO: "Iniciou sessão com as credenciais predefinidas da documentação. Escolha o seu utilizador, e-mail e palavra-passe – os predefinidos deixam de funcionar.",
+  USERNAME: "Utilizador",
+  EMAIL: "Endereço de e-mail",
+  PASSWORD: "Nova palavra-passe",
+  CONFIRM: "Repita a palavra-passe",
+  PASSWORD_RULES: "Pelo menos 8 caracteres com maiúscula, minúscula, um dígito e um de @$!%*?&.",
+  MISMATCH: "As palavras-passe não coincidem.",
+  SUBMIT: "Guardar e continuar",
+  LOGOUT: "Terminar sessão",
+  ERR_DEFAULT_USERNAME: "Escolha um utilizador diferente do predefinido.",
+  ERR_DEFAULT_EMAIL: "Indique o seu próprio e-mail.",
+  ERR_DEFAULT_PASSWORD: "Escolha uma palavra-passe diferente da predefinida.",
+  ERR_USERNAME_TAKEN: "Este utilizador já pertence a outra conta.",
+  ERR_EMAIL_TAKEN: "Este e-mail já pertence a outra conta.",
+};

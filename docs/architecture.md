@@ -12,11 +12,9 @@ flowchart LR
     app[HomeLabUI]
     services[(Homelab services<br/>Proxmox, TrueNAS, Portainer, Pi-hole,<br/>Jellyfin, Home Assistant, ... 40 types)]
     notify[(Notification services<br/>ntfy, Gotify, Discord, Telegram,<br/>webhooks, e-mail)]
-    oauth[(GitHub, Google<br/>sign-in)]
     user -- HTTPS --> app
     app -- REST / JSON-RPC / WebSocket APIs --> services
     app -- HTTPS, SMTP --> notify
-    app -- OAuth 2.0 --> oauth
 ```
 
 HomeLabUI never runs code on the services' hosts. Everything goes through each service's own API, with credentials the owner enters once and that are stored encrypted.
@@ -63,7 +61,7 @@ flowchart TB
         entities[User, RefreshToken, Integration, DashboardWidget,<br/>Problem, Automation, AuditEvent, ...]
     end
     subgraph infrastructure [infrastructure: security, configuration, errors]
-        jwt[JWT filter, OAuth handler, rate limit]
+        jwt[JWT filter, rate limit]
         crypto[AttributeEncryptor AES-GCM]
         errors[GlobalExceptionHandler]
     end
@@ -175,7 +173,7 @@ sequenceDiagram
     A-->>B: new access token + new refresh cookie
 ```
 
-GitHub and Google sign-ins end with a one-time code in the redirect, exchanged by a POST that also asks for the two-step code.
+Sign-in with GitHub or Google was removed: every account signs in with its login and password (plus two-step login) or a passkey. The built-in administrator created on the first start (login `Admin`) must replace its documented credentials at the first sign-in; until then the JWT filter answers every other request with 403 `CREDENTIALS_CHANGE_REQUIRED`.
 
 A passkey sign-in skips the password and the code: `POST /api/auth/passkey/options` returns a one-time challenge, the browser has the authenticator sign it after checking the user (fingerprint, face or PIN), and `POST /api/auth/passkey/login` checks the signature, origin, relying party, user verification and signature counter (`PasskeyService`, webauthn4j) before opening a session the same way.
 
@@ -285,7 +283,7 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 | 12 | **Homelab map joined by IP and MAC addresses, drawn as a tree** | No integration knows the whole homelab, but they share addresses; a tree (machine → guest → container → service) reads better than a free graph and needs no layout library. | A service behind a reverse proxy is placed at the proxy; links that are not "runs on" (network) are drawn as extra dashed lines. |
 | 13 | **One app shell with a side navigation** for every signed-in page | Dashboards and pages are one click away from anywhere, and the top of the dashboard keeps only the board's own actions. The shell is a parent route; the dashboard shares its board list through `DashboardService`, and kiosk mode hides the shell through `LayoutService`. The navigation folds to icons on wide screens and is a drawer below 1024 px. | Widget Studio stays outside the shell, because it needs the whole screen. |
 | 14 | **Update center built from widget data** | Fifteen integrations already read their update status for widgets; reusing it means one call per service and one cache, and new sources are a rule, not adapter code. Installing re-reads the list and accepts only a key, so a browser cannot ask for an arbitrary action. | Updates are as fresh as the widget cache (up to 5 minutes, or 15 seconds on "Check now"). |
-| 15 | **Accounts only by invitation or by an administrator** | A homelab dashboard shows the whole network and can run actions, so nobody should be able to sign up just because they can reach it. One-time invitation links (stored as SHA-256, optionally tied to an e-mail, with a role) also work for a first GitHub or Google sign-in: the token travels in a short HttpOnly cookie while the browser visits the provider. | A lost link means a new invitation; e-mail invitations need working mail, otherwise the administrator passes the link on. |
+| 15 | **Accounts only by invitation or by an administrator** | A homelab dashboard shows the whole network and can run actions, so nobody should be able to sign up just because they can reach it. One-time invitation links (stored as SHA-256, optionally tied to an e-mail, with a role) let the invited person choose a login and password. | A lost link means a new invitation; e-mail invitations need the mail server an administrator sets in the app (Notifications > E-mail server), otherwise the administrator passes the link on. |
 | 16 | **Service discovery by front pages, gently** | Adding integrations by hand means knowing every address and port. A scan of a private network (at most 1024 addresses) checks about 45 usual ports per live address and recognises a service by its page title, Server header or a few known paths, title first, so pages that mention other services are not mistaken for them. Only plain GETs without credentials are sent, and at most 24 connections are open at once, because some routers block a port after a burst of new connections. | It finds only what listens on the usual ports; a service on another port needs it added as an extra port. A /24 takes minutes, not seconds. |
 
 ## 6. Adding an integration

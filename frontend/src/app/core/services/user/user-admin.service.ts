@@ -13,7 +13,7 @@ export interface ManagedUser {
   lastName: string | null;
   avatarUrl: string | null;
   role: UserRole;
-  provider: 'LOCAL' | 'GOOGLE' | 'GITHUB';
+  provider: 'LOCAL';
   enabled: boolean;
   locked: boolean;
   lastLogin: string | null;
@@ -131,8 +131,4 @@ export class UserAdminService {
     return this.http.get<InvitationInfo>(`${environment.apiUrl}/auth/invitations/${encodeURIComponent(token)}`);
   }
 
-  /** Public: puts the invitation in a short cookie before the browser goes to GitHub or Google. */
-  startProviderSignUp(token: string): Observable<void> {
-    return this.http.post<void>(`${environment.apiUrl}/auth/invitations/${encodeURIComponent(token)}/oauth`, {}, {withCredentials: true});
-  }
 }

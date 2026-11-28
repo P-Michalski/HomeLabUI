@@ -309,7 +309,7 @@ public class ConfigBackupService {
                     continue;
                 }
                 User created = users.save(User.builder().username(entry.username()).email(entry.email()).firstName(entry.firstName())
-                        .lastName(entry.lastName()).role(Role.valueOf(entry.role())).provider(AuthProvider.valueOf(entry.provider()))
+                        .lastName(entry.lastName()).role(Role.valueOf(entry.role())).provider(AuthProvider.fromBackup(entry.provider()))
                         .enabled(entry.enabled()).locale(entry.locale()).themeConfig(entry.themeConfig()).twoStepRequired(entry.twoStepRequired()).build());
                 ids.put(entry.id().toString(), created.getId().toString());
                 if (created.getProvider() == AuthProvider.LOCAL) withoutPassword.add(created.getUsername());

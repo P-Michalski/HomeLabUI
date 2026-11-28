@@ -34,7 +34,6 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final MfaService mfaService;
     private final AuditService audit;
-    private final OAuthLoginCodes oauthCodes;
     private final InvitationService invitations;
     private final PasskeyService passkeys;
 
@@ -63,9 +62,9 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request, ClientInfo client) {
         User user = userRepository.findByEmailOrUsername(request.getLogin(), request.getLogin()).orElse(null);
-        if (user == null || (user.getProvider() != AuthProvider.LOCAL && user.getPassword() == null)) {
+        if (user == null || user.getPassword() == null) {
             audit.recordFor(user == null ? null : user.getId(), request.getLogin(), AuditAction.LOGIN_FAILED, false, null,
-                    user == null ? "unknown account" : "account signs in with " + user.getProvider());
+                    user == null ? "unknown account" : "account has no password yet");
             throw new BadCredentialsException("Invalid login or password.");
         }
 
@@ -145,38 +144,6 @@ public class AuthService {
                 .token(jwtTokenService.generateToken(user, refreshed.getId()))
                 .refreshToken(session.token())
                 .build();
-    }
-
-    /**
-     * Second half of a GitHub or Google sign-in. Accounts with two-step login need its code here too, which the
-     * provider's sign-in skipped before. The one-time code is used up only when the sign-in succeeds.
-     */
-    public AuthResponse exchangeOAuthCode(String code, String mfaCode, ClientInfo client) {
-        java.util.UUID userId = oauthCodes.peek(code)
-                .orElseThrow(() -> new BadCredentialsException("This sign-in has expired. Sign in again."));
-        User user = userRepository.findById(userId).orElseThrow(() -> new BadCredentialsException("This sign-in has expired. Sign in again."));
-        if (!user.isEnabled()) throw new DisabledException("Account is disabled");
-        if (user.isLocked()) throw new LockedException("Account has been locked");
-        AuditAction action = AuditAction.OAUTH_LOGIN;
-        if (user.isMfaEnabled()) {
-            if (mfaCode == null || mfaCode.isBlank()) {
-                return AuthResponse.builder().mfaRequired(true).build();
-            }
-            MfaService.CodeCheck check = mfaService.checkCode(user, mfaCode);
-            if (check == MfaService.CodeCheck.INVALID) {
-                oauthCodes.failedTry(code);
-                audit.recordFor(user, AuditAction.LOGIN_MFA_FAILED, false, null, String.valueOf(user.getProvider()));
-                throw new BadCredentialsException("Invalid two-step login code.");
-            }
-            if (check == MfaService.CodeCheck.BACKUP_CODE) action = AuditAction.LOGIN_BACKUP_CODE;
-        }
-        if (!oauthCodes.consume(code)) {
-            throw new BadCredentialsException("This sign-in has expired. Sign in again.");
-        }
-        user.setLastLogin(ZonedDateTime.now());
-        userRepository.save(user);
-        audit.recordFor(user, action, true, null, String.valueOf(user.getProvider()));
-        return signIn(user, client);
     }
 
     public void logout(String token) {

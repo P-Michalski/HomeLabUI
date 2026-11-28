@@ -124,20 +124,6 @@ public class InvitationService {
         return invitation;
     }
 
-    /**
-     * Saves an account made by a first GitHub or Google sign-in from an invitation, with the invitation's role, and
-     * uses the invitation up, in one transaction.
-     */
-    @Transactional
-    public User createFromInvitation(String token, User draft) {
-        Invitation invitation = usable(token).orElseThrow(() -> new IllegalStateException(NOT_VALID));
-        draft.setRole(invitation.getRole());
-        User user = users.save(draft);
-        redeem(token, user);
-        audit.recordForNewAccount(user, AuditAction.ACCOUNT_CREATED, "invitation, " + user.getProvider() + ", role " + user.getRole());
-        return user;
-    }
-
     public static boolean matchesEmail(Invitation invitation, String email) {
         return invitation.getEmail() == null || (email != null && invitation.getEmail().equalsIgnoreCase(email.trim()));
     }

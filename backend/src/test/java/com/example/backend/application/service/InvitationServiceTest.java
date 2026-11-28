@@ -2,7 +2,6 @@ package com.example.backend.application.service;
 
 import com.example.backend.application.dto.user.admin.AdminUserDtos.CreatedInvitation;
 import com.example.backend.application.service.audit.AuditService;
-import com.example.backend.domain.user.AuthProvider;
 import com.example.backend.domain.user.Invitation;
 import com.example.backend.domain.user.InvitationRepository;
 import com.example.backend.domain.user.Role;
@@ -111,19 +110,6 @@ class InvitationServiceTest {
         when(repository.markUsed(eq(invitation.getId()), eq(user), any())).thenReturn(0);
 
         assertThrows(IllegalStateException.class, () -> service.redeem("token", user));
-    }
-
-    @Test
-    void aFirstProviderSignInGetsTheRoleOfTheInvitation() {
-        Invitation invitation = stored("token", null, inDays(1));
-        invitation.setRole(Role.ADMIN);
-        when(users.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
-        when(repository.markUsed(eq(invitation.getId()), any(), any())).thenReturn(1);
-
-        User user = service.createFromInvitation("token", User.builder().email("ada@example.com").username("ada")
-                .provider(AuthProvider.GITHUB).role(Role.USER).build());
-
-        assertEquals(Role.ADMIN, user.getRole());
     }
 
     @Test

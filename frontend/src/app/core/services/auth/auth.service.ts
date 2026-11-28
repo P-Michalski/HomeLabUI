@@ -1,10 +1,12 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {HttpClient} from '@angular/common/http';
-import {Observable, of, tap, map, switchMap} from 'rxjs';
+import {catchError, Observable, of, tap, map, switchMap} from 'rxjs';
 import {
+  AuthFeatures,
   AuthResponse,
   ForgotPasswordRequest,
+  InitialCredentialsRequest,
   LoginRequest,
   RegisterRequest,
   ResetPasswordRequest
@@ -110,6 +112,25 @@ export class AuthService {
         if (response.token) {
           this.setSession(response.token);
         }
+      })
+    );
+  }
+
+  public features(): Observable<AuthFeatures> {
+    return this.http.get<AuthFeatures>(`${this.authUrl}/features`).pipe(
+      catchError(() => of({passwordResetByEmail: false}))
+    );
+  }
+
+  /**
+   * Replaces the first-start credentials. The access token names the login, so the server answers a new one for
+   * this session, and the user is read again.
+   */
+  public replaceInitialCredentials(data: InitialCredentialsRequest) {
+    return this.http.put<AuthResponse>(`${this.usersUrl}/me/initial-credentials`, data).pipe(
+      switchMap(response => {
+        if (response.token) this.setSession(response.token);
+        return this.fetchCurrentUser();
       })
     );
   }

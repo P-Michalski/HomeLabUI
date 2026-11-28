@@ -40,4 +40,26 @@ class LoginRateLimitServiceTest {
         String sixth = service.getClientIp(request("203.0.113.9", "10.0.0.99, 203.0.113.9"));
         assertThrows(RateLimitExceededException.class, () -> service.verifyLoginLimit(sixth));
     }
+
+    @Test
+    void aTrustedNetworkCoversEveryProxyInIt() {
+        LoginRateLimitService behindContainers = new LoginRateLimitService("127.0.0.1, 172.16.0.0/12, fd00::/8");
+        assertEquals("192.168.1.50", behindContainers.getClientIp(request("172.18.0.5", "192.168.1.50")));
+        assertEquals("192.168.1.50", behindContainers.getClientIp(request("fd12::5", "192.168.1.50")));
+        // Just outside the network: the header is not believed.
+        assertEquals("172.32.0.1", behindContainers.getClientIp(request("172.32.0.1", "192.168.1.50")));
+    }
+
+    @Test
+    void headerTextIsNeverLookedUpAsAHostName() {
+        assertFalse(service.isTrusted("localhost"));
+        assertFalse(service.isTrusted("example.com"));
+        assertEquals("not-an-address", service.getClientIp(request("127.0.0.1", "not-an-address")));
+    }
+
+    @Test
+    void aWrongTrustedProxyStopsTheStart() {
+        assertThrows(IllegalArgumentException.class, () -> new LoginRateLimitService("proxy.local"));
+        assertThrows(IllegalArgumentException.class, () -> new LoginRateLimitService("10.0.0.0/33"));
+    }
 }

@@ -47,6 +47,8 @@ public class UserResponse {
     private boolean twoStepRequired;
     /** Required but not set up yet: until it is, the account can only open its security settings. */
     private boolean twoStepSetupRequired;
+    /** The account still has the first-start credentials and must replace them before anything else. */
+    private boolean credentialsChangeRequired;
 
     public static UserResponse fromEntity(User user) {
         return UserResponse.builder()
@@ -70,6 +72,7 @@ public class UserResponse {
                 .passkeys(user.getPasskeyCount())
                 .twoStepRequired(user.isTwoStepRequired())
                 .twoStepSetupRequired(user.needsTwoStepSetup())
+                .credentialsChangeRequired(user.isCredentialsChangeRequired())
                 .build();
     }
 }

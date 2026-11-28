@@ -11,8 +11,6 @@ export default {
   BTN_SUBMIT: "Registar",
   HAVE_ACCOUNT: "Já tem uma conta?",
   LOGIN_LINK: "Iniciar sessão",
-  BTN_GITHUB: "Registar com o GitHub",
-  BTN_GOOGLE: "Registar com o Google",
   INVITED_HEADER: "Criar a sua conta",
   NO_INVITATION_TITLE: "Registo apenas por convite",
   NO_INVITATION: "As contas do HomeLabUI são criadas por um administrador. Peça-lhe um convite ou uma conta.",

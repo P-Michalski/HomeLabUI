@@ -26,7 +26,8 @@ public class EncryptionKeyService {
     static final List<String[]> COLUMNS = List.of(
             new String[]{"integrations", "auth_credentials"},
             new String[]{"users", "mfa_secret"},
-            new String[]{"notification_channels", "secret"});
+            new String[]{"notification_channels", "secret"},
+            new String[]{"mail_settings", "password"});
 
     private final JdbcTemplate jdbc;
     private final AttributeEncryptor encryptor;

@@ -7,7 +7,6 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.InetSocketAddress;
@@ -42,7 +41,7 @@ class NotificationSenderTest {
         });
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
-        sender = new NotificationSender(JsonMapper.builder().build(), mock(ObjectProvider.class));
+        sender = new NotificationSender(JsonMapper.builder().build(), mock(com.example.backend.application.service.mail.MailSettingsService.class));
     }
 
     @AfterEach
@@ -117,7 +116,7 @@ class NotificationSenderTest {
     void emailNeedsTheMailSettings() {
         NotificationSender.SendException error = assertThrows(NotificationSender.SendException.class,
                 () -> sender.send(channel(NotificationChannelType.EMAIL, "me@example.com", null), message()));
-        assertTrue(error.getMessage().contains("MAIL_HOST"));
+        assertTrue(error.getMessage().contains("not set up"));
     }
 
     @Test

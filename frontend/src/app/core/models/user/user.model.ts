@@ -1,6 +1,6 @@
 export type UserRole = 'USER' | 'ADMIN';
 
-export type AuthProvider = 'LOCAL' | 'GOOGLE' | 'GITHUB';
+export type AuthProvider = 'LOCAL';
 
 export interface UserResponse {
   id?: string;
@@ -25,6 +25,8 @@ export interface UserResponse {
   twoStepRequired?: boolean;
   /** Required but not set up yet: until it is, only the security settings work. */
   twoStepSetupRequired?: boolean;
+  /** The built-in administrator still has the first-start credentials and must replace them first. */
+  credentialsChangeRequired?: boolean;
 }
 
 

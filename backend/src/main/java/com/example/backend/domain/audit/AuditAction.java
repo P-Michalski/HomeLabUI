@@ -7,12 +7,14 @@ public enum AuditAction {
     LOGIN_MFA_FAILED(AuditCategory.AUTH),
     LOGIN_BACKUP_CODE(AuditCategory.AUTH),
     LOGIN_PASSKEY(AuditCategory.AUTH),
+    /** Kept for entries written before sign-in with GitHub and Google was removed. */
     OAUTH_LOGIN(AuditCategory.AUTH),
     ACCOUNT_CREATED(AuditCategory.AUTH),
     LOGOUT(AuditCategory.AUTH),
 
     PASSWORD_CHANGED(AuditCategory.ACCOUNT),
     PASSWORD_RESET(AuditCategory.ACCOUNT),
+    INITIAL_CREDENTIALS_REPLACED(AuditCategory.ACCOUNT),
     MFA_ENABLED(AuditCategory.ACCOUNT),
     MFA_DISABLED(AuditCategory.ACCOUNT),
     BACKUP_CODES_CREATED(AuditCategory.ACCOUNT),
@@ -38,6 +40,7 @@ public enum AuditAction {
     PLUGIN_DELETED(AuditCategory.INTEGRATION),
     SECRET_POLICY_CHANGED(AuditCategory.INTEGRATION),
     SECRETS_REENCRYPTED(AuditCategory.ADMIN),
+    MAIL_SETTINGS_CHANGED(AuditCategory.ADMIN),
     BACKUP_EXPORTED(AuditCategory.ADMIN),
     BACKUP_RESTORED(AuditCategory.ADMIN),
     NETWORK_SCANNED(AuditCategory.INTEGRATION),
