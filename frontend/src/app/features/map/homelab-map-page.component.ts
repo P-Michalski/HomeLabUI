@@ -2,7 +2,7 @@ import {Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, vie
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient} from '@angular/common/http';
 import {NgTemplateOutlet} from '@angular/common';
-import {RouterLink} from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
 import {TooltipModule} from 'primeng/tooltip';
@@ -47,6 +47,10 @@ export class HomelabMapPageComponent implements OnInit {
   private http = inject(HttpClient);
   private live = inject(LiveService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  /** A machine the command palette asked for (/map?node=…), shown once the map has loaded. */
+  private wantedNode: string | null = null;
   private viewport = viewChild<ElementRef<HTMLDivElement>>('viewport');
 
   readonly nodeWidth = NODE_WIDTH;
@@ -111,6 +115,13 @@ export class HomelabMapPageComponent implements OnInit {
   transform = computed(() => `translate(${this.offset().x} ${this.offset().y}) scale(${this.scale()})`);
 
   ngOnInit() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const node = params.get('node');
+      if (!node) return;
+      this.wantedNode = node;
+      void this.router.navigate([], {queryParams: {}, replaceUrl: true});
+      if (this.initialised) requestAnimationFrame(() => this.showWanted());
+    });
     this.load(false);
     interval(REFRESH_MS).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (document.visibilityState === 'visible') this.load(false);
@@ -130,9 +141,29 @@ export class HomelabMapPageComponent implements OnInit {
       if (!this.initialised) {
         this.initialised = true;
         this.folded.set(defaultFolded(this.trees()));
-        requestAnimationFrame(() => this.fit(READABLE_SCALE));
+        requestAnimationFrame(() => {
+          this.fit(READABLE_SCALE);
+          this.showWanted();
+        });
       }
     });
+  }
+
+  /** Unfolds the branch above the machine asked for, selects it and moves it into view. */
+  private showWanted() {
+    const id = this.wantedNode;
+    const graph = this.graph();
+    if (!id || !graph) return;
+    this.wantedNode = null;
+    const node = graph.nodes.find(candidate => candidate.id === id);
+    if (!node) return;
+    this.view.set('graph');
+    this.onlyProblems.set(false);
+    const above = ancestorsOf(graph, new Set([id]));
+    this.folded.set(new Set([...this.folded()].filter(folded => !above.has(folded))));
+    this.selectedId.set(id);
+    const placed = this.layout().nodes.find(candidate => candidate.tree.node.id === id);
+    if (placed) this.centerOn(placed);
   }
 
   updatedAt(): string {

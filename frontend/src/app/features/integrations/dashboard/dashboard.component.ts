@@ -98,12 +98,14 @@ import {LanguageService} from '../../../core/services/language.service';
 import {translateWidgetText} from '../../../core/i18n/widget-text';
 import {LiveService} from '../../../core/services/live/live.service';
 import {IconPickerComponent} from '../../../shared/components/icon-picker/icon-picker.component';
+import {CommandPaletteTriggerComponent} from '../../../shared/components/command-palette/command-palette-trigger.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
     BoardHistoryDialogComponent,
     IconPickerComponent,
+    CommandPaletteTriggerComponent,
     CommonModule,
     FormsModule,
     ToolbarModule,
@@ -209,6 +211,17 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     effect(() => {
       if (this.dashboardService.newBoardRequests() !== this.newBoardRequestsSeen) untracked(() => this.showNewDashboardModal.set(true));
     });
+    // A request from the command palette (Ctrl+K): add a widget, start kiosk mode, or show one widget.
+    effect(() => {
+      const request = this.dashboardService.paletteRequest();
+      if (!request) return;
+      untracked(() => {
+        this.dashboardService.paletteRequest.set(null);
+        if (request.kind === 'addWidget') this.openAddWidgetDialog();
+        else if (request.kind === 'kiosk') this.enterKiosk();
+        else if (request.widgetId) this.focusWidget(request.widgetId);
+      });
+    });
     // Kiosk mode takes the whole screen, without the navigation.
     effect(() => this.layout.chromeHidden.set(this.kiosk.active()));
     inject(DestroyRef).onDestroy(() => this.layout.chromeHidden.set(false));
@@ -276,6 +289,10 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       if (params.get('integrations') !== '1') return;
       this.showIntegrationsModal.set(true);
+      // The command palette can ask for one integration's form, or for a new one.
+      const edit = params.get('edit');
+      if (edit) this.integrationsManager()?.editById(edit);
+      else if (params.get('add') === '1') this.integrationsManager()?.add();
       void this.router.navigate([], {queryParams: {}, replaceUrl: true});
     });
     // A wall screen can bookmark /dashboard?kiosk=1 (and &rotate=60) to start straight in kiosk mode.
@@ -434,7 +451,31 @@ export class DashboardComponent implements OnInit, AfterViewInit {
         .sort((a, b) => a.y - b.y || a.x - b.x);
       this.dashboard.set(items);
       this.updateLayoutSnapshot();
+      if (this.pendingFocusId && items.some(item => item.id === this.pendingFocusId)) this.focusWidget(this.pendingFocusId);
     });
+  }
+
+  /** The widget the command palette asked for, kept until its board has loaded. */
+  private pendingFocusId: string | null = null;
+  /** The widget briefly outlined after the command palette moved to it. */
+  readonly focusedWidgetId = signal<string | null>(null);
+  private focusTimer?: ReturnType<typeof setTimeout>;
+
+  /** Scrolls to a widget and outlines it for a moment; waits for its board when that is still loading. */
+  focusWidget(id: string) {
+    if (!this.dashboard().some(item => item.id === id) || this.shownBoardId !== this.activeDashboardId()) {
+      this.pendingFocusId = id;
+      return;
+    }
+    this.pendingFocusId = null;
+    clearTimeout(this.focusTimer);
+    this.focusedWidgetId.set(id);
+    // Gridster places the items a frame after they are rendered.
+    setTimeout(() => {
+      const element = this.gridsterElement().nativeElement.querySelector(`[data-widget-id="${CSS.escape(id)}"]`) as HTMLElement | null;
+      element?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }, 100);
+    this.focusTimer = setTimeout(() => this.focusedWidgetId.set(null), 2500);
   }
 
   /**
