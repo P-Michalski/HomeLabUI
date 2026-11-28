@@ -133,6 +133,8 @@ const MOUTH_INSIDE = '#5b2330';
 const TONGUE = '#ec8ea4';
 /** Where the eyes sit on the skull, for the left eye (the right one mirrors it). */
 const EYE_DIR: V3 = norm3([0.76, -0.3, 0.56]);
+/** How many pieces a hanging ear bends in. */
+const EAR_SEGMENTS = 4;
 const PATCH_WOBBLE = [1, 0.8, 1.15, 0.9, 1.2, 0.85, 1.05, 0.75, 1.1];
 const BROW_WOBBLE = [1.5, 0.7, 1.3, 0.6, 1.4, 0.7, 1.2, 0.6, 1.3];
 const smoothstep = (lo: number, hi: number, v: number) => {
@@ -176,6 +178,8 @@ interface Finish {
   /** Which way the fur lies. */
   flow: V3;
   far?: boolean;
+  /** Lit as part of the body, so the light runs on across the joint without a step. */
+  bodyLight?: boolean;
 }
 
 interface Dressing {
@@ -279,7 +283,7 @@ export class DogRig implements DogView {
   private readonly mb: number;
   private readonly kTorso: number;
   private readonly kNeck: number;
-  private readonly kHead = 1.02;
+  private readonly kHead: number;
   private readonly spine: {x: number; y: number; r: number}[] = [];
   private readonly skirt: {x: number; y: number; r: number}[] = [];
   private readonly hipZ: number;
@@ -301,6 +305,9 @@ export class DogRig implements DogView {
   private readonly dressings = new Map<Solid, Dressing>();
   private readonly paint = new Map<string, SVGPathElement>();
   private bellyFur!: SVGPathElement;
+  private readonly fades = new Map<string, SVGLinearGradientElement[]>();
+  /** Shading in the dog's own space, lined up with the body's, for the parts that join it (legs, neck). */
+  private bodyLight: SVGLinearGradientElement | null = null;
   private tailUnder: SVGElement[] = [];
   private tailEndOn = '';
   private readonly bellyTufts: Tuft[] = [];
@@ -336,6 +343,15 @@ export class DogRig implements DogView {
   private tailSwingV = 0;
   private earSwing = [0, 0];
   private earSwingV = [0, 0];
+  /**
+   * A hanging ear is a chain of short pieces, each bending a little against the one above it: in the flap's own
+   * plane (swinging forward and back) and out of it (flying out from the head). Angles in radians, per ear.
+   */
+  private earBend = [new Float64Array(EAR_SEGMENTS), new Float64Array(EAR_SEGMENTS)];
+  private earBendV = [new Float64Array(EAR_SEGMENTS), new Float64Array(EAR_SEGMENTS)];
+  private earFlap = [new Float64Array(EAR_SEGMENTS), new Float64Array(EAR_SEGMENTS)];
+  private earFlapV = [new Float64Array(EAR_SEGMENTS), new Float64Array(EAR_SEGMENTS)];
+  private lastHeadYaw = 0;
   private lastHeadPitch = 0;
   private lastLift = 0;
 
@@ -381,6 +397,7 @@ export class DogRig implements DogView {
     };
     this.kTorso = s.width ?? 0.84;
     this.kNeck = Math.min(1, this.kTorso + 0.1);
+    this.kHead = 0.98 * (s.skullWidth ?? 1.04);
     this.hipZ = CD * 0.27 * this.kTorso;
     this.shoulderZ = CD * 0.26 * this.kTorso;
     const coatBoost = s.coat === 'short' ? 0.35 : s.coat === 'curly' ? 1.15 : s.coat === 'long' ? 1.7 : 1;
@@ -474,15 +491,21 @@ export class DogRig implements DogView {
   private outline(id: string, solid: Solid | null, back = false) {
     this.halo?.appendChild(this.copy(id, solid, {}));
     this.whole?.appendChild(this.copy(id, solid, {}));
-    if (back) this.backLine?.appendChild(this.copy(id, solid, {}));
+    // The outer contour of the whole dog is drawn once behind everything, so it stays closed where the lines of
+    // single parts fade out at the joints.
+    void back;
+    this.backLine?.appendChild(this.copy(id, solid, {}));
   }
 
   /**
    * What lies under a part in its layer: its shadow on the parts behind it and its contour line. The line is
    * drawn full width behind the part, so only its outer half shows, over whatever the part covers.
    */
-  private under(id: string, solid: Solid | null, line = true): SVGElement[] {
+  private under(id: string, solid: Solid | null, line = true, joint = false): SVGElement[] {
     const look = this.look, out: SVGElement[] = [];
+    // Where a part grows out of the body (a thigh, a shoulder, the root of the tail) its line and shadow fade out,
+    // so the joint shows no seam: two gradients along the part, moved every frame (see fadeJoint).
+    const fade = joint ? this.jointFade(id) : null;
     this.outline(id, solid);
     if (solid) this.outline(`${id}-fur`, solid);
     if (look.layerShadow) {
@@ -493,19 +516,45 @@ export class DogRig implements DogView {
     if (look.contact) {
       // A soft shadow on whatever the part lies over, kept inside the dog so it does not spill on the room.
       const shadow = svg('g', {'clip-path': `url(#${this.uid}-whole)`, fill: 'none', stroke: '#1c1206'});
-      shadow.appendChild(this.copy(id, solid, {'stroke-opacity': look.contact * 0.55, 'stroke-width': 7}));
-      shadow.appendChild(this.copy(id, solid, {'stroke-opacity': look.contact, 'stroke-width': 3}));
+      shadow.appendChild(this.copy(id, solid, {'stroke-opacity': look.contact * 0.55, 'stroke-width': 7, ...(fade ? {stroke: fade.contact} : {})}));
+      shadow.appendChild(this.copy(id, solid, {'stroke-opacity': look.contact, 'stroke-width': 3, ...(fade ? {stroke: fade.contact} : {})}));
       out.push(shadow);
     }
     if (look.line && line) {
       const attrs = {
-        fill: 'none', stroke: this.lineColor, 'stroke-width': look.line.width * 2, 'stroke-opacity': look.line.opacity, 'stroke-linejoin': 'round',
-        'stroke-linecap': 'round',
+        fill: 'none', stroke: fade ? fade.line : this.lineColor, 'stroke-width': look.line.width * 2, 'stroke-opacity': look.line.opacity,
+        'stroke-linejoin': 'round', 'stroke-linecap': 'round',
       };
       out.push(this.copy(id, solid, attrs));
       if (solid) out.push(this.copy(`${id}-fur`, solid, attrs));
     }
     return out;
+  }
+
+  /** The gradients that fade a part's line and shadow towards the joint it grows from. */
+  private jointFade(id: string): {line: string; contact: string} {
+    const make = (name: string, color: string) => {
+      const grad = svg('linearGradient', {id: `${id}-${name}`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 0, y2: 1});
+      grad.innerHTML = `<stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}" stop-opacity="1"/>`;
+      this.defs.appendChild(grad);
+      return grad;
+    };
+    const grads = [make('fadeL', this.lineColor), make('fadeC', '#1c1206')];
+    this.fades.set(id, grads);
+    return {line: `url(#${id}-fadeL)`, contact: `url(#${id}-fadeC)`};
+  }
+
+  /** Moves a part's fade: hidden around (x, y) out to `inner`, fully drawn from `outer`, along (dx, dy). */
+  private fadeJoint(id: string, x: number, y: number, dx: number, dy: number, inner: number, outer: number) {
+    const grads = this.fades.get(id);
+    if (!grads) return;
+    const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    for (const grad of grads) {
+      grad.setAttribute('x1', r1(x + ux * inner));
+      grad.setAttribute('y1', r1(y + uy * inner));
+      grad.setAttribute('x2', r1(x + ux * outer));
+      grad.setAttribute('y2', r1(y + uy * outer));
+    }
   }
 
   /** A marking's shape on a part, if the dog has that marking. */
@@ -552,7 +601,14 @@ export class DogRig implements DogView {
         dressing.strokePaths.push(path);
       }
     }
-    if (look.shade) solid.el.appendChild(svg('use', {href: `#${solid.id}`, fill: `url(#${uid}-shade)`}));
+    if (look.shade) {
+      if (finish.bodyLight && !this.bodyLight) {
+        this.bodyLight = svg('linearGradient', {id: `${uid}-shadeT`, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: -60, y2: 0});
+        this.bodyLight.innerHTML = look.shade;
+        this.defs.appendChild(this.bodyLight);
+      }
+      solid.el.appendChild(svg('use', {href: `#${solid.id}`, fill: `url(#${uid}-${finish.bodyLight ? 'shadeT' : 'shade'})`}));
+    }
     if (look.gloss) {
       const clipped = svg('g', {'clip-path': `url(#${solid.clipId})`});
       for (const _ of finish.gloss ?? []) {
@@ -808,7 +864,7 @@ export class DogRig implements DogView {
     } else if (furry || s.tail === 'saber' || s.tail === 'curl') {
       for (let i = 1; i < tailNodes; i++) this.addTufts(this.tail, i, [-0.6, 0.6, 0], 2.4, curly ? 7 : 5, Math.max(fl, 1.6), [-0.5, 0.3, 0]);
     }
-    this.tailUnder = this.under(this.tail.id, this.tail);
+    this.tailUnder = this.under(this.tail.id, this.tail, true, true);
     this.layer('tail', 1, ...this.tailUnder, this.tail.el);
 
     // Legs.
@@ -822,14 +878,14 @@ export class DogRig implements DogView {
         axis: 1, full: true, stripes: [[0, 1, hind ? m.hindUpper : m.frontUpper], [1, 2, hind ? m.hindLower : m.frontLower]],
       });
       this.mark(leg.over, `${id}-socks`, mk.socks);
-      this.dress(leg, {chain: [0, 1, 2, 3], axis: 1, flow: [0, 1, 0], far: true});
+      this.dress(leg, {chain: [0, 1, 2, 3], axis: 1, flow: [0, 1, 0], far: true, bodyLight: true});
       if (s.coat === 'feathered' || s.coat === 'long' || (s.coat === 'plush' && hind)) {
         // Feathering down the back of the legs ("trousers" on the hind legs).
         this.addTufts(leg, 0, [-0.8, 0.5, 0], 0.7, 5, fl * (hind ? 1 : 0.8), [-0.2, 0.7, 0]);
         this.addTufts(leg, 1, [-1, 0, 0], 0.6, 4, fl * 0.8, [-0.1, 0.8, 0]);
         if (s.coat === 'long') this.addTufts(leg, 2, [0, 0.4, 0], 2.6, 7, fl * 0.7, [0, 1, 0]);
       }
-      this.layer(id, 3, ...this.under(leg.id, leg), leg.el);
+      this.layer(id, 3, ...this.under(leg.id, leg, true, true), leg.el);
     }
 
     // Torso.
@@ -866,11 +922,11 @@ export class DogRig implements DogView {
     // the neck off from the chest.
     this.neck = this.solid('neck', base);
     this.sable(this.neck);
-    const neckR0 = CD * 0.36, neckR1 = CD * 0.29 * Math.sqrt(s.headSize);
+    const neckR0 = CD * 0.41 * (s.neckThickness ?? 1), neckR1 = CD * 0.29 * Math.sqrt(s.headSize) * (s.neckThickness ?? 1);
     this.addCoat(this.neck, 2, [neckR0, neckR1], 6, {axis: 1, stripes: [[0, 1, s.neckLength + CD * 0.1]]});
     this.mark(this.neck.over, 'neck-saddle', mk.saddle);
     this.mark(this.neck.over, 'neck-front', mk.chest ?? mk.face);
-    this.dress(this.neck, {chain: [0, 1], axis: 1, flow: [0, 1, 0]});
+    this.dress(this.neck, {chain: [0, 1], axis: 1, flow: [0, 1, 0], bodyLight: true});
     const frontFur = mk.chest ?? mk.face;
     if (frontFur) this.neck.fur.setAttribute('fill', frontFur);
     if (furry) this.addTufts(this.neck, 0, [0.6, 0.3, 0], 2.2, curly ? 12 : 11, fl * 1.15, [-0.1, 0.8, 0]);
@@ -953,10 +1009,7 @@ export class DogRig implements DogView {
     skull.over.insertBefore(backOfHead, skull.over.firstChild);
     // In front view the muzzle needs its own light and contour to stand out from the face.
     const muzzleShade = this.mark(muzzle, 'muzzle-shade', look.shade ? `url(#${this.uid}-shade)` : undefined);
-    const muzzleLine = this.mark(muzzle, 'muzzle-line', 'none', {
-      stroke: this.lineColor, 'stroke-width': look.line ? look.line.width : 0.9, 'stroke-opacity': look.line ? look.line.opacity : 0.35,
-    });
-    this.muzzleFade = [this.paint.get('muzzle-base')!, muzzleLine!];
+    this.muzzleFade = [this.paint.get('muzzle-base')!];
     if (muzzleShade) this.muzzleFade.push(muzzleShade);
     this.lips = svg('path', {
       fill: 'none', stroke: look.line?.color ?? shade(muzzleColor, luminance(muzzleColor) < 0.25 ? 0.35 : -0.55), 'stroke-width': 1.1,
@@ -1113,6 +1166,8 @@ export class DogRig implements DogView {
       this.tailSwing = this.tailSwingV = 0;
       this.earSwing = [0, 0];
       this.earSwingV = [0, 0];
+      for (const list of [...this.earBend, ...this.earBendV, ...this.earFlap, ...this.earFlapV]) list.fill(0);
+      this.lastHeadYaw = (state.headYaw || 0) + state.bodyX * 4;
       this.lastHeadPitch = headPitch;
       this.lastLift = state.lift;
       return;
@@ -1143,6 +1198,42 @@ export class DogRig implements DogView {
       this.earSwingV[i] += ((0 - this.earSwing[i]) * stiffness - this.earSwingV[i] * damping + push * (i ? 52 : 60)) * dt;
       this.earSwing[i] = clamp(this.earSwing[i] + this.earSwingV[i] * dt, -55, 55);
     }
+    if (floppy) this.settleEars(state, headSpeed, liftSpeed, turn / dt, dt);
+  }
+
+  /**
+   * The pieces of a hanging ear: gravity keeps the flap hanging down whichever way the head tips, the tip lags
+   * behind every move of the head, and a jump, a shake or a quick turn throws the flap out from the head.
+   */
+  private settleEars(state: RigState, headSpeed: number, liftSpeed: number, turnSpeed: number, dt: number) {
+    const headPitch = (state.bodyRot + state.neck + state.head) * DEG;
+    // Side to side: a shake (the body moving under the head), a quick turn of the head, the dog turning round.
+    const yawNow = (state.headYaw || 0) + state.bodyX * 4;
+    const sideSpeed = clamp((yawNow - this.lastHeadYaw) / dt, -900, 900) * DEG + turnSpeed * 0.6;
+    this.lastHeadYaw = yawNow;
+    const steps = Math.min(4, Math.ceil(dt / 0.009));
+    const h = dt / steps;
+    for (let i = 0; i < 2; i++) {
+      const bend = this.earBend[i], bendV = this.earBendV[i], flap = this.earFlap[i], flapV = this.earFlapV[i];
+      const side = i === 0 ? 1 : -1;
+      for (let step = 0; step < steps; step++) {
+        let above = 0;
+        for (let j = 0; j < EAR_SEGMENTS; j++) {
+          // Each piece is softer than the one above it; the tip is the floppiest.
+          const k = 260 - j * 55, c = 9 - j * 1.4, weight = 0.18 + j * 0.06;
+          // Gravity: the head tipping up or down turns the flap with it; each piece turns part of the way back.
+          const gravity = headPitch * weight;
+          const drive = (headSpeed * DEG * 0.9 + liftSpeed * 0.012) * (j + 1) * 0.55;
+          bendV[j] += ((gravity - bend[j]) * k - bendV[j] * c + drive * 30 - (bend[j] - above * 0.35) * 40) * h;
+          bend[j] = clamp(bend[j] + bendV[j] * h, -0.9, 0.9);
+          above = bend[j];
+          // Out from the head: thrown by a shake or a turn, by falling (ears fly up) and pulled back flat.
+          const fling = (-sideSpeed * side * 0.022 + Math.max(0, -liftSpeed) * 0.0025) * (j + 1);
+          flapV[j] += ((0 - flap[j]) * (k * 0.8) - flapV[j] * c * 0.9 + fling * 40) * h;
+          flap[j] = clamp(flap[j] + flapV[j] * h, -0.2, 0.55);
+        }
+      }
+    }
   }
 
   private drawTorso(body: Frame) {
@@ -1154,13 +1245,24 @@ export class DogRig implements DogView {
       centers.push(at(body, [n.x, n.y, 0]));
       radii.push(n.r);
     }
+    // The forechest: the breastbone stands out in front of the shoulders, so the chest is not a plain ball and the
+    // neck runs into it in one line.
+    const CD = this.spec.shape.chestDepth, BL = this.spec.shape.bodyLength;
+    centers.push(at(body, [BL + CD * 0.06, -CD * 0.1, 0]));
+    radii.push(CD * 0.3);
     torso.setNodes(centers, radii);
-    const count = this.spine.length;
+    const count = this.spine.length, fore = centers.length - 1;
     const pairs: [number, number][] = this.spine.slice(1).map((_, i) => [i, i + 1] as [number, number]);
     this.skirt.forEach((_, i) => {
       pairs.push([i + 1, count + i]);
       if (i) pairs.push([count + i - 1, count + i]);
     });
+    pairs.push([count - 1, fore]);
+    // The body's light, for the parts that grow out of it.
+    if (this.bodyLight) {
+      this.bodyLight.setAttribute('y1', r1(torso.top));
+      this.bodyLight.setAttribute('y2', r1(torso.bottom));
+    }
     torso.draw(torso.silhouette(pairs));
 
     // Saddle: everything above a line along the back; belly: everything below a line along the underside. Seen
@@ -1205,6 +1307,7 @@ export class DogRig implements DogView {
     for (let i = 0; i < last; i++) if (!(pom && i === last - 1)) pairs.push([i, i + 1]);
     if (pom) pairs.push([last, last]);
     tail.draw(tail.silhouette(pairs));
+    this.fadeJoint(tail.id, tail.qx[0], tail.qy[0], tail.qx[1] - tail.qx[0], tail.qy[1] - tail.qy[0], 1, tail.radii[0] * 2.6);
     this.set('tailTip', () => {
       if (pom) return tail.hull(last, last, 0.3);
       // The last part of the tail, as long as the marking's size says.
@@ -1248,6 +1351,8 @@ export class DogRig implements DogView {
       [rTop, rKnee, rAnkle, rToe],
     );
     leg.draw(leg.silhouette([[0, 1], [1, 2], [2, 3]]));
+    // The thigh or shoulder melts into the body: its line fades out round the joint.
+    this.fadeJoint(leg.id, leg.qx[0], leg.qy[0], leg.qx[1] - leg.qx[0], leg.qy[1] - leg.qy[0], rTop * 0.35, rTop * 1.45);
 
     this.set(`${id}-socks`, () => {
       const size = this.size('socks');
@@ -1278,7 +1383,7 @@ export class DogRig implements DogView {
     const s = this.spec.shape, CD = s.chestDepth;
     const solid = this.neck;
     solid.begin(this.cam, neck.b, this.kNeck);
-    solid.setNodes([at(neck, [0, CD * 0.1, 0]), at(neck, [0, -s.neckLength, 0])], [CD * 0.36, CD * 0.29 * Math.sqrt(s.headSize)]);
+    solid.setNodes([at(neck, [0, CD * 0.16, 0]), at(neck, [0, -s.neckLength, 0])], [CD * 0.41 * (s.neckThickness ?? 1), CD * 0.29 * Math.sqrt(s.headSize) * (s.neckThickness ?? 1)]);
     solid.draw(solid.hull(0, 1));
     const band = (name: string, n: V3, angle: number) => this.set(name, () => {
       if (solid.facing(0, n) < -0.75) return '';
@@ -1300,7 +1405,7 @@ export class DogRig implements DogView {
     const skull = this.skull;
     skull.begin(cam, head.b, this.kHead);
     // A round skull with a blunt muzzle standing out of it: the step between them is the dog's "stop".
-    const baseR = (mb + 18.4) / 2, tipR = baseR * 0.9;
+    const baseR = (mb + 18.4) / 2, tipR = baseR * (s.muzzleTaper ?? 0.9);
     const baseY = mb + 2 - baseR, tipY = mb + 2 - tipR;
     const tipX = nx + 0.5 - tipR;
     skull.setNodes(
@@ -1348,7 +1453,6 @@ export class DogRig implements DogView {
     this.paint.get('muzzle-base')!.setAttribute('opacity', (front ? Math.max(stand, this.mk.mask || this.mk.muzzle || this.mk.face ? 1 : 0) : 1).toFixed(2));
     this.set('muzzle-base', () => skull.hull(1, 2, this.mk.mask ? 1.2 * this.size('mask') : this.mk.face ? 0.6 : 0));
     this.set('muzzle-shade', () => stand > 0.01 ? hull : '');
-    this.set('muzzle-line', () => stand > 0.01 ? skull.hull(2, 2) : '');
     this.set('muzzle', () => {
       const size = this.size('muzzle');
       if (size >= 0.9) return skull.hull(1, 2, (size - 1) * 4);
@@ -1554,11 +1658,40 @@ export class DogRig implements DogView {
         ev = [0.08, Math.cos(lean), -side * Math.sin(lean)];
         normal = [Math.cos(a), 0, side * Math.sin(a)];
       }
-      const basis = mul3(head.b, pitch(((i === 0 ? state.earNear : state.earFar) + this.earSwing[i]) * DEG));
+      const basis = mul3(head.b, pitch(((i === 0 ? state.earNear : state.earFar) + (hanging ? 0 : this.earSwing[i])) * DEG));
       const root = at(head, rootLocal);
-      const u = rotate(basis, eu), v = rotate(basis, ev);
-      const place = (pu: number, pv: number): V3 =>
+      const u = rotate(basis, eu), v = rotate(basis, ev), nrm = rotate(basis, normal);
+      let place = (pu: number, pv: number): V3 =>
         [root[0] + (u[0] * pu + v[0] * pv) * hs, root[1] + (u[1] * pu + v[1] * pv) * hs, root[2] + (u[2] * pu + v[2] * pv) * hs];
+      if (hanging) {
+        // The flap bends piece by piece: walk down the chain to find where each part of the outline is.
+        const length = Math.max(4, this.earTip[1]), piece = length / EAR_SEGMENTS;
+        const bend = this.earBend[i], flap = this.earFlap[i];
+        // Joints in the flap's own plane (u forward, v down, w out from the head) and the angles at each piece.
+        const jointU = [0], jointV = [0], jointW = [0], angles: number[] = [], flaps: number[] = [];
+        let a = 0, f = 0;
+        for (let j = 0; j < EAR_SEGMENTS; j++) {
+          a += bend[j] + (j ? 0 : this.earSwing[i] * DEG * 0.6);
+          f += flap[j];
+          angles.push(a);
+          flaps.push(f);
+          jointU.push(jointU[j] + Math.sin(a) * Math.cos(f) * piece);
+          jointV.push(jointV[j] + Math.cos(a) * Math.cos(f) * piece);
+          jointW.push(jointW[j] + Math.sin(f) * piece * side * side);
+        }
+        place = (pu: number, pv: number): V3 => {
+          const j = clamp(Math.floor(pv / piece), 0, EAR_SEGMENTS - 1), t = pv - j * piece;
+          // The flap's width turns with the piece, blended across the joints so the edge stays smooth.
+          const mid = clamp(pv / piece - 0.5, 0, EAR_SEGMENTS - 1), lo = Math.floor(mid), hi = Math.min(EAR_SEGMENTS - 1, lo + 1);
+          const across = angles[lo] + (angles[hi] - angles[lo]) * (mid - lo);
+          const along = angles[j], out = flaps[j];
+          const lu = jointU[j] + Math.sin(along) * Math.cos(out) * t + Math.cos(across) * pu;
+          const lv = jointV[j] + Math.cos(along) * Math.cos(out) * t - Math.sin(across) * pu;
+          const lw = jointW[j] + Math.sin(out) * t;
+          return [root[0] + (u[0] * lu + v[0] * lv + nrm[0] * lw) * hs, root[1] + (u[1] * lu + v[1] * lv + nrm[1] * lw) * hs,
+            root[2] + (u[2] * lu + v[2] * lv + nrm[2] * lw) * hs];
+        };
+      }
       const project = (points: Vec[]) => {
         const out: number[] = [];
         for (const [pu, pv] of points) {
@@ -1578,7 +1711,9 @@ export class DogRig implements DogView {
         const length = (s.coat === 'long' ? 5 : 3) * Math.max(0.5, s.fluff) * hs;
         for (let p = 0; p < this.earOutline.length; p += 2) {
           const [pu, pv] = this.earOutline[p];
-          if (pv > this.earTip[1] * 0.5) d += tuftPath(self, place(pu, pv), v, length, length * 0.4);
+          if (pv <= this.earTip[1] * 0.5) continue;
+          const from = place(pu, pv), next = place(pu, pv + 1);
+          d += tuftPath(self, from, norm3([next[0] - from[0], next[1] - from[1], next[2] - from[2]]), length, length * 0.4);
         }
       }
       ear.path.setAttribute('d', d);
