@@ -9,6 +9,7 @@ import com.example.backend.domain.checkin.CheckInStateRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.example.backend.domain.integrations.widget.DashboardWidgetRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -57,7 +58,8 @@ class CheckInServiceTest {
             return state;
         });
         CheckInCatalog catalog = new CheckInCatalog();
-        service = new CheckInService(dayRepository, companionRepository, stateRepository, catalog, new CheckInValidator(catalog), clock);
+        service = new CheckInService(dayRepository, companionRepository, stateRepository, catalog, new CheckInValidator(catalog), clock,
+                mock(DashboardWidgetRepository.class));
     }
 
     @Test
@@ -109,6 +111,15 @@ class CheckInServiceTest {
         assertTrue(status.unlockedRewards().contains("medal"));      // 3 days in a row
         assertFalse(status.unlockedRewards().contains("sunglasses"));// 5 days in total
         assertFalse(status.unlockAll());
+    }
+
+    @Test
+    void keepsWhereTheDogLivesAndRefusesUnknownPlaces() {
+        Map<String, Object> dog = dog();
+        dog.put("mode", "mixed");
+        assertEquals("mixed", service.saveCompanion(USER, dog).get("mode"));
+        dog.put("mode", "everywhere");
+        assertThrows(IllegalStateException.class, () -> service.saveCompanion(USER, dog));
     }
 
     @Test

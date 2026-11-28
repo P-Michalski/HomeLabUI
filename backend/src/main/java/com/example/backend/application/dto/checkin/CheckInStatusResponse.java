@@ -20,7 +20,9 @@ public record CheckInStatusResponse(
         BowlsView bowls,
         List<AchievementView> achievements,
         List<String> unlockedRewards,
-        boolean unlockAll
+        boolean unlockAll,
+        /* Whether the check-in widget is on one of the user's dashboards (the dog can then walk the whole app). */
+        boolean onDashboard
 ) {
     public record RewardView(String type, String id) {
     }

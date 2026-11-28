@@ -172,6 +172,12 @@
 
 .ci-away {
   inset: 40% 12px auto 12px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 85%, transparent);
   text-align: center;
   font-size: 13px;
   font-weight: 600;

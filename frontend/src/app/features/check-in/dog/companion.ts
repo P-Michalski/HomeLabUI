@@ -64,7 +64,12 @@ export interface CompanionConfig {
   toy: ToyId;
   /** Rewards worn, one per slot. */
   gear?: Partial<Record<GearSlot, AccessoryId>>;
+  /** Where the dog lives: in the widget, walking the bottom of the screen, or in the widget while it is in view (default). */
+  mode?: CompanionMode;
 }
+
+export type CompanionMode = 'widget' | 'bar' | 'mixed';
+export const COMPANION_MODES: CompanionMode[] = ['mixed', 'widget', 'bar'];
 
 export const LOOK_SLIDERS: {key: keyof CompanionLook & string; min: number; max: number}[] = [
   {key: 'size', min: 0.7, max: 1.3},
@@ -158,6 +163,7 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
     ...(value['style'] ? {style: findStyle(value['style']).id} : {}),
     tag: value['tag'] !== false,
     toy: findToy(value['toy']).id,
+    ...(COMPANION_MODES.includes(value['mode']) ? {mode: value['mode'] as CompanionMode} : {}),
     gear,
   };
 }

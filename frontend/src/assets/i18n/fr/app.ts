@@ -42,6 +42,33 @@ export default {
     WIDGET: "Widget"
   },
   CHECK_IN: {
+    MODE: {
+      LABEL: "Où vit le chien",
+      MIXED: "Dans le widget, en bas de l’écran quand il est caché",
+      MIXED_TIP: "{{name}} reste dans le widget tant que tu le vois, sinon il se promène en bas de l’écran.",
+      WIDGET: "Toujours dans le widget",
+      WIDGET_TIP: "{{name}} ne quitte jamais le widget.",
+      BAR: "Toujours en bas de l’écran",
+      BAR_TIP: "{{name}} se promène en bas de l’écran sur toutes les pages."
+    },
+    ON_BAR: "{{name}} se promène en bas de l’écran.",
+    ASSISTANT: {
+      HOLD: "{{name}} : maintiens appuyé pour demander de l’aide",
+      TITLE: "Comment {{name}} peut-il aider ?",
+      SUBTITLE: "Choisis une question, je te montre.",
+      CLOSE: "Fermer",
+      Q: {
+        BOARDS: "Comment fonctionnent les tableaux ?",
+        ADD_WIDGET: "Comment ajouter un widget ?",
+        INTEGRATIONS: "Comment connecter un service ?",
+        MONITORING: "Où voir les problèmes et la disponibilité ?",
+        AUTOMATION: "Comment fonctionnent les automatisations et les notifications ?",
+        USERS: "Comment gérer les comptes ?",
+        SETTINGS: "Où sont les paramètres ?",
+        ACCOUNT: "Où est mon compte ?",
+        TOUR: "Montre-moi toute la visite"
+      }
+    },
     ROOM: {
       ADD: "Ajouter",
       BIGGER: "Plus grand",
@@ -1435,6 +1462,7 @@ export default {
     NEXT: "Suivant",
     START: "C’est parti",
     FINISH: "Terminé",
+    GOT_IT: "Compris",
     REPLAY: "Visite guidée",
     WELCOME: {
       TITLE: "Bienvenue dans HomeLabUI !",

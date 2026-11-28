@@ -43,6 +43,33 @@ export default {
     WIDGET: "Widget"
   },
   CHECK_IN: {
+    MODE: {
+      LABEL: "Where the dog lives",
+      MIXED: "In the widget, out on the bar when it is hidden",
+      MIXED_TIP: "{{name}} stays in the widget while you can see it and walks along the bottom of the screen otherwise.",
+      WIDGET: "Always in the widget",
+      WIDGET_TIP: "{{name}} never leaves the widget.",
+      BAR: "Always on the bar",
+      BAR_TIP: "{{name}} walks along the bottom of the screen on every page."
+    },
+    ON_BAR: "{{name}} is out walking along the bottom of the screen.",
+    ASSISTANT: {
+      HOLD: "{{name}}: hold to ask for help",
+      TITLE: "How can {{name}} help?",
+      SUBTITLE: "Pick a question and I'll show you.",
+      CLOSE: "Close",
+      Q: {
+        BOARDS: "How do boards work?",
+        ADD_WIDGET: "How do I add a widget?",
+        INTEGRATIONS: "How do I connect a service?",
+        MONITORING: "Where do I see problems and uptime?",
+        AUTOMATION: "How do automations and notifications work?",
+        USERS: "How do I manage accounts?",
+        SETTINGS: "Where are the settings?",
+        ACCOUNT: "Where is my account?",
+        TOUR: "Show me the whole tour"
+      }
+    },
     ROOM: {
       ADD: "Add",
       BIGGER: "Bigger",
@@ -1397,6 +1424,7 @@ export default {
     NEXT: "Next",
     START: "Let's go",
     FINISH: "Done",
+    GOT_IT: "Got it",
     REPLAY: "Tour",
     WELCOME: {
       TITLE: "Welcome to HomeLabUI!",

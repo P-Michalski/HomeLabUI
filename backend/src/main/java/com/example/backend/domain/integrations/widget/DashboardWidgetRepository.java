@@ -9,4 +9,6 @@ import java.util.UUID;
 @Repository
 public interface DashboardWidgetRepository extends JpaRepository<DashboardWidget, UUID> {
     List<DashboardWidget> findAllByDashboardId(UUID dashboardId);
+
+    boolean existsByUserIdAndType(UUID userId, WidgetType type);
 }

@@ -31,6 +31,8 @@ export interface CheckInStatus {
   unlockedRewards: string[];
   /** Everything unlocked whatever the progress (the default administrator). */
   unlockAll: boolean;
+  /** Whether the check-in widget is on one of the user's dashboards. */
+  onDashboard?: boolean;
 }
 
 /** Today in the user's own calendar, as the backend expects it (yyyy-mm-dd). */
@@ -83,6 +85,23 @@ export class CheckInStore {
   /** Bowl levels as last read from the server, and when; they go down with time from there. */
   readonly bowls = signal<{food: number; water: number; at: number}>({food: 1, water: 1, at: Date.now()});
   readonly loadFailed = signal(false);
+
+  /* Where the dog is: in the widget or walking along the bottom of the screen (the assistant). */
+  /** Where the user wants the dog (see CompanionConfig.mode). */
+  readonly mode = computed(() => this.companion().mode ?? 'mixed');
+  /** Widgets on the page now, and whether one of them can be seen. */
+  readonly widgetsMounted = signal(0);
+  readonly widgetInView = signal(false);
+  /** The widget is on one of the user's dashboards, so the dog may walk the whole app. */
+  readonly onDashboard = computed(() => (this.status()?.onDashboard ?? false) || this.widgetsMounted() > 0);
+  /** The dog is on the bottom bar right now. */
+  readonly onBar = computed(() => {
+    if (!this.status() || !this.onDashboard()) return false;
+    const mode = this.mode();
+    return mode === 'bar' || (mode === 'mixed' && !this.widgetInView());
+  });
+  /** Counts check-ins made here, so the dog on the bar can celebrate too. */
+  readonly cheers = signal(0);
   private loading = false;
 
   readonly progress = computed<Progress>(() => ({
@@ -130,7 +149,10 @@ export class CheckInStore {
   }
 
   checkIn(): Observable<CheckInStatus> {
-    return this.api.checkIn().pipe(tap(status => this.apply(status)));
+    return this.api.checkIn().pipe(tap(status => {
+      this.apply(status);
+      this.cheers.update(n => n + 1);
+    }));
   }
 
   /**

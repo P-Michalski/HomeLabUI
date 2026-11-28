@@ -6,7 +6,7 @@ import {NgTemplateOutlet} from '@angular/common';
 import {PopoverModule} from 'primeng/popover';
 import {TooltipModule} from 'primeng/tooltip';
 import {CheckInStore} from '../check-in.service';
-import {CompanionConfig, resolveDog} from '../dog/companion';
+import {COMPANION_MODES, CompanionConfig, CompanionMode, resolveDog} from '../dog/companion';
 import {DogRig, DogView} from '../dog/dog-rig';
 import {findStyle, STYLE_FILTERS, toyFilter} from '../dog/styles';
 import {
@@ -93,6 +93,22 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     return this.i18n.instant(`APP.CHECK_IN.DAYS_${pluralForm(this.streak(), this.language.currentLanguage())}`);
   });
   readonly currentToy = computed(() => findToy(this.companion().toy));
+  /** The dog lives on the bottom bar (the user chose so): the widget shows the room without it. */
+  readonly onBar = computed(() => this.store.mode() === 'bar' && this.store.onDashboard());
+  readonly mode = this.store.mode;
+  readonly modes = COMPANION_MODES;
+
+  private showDog() {
+    if (!this.layers) return;
+    const away = this.onBar();
+    this.layers.dog.style.display = away ? 'none' : '';
+    this.layers.shadow.style.visibility = away ? 'hidden' : '';
+  }
+
+  setMode(mode: CompanionMode) {
+    if (mode === this.mode()) return;
+    this.store.saveCompanion({...this.savedCompanion(), mode}).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+  }
   /** The reward nearest to being earned, for the progress line under the counter. */
   readonly nextReward = computed(() => {
     const progress = this.store.progress();
@@ -154,6 +170,12 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     this.store.load();
+    this.store.widgetsMounted.update(n => n + 1);
+    // On the bar for good: the room stays, the dog is out walking the app.
+    effect(() => {
+      this.onBar();
+      untracked(() => this.showDog());
+    });
     // A new look rebuilds the dog (once it is back home, if it is out fetching).
     // The room follows saved changes, edits and the selection.
     effect(() => {
@@ -178,13 +200,18 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.viewReady = true;
     this.measure();
     this.buildDog(this.companion());
+    this.showDog();
 
     const resize = new ResizeObserver(() => this.measure());
     resize.observe(this.scene().nativeElement);
+    // Whether the widget can be seen: it keeps the dog going, and in the mixed mode the dog walks out onto the
+    // bottom of the screen while the widget is scrolled away.
     const visibility = new IntersectionObserver(entries => {
-      this.visible = entries.some(entry => entry.isIntersecting);
+      const entry = entries[entries.length - 1];
+      this.visible = entry.isIntersecting;
+      this.store.widgetInView.set(entry.intersectionRatio >= 0.4);
       if (this.visible) this.start();
-    });
+    }, {threshold: [0, 0.4]});
     visibility.observe(this.scene().nativeElement);
     this.observers.push(resize, visibility);
     this.start();
@@ -244,6 +271,10 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.store.widgetsMounted.update(n => Math.max(0, n - 1));
+    this.store.widgetInView.set(false);
+    // The widget may have been removed from its board: ask again whether the dog still has a home.
+    this.store.load();
     clearInterval(this.unlockTimer);
     if (this.store.unlockHost() === this.hostToken) this.store.unlockHost.set(null);
     cancelAnimationFrame(this.frame);
@@ -739,6 +770,22 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   checkIn() {
     if (this.busy() || this.checkedIn() || this.onOverlay) return;
+    if (this.onBar()) {
+      // The dog celebrates on the bar (see the assistant); the counter still bumps here.
+      this.busy.set(true);
+      this.store.checkIn().subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.bump.set(true);
+          setTimeout(() => this.bump.set(false), 900);
+        },
+        error: () => {
+          this.busy.set(false);
+          this.error.set('APP.CHECK_IN.ERROR');
+        },
+      });
+      return;
+    }
     this.busy.set(true);
     this.error.set(null);
     this.store.checkIn().subscribe({

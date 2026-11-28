@@ -24,6 +24,12 @@
               [attr.aria-label]="'APP.CHECK_IN.CHOOSE_TOY' | translate">
         <svg viewBox="-20 -20 40 40" width="22" height="22" [innerHTML]="currentToy().svg | toySvg"></svg>
       </button>
+      <button type="button" class="ci-icon-button" (click)="modePicker.toggle($event)"
+              [pTooltip]="'APP.CHECK_IN.MODE.LABEL' | translate" tooltipPosition="bottom"
+              [attr.aria-label]="'APP.CHECK_IN.MODE.LABEL' | translate">
+        <i class="pi" [class.pi-window-maximize]="mode() === 'widget'" [class.pi-arrow-down]="mode() === 'bar'"
+           [class.pi-arrows-v]="mode() === 'mixed'"></i>
+      </button>
       <button type="button" class="ci-icon-button" [class.ci-active]="editing()" (click)="editing() ? finishEditing(true) : startEditing()"
               [pTooltip]="'APP.CHECK_IN.ROOM.EDIT' | translate" tooltipPosition="bottom"
               [attr.aria-label]="'APP.CHECK_IN.ROOM.EDIT' | translate" [attr.aria-pressed]="editing()">
@@ -71,6 +77,8 @@
       } @else {
         <div class="ci-hint ci-edit-hint">{{ 'APP.CHECK_IN.ROOM.HINT' | translate }}</div>
       }
+    } @else if (onBar()) {
+      <div class="ci-away">{{ 'APP.CHECK_IN.ON_BAR' | translate: {name: companion().name} }}</div>
     } @else if (away()) {
       <div class="ci-away">{{ 'APP.CHECK_IN.AWAY' | translate: {name: companion().name, toy: toyInSentence(currentToy())} }}</div>
     } @else if (hint() && caught() === null) {
@@ -121,6 +129,22 @@
       }
     </div>
     <p class="m-0 mt-2 text-xs text-gray-500">{{ 'APP.CHECK_IN.THROW_TIP' | translate }}</p>
+  </div>
+</p-popover>
+
+<p-popover #modePicker appendTo="body">
+  <div class="w-72" role="radiogroup" [attr.aria-label]="'APP.CHECK_IN.MODE.LABEL' | translate">
+    <div class="mb-2 text-sm font-semibold text-gray-700">{{ 'APP.CHECK_IN.MODE.LABEL' | translate }}</div>
+    @for (item of modes; track item) {
+      <button type="button" role="radio" class="ci-room-choice mt-1 flex w-full items-start gap-2.5 px-2.5 py-2 text-left" [class.ci-selected]="mode() === item" [attr.aria-checked]="mode() === item"
+              (click)="setMode(item); modePicker.hide()">
+        <i class="pi mt-0.5 text-primary" [class.pi-window-maximize]="item === 'widget'" [class.pi-arrow-down]="item === 'bar'" [class.pi-arrows-v]="item === 'mixed'"></i>
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold">{{ 'APP.CHECK_IN.MODE.' + item.toUpperCase() | translate }}</span>
+          <span class="block text-xs text-gray-500">{{ 'APP.CHECK_IN.MODE.' + item.toUpperCase() + '_TIP' | translate: {name: companion().name} }}</span>
+        </span>
+      </button>
+    }
   </div>
 </p-popover>
 

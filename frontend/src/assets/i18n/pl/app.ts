@@ -43,6 +43,33 @@ export default {
     WIDGET: "Widżet"
   },
   CHECK_IN: {
+    MODE: {
+      LABEL: "Gdzie mieszka pies",
+      MIXED: "W widgecie, na pasku gdy widget jest niewidoczny",
+      MIXED_TIP: "{{name}} jest w widgecie, gdy go widzisz, a w przeciwnym razie spaceruje przy dole ekranu.",
+      WIDGET: "Zawsze w widgecie",
+      WIDGET_TIP: "{{name}} nigdy nie wychodzi z widgetu.",
+      BAR: "Zawsze na pasku",
+      BAR_TIP: "{{name}} spaceruje przy dole ekranu na każdej stronie."
+    },
+    ON_BAR: "{{name}} spaceruje przy dole ekranu.",
+    ASSISTANT: {
+      HOLD: "{{name}}: przytrzymaj, aby poprosić o pomoc",
+      TITLE: "W czym {{name}} może pomóc?",
+      SUBTITLE: "Wybierz pytanie, a pokażę Ci odpowiedź.",
+      CLOSE: "Zamknij",
+      Q: {
+        BOARDS: "Jak działają dashboardy?",
+        ADD_WIDGET: "Jak dodać widget?",
+        INTEGRATIONS: "Jak podłączyć usługę?",
+        MONITORING: "Gdzie zobaczę problemy i dostępność?",
+        AUTOMATION: "Jak działają automatyzacje i powiadomienia?",
+        USERS: "Jak zarządzać kontami?",
+        SETTINGS: "Gdzie są ustawienia?",
+        ACCOUNT: "Gdzie jest moje konto?",
+        TOUR: "Pokaż cały samouczek"
+      }
+    },
     ROOM: {
       ADD: "Dodaj",
       BIGGER: "Większe",
@@ -1397,6 +1424,7 @@ export default {
     NEXT: "Dalej",
     START: "Zaczynamy",
     FINISH: "Gotowe",
+    GOT_IT: "Rozumiem",
     REPLAY: "Samouczek",
     WELCOME: {
       TITLE: "Witaj w HomeLabUI!",

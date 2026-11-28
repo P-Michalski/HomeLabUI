@@ -1,5 +1,8 @@
 package com.example.backend.application.service.checkin;
 
+import com.example.backend.domain.integrations.widget.DashboardWidgetRepository;
+import com.example.backend.domain.integrations.widget.WidgetType;
+
 import com.example.backend.application.dto.checkin.CheckInStatusResponse;
 import com.example.backend.application.dto.checkin.CheckInStatusResponse.AchievementView;
 import com.example.backend.application.dto.checkin.CheckInStatusResponse.BowlsView;
@@ -34,22 +37,26 @@ public class CheckInService {
     private final CheckInCatalog catalog;
     private final CheckInValidator validator;
     private final Clock clock;
+    private final DashboardWidgetRepository widgetRepository;
 
     @Autowired
     public CheckInService(CheckInDayRepository dayRepository, CheckInCompanionRepository companionRepository,
-                          CheckInStateRepository stateRepository, CheckInCatalog catalog, CheckInValidator validator) {
-        this(dayRepository, companionRepository, stateRepository, catalog, validator, Clock.systemUTC());
+                          CheckInStateRepository stateRepository, CheckInCatalog catalog, CheckInValidator validator,
+                          DashboardWidgetRepository widgetRepository) {
+        this(dayRepository, companionRepository, stateRepository, catalog, validator, Clock.systemUTC(), widgetRepository);
     }
 
     /** For tests, which need a fixed date. */
     CheckInService(CheckInDayRepository dayRepository, CheckInCompanionRepository companionRepository,
-                   CheckInStateRepository stateRepository, CheckInCatalog catalog, CheckInValidator validator, Clock clock) {
+                   CheckInStateRepository stateRepository, CheckInCatalog catalog, CheckInValidator validator, Clock clock,
+                   DashboardWidgetRepository widgetRepository) {
         this.dayRepository = dayRepository;
         this.companionRepository = companionRepository;
         this.stateRepository = stateRepository;
         this.catalog = catalog;
         this.validator = validator;
         this.clock = clock;
+        this.widgetRepository = widgetRepository;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +87,8 @@ public class CheckInService {
                 bowls(state),
                 achievements,
                 List.copyOf(unlocked(userId, total, longest, state.isUnlockAll())),
-                state.isUnlockAll()
+                state.isUnlockAll(),
+                widgetRepository.existsByUserIdAndType(userId, WidgetType.CHECK_IN)
         );
     }
 
