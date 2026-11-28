@@ -260,6 +260,17 @@ export class DogActor {
     return lo <= hi ? [lo, hi] : [(left + right) / 2, (left + right) / 2];
   }
 
+  /**
+   * Where the dog can stand facing either way. The head reaches further than the tail, so a spot that is inside the
+   * stage facing right can be outside it facing left: walking there, the dog would be held back at the edge and
+   * never arrive. Every walk picks its goal from this range.
+   */
+  walkRange(): [number, number] {
+    const [loRight, hiRight] = this.footRange(1), [loLeft, hiLeft] = this.footRange(-1);
+    const lo = Math.max(loRight, loLeft);
+    return [lo, Math.max(lo, Math.min(hiRight, hiLeft))];
+  }
+
   private keepInside() {
     const [lo, hi] = this.footRange(this.facing);
     // Turning round moves the body over the feet; walk the feet back in smoothly rather than jump.
@@ -704,7 +715,7 @@ export function lookAtYou(): Action {
 }
 
 export function wander(dog: DogActor): Action {
-  const [lo, hi] = dog.footRange(1);
+  const [lo, hi] = dog.walkRange();
   let tx = lo + dog.random() * (hi - lo);
   if (Math.abs(tx - dog.x) < dog.px(20)) tx = dog.x < (lo + hi) / 2 ? hi : lo;
   return {
@@ -717,7 +728,7 @@ export function wander(dog: DogActor): Action {
 }
 
 function sniff(dog: DogActor): Action {
-  const [lo, hi] = dog.footRange(1);
+  const [lo, hi] = dog.walkRange();
   const spots = [0, 1].map(() => lo + dog.random() * Math.max(1, hi - lo));
   let index = 0;
   let pause = 0;

@@ -147,7 +147,7 @@ export class CheckInAssistantComponent {
       actor.placeAt(previous.x, GROUND, previous.facing);
     } else {
       // Walks in from the side it is nearer to.
-      const [lo, hi] = actor.footRange(1);
+      const [lo, hi] = actor.walkRange();
       actor.placeAt(lo, GROUND, 1);
       const target = lo + (hi - lo) * (0.25 + Math.random() * 0.4);
       actor.play(walkTo(target));
@@ -321,7 +321,8 @@ export class CheckInAssistantComponent {
     if (id === 'ADD_WIDGET' && !this.router.url.startsWith('/dashboard')) await this.router.navigateByUrl('/dashboard');
     const target = step.target ? document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`) : null;
     const rect = target?.getBoundingClientRect();
-    const [lo, hi] = actor.footRange(1);
+    // A target beside the bar (the navigation) is as near as the dog can get, facing either way.
+    const [lo, hi] = actor.walkRange();
     const x = rect && rect.width ? clamp(rect.left + rect.width / 2 - this.left, lo, hi) : actor.x;
     actor.faceViewer = false;
     actor.play(runTo(x, () => this.tour.explain(id)), waitForCommand());
@@ -337,16 +338,30 @@ function walkTo(x: number): Action {
   };
 }
 
-/** Runs to a point of the bar, then calls `then`. */
+/**
+ * Runs to a point of the bar, then calls `then`. It also stops (and calls `then`) once it no longer gets any closer,
+ * say against the edge of the bar, or after a few seconds whatever happens, so the answer always comes.
+ */
 function runTo(x: number, then: () => void): Action {
-  let done = false;
+  let done = false, best = Infinity, stuck = 0, time = 0;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    then();
+  };
   return {
     name: 'runTo', interruptible: false,
     update(dog, dt) {
-      if (dog.moveTo(x, dog.bounds.ground, 230, dt) && !done) {
-        done = true;
-        then();
+      time += dt;
+      if (dog.moveTo(x, dog.bounds.ground, 230, dt)) finish();
+      const gap = Math.abs(dog.x - x);
+      if (gap < best - 0.5) {
+        best = gap;
+        stuck = 0;
+      } else {
+        stuck += dt;
       }
+      if (stuck > 0.35 || time > 4) finish();
       return done;
     },
     pose: () => undefined,

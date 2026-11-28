@@ -202,3 +202,24 @@ describe('names in every language', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('walking on a stage with edges', () => {
+  it('reaches the edge of its walking range facing either way, without being held back', async () => {
+    const {DogActor} = await import('./dog-actor');
+    const rig = new DogRig(resolveDog(defaultCompanion()));
+    const dog = new DogActor(rig, {emit: () => undefined}, () => 0.5);
+    dog.autoIdle = false;
+    dog.scale = 0.7;
+    dog.bounds = {left: 0, right: 700, ground: 100, confine: true};
+    for (const [from, side] of [[600, 0], [100, 1]] as const) {
+      dog.placeAt(from, 100, side ? -1 : 1);
+      const goal = dog.walkRange()[side];
+      let arrived = false;
+      for (let frame = 0; frame < 600 && !arrived; frame++) {
+        arrived = dog.moveTo(goal, 100, 230, 1 / 60);
+        dog.update(1 / 60);
+      }
+      expect(arrived, `walking to ${goal}`).toBe(true);
+    }
+  });
+});
