@@ -22,7 +22,7 @@
 #    --dir DIR         install directory                 (default /opt/homelabui)
 #    --port PORT       port the app listens on           (default 8080)
 #    --url URL         address people open               (default http://<server IP>:<port>)
-#    --version VER     image version, e.g. 1.2.0         (default latest)
+#    --version VER     image version: 1.2.0, latest, edge (default latest)
 #    --ref REF         git branch or tag to download docker-compose.yml from
 #                                                        (default main, or v<VER> with --version)
 #    --build           build the images from this checkout instead of pulling
@@ -117,7 +117,8 @@ FIRST_INSTALL=true
 [ -f "$ENV_FILE" ] && FIRST_INSTALL=false
 
 if [ -z "$REF" ]; then
-  if [ -n "$VERSION" ] && [ "$VERSION" != "latest" ]; then REF="v$VERSION"; else REF="main"; fi
+  # A release number (1.2.3) has its files under the tag v1.2.3; "latest", "edge" and the like use main.
+  case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) REF="v$VERSION" ;; *) REF="main" ;; esac
 fi
 
 if [ "$BUILD" = true ]; then
