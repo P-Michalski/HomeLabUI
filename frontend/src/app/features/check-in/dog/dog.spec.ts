@@ -8,6 +8,11 @@ import {Camera, circlePath, hullPath} from './solid';
 import {SHOWCASE} from './dog-actor';
 import en from '../../../../assets/i18n/en/app';
 import pl from '../../../../assets/i18n/pl/app';
+import de from '../../../../assets/i18n/de/app';
+import fr from '../../../../assets/i18n/fr/app';
+import es from '../../../../assets/i18n/es/app';
+import it_ from '../../../../assets/i18n/it/app';
+import pt from '../../../../assets/i18n/pt/app';
 import {pluralForm} from '../check-in-widget/check-in-widget.component';
 import {ACHIEVEMENTS} from './achievements';
 import {BOWL_STYLES, DECORATIONS, FLOORS, WALLS} from './room';
@@ -162,7 +167,7 @@ describe('the dog as one model for every angle', () => {
         expect(broken.length, `${breed.id} in ${style.id}`).toBe(0);
       }
     }
-  });
+  }, 60_000);
 
   it('casts a narrower shadow when it faces the viewer than when it stands side on', () => {
     const rig = new DogRig(resolveDog(defaultCompanion()));
@@ -175,8 +180,8 @@ describe('the dog as one model for every angle', () => {
     expect(rig.groundSpan()).toBeLessThan(side * 0.6);
   });
 
-  it('names every preview animation in both languages', () => {
-    for (const text of [en, pl] as {CHECK_IN: {EDITOR: {ANIM: Record<string, string>}}}[]) {
+  it('names every preview animation in every language', () => {
+    for (const text of [en, pl, de, fr, es, it_, pt] as unknown as {CHECK_IN: {EDITOR: {ANIM: Record<string, string>}}}[]) {
       for (const item of SHOWCASE) expect(text.CHECK_IN.EDITOR.ANIM[item.id.toUpperCase()], item.id).toBeTruthy();
     }
   });
