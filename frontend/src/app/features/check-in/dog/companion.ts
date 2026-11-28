@@ -88,7 +88,7 @@ export const ABSOLUTE_LOOKS = new Set<string>(['beard', 'brows']);
 export const COLLAR_COLORS = ['#e5484d', '#3a86ff', '#22c55e', '#8b5cf6', '#f59e0b', '#ec4899', '#111827'];
 
 export function defaultCompanion(): CompanionConfig {
-  return {v: 1, name: 'Burek', breed: 'labrador', coat: 'yellow', look: {}, colors: {}, collar: '#e5484d', toy: 'tennis'};
+  return {v: 1, name: 'Lui', breed: 'labrador', coat: 'yellow', look: {}, colors: {}, collar: '#e5484d', toy: 'vial'};
 }
 
 /** Accepts whatever the server or an old version saved, keeping only values that make sense. */

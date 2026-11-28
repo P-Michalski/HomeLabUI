@@ -1,3 +1,4 @@
+import {LABEL_LANGUAGES, LABEL_TRANSLATIONS} from './label-translations';
 /** The breeds the check-in dog can be, each with its own build and a few typical coats. */
 
 export type BreedId = 'labrador' | 'golden' | 'beagle' | 'corgi' | 'husky' | 'shepherd' | 'dachshund' | 'shiba'
@@ -36,9 +37,15 @@ export interface CoatPattern {
   size: number;
 }
 
+/** A name in every language of the app; English and Polish are required, the others fall back to English. */
 export interface Label {
   en: string;
   pl: string;
+  de?: string;
+  fr?: string;
+  es?: string;
+  it?: string;
+  pt?: string;
 }
 
 export interface CoatColors {
@@ -377,5 +384,9 @@ export function findBreed(id: string | undefined): Breed {
 }
 
 export function labelIn(label: Label, language: string): string {
-  return language === 'pl' ? label.pl : label.en;
+  if (language === 'pl') return label.pl;
+  const own = (label as unknown as Record<string, string | undefined>)[language];
+  if (own) return own;
+  const index = (LABEL_LANGUAGES as readonly string[]).indexOf(language);
+  return (index >= 0 ? LABEL_TRANSLATIONS[label.en]?.[index] : undefined) ?? label.en;
 }

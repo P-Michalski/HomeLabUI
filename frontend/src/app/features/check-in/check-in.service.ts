@@ -101,7 +101,7 @@ export class CheckInStore {
     const unlocked = this.unlocked();
     const gear = Object.fromEntries(Object.entries(config.gear ?? {}).filter(([, id]) => unlocked.has(id as string)));
     const toy = findToy(config.toy);
-    return {...config, gear, toy: isRewardToy(toy) && !unlocked.has(toy.id) ? 'tennis' : config.toy};
+    return {...config, gear, toy: isRewardToy(toy) && !unlocked.has(toy.id) ? 'vial' : config.toy};
   });
   /** Which widget shows the unlock screen, so two check-in widgets do not both show it. */
   readonly unlockHost = signal<object | null>(null);

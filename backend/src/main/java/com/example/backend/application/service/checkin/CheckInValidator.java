@@ -67,7 +67,7 @@ public class CheckInValidator {
             out.put("tag", tag);
         }
 
-        String toy = string(raw.getOrDefault("toy", "tennis"), "toy");
+        String toy = string(raw.getOrDefault("toy", "vial"), "toy");
         if (!data.toys().free().contains(toy) && !data.toys().reward().contains(toy)) throw invalid("Unknown toy: " + toy);
         requireUnlocked(toy, unlocked);
         out.put("toy", toy);

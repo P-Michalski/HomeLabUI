@@ -4,7 +4,7 @@ import {
   SILVER, trophy
 } from './mesh3d';
 
-export type ToyId = 'tennis' | 'ball' | 'frisbee' | 'bone' | 'duck' | 'rope' | 'stick' | 'carrot' | 'ring' | 'chicken'
+export type ToyId = 'vial' | 'tennis' | 'ball' | 'frisbee' | 'bone' | 'duck' | 'rope' | 'stick' | 'carrot' | 'ring' | 'chicken'
   | 'elephant' | 'hedgehog' | 'donut' | 'sock' | 'octopus'
   | 'goldenBone' | 'polyBall' | 'polyStar' | 'amberGem' | 'medal' | 'goldFrisbee' | 'bronzeTrophy' | 'silverTrophy'
   | 'goldTrophy' | 'dogBust';
@@ -42,6 +42,21 @@ export interface Toy {
 const OUTLINE = 'stroke="#00000022" stroke-width="0.6"';
 
 export const TOYS: Toy[] = [
+  {
+    // The HomeLab UI lab vial: a test tube with a cork, measuring marks and bubbly cyan liquid.
+    id: 'vial', label: {en: 'Lab vial', pl: 'Fiolka'}, grip: [0, 0],
+    physics: {bounce: 0.38, friction: 2, hang: 1, spin: 1.8},
+    svg: `<g transform="rotate(38)">
+      <path d="M-5.4 -9.5H5.4V8.5A5.4 5.4 0 0 1 -5.4 8.5Z" fill="#e8f9fc" fill-opacity=".9" stroke="#1d6f80" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M-4.4 -0.5H4.4V8.5A4.4 4.4 0 0 1 -4.4 8.5Z" fill="#4ccbdc"/>
+      <path d="M-4.4 -0.5Q0 1.4 4.4 -0.5" fill="none" stroke="#a7ecf5" stroke-width="1"/>
+      <circle cx="-1.6" cy="6.4" r="1.1" fill="#bff3fa"/><circle cx="1.5" cy="3.4" r=".75" fill="#bff3fa"/><circle cx="-.4" cy="9.6" r=".6" fill="#bff3fa"/>
+      <path d="M1.6 -7V-5.4M1.6 -3.6V-2.2M3 -5.4H1.6M3 -2.2H1.6" stroke="#1d6f80" stroke-width=".8" stroke-linecap="round"/>
+      <rect x="-6.6" y="-13.2" width="13.2" height="4.4" rx="1.6" fill="#b5835a" stroke="#7a5233" stroke-width=".8"/>
+      <path d="M-4 -11.6H3" stroke="#d9a878" stroke-width=".9" stroke-linecap="round"/>
+      <path d="M-3.6 -7.6V5.6" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.1" stroke-linecap="round"/>
+    </g>`,
+  },
   {
     id: 'tennis', label: {en: 'Tennis ball', pl: 'Piłka tenisowa'}, grip: [0, 0],
     physics: {bounce: 0.62, friction: 1.6, hang: 1, spin: 2.5},

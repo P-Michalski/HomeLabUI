@@ -34,9 +34,9 @@ describe('companion config', () => {
     const config = sanitizeCompanion({breed: 'wolf', coat: 'x', toy: 'bomb', collar: 'red', name: '  '});
     expect(config.breed).toBe('labrador');
     expect(config.coat).toBe('yellow');
-    expect(config.toy).toBe('tennis');
+    expect(config.toy).toBe('vial');
     expect(config.collar).toBe('#e5484d');
-    expect(config.name).toBe('Burek');
+    expect(config.name).toBe('Lui');
   });
 
   it('keeps valid looks and clamps proportions to their sliders', () => {
@@ -184,5 +184,21 @@ describe('the dog as one model for every angle', () => {
     for (const text of [en, pl, de, fr, es, it_, pt] as unknown as {CHECK_IN: {EDITOR: {ANIM: Record<string, string>}}}[]) {
       for (const item of SHOWCASE) expect(text.CHECK_IN.EDITOR.ANIM[item.id.toUpperCase()], item.id).toBeTruthy();
     }
+  });
+});
+
+describe('names in every language', () => {
+  it('translates every breed, coat, style, accessory, toy and room item', async () => {
+    const {LABEL_TRANSLATIONS} = await import('./label-translations');
+    const {ACCESSORIES} = await import('./accessories');
+    const room = await import('./room');
+    const labels = [
+      ...BREEDS.flatMap(b => [b.label, ...b.coats.map(c => c.label)]),
+      ...DOG_STYLES.flatMap(s => [s.label, s.description]),
+      ...ACCESSORIES.map(a => a.label), ...TOYS.map(t => t.label),
+      ...[...room.FLOORS, ...room.WALLS, ...room.DECORATIONS, ...room.BOWL_STYLES].map(i => i.label),
+    ];
+    const missing = labels.filter(l => !LABEL_TRANSLATIONS[l.en]).map(l => l.en);
+    expect(missing).toEqual([]);
   });
 });

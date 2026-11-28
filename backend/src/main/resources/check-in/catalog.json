@@ -248,6 +248,7 @@
   },
   "toys": {
     "free": [
+      "vial",
       "tennis",
       "ball",
       "frisbee",
