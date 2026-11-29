@@ -208,8 +208,10 @@ func diskMounts(mounts string) [][3]string {
 			continue
 		}
 		device, mount := fields[0], strings.ReplaceAll(fields[1], `\040`, " ")
-		if seen[device] || strings.Contains(device, "/subvol-") || strings.Contains(device, "/basevol-") ||
-			strings.HasPrefix(mount, "/var/lib/docker/") || strings.HasPrefix(mount, "/snap/") {
+		// On a Proxmox host the guests' datasets are mounted under the pool (/rpool/data/subvol-101-disk-0); inside
+		// a container the same dataset is its root, "/", and is kept.
+		guestDisk := strings.Contains(mount, "/subvol-") || strings.Contains(mount, "/basevol-")
+		if seen[device] || guestDisk || strings.HasPrefix(mount, "/var/lib/docker/") || strings.HasPrefix(mount, "/snap/") {
 			continue
 		}
 		seen[device] = true

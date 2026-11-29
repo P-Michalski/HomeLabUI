@@ -26,6 +26,8 @@ services:
     build:
       context: ${HOMELABUI_SRC:-..}
       dockerfile: backend/Dockerfile
+      args:
+        AGENT_VERSION: ${HOMELABUI_AGENT_VERSION:-dev}
     restart: unless-stopped
     depends_on:
       db:

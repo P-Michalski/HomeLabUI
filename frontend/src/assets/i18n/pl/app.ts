@@ -758,6 +758,9 @@ export default {
     FAILED: "Nie udało się. Spróbuj ponownie."
   },
   AGENTS: {
+    UPDATE_AVAILABLE: "Dostępna aktualizacja",
+    UPDATE_TITLE: "Zaktualizuj {{name}} do {{version}}",
+    UPDATE_INTRO: "Na hoście działa agent {{current}}. Uruchom to na nim jako root: polecenie podmieni program i zachowa token oraz dozwolone akcje.",
     TITLE: "Agenci",
     INTRO: "Mały program na każdym hoście wysyła CPU, pamięć, dyski, sieć, usługi systemd, kontenery Dockera i aktualizacje. To on łączy się z HomeLabUI, więc host nie musi być dostępny z zewnątrz.",
     ADD: "Dodaj agenta",

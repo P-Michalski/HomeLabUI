@@ -10,7 +10,8 @@ RUN go vet ./... && go test ./... \
  && for arch in amd64 arm64; do \
       CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$AGENT_VERSION" \
         -o /out/homelabui-agent-linux-$arch . ; \
-    done
+    done \
+ && echo "$AGENT_VERSION" > /out/VERSION
 
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src

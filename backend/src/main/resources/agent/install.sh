@@ -5,6 +5,7 @@
 # while HomeLabUI's certificate is not trusted yet.
 #
 #   bash install.sh --code ABCD-1234 [--allow service:nginx,container:*,reboot,updates]
+#   bash install.sh --update      replaces the program, keeps the token and the settings
 #   bash install.sh --uninstall
 set -euo pipefail
 
@@ -22,10 +23,12 @@ fail() { printf '\033[1;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 
 code=""
 allow=""
+update=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --code) code="${2:-}"; shift 2 ;;
     --allow) allow="${2:-}"; shift 2 ;;
+    --update) update=1; shift ;;
     --uninstall)
       [ "$(id -u)" -eq 0 ] || fail "run this as root."
       systemctl disable --now homelabui-agent 2>/dev/null || true
@@ -38,7 +41,11 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" -eq 0 ] || fail "run this as root (for example with sudo): the agent reads systemd and Docker."
-[ -n "$code" ] || fail "--code is missing; copy the whole command from the Agents page."
+if [ "$update" = 1 ]; then
+  [ -f "$DIR/agent.json" ] || fail "the agent is not installed here; use the install command from the Agents page."
+else
+  [ -n "$code" ] || fail "--code is missing; copy the whole command from the Agents page."
+fi
 command -v systemctl >/dev/null || fail "this host has no systemd; the agent needs it to run as a service."
 command -v sha256sum >/dev/null || fail "sha256sum is missing."
 
@@ -69,6 +76,12 @@ install -d -m 0700 "$DIR"
 if [ -n "$CA_SHA256" ]; then
   install -m 0644 "$tmp/ca.crt" "$DIR/ca.crt"
   ca_option=(--ca-file "$DIR/ca.crt")
+fi
+
+if [ "$update" = 1 ]; then
+  systemctl start homelabui-agent
+  say "The agent was updated to $("$BIN" version) and keeps its settings."
+  exit 0
 fi
 
 say "Connecting to HomeLabUI"

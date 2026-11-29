@@ -49,6 +49,10 @@ import {localeFor} from '../../core/i18n/widget-text';
                   <h2 class="m-0 flex flex-wrap items-center gap-2 text-lg font-bold">
                     {{ agent.name }}
                     <span class="rounded px-2 py-0.5 text-xs font-semibold" [class]="badge(agent)">{{ state(agent) | translate }}</span>
+                    @if (outdated(agent)) {
+                      <button type="button" class="cursor-pointer rounded border-0 bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700"
+                              (click)="updating.set(agent)" data-testid="update-available">{{ 'APP.AGENTS.UPDATE_AVAILABLE' | translate }}</button>
+                    }
                   </h2>
                   <div class="text-xs text-gray-500">
                     @if (agent.hostname) { {{ agent.hostname }} }
@@ -175,6 +179,22 @@ import {localeFor} from '../../core/i18n/widget-text';
       }
     </p-dialog>
 
+    <p-dialog [visible]="updating() !== null" (visibleChange)="!$event && updating.set(null)" [modal]="true" [style]="{width: '46rem'}"
+              [header]="'APP.AGENTS.UPDATE_TITLE' | translate: {name: updating()?.name, version: version()}">
+      <div class="flex flex-col gap-3">
+        <p class="m-0 text-sm">{{ 'APP.AGENTS.UPDATE_INTRO' | translate: {current: updating()?.version} }}</p>
+        <div class="relative">
+          <textarea readonly rows="4" class="w-full rounded border border-gray-300 bg-gray-50 p-2 pr-12 font-mono text-xs" spellcheck="false"
+                    [value]="updateCommand() ?? ''" (focus)="$any($event.target).select()" [attr.aria-label]="'APP.AGENTS.COMMAND' | translate"></textarea>
+          <p-button icon="pi pi-copy" [text]="true" size="small" class="absolute right-1 top-1" [ariaLabel]="'APP.AGENTS.COPY' | translate"
+                    (onClick)="copy(updateCommand() ?? '')"/>
+        </div>
+        <div class="flex justify-end">
+          <p-button [label]="'APP.AGENTS.DONE' | translate" (onClick)="updating.set(null)"/>
+        </div>
+      </div>
+    </p-dialog>
+
     <p-dialog [visible]="historyOf() !== null" (visibleChange)="!$event && historyOf.set(null)" [modal]="true" [style]="{width: '50rem'}"
               [header]="'APP.AGENTS.HISTORY_TITLE' | translate: {name: historyOf()?.name}">
       <ul class="m-0 flex list-none flex-col divide-y divide-gray-100 p-0">
@@ -207,6 +227,9 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
 
   agents = signal<AgentInfo[]>([]);
   available = signal(false);
+  version = signal<string | null>(null);
+  updateCommand = signal<string | null>(null);
+  updating = signal<AgentInfo | null>(null);
   loaded = signal(false);
   dialog = signal<{renew: AgentInfo | null} | null>(null);
   result = signal<InstallCommand | null>(null);
@@ -245,6 +268,8 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
       next: list => {
         this.agents.set(list.agents);
         this.available.set(list.available);
+        this.version.set(list.version);
+        this.updateCommand.set(list.updateCommand);
         this.loaded.set(true);
       },
       error: () => this.loaded.set(true),
@@ -257,6 +282,11 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
 
   time(iso: string): string {
     return new Date(iso).toLocaleString(this.locale(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+  }
+
+  /** The agent runs another version than this HomeLabUI hands out. */
+  outdated(agent: AgentInfo): boolean {
+    return !!this.version() && !!this.updateCommand() && agent.enrolled && !!agent.version && agent.version !== this.version();
   }
 
   state(agent: AgentInfo): string {

@@ -113,6 +113,8 @@ fi
 
 if [ "$SOURCE" = 1 ]; then
   say "Building the images (this takes a few minutes)"
+  # Agents compare their version with this one to offer an update.
+  export HOMELABUI_AGENT_VERSION="$(git -C src rev-parse --short HEAD 2>/dev/null || date -u +%Y%m%d%H%M)"
   docker compose build --pull -q
 else
   say "Downloading the images"

@@ -131,6 +131,22 @@ public class AgentInstaller {
         return withOptions("--code " + code + (allow == null || allow.isBlank() ? "" : " --allow '" + allow + "'"));
     }
 
+    /** The same script replaces the program on a host and keeps its token and settings. */
+    public String updateCommand() {
+        return withOptions("--update");
+    }
+
+    /** The version of the agent this HomeLabUI hands out, or null when unknown (a development build). */
+    public String version() {
+        Path file = binaries.resolve("VERSION");
+        try {
+            String value = Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+            return value.isEmpty() || value.equals("dev") ? null : value;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     /** The same script removes the agent from a host. */
     public String uninstallCommand() {
         return withOptions("--uninstall");

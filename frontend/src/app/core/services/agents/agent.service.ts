@@ -29,6 +29,10 @@ export interface AgentInfo {
 export interface AgentList {
   /** Whether this HomeLabUI has the agent program to hand out (the Docker image has it). */
   available: boolean;
+  /** The agent version this HomeLabUI hands out; null for a development build. */
+  version: string | null;
+  /** Run on a host to update its agent; keeps its token and settings. */
+  updateCommand: string | null;
   agents: AgentInfo[];
 }
 

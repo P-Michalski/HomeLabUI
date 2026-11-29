@@ -20,6 +20,8 @@ The HomeLabUI agent is a small program on a host (a Proxmox node, a VM, an LXC c
 
 **Install command** on the Agents page gives a new one-time code. Use it to reinstall a host or to move the agent to another one. The new installation replaces the old one, whose token stops working.
 
+**Updating.** The backend image is built with the agent of the same commit (`AGENT_VERSION`, set by `deploy/install.sh` and the image workflow). When an agent reports another version, the Agents page shows **Update available** with a command. It runs the same install script with `--update`, which checks and replaces the program and keeps the token and the allowed actions.
+
 Removing an agent deletes its integration, widgets and history. To remove it from the host as well, run the command under **Removing the agent from the host**, or `bash install.sh --uninstall`.
 
 Requirements:

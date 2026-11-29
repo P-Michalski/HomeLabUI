@@ -23,8 +23,11 @@ public class AgentAdminController {
     private final AgentCommands commands;
     private final AgentInstaller installer;
 
-    /** available: whether this installation has the agent program to hand out (the Docker image has it). */
-    public record AgentList(boolean available, List<AgentView> agents) {
+    /**
+     * available: whether this installation has the agent program to hand out (the Docker image has it).
+     * version: the agent version it hands out; agents reporting another one can be updated with updateCommand.
+     */
+    public record AgentList(boolean available, String version, String updateCommand, List<AgentView> agents) {
     }
 
     public record NewAgent(String name, String allow) {
@@ -43,7 +46,8 @@ public class AgentAdminController {
 
     @GetMapping
     public AgentList list() {
-        return new AgentList(installer.available(), agents.list());
+        String version = installer.version();
+        return new AgentList(installer.available(), version, installer.available() ? installer.updateCommand() : null, agents.list());
     }
 
     @PostMapping

@@ -85,6 +85,14 @@ overlay /var/lib/docker/overlay2/x/merged overlay rw 0 0
 	}
 }
 
+func TestDiskMountsKeepTheRootOfAContainer(t *testing.T) {
+	got := diskMounts("rpool/data/subvol-933-disk-0 / zfs rw,xattr,posixacl 0 0\nnone /dev tmpfs rw 0 0\n")
+	want := [][3]string{{"/", "rpool/data/subvol-933-disk-0", "zfs"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestNetDevSkipsVirtualInterfaces(t *testing.T) {
 	text := `Inter-|   Receive                                                |  Transmit
  face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
