@@ -55,7 +55,7 @@ describe('Agent presenter', () => {
     expect(content.kind).toBe('tiles');
     if (content.kind === 'tiles') {
       expect(content.actions?.map(action => action.action)).toEqual(['refresh-updates']);
-      expect(content.tiles[2].value).toBe('Needed');
+      expect(content.tiles[2]).toEqual({label: 'Reboot needed', value: 'Yes'});
     }
   });
 

@@ -1118,5 +1118,6 @@ export const WIDGET_TEXT_PL: Record<string, string> = {
   "Checked": "Sprawdzono",
   "No containers on this host": "Brak kontenerów na tym hoście",
   "No failed services": "Brak usług z awarią",
-  "CPU, memory and disk": "CPU, pamięć i dysk"
+  "CPU, memory and disk": "CPU, pamięć i dysk",
+  "Yes": "Tak"
 };

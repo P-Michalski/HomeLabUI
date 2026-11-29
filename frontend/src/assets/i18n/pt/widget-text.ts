@@ -1122,7 +1122,8 @@ export const WIDGET_LANGUAGE_PT: WidgetLanguage = {
     "CPU": "CPU",
     "active": "ativo",
     "failed": "falhou",
-    "running": "em execução"
+    "running": "em execução",
+    "Yes": "Sim"
   },
   rules: [
     ["(\\d+) security", "$1 de segurança"],

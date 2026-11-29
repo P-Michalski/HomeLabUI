@@ -60,12 +60,14 @@ function updates(data: any): WidgetContent {
   if (data.count === null) {
     return {kind: 'message', icon: 'pi-info-circle', tone: 'muted', text: 'This host has no apt', detail: 'Updates are counted on Debian and Ubuntu.', actions};
   }
-  return {kind: 'tiles', minTileWidth: 110, actions, tiles: [
+  const tiles: Tile[] = [
     {label: 'Updates', value: String(data.count), detail: data.packages?.length ? data.packages.slice(0, 3).join(', ') : undefined},
-    {label: 'Security', value: String(data.security)},
-    {label: 'Reboot', value: data.rebootRequired ? 'Needed' : 'Not needed'},
-    {label: 'Checked', value: shortDateTime(data.checkedAt)},
-  ]};
+    {label: 'Security', value: String(data.security), detail: `Checked ${shortDateTime(data.checkedAt)}`},
+  ];
+  if (data.rebootRequired) {
+    tiles.push({label: 'Reboot needed', value: 'Yes'});
+  }
+  return {kind: 'tiles', minTileWidth: 100, actions, tiles};
 }
 
 export function presentAgent(view: string, data: any): WidgetContent {
