@@ -105,15 +105,19 @@
         {{ 'AUTH.REGISTER.LOGIN_LINK' | translate }}</a>
       </div>
 
+      @if (providers().length) {
       <p-divider align="center" styleClass="my-1">
         <span class="text-surface-500 text-sm">{{ 'COMMON.OR' | translate }}</span>
       </p-divider>
 
       <div class="flex flex-col gap-3">
+        @if (providers().includes('github')) {
         <p-button [label]="('AUTH.REGISTER.BTN_GITHUB' | translate)" icon="pi pi-github" severity="contrast"
                   [outlined]="true"
                   styleClass="w-full" (onClick)="loginWithGithub()"></p-button>
+        }
 
+        @if (providers().includes('google')) {
         <p-button
           styleClass="w-full flex items-center justify-center gap-2 bg-surface-0 dark:bg-surface-900 border border-surface-200 dark:border-surface-700 text-surface-900 dark:text-surface-0 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
           (onClick)="loginWithGoogle()">
@@ -135,7 +139,9 @@
             <span class="font-semibold">{{ 'AUTH.REGISTER.BTN_GOOGLE' | translate }}</span>
           </ng-template>
         </p-button>
+        }
       </div>
+      }
 
     </form>
     }

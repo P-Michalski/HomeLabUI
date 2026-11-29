@@ -1,0 +1,63 @@
+# HomeLabUI on one host: database, backend, and Caddy serving the app over HTTPS.
+# Settings and secrets are in .env next to this file (deploy/install.sh writes it; see .env.example).
+#
+#   docker compose up -d            uses the published images
+#   docker compose up -d --build    builds them from this checkout instead
+name: homelabui
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: homelabdb
+      POSTGRES_USER: ${POSTGRES_USER:-homelabui}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d homelabdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: ${HOMELABUI_IMAGE_PREFIX:-ghcr.io/p-michalski/homelabui}-backend:${HOMELABUI_VERSION:-latest}
+    build: ${HOMELABUI_SRC:-..}/backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/homelabdb
+      POSTGRES_USER: ${POSTGRES_USER:-homelabui}
+      SPRING_JPA_SHOW_SQL: "false"
+      # Caddy passes the client's address and the https scheme in X-Forwarded-* headers.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      COOKIE_SECURE: "true"
+    # The backend is reached only through Caddy; no port is published.
+    expose:
+      - "8080"
+
+  web:
+    image: ${HOMELABUI_IMAGE_PREFIX:-ghcr.io/p-michalski/homelabui}-web:${HOMELABUI_VERSION:-latest}
+    build: ${HOMELABUI_SRC:-..}/frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      HOMELABUI_SITE: ${HOMELABUI_SITE:-localhost}
+      HOMELABUI_TLS: ${HOMELABUI_TLS:-internal}
+    ports:
+      - "${HOMELABUI_HTTP_PORT:-80}:80"
+      - "${HOMELABUI_HTTPS_PORT:-443}:443"
+    volumes:
+      # Certificates, including the root of Caddy's own authority: keep them, or browsers see a new one.
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db:
+  caddy-data:
+  caddy-config:
