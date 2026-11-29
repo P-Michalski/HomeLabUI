@@ -7,7 +7,8 @@
 #   HOMELABUI_HOST    the name or address people open, e.g. homelab.lan (default: this host's IP address)
 #   HOMELABUI_DIR     where it is installed (default: /opt/homelabui)
 #   HOMELABUI_REF     the Git branch or tag to install (default: main)
-#   HOMELABUI_SOURCE  1 builds the images from the source code instead of downloading them
+#   HOMELABUI_SOURCE  1 builds the images from the source code instead of downloading them; source code
+#                     unpacked in $HOMELABUI_DIR/src beforehand (without .git) is used as it is
 #   HOMELABUI_TLS     "internal" (default) or an e-mail address for a Let's Encrypt certificate
 set -euo pipefail
 
@@ -46,6 +47,8 @@ if [ "$SOURCE" = 1 ]; then
   if [ -d src/.git ]; then
     say "Updating the source code ($REF)"
     git -C src fetch -q --depth 1 origin "$REF" && git -C src checkout -q --force FETCH_HEAD
+  elif [ -f src/deploy/compose.yaml ]; then
+    say "Using the source code already in $DIR/src"
   else
     say "Downloading the source code ($REF)"
     git clone -q --depth 1 --branch "$REF" "$REPO" src

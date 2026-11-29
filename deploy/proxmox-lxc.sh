@@ -14,6 +14,8 @@
 #   BRIDGE    network bridge (default: vmbr0)
 #   IP        "dhcp" (default) or an address with prefix such as 192.168.1.50/24, then also GATEWAY
 #   HOMELABUI_HOST, HOMELABUI_REF, HOMELABUI_SOURCE, HOMELABUI_TLS  are passed on to install.sh
+#   HOMELABUI_ARCHIVE  a .tar.gz of the repository on this node (git archive --format=tar.gz HEAD), installed
+#                      and built from instead of downloading from GitHub: for a private copy or no internet
 set -euo pipefail
 
 REPO="${HOMELABUI_REPO:-https://github.com/P-Michalski/HomeLabUI}"
@@ -71,9 +73,19 @@ done
 pct exec "$CTID" -- bash -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates >/dev/null"
 
 say "Installing HomeLabUI in the container"
-pct exec "$CTID" -- env \
-  HOMELABUI_REPO="$REPO" HOMELABUI_REF="$REF" \
-  HOMELABUI_HOST="${HOMELABUI_HOST:-}" HOMELABUI_SOURCE="${HOMELABUI_SOURCE:-0}" HOMELABUI_TLS="${HOMELABUI_TLS:-internal}" \
-  bash -c "curl -fsSL '$RAW/deploy/install.sh' | bash"
+settings=(HOMELABUI_REPO="$REPO" HOMELABUI_REF="$REF" HOMELABUI_HOST="${HOMELABUI_HOST:-}" HOMELABUI_TLS="${HOMELABUI_TLS:-internal}")
+if [ -n "${HOMELABUI_ARCHIVE:-}" ]; then
+  [ -f "$HOMELABUI_ARCHIVE" ] || fail "$HOMELABUI_ARCHIVE was not found."
+  pct push "$CTID" "$HOMELABUI_ARCHIVE" /tmp/homelabui-src.tar.gz
+  pct exec "$CTID" -- bash -c "mkdir -p /opt/homelabui/src && tar -xzf /tmp/homelabui-src.tar.gz -C /opt/homelabui/src && rm /tmp/homelabui-src.tar.gz"
+  pct exec "$CTID" -- env "${settings[@]}" HOMELABUI_SOURCE=1 bash /opt/homelabui/src/deploy/install.sh
+else
+  pct exec "$CTID" -- env "${settings[@]}" HOMELABUI_SOURCE="${HOMELABUI_SOURCE:-0}" \
+    bash -c "curl -fsSL '$RAW/deploy/install.sh' | bash"
+fi
 
-say "Done. Container $CTID; update the app later with:  pct exec $CTID -- bash -c \"curl -fsSL $RAW/deploy/install.sh | bash\""
+if [ -n "${HOMELABUI_ARCHIVE:-}" ]; then
+  say "Done. Container $CTID; to update, unpack a newer archive into /opt/homelabui/src there and run deploy/install.sh again."
+else
+  say "Done. Container $CTID; update the app later with:  pct exec $CTID -- bash -c \"curl -fsSL $RAW/deploy/install.sh | bash\""
+fi
