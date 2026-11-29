@@ -113,8 +113,9 @@ fi
 
 if [ "$SOURCE" = 1 ]; then
   say "Building the images (this takes a few minutes)"
-  # Agents compare their version with this one to offer an update.
-  export HOMELABUI_AGENT_VERSION="$(git -C src rev-parse --short HEAD 2>/dev/null || date -u +%Y%m%d%H%M)"
+  # Agents compare their version with this one to offer an update: a hash of the agent's own source, so a new
+  # build of the rest of the app does not ask to update agents that did not change.
+  export HOMELABUI_AGENT_VERSION="src-$(cd src/agent && find . -type f \( -name '*.go' -o -name go.mod \) | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-10)"
   docker compose build --pull -q
 else
   say "Downloading the images"
