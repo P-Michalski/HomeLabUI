@@ -58,7 +58,10 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          build-args: AGENT_VERSION=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          # A release tag v1.2.3 becomes version 1.2.3 of the app and of the agent; other builds name their commit.
+          build-args: |
+            AGENT_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
+            APP_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || 'dev' }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

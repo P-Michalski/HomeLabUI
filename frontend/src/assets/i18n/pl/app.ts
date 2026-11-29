@@ -757,6 +757,10 @@ export default {
     DONE_SKIPPED: "Gotowe: przywrócono widżety: {{restored}}; pominięto {{skipped}}, bo ich integracja została usunięta.",
     FAILED: "Nie udało się. Spróbuj ponownie."
   },
+  VERSION: {
+    UPDATE: "Dostępna wersja {{version}}",
+    DEVELOPMENT: "Wersja rozwojowa, nie wydanie"
+  },
   AGENTS: {
     ACCEPTED: "Przyjęte, wciąż występują",
     PROBLEMS_ACCEPTED: "Przyjęte problemy: {{accepted}}",

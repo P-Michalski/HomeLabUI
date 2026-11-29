@@ -6,17 +6,15 @@
 # Running it again updates the app and keeps its data and settings. Options are environment variables:
 #   HOMELABUI_HOST    the name or address people open, e.g. homelab.lan (default: this host's IP address)
 #   HOMELABUI_DIR     where it is installed (default: /opt/homelabui)
-#   HOMELABUI_REF     the Git branch or tag to install (default: main)
+#   HOMELABUI_REF     the Git branch or tag to install (default: the newest release, or main before the first one)
 #   HOMELABUI_SOURCE  1 builds the images from the source code instead of downloading them; source code
 #                     unpacked in $HOMELABUI_DIR/src beforehand (without .git) is used as it is
 #   HOMELABUI_TLS     "internal" (default) or an e-mail address for a Let's Encrypt certificate
 set -euo pipefail
 
 REPO="${HOMELABUI_REPO:-https://github.com/P-Michalski/HomeLabUI}"
-REF="${HOMELABUI_REF:-main}"
 DIR="${HOMELABUI_DIR:-/opt/homelabui}"
 SOURCE="${HOMELABUI_SOURCE:-0}"
-RAW="${REPO/github.com/raw.githubusercontent.com}/${REF}"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -39,6 +37,18 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   curl -fsSL https://get.docker.com | sh >/dev/null
 fi
 systemctl enable --now docker >/dev/null 2>&1 || true
+
+# The newest release, unless a branch or tag was asked for.
+if [ -z "${HOMELABUI_REF:-}" ]; then
+  API="${REPO/github.com/api.github.com/repos}/releases/latest"
+  REF="$(curl -fsSL "$API" 2>/dev/null | grep -m1 '"tag_name"' | cut -d'"' -f4 || true)"
+  REF="${REF:-main}"
+else
+  REF="$HOMELABUI_REF"
+fi
+RAW="${REPO/github.com/raw.githubusercontent.com}/${REF}"
+# A release tag v1.2.3 runs the images of version 1.2.3.
+case "$REF" in v[0-9]*.[0-9]*.[0-9]*) RELEASE="${REF#v}" ;; *) RELEASE="" ;; esac
 
 mkdir -p "$DIR"
 cd "$DIR"
@@ -111,8 +121,14 @@ EOF
   first_install=1
 fi
 
+# Moving to a release: the images of that version (kept when someone pinned another value by hand).
+if [ -n "$RELEASE" ] && grep -qE '^HOMELABUI_VERSION=(latest|[0-9]+\.[0-9]+\.[0-9]+.*)$' .env; then
+  sed -i "s/^HOMELABUI_VERSION=.*/HOMELABUI_VERSION=$RELEASE/" .env
+fi
+
 if [ "$SOURCE" = 1 ]; then
   say "Building the images (this takes a few minutes)"
+  export HOMELABUI_APP_VERSION="${HOMELABUI_APP_VERSION:-${RELEASE:-$(git -C src describe --tags --always 2>/dev/null || echo dev)}}"
   # Agents compare their version with this one to offer an update: a hash of the agent's own source, so a new
   # build of the rest of the app does not ask to update agents that did not change.
   export HOMELABUI_AGENT_VERSION="src-$(cd src/agent && find . -type f \( -name '*.go' -o -name go.mod \) | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-10)"
@@ -136,7 +152,7 @@ done
 docker image prune -f >/dev/null 2>&1 || true
 
 echo
-say "HomeLabUI is running at $url"
+say "HomeLabUI ${RELEASE:-($REF)} is running at $url"
 if [ "${first_install:-0}" = 1 ]; then
   echo "    Sign in as admin with the password: $admin_password"
   echo "    (it is also in $DIR/.env; change it after signing in)"

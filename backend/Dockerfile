@@ -22,6 +22,9 @@ COPY backend/src ./src
 RUN mvn -B -q -DskipTests package && cp target/backend-*.jar /app.jar
 
 FROM eclipse-temurin:21-jre
+# The release this image is (1.2.3), shown in the app and compared with the newest release.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 RUN groupadd --system homelabui && useradd --system --gid homelabui --home /app homelabui
 WORKDIR /app
 COPY --from=build /app.jar app.jar
