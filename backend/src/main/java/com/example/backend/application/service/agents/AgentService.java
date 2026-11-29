@@ -9,7 +9,7 @@ import com.example.backend.domain.integrations.integration.Integration;
 import com.example.backend.domain.integrations.integration.IntegrationAuthType;
 import com.example.backend.domain.integrations.integration.IntegrationRepository;
 import com.example.backend.domain.integrations.integration.IntegrationType;
-import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +27,6 @@ import java.util.*;
  * token, and the reports it sends. Codes and tokens are stored only as SHA-256 hashes.
  */
 @Service
-@RequiredArgsConstructor
 public class AgentService {
     /** How often agents report. */
     public static final int REPORT_INTERVAL_SECONDS = 30;
@@ -42,6 +41,17 @@ public class AgentService {
     private final IntegrationService integrationService;
     private final AuditService audit;
     private final Clock clock = Clock.systemUTC();
+
+    /**
+     * IntegrationService is lazy: through the widget fetcher it depends on every adapter, and so on AgentAdapter,
+     * which depends on this service. It is only needed to remove an agent.
+     */
+    public AgentService(AgentRepository agents, IntegrationRepository integrations, @Lazy IntegrationService integrationService, AuditService audit) {
+        this.agents = agents;
+        this.integrations = integrations;
+        this.integrationService = integrationService;
+        this.audit = audit;
+    }
 
     public record AgentView(UUID id, UUID integrationId, String name, String hostname, String os, String arch, String version,
                             boolean enrolled, boolean online, Instant lastSeenAt, String lastAddress, Instant codeExpiresAt,
