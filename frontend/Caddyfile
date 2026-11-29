@@ -3,8 +3,11 @@
 # HOMELABUI_SITE  the addresses people open, comma-separated, e.g. "homelab.lan, 192.168.1.50".
 # HOMELABUI_TLS   "internal" (default): Caddy's own certificate authority, for a home network;
 #                 an e-mail address: a Let's Encrypt certificate, for a public domain.
+# HOMELABUI_DEFAULT_SNI  the certificate for connections that name no server, which is every connection
+#                 to an IP address (browsers send no server name for those); install.sh sets the host's IP.
 {
 	admin off
+	default_sni {$HOMELABUI_DEFAULT_SNI:localhost}
 }
 
 {$HOMELABUI_SITE:localhost} {

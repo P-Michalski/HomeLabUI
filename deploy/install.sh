@@ -76,6 +76,7 @@ if [ ! -f .env ]; then
 # The addresses Caddy answers on, and the one links and passkeys use.
 HOMELABUI_SITE=$site
 HOMELABUI_TLS=${HOMELABUI_TLS:-internal}
+HOMELABUI_DEFAULT_SNI=${ip:-$host}
 FRONTEND_URL=https://$host
 CORS_ALLOWED_ORIGINS=${others:-https://$host}
 
