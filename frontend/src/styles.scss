@@ -1,3 +1,5 @@
+@use 'styles/appearance';
+
 @layer tailwind-base, primeng, tailwind-utilities;
 
 @layer tailwind-base {
@@ -53,7 +55,13 @@ gridster.mobile gridster-item {
   background-color: rgb(var(--hl-card));
 }
 
-@mixin square-corners {
+// ---------------------------------------------------------------------------
+// Shapes (data-ui-style, see ui-styles.ts). PrimeNG's corners come from the preset; these set Tailwind's
+// `rounded-*` to match and add what a style does beyond corners.
+// ---------------------------------------------------------------------------
+
+html[data-ui-style='sharp'],
+html[data-ui-style='brutal'] {
   --hl-radius-sm: 0;
   --hl-radius-default: 0;
   --hl-radius-md: 0;
@@ -63,9 +71,189 @@ gridster.mobile gridster-item {
   --hl-radius-3xl: 0;
 }
 
+html[data-ui-style='soft'],
+html[data-ui-style='glass'] {
+  --hl-radius-sm: 0.25rem;
+  --hl-radius-default: 0.4rem;
+  --hl-radius-md: 0.6rem;
+  --hl-radius-lg: 0.85rem;
+  --hl-radius-xl: 1.1rem;
+  --hl-radius-2xl: 1.4rem;
+  --hl-radius-3xl: 1.9rem;
+}
+
+html[data-ui-style='rounded'] {
+  --hl-radius-sm: 0.5rem;
+  --hl-radius-default: 0.75rem;
+  --hl-radius-md: 1rem;
+  --hl-radius-lg: 1.25rem;
+  --hl-radius-xl: 1.5rem;
+  --hl-radius-2xl: 1.75rem;
+  --hl-radius-3xl: 2.25rem;
+}
+
+html[data-ui-style='flat'] {
+  --hl-radius-sm: 0.125rem;
+  --hl-radius-default: 0.2rem;
+  --hl-radius-md: 0.25rem;
+  --hl-radius-lg: 0.25rem;
+  --hl-radius-xl: 0.375rem;
+  --hl-radius-2xl: 0.5rem;
+  --hl-radius-3xl: 0.75rem;
+}
+
+html[data-ui-style='outline'] {
+  --hl-radius-sm: 0.15rem;
+  --hl-radius-default: 0.2rem;
+  --hl-radius-md: 0.3rem;
+  --hl-radius-lg: 0.4rem;
+  --hl-radius-xl: 0.5rem;
+  --hl-radius-2xl: 0.6rem;
+  --hl-radius-3xl: 0.8rem;
+}
+
+// Soft: lifted cards with wide, faint shadows.
+html[data-ui-style='soft'],
+html[data-ui-style='rounded'] {
+  gridster-item,
+  .p-card {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -14px rgb(0 0 0 / 0.22) !important;
+  }
+}
+
+// Flat: no shadows anywhere, borders only.
+html[data-ui-style='flat'] {
+  gridster-item,
+  .p-card,
+  .p-button,
+  .shadow,
+  .shadow-sm,
+  .shadow-md,
+  .shadow-lg,
+  .shadow-xl,
+  .shadow-2xl {
+    box-shadow: none !important;
+  }
+}
+
+// Outline: transparent cards drawn with a firm line, like a wireframe.
+html[data-ui-style='outline'] {
+  gridster-item,
+  .p-card {
+    border: 1.5px solid rgb(var(--hl-gray-700)) !important;
+    box-shadow: none !important;
+  }
+
+  .p-button:not(.p-button-text):not(.p-button-link):not(.p-button-outlined) {
+    box-shadow: inset 0 0 0 1.5px rgb(var(--hl-gray-900) / 0.25);
+  }
+}
+
+// Brutal: heavy black frames and hard offset shadows.
+html[data-ui-style='brutal'] {
+  gridster-item,
+  .p-card,
+  .p-dialog {
+    border: 2px solid rgb(var(--hl-gray-900)) !important;
+    box-shadow: 5px 5px 0 rgb(var(--hl-gray-900)) !important;
+  }
+
+  .p-button:not(.p-button-text):not(.p-button-link) {
+    border: 2px solid rgb(var(--hl-gray-900));
+    box-shadow: 3px 3px 0 rgb(var(--hl-gray-900));
+    font-weight: 700;
+
+    &:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 rgb(var(--hl-gray-900));
+    }
+  }
+
+  .p-inputtext,
+  .p-select,
+  .p-multiselect,
+  .p-textarea {
+    border-width: 2px;
+    border-color: rgb(var(--hl-gray-900));
+  }
+}
+
+// Glass: frosted, see-through cards over the page and its background.
+html[data-ui-style='glass'] {
+  gridster-item,
+  .p-card,
+  .p-dialog,
+  .p-popover,
+  .sidebar {
+    background-color: rgb(var(--hl-card) / 0.62) !important;
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    border-color: rgb(255 255 255 / 0.22) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 16px 40px -20px rgb(0 0 0 / 0.45) !important;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Background tiles (data-bg, see backgrounds.ts and theme-css.ts). The tile sits on a fixed layer behind
+// the app, and the page containers turn see-through so it shows. Patterns are a mask painted in
+// --hl-bg-color; images are drawn as they are.
+// ---------------------------------------------------------------------------
+
+html[data-bg] {
+  body {
+    background-color: rgb(var(--hl-gray-100));
+  }
+
+  .hl-page,
+  .shell {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--hl-bg-opacity, 1);
+  }
+}
+
+html[data-bg='image'] body::before {
+  background-image: var(--hl-bg-image);
+  background-size: var(--hl-bg-size) auto;
+  background-repeat: repeat;
+}
+
+html[data-bg='pattern'] body::before {
+  background-color: var(--hl-bg-color);
+  -webkit-mask-image: var(--hl-bg-image);
+  mask-image: var(--hl-bg-image);
+  -webkit-mask-size: var(--hl-bg-size) auto;
+  mask-size: var(--hl-bg-size) auto;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+// Frost Glass: a soft glow behind the frosted cards.
+html[data-theme='frost'] body {
+  background-image:
+    radial-gradient(circle at 15% 20%, rgb(129 140 248 / 0.35), transparent 40%),
+    radial-gradient(circle at 85% 75%, rgb(236 72 153 / 0.22), transparent 45%),
+    radial-gradient(circle at 60% 10%, rgb(34 211 238 / 0.18), transparent 35%);
+  background-attachment: fixed;
+}
+
+// Ocean and Aurora: a faint light from above.
+html[data-theme='ocean'] body,
+html[data-theme='aurora'] body {
+  background-image: radial-gradient(ellipse at 50% -10%, rgb(var(--hl-blue-500) / 0.22), transparent 60%);
+  background-attachment: fixed;
+}
+
 // Terminal: green phosphor, monospace, faint scanlines.
 html[data-theme='terminal'] {
-  @include square-corners;
   --hl-font-sans: ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
 
   body {
@@ -130,7 +318,6 @@ html[data-theme='neon'] {
 
 // Newsprint: serif type, ink rules and offset shadows like cut-out columns.
 html[data-theme='newsprint'] {
-  @include square-corners;
   --hl-font-sans: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
 
   .hl-page {
@@ -160,7 +347,6 @@ html[data-theme='newsprint'] {
 
 // Blueprint: drafting paper with a fine and a coarse white grid, outlined cards and lettered headings.
 html[data-theme='blueprint'] {
-  @include square-corners;
 
   body {
     background-color: #12274a;
@@ -196,7 +382,6 @@ html[data-theme='blueprint'] {
 
 // Bauhaus: cream paper, heavy black frames, hard shadows and a red-yellow-blue marker on each heading.
 html[data-theme='bauhaus'] {
-  @include square-corners;
   --hl-font-sans: Futura, 'Century Gothic', 'Avenir Next', 'Trebuchet MS', sans-serif;
 
   .hl-page {
