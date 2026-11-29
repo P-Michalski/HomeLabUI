@@ -757,6 +757,9 @@ export default {
     FAILED: "Não funcionou. Tente novamente."
   },
   AGENTS: {
+    ACCEPTED: "Aceites, ainda presentes",
+    PROBLEMS_ACCEPTED: "Problemas aceites: {{accepted}}",
+    SHOW_PROBLEMS: "Ver no registo de problemas",
     UPDATE_AVAILABLE: "Atualização disponível",
     UPDATE_TITLE: "Atualizar {{name}} para {{version}}",
     UPDATE_INTRO: "O host usa o agente {{current}}. Execute isto como root nele: substitui o programa e mantém o token e as ações permitidas.",
@@ -768,7 +771,7 @@ export default {
     LAST_SEEN: "Último relatório {{time}}",
     CODE_VALID: "À espera da instalação; o código é válido até {{time}}",
     READ_ONLY: "Só leitura",
-    PROBLEMS: "{{count}} problemas",
+    PROBLEMS: "Problemas: {{count}} novos, {{accepted}} aceites",
     HISTORY: "Comandos",
     NEW_CODE: "Comando de instalação",
     REMOVE: "Remover agente",

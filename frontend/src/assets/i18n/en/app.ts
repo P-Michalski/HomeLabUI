@@ -758,6 +758,9 @@ export default {
     FAILED: "That did not work. Try again."
   },
   AGENTS: {
+    ACCEPTED: "Accepted, still there",
+    PROBLEMS_ACCEPTED: "Accepted problems: {{accepted}}",
+    SHOW_PROBLEMS: "Show them in the problem log",
     UPDATE_AVAILABLE: "Update available",
     UPDATE_TITLE: "Update {{name}} to {{version}}",
     UPDATE_INTRO: "The host runs agent {{current}}. Run this as root on it: it replaces the program and keeps the token and the allowed actions.",
@@ -769,7 +772,7 @@ export default {
     LAST_SEEN: "Last report {{time}}",
     CODE_VALID: "Waiting for the install; the code works until {{time}}",
     READ_ONLY: "Read only",
-    PROBLEMS: "{{count}} problems",
+    PROBLEMS: "Problems: {{count}} new, {{accepted}} accepted",
     HISTORY: "Commands",
     NEW_CODE: "Install command",
     REMOVE: "Remove agent",

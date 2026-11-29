@@ -757,6 +757,9 @@ export default {
     FAILED: "Das hat nicht geklappt. Versuche es erneut."
   },
   AGENTS: {
+    ACCEPTED: "Angenommen, bestehen noch",
+    PROBLEMS_ACCEPTED: "Angenommene Probleme: {{accepted}}",
+    SHOW_PROBLEMS: "Im Problemprotokoll anzeigen",
     UPDATE_AVAILABLE: "Update verfügbar",
     UPDATE_TITLE: "{{name}} auf {{version}} aktualisieren",
     UPDATE_INTRO: "Auf dem Host läuft Agent {{current}}. Führe das dort als root aus: Es ersetzt das Programm und behält Token und erlaubte Aktionen.",
@@ -768,7 +771,7 @@ export default {
     LAST_SEEN: "Letzter Bericht {{time}}",
     CODE_VALID: "Wartet auf die Installation; der Code gilt bis {{time}}",
     READ_ONLY: "Nur lesen",
-    PROBLEMS: "{{count}} Probleme",
+    PROBLEMS: "Probleme: {{count}} neu, {{accepted}} angenommen",
     HISTORY: "Befehle",
     NEW_CODE: "Installationsbefehl",
     REMOVE: "Agent entfernen",

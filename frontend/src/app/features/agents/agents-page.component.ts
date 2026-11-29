@@ -12,6 +12,8 @@ import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.com
 import {AgentCommandInfo, AgentInfo, AgentService, AllowChoice, allowOption, InstallCommand} from '../../core/services/agents/agent.service';
 import {LanguageService} from '../../core/services/language.service';
 import {localeFor} from '../../core/i18n/widget-text';
+import {Problem, ProblemsService} from '../../core/services/problems/problems.service';
+import {ProblemItemComponent} from '../../shared/components/problems-bar/problem-item.component';
 
 /**
  * Agents for administrators: each host with the HomeLabUI agent, adding one (a command to paste on the host),
@@ -20,7 +22,7 @@ import {localeFor} from '../../core/i18n/widget-text';
 @Component({
   selector: 'app-agents-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, ButtonModule, DialogModule, InputTextModule, CheckboxModule, UserMenuComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, ButtonModule, DialogModule, InputTextModule, CheckboxModule, UserMenuComponent, ProblemItemComponent],
   template: `
     <div class="hl-page min-h-screen bg-gray-100 p-4 pb-16 md:p-8">
       <div class="mx-auto flex max-w-6xl flex-col gap-4">
@@ -91,10 +93,36 @@ import {localeFor} from '../../core/i18n/widget-text';
                     <span class="rounded bg-gray-100 px-2 py-0.5 text-gray-700">{{ 'APP.AGENTS.READ_ONLY' | translate }}</span>
                   }
                 }
-                @if (agent.problems) {
-                  <span class="rounded bg-amber-100 px-2 py-0.5 text-amber-800">{{ 'APP.AGENTS.PROBLEMS' | translate: {count: agent.problems} }}</span>
+                @let found = problemsOf(agent);
+                @if (found.active.length || found.accepted.length) {
+                  <button type="button" class="cursor-pointer rounded border-0 px-2 py-0.5 text-xs"
+                          [class]="found.active.length ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'"
+                          [attr.aria-expanded]="expanded() === agent.id" (click)="toggleProblems(agent)" data-testid="agent-problems">
+                    {{ (found.active.length ? 'APP.AGENTS.PROBLEMS' : 'APP.AGENTS.PROBLEMS_ACCEPTED') | translate: {count: found.active.length, accepted: found.accepted.length} }}
+                    <i class="pi text-[0.65rem]" [class]="expanded() === agent.id ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+                  </button>
                 }
               </div>
+
+              @if (expanded() === agent.id) {
+                @let found = problemsOf(agent);
+                <div class="flex flex-col gap-2" data-testid="agent-problem-list">
+                  @for (problem of found.active; track problem.id) {
+                    <div class="rounded-lg border border-gray-200 p-2">
+                      <app-problem-item [problem]="problem" (acknowledge)="problems.acknowledge(problem)" (unacknowledge)="problems.unacknowledge(problem)"/>
+                    </div>
+                  }
+                  @if (found.accepted.length) {
+                    <div class="text-xs font-semibold text-gray-500">{{ 'APP.AGENTS.ACCEPTED' | translate }}</div>
+                    @for (problem of found.accepted; track problem.id) {
+                      <div class="rounded-lg border border-dashed border-gray-200 p-2 opacity-80">
+                        <app-problem-item [problem]="problem" (acknowledge)="problems.acknowledge(problem)" (unacknowledge)="problems.unacknowledge(problem)"/>
+                      </div>
+                    }
+                  }
+                  <a class="self-end text-xs" routerLink="/problems" [queryParams]="{q: agent.name}">{{ 'APP.AGENTS.SHOW_PROBLEMS' | translate }}</a>
+                </div>
+              }
 
               <div class="mt-auto flex flex-wrap items-center justify-end gap-2">
                 <p-button icon="pi pi-history" severity="secondary" [text]="true" size="small" [label]="'APP.AGENTS.HISTORY' | translate"
@@ -224,6 +252,9 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
   private messages = inject(MessageService);
   private translate = inject(TranslateService);
   private language = inject(LanguageService);
+  /** The problem log, kept current over the live stream; accepting a problem here is the same as in the log. */
+  problems = inject(ProblemsService);
+  expanded = signal<string | null>(null);
 
   agents = signal<AgentInfo[]>([]);
   available = signal(false);
@@ -254,6 +285,7 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
+    this.problems.start();
     this.load();
     // Often enough to see a new agent connect while the dialog is open.
     this.timer = setInterval(() => this.load(), 5000);
@@ -261,6 +293,7 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this.timer);
+    this.problems.stop();
   }
 
   private load() {
@@ -300,6 +333,20 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
 
   badge(agent: AgentInfo): string {
     return !agent.enrolled ? 'bg-gray-100 text-gray-700' : agent.online ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700';
+  }
+
+  /** An agent's open problems, new ones and accepted ones, worst first. Nothing is hidden. */
+  problemsOf(agent: AgentInfo): {active: Problem[]; accepted: Problem[]} {
+    const mine = this.problems.open().filter(problem => problem.integrationId === agent.integrationId);
+    const worstFirst = (a: Problem, b: Problem) => (a.severity === b.severity ? 0 : a.severity === 'bad' ? -1 : 1);
+    return {
+      active: mine.filter(problem => !problem.acknowledgedAt).sort(worstFirst),
+      accepted: mine.filter(problem => !!problem.acknowledgedAt).sort(worstFirst),
+    };
+  }
+
+  toggleProblems(agent: AgentInfo) {
+    this.expanded.update(id => id === agent.id ? null : agent.id);
   }
 
   round(value: number): number {

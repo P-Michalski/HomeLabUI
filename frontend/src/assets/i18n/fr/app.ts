@@ -757,6 +757,9 @@ export default {
     FAILED: "Cela n’a pas fonctionné. Réessayez."
   },
   AGENTS: {
+    ACCEPTED: "Acceptés, toujours présents",
+    PROBLEMS_ACCEPTED: "Problèmes acceptés : {{accepted}}",
+    SHOW_PROBLEMS: "Afficher dans le journal des problèmes",
     UPDATE_AVAILABLE: "Mise à jour disponible",
     UPDATE_TITLE: "Mettre à jour {{name}} vers {{version}}",
     UPDATE_INTRO: "L’hôte utilise l’agent {{current}}. Lancez ceci en root sur l’hôte : le programme est remplacé, le jeton et les actions autorisées sont conservés.",
@@ -768,7 +771,7 @@ export default {
     LAST_SEEN: "Dernier rapport {{time}}",
     CODE_VALID: "En attente de l’installation ; le code est valable jusqu’à {{time}}",
     READ_ONLY: "Lecture seule",
-    PROBLEMS: "{{count}} problèmes",
+    PROBLEMS: "Problèmes : {{count}} nouveaux, {{accepted}} acceptés",
     HISTORY: "Commandes",
     NEW_CODE: "Commande d’installation",
     REMOVE: "Supprimer l’agent",
