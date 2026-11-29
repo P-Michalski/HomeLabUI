@@ -70,6 +70,39 @@ function updates(data: any): WidgetContent {
   return {kind: 'tiles', minTileWidth: 100, actions, tiles};
 }
 
+function poolStatus(pool: any): RowStatus {
+  if (pool.health !== 'ONLINE') return 'bad';
+  if (pool.readErrors + pool.writeErrors + pool.checksumErrors > 0 || pool.capacity >= 80) return 'warning';
+  return 'good';
+}
+
+function lastScan(pool: any): string | undefined {
+  if (pool.scanRunning) return pool.scan === 'resilver' ? 'Resilver running' : 'Scrub running';
+  if (!pool.scanEnd) return undefined;
+  return pool.scan === 'resilver' ? `Last resilver ${shortDateTime(pool.scanEnd)}` : `Last scrub ${shortDateTime(pool.scanEnd)}`;
+}
+
+function proxmox(data: any): WidgetContent {
+  if (!data?.version) {
+    return {kind: 'message', icon: 'pi-server', tone: 'muted', text: 'This host is no Proxmox VE node'};
+  }
+  const running = data.services.filter((service: any) => !service.failed).length;
+  const failed = data.services.filter((service: any) => service.failed).map((service: any) => service.name);
+  const tiles: Tile[] = [
+    {label: 'Version', value: data.version, detail: data.kernel ?? undefined},
+    {label: 'Services running', value: `${running} / ${data.services.length}`, detail: failed.length ? failed.join(', ') : undefined},
+  ];
+  if (data.cluster) {
+    const online = data.nodes.filter((node: any) => node.online).length;
+    tiles.push({label: 'Quorum', value: data.quorate ? 'Yes' : 'No quorum', detail: data.cluster});
+    tiles.push({label: 'Nodes online', value: `${online} / ${data.nodes.length}`,
+      detail: data.nodes.filter((node: any) => !node.online).map((node: any) => node.name).join(', ') || undefined});
+  } else {
+    tiles.push({label: 'Cluster', value: 'Single node'});
+  }
+  return {kind: 'tiles', minTileWidth: 120, tiles};
+}
+
 export function presentAgent(view: string, data: any): WidgetContent {
   switch (view) {
     case 'overview':
@@ -110,6 +143,26 @@ export function presentAgent(view: string, data: any): WidgetContent {
       return updates(data);
     case 'history':
       return chartContent(data, 'CPU, memory and disk', formatPercent, 100);
+    case 'zfs':
+      return {kind: 'rows', emptyText: 'No ZFS pools on this host', rows: data.map((pool: any): Row => ({
+        title: pool.name,
+        subtitle: pool.health,
+        status: poolStatus(pool),
+        meta: [`${formatBytes(pool.allocated)} / ${formatBytes(pool.size)}`, formatPercent(pool.capacity),
+          ...(pool.readErrors + pool.writeErrors + pool.checksumErrors > 0 ? [`${pool.readErrors}/${pool.writeErrors}/${pool.checksumErrors} errors`] : [])],
+        barPercent: pool.capacity,
+        tooltip: lastScan(pool),
+      }))};
+    case 'disk-health':
+      return {kind: 'rows', emptyText: 'No disks SMART can read', rows: data.map((disk: any): Row => ({
+        title: disk.device,
+        subtitle: disk.model ?? undefined,
+        status: disk.status,
+        meta: [...(disk.issues.length ? disk.issues : ['Healthy']), ...(disk.temperature !== null ? [`${disk.temperature} °C`] : [])],
+        tooltip: disk.powerOnHours !== null ? `Powered on ${Math.round(disk.powerOnHours / 24)} days` : undefined,
+      }))};
+    case 'proxmox':
+      return proxmox(data);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }

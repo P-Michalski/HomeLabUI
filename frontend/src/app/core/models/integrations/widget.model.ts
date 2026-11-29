@@ -339,6 +339,9 @@ export enum WidgetType {
   AGENT_SERVICES = 'AGENT_SERVICES',
   AGENT_UPDATES = 'AGENT_UPDATES',
   AGENT_HISTORY = 'AGENT_HISTORY',
+  AGENT_ZFS = 'AGENT_ZFS',
+  AGENT_DISK_HEALTH = 'AGENT_DISK_HEALTH',
+  AGENT_PROXMOX = 'AGENT_PROXMOX',
   /** One of a plugin's widgets: settings.plugin and settings.pluginWidget name it. */
   PLUGIN = 'PLUGIN',
 

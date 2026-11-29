@@ -26,7 +26,13 @@ type Collector struct {
 	updates     *Updates
 	docker      *Docker
 	updatesTick time.Duration
+	smart       []SmartDisk
+	smartAt     time.Time
 }
+
+// Containers see the host's disks but cannot read them, and are no Proxmox node.
+var containerVirtualization = map[string]bool{"lxc": true, "lxc-libvirt": true, "docker": true, "podman": true, "openvz": true,
+	"systemd-nspawn": true, "rkt": true, "wsl": true, "proot": true, "pouch": true, "container-other": true}
 
 func NewCollector(allow Allow) *Collector {
 	return &Collector{allow: allow, docker: NewDocker("/var/run/docker.sock"), updatesTick: time.Hour}
@@ -64,6 +70,15 @@ func (c *Collector) Collect(ctx context.Context) Report {
 	report.Services = allowedServices(ctx, c.allow.Services)
 	report.Containers = c.docker.Containers(ctx)
 	report.Updates = c.packageUpdates(ctx, false)
+	report.Pools = pools(ctx)
+	if !containerVirtualization[report.Virtualization] {
+		// Reading SMART can wake sleeping disks, so it is read every half hour, not with every report.
+		if c.smartAt.IsZero() || time.Since(c.smartAt) > 30*time.Minute {
+			c.smart, c.smartAt = smartDisks(ctx), time.Now()
+		}
+		report.Smart = c.smart
+		report.Proxmox = proxmox(ctx)
+	}
 	_, err := os.Stat("/var/run/reboot-required")
 	report.RebootRequired = err == nil
 	return report

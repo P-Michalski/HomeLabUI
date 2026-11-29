@@ -2974,6 +2974,36 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Package updates waiting, security updates and whether a reboot is needed.'
   },
   {
+    type: WidgetType.AGENT_PROXMOX,
+    integrationType: IntegrationType.AGENT,
+    name: 'Proxmox VE',
+    category: 'System',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'proxmox',
+    description: "Version, cluster quorum, nodes online and the node's own services."
+  },
+  {
+    type: WidgetType.AGENT_ZFS,
+    integrationType: IntegrationType.AGENT,
+    name: 'ZFS Pools',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'zfs',
+    description: "Pools with their health, device errors, fill level and last scrub."
+  },
+  {
+    type: WidgetType.AGENT_DISK_HEALTH,
+    integrationType: IntegrationType.AGENT,
+    name: 'Disk Health',
+    category: 'Storage',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'disk-health',
+    description: "SMART health of each physical disk: wear, bad sectors and temperature."
+  },
+  {
     type: WidgetType.AGENT_HISTORY,
     integrationType: IntegrationType.AGENT,
     name: 'CPU, Memory and Disk History',

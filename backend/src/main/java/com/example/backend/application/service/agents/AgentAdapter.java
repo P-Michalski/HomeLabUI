@@ -58,6 +58,11 @@ public class AgentAdapter implements IntegrationAdapter {
             case AGENT_CONTAINERS -> AgentReports.containers(report, allowed);
             case AGENT_SERVICES -> AgentReports.services(report, allowed);
             case AGENT_UPDATES -> AgentReports.updates(report, allowed);
+            // Empty when the host has no ZFS, no smartctl or is no Proxmox node: the widget says so.
+            case AGENT_ZFS -> AgentReports.pools(report);
+            case AGENT_DISK_HEALTH -> AgentReports.diskHealth(report);
+            case AGENT_PROXMOX -> java.util.Objects.requireNonNullElse(AgentReports.proxmox(report),
+                    new AgentReports.ProxmoxInfo(null, null, List.of(), null, null, List.of()));
             default -> throw new IllegalArgumentException("Unsupported widget type");
         };
     }

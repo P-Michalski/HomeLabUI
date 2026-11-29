@@ -18,6 +18,9 @@ type Report struct {
 	Services       []Service     `json:"services"`
 	Containers     []Container   `json:"containers"`
 	Updates        *Updates      `json:"updates"`
+	Pools          []Pool        `json:"pools"`
+	Smart          []SmartDisk   `json:"smart"`
+	Proxmox        *Proxmox      `json:"proxmox"`
 	RebootRequired bool          `json:"rebootRequired"`
 	Allowed        []string      `json:"allowed"`
 }

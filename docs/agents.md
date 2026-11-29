@@ -31,6 +31,28 @@ Requirements:
 - `curl` and `sha256sum` (present on Debian, Ubuntu, Proxmox VE and Raspberry Pi OS);
 - optional: Docker, for containers; apt, for update counts.
 
+## Proxmox VE nodes and storage
+
+On a Proxmox VE node, or any host with ZFS or physical disks, the agent also reports storage and the node itself:
+
+- **ZFS pools** (`zpool list` and `zpool status`): size, fill level, fragmentation and health. Also the read, write and checksum errors of the devices, data errors, and the last scrub or resilver.
+- **Disk health** (`smartctl --json`, from smartmontools): whether the disk passes its own check, temperature and power-on time. For ATA disks it also reads reallocated, pending and uncorrectable sectors and the error log. For NVMe disks it reads wear, spare blocks, media errors and the critical warning. SMART is read every 30 minutes, so disks that sleep are not woken with every report.
+- **Proxmox VE**: the version and running kernel, and the state of `pve-cluster`, `pvedaemon`, `pveproxy`, `pvestatd`, `pvescheduler`, `pve-firewall` and, in a cluster, `corosync`. Also the cluster's quorum and which nodes are online (from `/etc/pve/.members`).
+
+Containers skip SMART and the Proxmox part: they see the host's disks but cannot read them.
+
+The widgets **ZFS Pools**, **Disk Health** and **Proxmox VE** show this. The problem log gets:
+
+- a pool that is not ONLINE, device errors and data errors;
+- a pool 80% (warning) or 90% (error) full;
+- a scrub older than 35 days;
+- a disk that fails its SMART check or reports a critical warning;
+- reallocated, pending or uncorrectable sectors, and NVMe media errors;
+- 90% of a disk's rated life used;
+- a Proxmox service that is not active, a cluster without quorum and an offline node.
+
+A node needs no allowed actions for any of this; a read-only agent is enough.
+
 ## What the host allows
 
 The agent always only reads. Anything more is listed in `/etc/homelabui-agent/agent.json` on the host:

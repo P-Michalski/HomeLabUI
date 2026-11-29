@@ -59,6 +59,40 @@ describe('Agent presenter', () => {
     }
   });
 
+  it('shows ZFS pools with their errors and fill level', () => {
+    const content = presentAgent('zfs', [
+      {name: 'rpool', health: 'DEGRADED', size: 100 * GB, allocated: 10 * GB, capacity: 10, readErrors: 42, writeErrors: 59, checksumErrors: 0,
+        problems: ['ssd DEGRADED 42 59 0'], scan: 'scrub', scanEnd: 1_800_000_000, scanRunning: false},
+      {name: 'tank', health: 'ONLINE', size: 100 * GB, allocated: 85 * GB, capacity: 85, readErrors: 0, writeErrors: 0, checksumErrors: 0,
+        problems: [], scan: null, scanEnd: null, scanRunning: false},
+    ]);
+
+    expect(content.kind === 'rows' && content.rows.map(row => row.status)).toEqual(['bad', 'warning']);
+    if (content.kind === 'rows') {
+      expect(content.rows[0].meta).toContain('42/59/0 errors');
+      expect(content.rows[0].tooltip).toMatch(/^Last scrub /);
+    }
+  });
+
+  it('lists what is wrong with each disk, one item each so each is translated', () => {
+    const content = presentAgent('disk-health', [
+      {device: '/dev/sda', model: 'SSD', serial: 'X1', status: 'warning', issues: ['8 reallocated sectors', '1 pending sectors'], temperature: 40, powerOnHours: 48},
+      {device: '/dev/sdb', model: 'HDD', serial: null, status: 'good', issues: [], temperature: null, powerOnHours: null},
+    ]);
+
+    expect(content.kind === 'rows' && content.rows.map(row => row.meta)).toEqual([['8 reallocated sectors', '1 pending sectors', '40 °C'], ['Healthy']]);
+  });
+
+  it('sums up the Proxmox node, or says the host is none', () => {
+    const content = presentAgent('proxmox', {version: '9.2.21', kernel: '7.0.14-25-pve', cluster: 'Test-Cluster', quorate: true,
+      services: [{name: 'pveproxy', failed: false}, {name: 'pvestatd', failed: true}],
+      nodes: [{name: 'eredin', online: true}, {name: 'dettlaff', online: false}]});
+
+    expect(content.kind === 'tiles' && content.tiles.map(tile => [tile.label, tile.value, tile.detail])).toEqual([
+      ['Version', '9.2.21', '7.0.14-25-pve'], ['Services running', '1 / 2', 'pvestatd'], ['Quorum', 'Yes', 'Test-Cluster'], ['Nodes online', '1 / 2', 'dettlaff']]);
+    expect(presentAgent('proxmox', {version: null, services: [], nodes: []}).kind).toBe('message');
+  });
+
   it('says so when the host has no package manager it knows', () => {
     const content = presentAgent('updates', {count: null, security: null, checkedAt: null, packages: [], rebootRequired: false, canRefresh: false, canReboot: true});
 

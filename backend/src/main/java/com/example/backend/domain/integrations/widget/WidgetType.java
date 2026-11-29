@@ -352,6 +352,9 @@ public enum WidgetType {
     AGENT_SERVICES,
     AGENT_UPDATES,
     AGENT_HISTORY,
+    AGENT_ZFS,
+    AGENT_DISK_HEALTH,
+    AGENT_PROXMOX,
     // PLUGIN: one of the plugin's widgets, named by settings.pluginWidget
     PLUGIN,
     // SCRUTINY

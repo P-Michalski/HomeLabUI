@@ -1119,5 +1119,20 @@ export const WIDGET_TEXT_PL: Record<string, string> = {
   "No containers on this host": "Brak kontenerów na tym hoście",
   "No failed services": "Brak usług z awarią",
   "CPU, memory and disk": "CPU, pamięć i dysk",
-  "Yes": "Tak"
+  "Yes": "Tak",
+  "Proxmox VE": "Proxmox VE",
+  "Version, cluster quorum, nodes online and the node's own services.": "Wersja, kworum klastra, dostępne node’y i usługi samego node’a.",
+  "Pools with their health, device errors, fill level and last scrub.": "Pule z ich stanem, błędami urządzeń, zapełnieniem i ostatnim scrubem.",
+  "SMART health of each physical disk: wear, bad sectors and temperature.": "Stan SMART każdego fizycznego dysku: zużycie, uszkodzone sektory i temperatura.",
+  "No ZFS pools on this host": "Brak pul ZFS na tym hoście",
+  "Scrub running": "Trwa scrub",
+  "Resilver running": "Trwa resilver",
+  "No disks SMART can read": "Brak dysków, które SMART może odczytać",
+  "This host is no Proxmox VE node": "Ten host nie jest node’em Proxmox VE",
+  "Services running": "Działające usługi",
+  "No quorum": "Brak kworum",
+  "Nodes online": "Node’y online",
+  "Single node": "Pojedynczy node",
+  "fails its SMART self-check": "nie przechodzi testu SMART",
+  "reports a critical warning": "zgłasza ostrzeżenie krytyczne"
 };

@@ -18,6 +18,12 @@ public final class AgentReports {
     static final double DISK_BAD = 95;
     static final double MEMORY_WARNING = 95;
     static final double TEMPERATURE_WARNING = 85;
+    /** ZFS slows down as a pool fills up; 80% is the usual advice. */
+    static final long POOL_WARNING = 80;
+    static final long POOL_BAD = 90;
+    /** Proxmox scrubs every pool once a month; a scrub older than this was missed. */
+    static final long SCRUB_DAYS = 35;
+    static final long NVME_WORN = 90;
     private static final Pattern EXIT_CODE = Pattern.compile("Exited \\((\\d+)\\)");
 
     public record Overview(String hostname, String os, String kernel, String arch, String virtualization, String version,
@@ -43,6 +49,63 @@ public final class AgentReports {
 
     public record UpdatesInfo(Integer count, Integer security, Long checkedAt, List<String> packages, boolean rebootRequired,
                               boolean canRefresh, boolean canReboot) {
+    }
+
+    public record PoolInfo(String name, long size, long allocated, long free, long fragmentation, long capacity, String health,
+                           long readErrors, long writeErrors, long checksumErrors, String dataErrors, List<String> problems,
+                           String scan, Long scanEnd, boolean scanRunning) {
+    }
+
+    /** A disk's SMART health, with what is wrong with it in words ("8 reallocated sectors"). */
+    public record DiskHealth(String device, String model, String serial, String protocol, Boolean passed, Integer temperature,
+                             Long powerOnHours, Long percentUsed, String status, List<String> issues) {
+    }
+
+    public record ClusterNodeInfo(String name, boolean online) {
+    }
+
+    public record ProxmoxInfo(String version, String kernel, List<ServiceInfo> services, String cluster, Boolean quorate,
+                              List<ClusterNodeInfo> nodes) {
+    }
+
+    public static List<PoolInfo> pools(Map<String, Object> report) {
+        return list(report.get("pools")).stream().map(pool -> new PoolInfo(text(pool, "name"), number(pool, "size"), number(pool, "allocated"),
+                number(pool, "free"), number(pool, "fragmentation"), number(pool, "capacity"), text(pool, "health"), number(pool, "readErrors"),
+                number(pool, "writeErrors"), number(pool, "checksumErrors"), text(pool, "dataErrors"), strings(pool.get("problems")),
+                text(pool, "scan"), pool.get("scanEnd") instanceof Number end ? end.longValue() : null, Boolean.TRUE.equals(pool.get("scanRunning")))).toList();
+    }
+
+    public static List<DiskHealth> diskHealth(Map<String, Object> report) {
+        return list(report.get("smart")).stream().map(disk -> {
+            List<String> issues = new ArrayList<>();
+            boolean bad = Boolean.FALSE.equals(disk.get("passed")) || number(disk, "criticalWarning") != 0;
+            if (Boolean.FALSE.equals(disk.get("passed"))) issues.add("fails its SMART self-check");
+            if (number(disk, "criticalWarning") != 0) issues.add("reports a critical warning");
+            if (number(disk, "reallocated") > 0) issues.add(number(disk, "reallocated") + " reallocated sectors");
+            if (number(disk, "pending") > 0) issues.add(number(disk, "pending") + " pending sectors");
+            if (number(disk, "uncorrectable") > 0) issues.add(number(disk, "uncorrectable") + " uncorrectable errors");
+            if (number(disk, "mediaErrors") > 0) issues.add(number(disk, "mediaErrors") + " media errors");
+            Long used = disk.get("percentUsed") instanceof Number value ? value.longValue() : null;
+            if (used != null && used >= NVME_WORN) issues.add(used + "% of its rated life used");
+            String status = bad ? "bad" : issues.isEmpty() ? "good" : "warning";
+            return new DiskHealth(text(disk, "device"), text(disk, "model"), text(disk, "serial"), text(disk, "protocol"),
+                    disk.get("passed") instanceof Boolean passed ? passed : null,
+                    disk.get("temperature") instanceof Number value ? value.intValue() : null,
+                    disk.get("powerOnHours") instanceof Number value ? value.longValue() : null, used, status, issues);
+        }).toList();
+    }
+
+    /** The Proxmox VE node, or null when the host is not one. */
+    public static ProxmoxInfo proxmox(Map<String, Object> report) {
+        if (!(report.get("proxmox") instanceof Map<?, ?>)) return null;
+        Map<String, Object> node = map(report.get("proxmox"));
+        Map<String, Object> cluster = node.get("cluster") == null ? null : map(node.get("cluster"));
+        return new ProxmoxInfo(text(node, "version"), text(node, "kernel"),
+                list(node.get("services")).stream().map(service -> new ServiceInfo(text(service, "name"), text(service, "state"),
+                        !"active".equals(text(service, "state")), false)).toList(),
+                cluster == null ? null : text(cluster, "name"), cluster == null ? null : Boolean.TRUE.equals(cluster.get("quorate")),
+                cluster == null ? List.of() : list(cluster.get("nodes")).stream()
+                        .map(item -> new ClusterNodeInfo(text(item, "name"), Boolean.TRUE.equals(item.get("online")))).toList());
     }
 
     public static Overview overview(Map<String, Object> report) {
@@ -153,11 +216,62 @@ public final class AgentReports {
                 found.add(new Found("warning", security + " security " + (security == 1 ? "update" : "updates") + " waiting on " + host, null, "security-updates"));
             }
         }
+        found.addAll(storageProblems(report, host));
         temperatures(report).forEach((sensor, celsius) -> {
             if (celsius >= TEMPERATURE_WARNING) {
                 found.add(new Found("warning", host + " is hot: " + sensor + " at " + Math.round(celsius) + " °C", null, "temperature/" + sensor));
             }
         });
+        return found;
+    }
+
+    /** ZFS pools, physical disks and the Proxmox node: what needs attention. */
+    static List<Found> storageProblems(Map<String, Object> report, String host) {
+        List<Found> found = new ArrayList<>();
+        long now = java.time.Instant.now().getEpochSecond();
+        for (PoolInfo pool : pools(report)) {
+            String name = "ZFS pool " + pool.name() + " on " + host;
+            if (pool.health() != null && !"ONLINE".equals(pool.health())) {
+                found.add(new Found("bad", name + " is " + pool.health(), String.join("; ", pool.problems()), "pool/" + pool.name()));
+            } else if (pool.readErrors() + pool.writeErrors() + pool.checksumErrors() > 0) {
+                found.add(new Found("warning", name + " has device errors", pool.readErrors() + " read, " + pool.writeErrors() + " write, "
+                        + pool.checksumErrors() + " checksum", "pool/" + pool.name()));
+            }
+            if (pool.dataErrors() != null && !pool.dataErrors().startsWith("No known data errors")) {
+                found.add(new Found("bad", name + " has data errors", pool.dataErrors(), "pool-data/" + pool.name()));
+            }
+            if (pool.capacity() >= POOL_WARNING) {
+                found.add(new Found(pool.capacity() >= POOL_BAD ? "bad" : "warning", name + " is " + pool.capacity() + "% full",
+                        formatBytes(pool.free()) + " free", "pool-full/" + pool.name()));
+            }
+            if ("scrub".equals(pool.scan()) && !pool.scanRunning() && pool.scanEnd() != null && now - pool.scanEnd() > SCRUB_DAYS * 86_400) {
+                found.add(new Found("warning", "Last scrub of " + name + " was " + (now - pool.scanEnd()) / 86_400 + " days ago", null,
+                        "pool-scrub/" + pool.name()));
+            }
+        }
+        for (DiskHealth disk : diskHealth(report)) {
+            if (!disk.issues().isEmpty()) {
+                found.add(new Found(disk.status(), "Disk " + disk.device() + (disk.model() == null ? "" : " (" + disk.model() + ")") + " on " + host
+                        + " " + String.join(", ", disk.issues()), disk.serial() == null ? null : "Serial " + disk.serial(), "smart/" + disk.device()));
+            }
+        }
+        ProxmoxInfo node = proxmox(report);
+        if (node != null) {
+            for (ServiceInfo service : node.services()) {
+                if (service.failed()) {
+                    found.add(new Found("bad", "Proxmox service " + service.name() + " is " + service.state() + " on " + host, null, "pve/" + service.name()));
+                }
+            }
+            if (Boolean.FALSE.equals(node.quorate())) {
+                found.add(new Found("bad", "Cluster " + node.cluster() + " has no quorum, seen from " + host, null, "pve-quorum"));
+            }
+            for (ClusterNodeInfo other : node.nodes()) {
+                if (!other.online()) {
+                    found.add(new Found("warning", "Node " + other.name() + " of cluster " + node.cluster() + " is offline, seen from " + host, null,
+                            "pve-node/" + other.name()));
+                }
+            }
+        }
         return found;
     }
 
