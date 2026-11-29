@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "agent/**"
       - "frontend/**"
       - "deploy/**"
       - ".github/workflows/images.yml"
@@ -24,9 +25,11 @@ jobs:
       matrix:
         include:
           - name: backend
-            context: backend
+            context: .
+            file: backend/Dockerfile
           - name: web
             context: frontend
+            file: frontend/Dockerfile
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +57,8 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          build-args: AGENT_VERSION=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

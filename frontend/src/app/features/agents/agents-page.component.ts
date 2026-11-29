@@ -1,0 +1,355 @@
+import {Component, computed, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
+import {HttpErrorResponse} from '@angular/common/http';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {ButtonModule} from 'primeng/button';
+import {DialogModule} from 'primeng/dialog';
+import {InputTextModule} from 'primeng/inputtext';
+import {CheckboxModule} from 'primeng/checkbox';
+import {MessageService} from 'primeng/api';
+import {UserMenuComponent} from '../../shared/components/user-menu/user-menu.component';
+import {AgentCommandInfo, AgentInfo, AgentService, AllowChoice, allowOption, InstallCommand} from '../../core/services/agents/agent.service';
+import {LanguageService} from '../../core/services/language.service';
+import {localeFor} from '../../core/i18n/widget-text';
+
+/**
+ * Agents for administrators: each host with the HomeLabUI agent, adding one (a command to paste on the host),
+ * a new install command, removing one and what it was asked to do.
+ */
+@Component({
+  selector: 'app-agents-page',
+  standalone: true,
+  imports: [FormsModule, RouterLink, TranslatePipe, ButtonModule, DialogModule, InputTextModule, CheckboxModule, UserMenuComponent],
+  template: `
+    <div class="hl-page min-h-screen bg-gray-100 p-4 pb-16 md:p-8">
+      <div class="mx-auto flex max-w-6xl flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.AGENTS.TITLE' | translate }}</h1>
+            <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.AGENTS.INTRO' | translate }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <p-button [label]="'APP.AGENTS.ADD' | translate" icon="pi pi-plus" [disabled]="!available()" (onClick)="openAdd()" data-testid="add-agent"/>
+            <p-button [label]="'APP.APPEARANCE.BACK' | translate" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
+            <app-user-menu></app-user-menu>
+          </div>
+        </div>
+
+        @if (!available() && loaded()) {
+          <p class="m-0 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="status">{{ 'APP.AGENTS.UNAVAILABLE' | translate }}</p>
+        }
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="agents">
+          @for (agent of agents(); track agent.id) {
+            <article class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4" [attr.data-id]="agent.id">
+              <div class="flex items-start gap-3">
+                <span class="mt-1.5 inline-block h-3 w-3 shrink-0 rounded-full" [class]="dot(agent)" [attr.title]="state(agent) | translate" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                  <h2 class="m-0 flex flex-wrap items-center gap-2 text-lg font-bold">
+                    {{ agent.name }}
+                    <span class="rounded px-2 py-0.5 text-xs font-semibold" [class]="badge(agent)">{{ state(agent) | translate }}</span>
+                  </h2>
+                  <div class="text-xs text-gray-500">
+                    @if (agent.hostname) { {{ agent.hostname }} }
+                    @if (agent.os) { · {{ agent.os }} }
+                    @if (agent.arch) { · {{ agent.arch }} }
+                    @if (agent.version) { · {{ 'APP.AGENTS.VERSION' | translate: {version: agent.version} }} }
+                  </div>
+                  <div class="text-xs text-gray-500">
+                    @if (agent.lastSeenAt) {
+                      {{ 'APP.AGENTS.LAST_SEEN' | translate: {time: time(agent.lastSeenAt)} }}@if (agent.lastAddress) { · {{ agent.lastAddress }} }
+                    } @else if (agent.codeExpiresAt) {
+                      {{ 'APP.AGENTS.CODE_VALID' | translate: {time: time(agent.codeExpiresAt)} }}
+                    }
+                  </div>
+                </div>
+              </div>
+
+              @if (agent.enrolled && agent.cpuPercent !== null) {
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  @for (meter of meters(agent); track meter.label) {
+                    <div>
+                      <div class="flex justify-between text-gray-600"><span>{{ meter.label | translate }}</span><span class="font-semibold">{{ meter.value === null ? '-' : round(meter.value) + '%' }}</span></div>
+                      <div class="mt-1 h-1.5 overflow-hidden rounded bg-gray-200">
+                        <div class="h-full rounded" [class]="meter.value !== null && meter.value >= 90 ? 'bg-red-500' : 'bg-primary'" [style.width.%]="meter.value ?? 0"></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="flex flex-wrap gap-1 text-xs">
+                @for (permission of agent.allowed; track permission) {
+                  <span class="rounded bg-gray-100 px-2 py-0.5 font-mono text-gray-700">{{ permission }}</span>
+                } @empty {
+                  @if (agent.enrolled) {
+                    <span class="rounded bg-gray-100 px-2 py-0.5 text-gray-700">{{ 'APP.AGENTS.READ_ONLY' | translate }}</span>
+                  }
+                }
+                @if (agent.problems) {
+                  <span class="rounded bg-amber-100 px-2 py-0.5 text-amber-800">{{ 'APP.AGENTS.PROBLEMS' | translate: {count: agent.problems} }}</span>
+                }
+              </div>
+
+              <div class="mt-auto flex flex-wrap items-center justify-end gap-2">
+                <p-button icon="pi pi-history" severity="secondary" [text]="true" size="small" [label]="'APP.AGENTS.HISTORY' | translate"
+                          [disabled]="!agent.enrolled" (onClick)="openHistory(agent)"/>
+                <p-button icon="pi pi-key" severity="secondary" [text]="true" size="small" [label]="'APP.AGENTS.NEW_CODE' | translate"
+                          [disabled]="!available()" (onClick)="openRenew(agent)"/>
+                <p-button icon="pi pi-trash" severity="danger" [text]="true" size="small" [ariaLabel]="'APP.AGENTS.REMOVE' | translate"
+                          (onClick)="remove(agent)"/>
+              </div>
+            </article>
+          } @empty {
+            @if (loaded()) {
+              <p class="text-sm text-color-secondary">{{ 'APP.AGENTS.EMPTY' | translate }}</p>
+            }
+          }
+        </div>
+        <p class="m-0 text-xs text-color-secondary">{{ 'APP.AGENTS.HOWTO' | translate }}</p>
+      </div>
+    </div>
+
+    <p-dialog [visible]="dialog() !== null" (visibleChange)="!$event && closeDialog()" [modal]="true" [style]="{width: '46rem'}"
+              [header]="(dialog()?.renew ? 'APP.AGENTS.NEW_CODE_TITLE' : 'APP.AGENTS.ADD') | translate: {name: dialog()?.renew?.name}">
+      @if (dialog(); as current) {
+        @if (!result()) {
+          <form class="flex flex-col gap-3" (ngSubmit)="submit()">
+            @if (!current.renew) {
+              <label class="flex flex-col gap-1 text-sm font-semibold">
+                {{ 'APP.AGENTS.NAME' | translate }}
+                <input pInputText name="name" [(ngModel)]="name" maxlength="100" required [placeholder]="'APP.AGENTS.NAME_HINT' | translate" data-testid="agent-name"/>
+              </label>
+            }
+            <fieldset class="m-0 flex flex-col gap-2 rounded border border-gray-200 p-3">
+              <legend class="px-1 text-sm font-semibold">{{ 'APP.AGENTS.ALLOW' | translate }}</legend>
+              <p class="m-0 text-xs text-color-secondary">{{ 'APP.AGENTS.ALLOW_INTRO' | translate }}</p>
+              <label class="flex items-center gap-2 text-sm"><p-checkbox [binary]="true" name="containers" [(ngModel)]="allow.containers"/>{{ 'APP.AGENTS.ALLOW_CONTAINERS' | translate }}</label>
+              <label class="flex items-center gap-2 text-sm"><p-checkbox [binary]="true" name="updates" [(ngModel)]="allow.updates"/>{{ 'APP.AGENTS.ALLOW_UPDATES' | translate }}</label>
+              <label class="flex items-center gap-2 text-sm"><p-checkbox [binary]="true" name="reboot" [(ngModel)]="allow.reboot"/>{{ 'APP.AGENTS.ALLOW_REBOOT' | translate }}</label>
+              <label class="flex flex-col gap-1 text-sm">
+                {{ 'APP.AGENTS.ALLOW_SERVICES' | translate }}
+                <input pInputText name="services" [(ngModel)]="allow.services" placeholder="nginx, smartd" class="font-mono"/>
+              </label>
+            </fieldset>
+            @if (error()) {
+              <small class="text-red-600" role="alert">{{ error() }}</small>
+            }
+            <div class="flex justify-end gap-2">
+              <p-button [label]="'APP.COMMON.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="closeDialog()"/>
+              <p-button type="submit" [label]="'APP.AGENTS.GET_COMMAND' | translate" icon="pi pi-angle-right" [loading]="busy()"
+                        [disabled]="!current.renew && !name.trim()" data-testid="get-command"/>
+            </div>
+          </form>
+        } @else {
+          @let install = result()!;
+          <div class="flex flex-col gap-3">
+            <p class="m-0 text-sm">{{ 'APP.AGENTS.RUN_AS_ROOT' | translate }}</p>
+            <div class="relative">
+              <textarea readonly rows="5" class="w-full rounded border border-gray-300 bg-gray-50 p-2 pr-12 font-mono text-xs" spellcheck="false"
+                        [value]="install.command" (focus)="$any($event.target).select()" data-testid="install-command"
+                        [attr.aria-label]="'APP.AGENTS.COMMAND' | translate"></textarea>
+              <p-button icon="pi pi-copy" [text]="true" size="small" class="absolute right-1 top-1" [ariaLabel]="'APP.AGENTS.COPY' | translate"
+                        (onClick)="copy(install.command)"/>
+            </div>
+            <p class="m-0 text-xs text-color-secondary">{{ 'APP.AGENTS.COMMAND_NOTE' | translate: {time: time(install.expiresAt)} }}</p>
+            @if (connected()) {
+              <p class="m-0 rounded border border-green-300 bg-green-50 p-2 text-sm text-green-800" role="status" data-testid="connected">
+                <i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'APP.AGENTS.CONNECTED' | translate: {host: connected()} }}
+              </p>
+            } @else {
+              <p class="m-0 flex items-center gap-2 text-sm text-color-secondary" role="status">
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ 'APP.AGENTS.WAITING' | translate }}
+              </p>
+            }
+            <details class="text-xs text-color-secondary">
+              <summary class="cursor-pointer">{{ 'APP.AGENTS.UNINSTALL' | translate }}</summary>
+              <code class="mt-1 block break-all rounded bg-gray-50 p-2">{{ install.uninstall }}</code>
+            </details>
+            <div class="flex justify-end">
+              <p-button [label]="'APP.AGENTS.DONE' | translate" (onClick)="closeDialog()"/>
+            </div>
+          </div>
+        }
+      }
+    </p-dialog>
+
+    <p-dialog [visible]="historyOf() !== null" (visibleChange)="!$event && historyOf.set(null)" [modal]="true" [style]="{width: '50rem'}"
+              [header]="'APP.AGENTS.HISTORY_TITLE' | translate: {name: historyOf()?.name}">
+      <ul class="m-0 flex list-none flex-col divide-y divide-gray-100 p-0">
+        @for (command of history(); track command.id) {
+          <li class="flex flex-col gap-1 py-2 text-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono font-semibold">{{ command.action }} {{ command.target ?? '' }}</span>
+              <span class="rounded px-2 py-0.5 text-xs font-semibold"
+                    [class]="command.status === 'DONE' ? 'bg-green-100 text-green-800' : command.status === 'FAILED' || command.status === 'EXPIRED' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'">
+                {{ 'APP.AGENTS.STATUS_' + command.status | translate }}
+              </span>
+              <span class="ml-auto text-xs text-gray-500">{{ time(command.createdAt) }} · {{ command.requestedBy }}</span>
+            </div>
+            @if (command.output) {
+              <pre class="m-0 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-xs">{{ command.output }}</pre>
+            }
+          </li>
+        } @empty {
+          <li class="py-2 text-sm text-color-secondary">{{ 'APP.AGENTS.NO_HISTORY' | translate }}</li>
+        }
+      </ul>
+    </p-dialog>
+  `,
+})
+export class AgentsPageComponent implements OnInit, OnDestroy {
+  private service = inject(AgentService);
+  private messages = inject(MessageService);
+  private translate = inject(TranslateService);
+  private language = inject(LanguageService);
+
+  agents = signal<AgentInfo[]>([]);
+  available = signal(false);
+  loaded = signal(false);
+  dialog = signal<{renew: AgentInfo | null} | null>(null);
+  result = signal<InstallCommand | null>(null);
+  busy = signal(false);
+  error = signal<string | null>(null);
+  historyOf = signal<AgentInfo | null>(null);
+  history = signal<AgentCommandInfo[]>([]);
+  name = '';
+  allow: AllowChoice = {containers: false, services: '', reboot: false, updates: false};
+  private locale = computed(() => localeFor(this.language.currentLanguage()));
+  private timer?: ReturnType<typeof setInterval>;
+
+  /** When the shown install command was issued. */
+  private issuedAt = 0;
+
+  /** The host of the agent the dialog is waiting for, once it used the code and reported. */
+  connected = computed(() => {
+    const waiting = this.result();
+    const agent = waiting && this.agents().find(item => item.id === waiting.agent.id);
+    if (!agent || !agent.enrolled || agent.codeExpiresAt || !agent.lastSeenAt || Date.parse(agent.lastSeenAt) < this.issuedAt) return null;
+    return agent.hostname ?? agent.name;
+  });
+
+  ngOnInit() {
+    this.load();
+    // Often enough to see a new agent connect while the dialog is open.
+    this.timer = setInterval(() => this.load(), 5000);
+  }
+
+  ngOnDestroy() {
+    clearInterval(this.timer);
+  }
+
+  private load() {
+    this.service.list().subscribe({
+      next: list => {
+        this.agents.set(list.agents);
+        this.available.set(list.available);
+        this.loaded.set(true);
+      },
+      error: () => this.loaded.set(true),
+    });
+  }
+
+  private t(key: string, params?: object): string {
+    return this.translate.instant(key, params);
+  }
+
+  time(iso: string): string {
+    return new Date(iso).toLocaleString(this.locale(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+  }
+
+  state(agent: AgentInfo): string {
+    if (!agent.enrolled) return 'APP.AGENTS.NOT_INSTALLED';
+    return agent.online ? 'APP.AGENTS.ONLINE' : 'APP.AGENTS.OFFLINE';
+  }
+
+  dot(agent: AgentInfo): string {
+    return !agent.enrolled ? 'bg-gray-400' : agent.online ? 'bg-green-500' : 'bg-red-500';
+  }
+
+  badge(agent: AgentInfo): string {
+    return !agent.enrolled ? 'bg-gray-100 text-gray-700' : agent.online ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700';
+  }
+
+  round(value: number): number {
+    return Math.round(value);
+  }
+
+  meters(agent: AgentInfo) {
+    return [
+      {label: 'APP.AGENTS.CPU', value: agent.cpuPercent},
+      {label: 'APP.AGENTS.MEMORY', value: agent.memoryPercent},
+      {label: 'APP.AGENTS.DISK', value: agent.diskPercent},
+    ];
+  }
+
+  openAdd() {
+    this.name = '';
+    this.allow = {containers: false, services: '', reboot: false, updates: false};
+    this.error.set(null);
+    this.result.set(null);
+    this.dialog.set({renew: null});
+  }
+
+  openRenew(agent: AgentInfo) {
+    this.allow = {
+      containers: agent.allowed.includes('container:*'),
+      services: agent.allowed.filter(entry => entry.startsWith('service:')).map(entry => entry.slice(8)).join(', '),
+      reboot: agent.allowed.includes('reboot'),
+      updates: agent.allowed.includes('updates.refresh'),
+    };
+    this.error.set(null);
+    this.result.set(null);
+    this.dialog.set({renew: agent});
+  }
+
+  closeDialog() {
+    this.dialog.set(null);
+    this.result.set(null);
+  }
+
+  submit() {
+    const current = this.dialog();
+    if (!current) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const allow = allowOption(this.allow);
+    const request = current.renew ? this.service.renewCode(current.renew.id, allow) : this.service.create(this.name.trim(), allow);
+    request.subscribe({
+      next: install => {
+        this.busy.set(false);
+        this.issuedAt = Date.now() - 5000;
+        this.result.set(install);
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(error.error?.message ?? this.t('APP.AGENTS.FAILED'));
+      },
+    });
+  }
+
+  copy(text: string) {
+    navigator.clipboard?.writeText(text).then(
+      () => this.messages.add({severity: 'success', summary: this.t('APP.AGENTS.COPIED')}),
+      () => this.messages.add({severity: 'warn', summary: this.t('APP.AGENTS.COPY_FAILED')}));
+  }
+
+  openHistory(agent: AgentInfo) {
+    this.history.set([]);
+    this.historyOf.set(agent);
+    this.service.history(agent.id).subscribe(list => this.history.set(list));
+  }
+
+  remove(agent: AgentInfo) {
+    if (!confirm(this.t('APP.AGENTS.REMOVE_CONFIRM', {name: agent.name}))) return;
+    this.service.remove(agent.id).subscribe({
+      next: () => {
+        this.messages.add({severity: 'success', summary: this.t('APP.AGENTS.REMOVED', {name: agent.name})});
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => this.messages.add({severity: 'error', summary: error.error?.message ?? this.t('APP.AGENTS.FAILED')}),
+    });
+  }
+}

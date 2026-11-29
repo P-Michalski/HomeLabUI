@@ -2914,6 +2914,77 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Scheduled maintenance, overdue tasks first.'
   },
   {
+    type: WidgetType.AGENT_OVERVIEW,
+    integrationType: IntegrationType.AGENT,
+    name: 'Overview',
+    category: 'System',
+    defaultWidth: 10,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'CPU, memory, disks, load and uptime of the host.'
+  },
+  {
+    type: WidgetType.AGENT_DISKS,
+    integrationType: IntegrationType.AGENT,
+    name: 'Disks',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'disks',
+    description: 'File systems of the host, the fullest first.'
+  },
+  {
+    type: WidgetType.AGENT_NETWORK,
+    integrationType: IntegrationType.AGENT,
+    name: 'Network',
+    category: 'System',
+    defaultWidth: 6,
+    defaultHeight: 3,
+    dataView: 'network',
+    description: 'Traffic and addresses of each network interface.'
+  },
+  {
+    type: WidgetType.AGENT_CONTAINERS,
+    integrationType: IntegrationType.AGENT,
+    name: 'Containers',
+    category: 'Workloads',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'containers',
+    description: 'Docker containers on the host, problems first, with start and stop if the host allows it.'
+  },
+  {
+    type: WidgetType.AGENT_SERVICES,
+    integrationType: IntegrationType.AGENT,
+    name: 'Services',
+    category: 'Workloads',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    dataView: 'services',
+    description: 'Failed systemd services, and the ones the host lets HomeLabUI restart.'
+  },
+  {
+    type: WidgetType.AGENT_UPDATES,
+    integrationType: IntegrationType.AGENT,
+    name: 'Updates',
+    category: 'Maintenance',
+    defaultWidth: 6,
+    defaultHeight: 4,
+    dataView: 'updates',
+    description: 'Package updates waiting, security updates and whether a reboot is needed.'
+  },
+  {
+    type: WidgetType.AGENT_HISTORY,
+    integrationType: IntegrationType.AGENT,
+    name: 'CPU, Memory and Disk History',
+    category: 'History',
+    defaultWidth: 8,
+    defaultHeight: 4,
+    hasHistory: true,
+    dataView: 'history',
+    description: 'CPU, memory and the fullest disk over time, recorded every 5 minutes.'
+  },
+  {
     type: WidgetType.GLANCES_HISTORY,
     integrationType: IntegrationType.GLANCES,
     name: 'CPU and Memory History',

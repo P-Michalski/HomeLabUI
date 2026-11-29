@@ -1,16 +1,30 @@
-# The backend: built with Maven, run on a Java runtime without the build tools.
+# The backend, with the agent programs it hands out to hosts. Build from the repository root:
+#   docker build -f backend/Dockerfile .
+
+# The agent for 64-bit Intel/AMD and ARM hosts; one static program each, tested first.
+FROM golang:1.23-alpine AS agent
+WORKDIR /src
+COPY agent/ .
+ARG AGENT_VERSION=dev
+RUN go vet ./... && go test ./... \
+ && for arch in amd64 arm64; do \
+      CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$AGENT_VERSION" \
+        -o /out/homelabui-agent-linux-$arch . ; \
+    done
+
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
 # Dependencies first, so a change in the code does not download them again.
-COPY pom.xml .
+COPY backend/pom.xml .
 RUN mvn -B -q dependency:go-offline
-COPY src ./src
+COPY backend/src ./src
 RUN mvn -B -q -DskipTests package && cp target/backend-*.jar /app.jar
 
 FROM eclipse-temurin:21-jre
 RUN groupadd --system homelabui && useradd --system --gid homelabui --home /app homelabui
 WORKDIR /app
 COPY --from=build /app.jar app.jar
+COPY --from=agent /out/ /app/agent/
 USER homelabui
 EXPOSE 8080
 # Leave room in the container's memory limit for threads and native memory.

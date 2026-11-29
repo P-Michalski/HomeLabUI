@@ -118,6 +118,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^Failed \(exit (\d+)\)$/, m => `Błąd (kod ${m[1]})`],
   [/^(\d+)\/(\d+) running$/, m => `działa ${m[1]}/${m[2]}`],
   [/^(\d+) of (\d+) running$/, m => `działa: ${m[1]} z ${m[2]}`],
+  [/^(\d+) security$/, m => `w tym bezpieczeństwa: ${m[1]}`],
   [/^(\d+) applications$/, m => `aplikacje: ${m[1]}`],
   [/^(\d+) providers$/, m => `dostawcy: ${m[1]}`],
   [/^(\d+) of (\d+) firing$/, m => `aktywne: ${m[1]} z ${m[2]}`],

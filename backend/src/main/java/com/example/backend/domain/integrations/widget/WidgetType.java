@@ -344,6 +344,14 @@ public enum WidgetType {
     HOMEBOX_ITEMS,
     HOMEBOX_WARRANTIES,
     HOMEBOX_MAINTENANCE,
+    // Agent
+    AGENT_OVERVIEW,
+    AGENT_DISKS,
+    AGENT_NETWORK,
+    AGENT_CONTAINERS,
+    AGENT_SERVICES,
+    AGENT_UPDATES,
+    AGENT_HISTORY,
     // PLUGIN: one of the plugin's widgets, named by settings.pluginWidget
     PLUGIN,
     // SCRUTINY

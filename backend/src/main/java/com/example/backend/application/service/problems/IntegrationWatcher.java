@@ -245,15 +245,16 @@ public class IntegrationWatcher {
             }
         }
 
-        // Checks the integration defines itself (plugins).
+        // Checks the integration defines itself (plugins, agents).
         try {
+            String own = adapter.problemSource();
             adapter.problems(integration).ifPresent(found -> {
                 for (ProblemSources.Found problem : found) {
                     String identity = problem.key() != null ? "key:" + problem.key() : ProblemSources.stableTitle(problem.title());
-                    reports.add(new Report(integration.getId() + "|" + PLUGIN_SOURCE + "|" + identity, integration.getId(), integration.getName(),
-                            PLUGIN_SOURCE, problem.severity(), problem.title(), problem.detail()));
+                    reports.add(new Report(integration.getId() + "|" + own + "|" + identity, integration.getId(), integration.getName(),
+                            own, problem.severity(), problem.title(), problem.detail()));
                 }
-                checked.add(new CheckedSource(integration.getId(), PLUGIN_SOURCE));
+                checked.add(new CheckedSource(integration.getId(), own));
             });
         } catch (RuntimeException e) {
             if (failure == null) failure = Failure.of(e);
