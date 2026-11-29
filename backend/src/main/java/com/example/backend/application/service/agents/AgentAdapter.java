@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -47,6 +48,15 @@ public class AgentAdapter implements IntegrationAdapter {
     public Object getWidgetData(DashboardWidget widget, Integration integration) {
         if (widget.getType() == com.example.backend.domain.integrations.widget.WidgetType.AGENT_HISTORY) {
             return metricHistory.getHistory(integration.getId(), MetricHistoryService.period(widget), HISTORY);
+        }
+        // The inventory and the scan change rarely; they are shown also while the agent is down.
+        if (widget.getType() == com.example.backend.domain.integrations.widget.WidgetType.AGENT_INVENTORY) {
+            Agent agent = agents.forIntegration(integration.getId());
+            return Objects.requireNonNullElse((Object) AgentReports.inventory(agent.getInventory(), agent.getInventoryAt()), Map.of("pending", true));
+        }
+        if (widget.getType() == com.example.backend.domain.integrations.widget.WidgetType.AGENT_VULNERABILITIES) {
+            Agent agent = agents.forIntegration(integration.getId());
+            return Objects.requireNonNullElse((Object) agent.getVulnerabilities(), Map.of("pending", true));
         }
         Agent agent = reporting(integration);
         Map<String, Object> report = agent.getReport();
@@ -97,7 +107,11 @@ public class AgentAdapter implements IntegrationAdapter {
 
     @Override
     public Optional<List<ProblemSources.Found>> problems(Integration integration) {
-        return Optional.of(AgentReports.problems(reporting(integration).getReport()));
+        Agent agent = reporting(integration);
+        List<ProblemSources.Found> found = new java.util.ArrayList<>(AgentReports.problems(agent.getReport()));
+        found.addAll(AgentReports.vulnerabilityProblems(agent.getVulnerabilities(),
+                Objects.requireNonNullElse(AgentReports.text(agent.getReport(), "hostname"), integration.getName())));
+        return Optional.of(found);
     }
 
     @Override

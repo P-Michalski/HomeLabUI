@@ -1134,5 +1134,18 @@ export const WIDGET_TEXT_PL: Record<string, string> = {
   "Nodes online": "Node’y online",
   "Single node": "Pojedynczy node",
   "fails its SMART self-check": "nie przechodzi testu SMART",
-  "reports a critical warning": "zgłasza ostrzeżenie krytyczne"
+  "reports a critical warning": "zgłasza ostrzeżenie krytyczne",
+  "Vulnerabilities": "Podatności",
+  "Hardware, BIOS, system, disks, network cards and the number of installed packages.": "Sprzęt, BIOS, system, dyski, karty sieciowe i liczba zainstalowanych pakietów.",
+  "Installed packages with known vulnerabilities that have a fix, the worst first (OSV.dev).": "Zainstalowane pakiety ze znanymi podatnościami, które mają poprawkę, najpierw najgroźniejsze (OSV.dev).",
+  "The inventory comes within a few minutes": "Inwentarz pojawi się w ciągu kilku minut",
+  "Hardware": "Sprzęt",
+  "Processor": "Procesor",
+  "BIOS": "BIOS",
+  "Network card": "Karta sieciowa",
+  "Packages": "Pakiety",
+  "Not checked yet": "Jeszcze nie sprawdzono",
+  "Packages are checked a few minutes after the inventory arrives.": "Pakiety są sprawdzane kilka minut po nadejściu inwentarza.",
+  "Debian and Ubuntu are supported.": "Obsługiwane są Debian i Ubuntu.",
+  "No known vulnerabilities with a fix": "Brak znanych podatności z poprawką"
 };

@@ -3004,6 +3004,26 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: "SMART health of each physical disk: wear, bad sectors and temperature."
   },
   {
+    type: WidgetType.AGENT_INVENTORY,
+    integrationType: IntegrationType.AGENT,
+    name: 'Inventory',
+    category: 'System',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'inventory',
+    description: "Hardware, BIOS, system, disks, network cards and the number of installed packages."
+  },
+  {
+    type: WidgetType.AGENT_VULNERABILITIES,
+    integrationType: IntegrationType.AGENT,
+    name: 'Vulnerabilities',
+    category: 'Security',
+    defaultWidth: 8,
+    defaultHeight: 5,
+    dataView: 'vulnerabilities',
+    description: "Installed packages with known vulnerabilities that have a fix, the worst first (OSV.dev)."
+  },
+  {
     type: WidgetType.AGENT_HISTORY,
     integrationType: IntegrationType.AGENT,
     name: 'CPU, Memory and Disk History',

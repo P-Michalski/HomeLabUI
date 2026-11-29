@@ -108,6 +108,52 @@ public final class AgentReports {
                         .map(item -> new ClusterNodeInfo(text(item, "name"), Boolean.TRUE.equals(item.get("online")))).toList());
     }
 
+    public record DeviceInfo(String name, long size, String model, String serial, boolean rotational, String transport) {
+    }
+
+    public record NicInfo(String name, String mac, long speedMbs) {
+    }
+
+    /** What the host is made of, without the package list itself (only its size). */
+    public record InventoryInfo(String vendor, String product, String board, String bios, String biosDate, String cpu, long cores,
+                                long memory, String system, String kernel, String arch, String virtualization, List<DeviceInfo> disks,
+                                List<NicInfo> interfaces, int packages, String packageManager, Long collectedAt) {
+    }
+
+    /** Null until the agent sent its first inventory. */
+    public static InventoryInfo inventory(Map<String, Object> inventory, java.time.Instant at) {
+        if (inventory == null) return null;
+        Map<String, Object> hardware = map(inventory.get("hardware"));
+        Map<String, Object> system = map(inventory.get("system"));
+        return new InventoryInfo(text(hardware, "vendor"), text(hardware, "product"), text(hardware, "board"), text(hardware, "bios"),
+                text(hardware, "biosDate"), text(hardware, "cpu"), number(hardware, "cores"), number(hardware, "memoryBytes"),
+                text(system, "name"), text(system, "kernel"), text(system, "arch"), text(system, "virtualization"),
+                list(inventory.get("disks")).stream().map(disk -> new DeviceInfo(text(disk, "name"), number(disk, "size"), text(disk, "model"),
+                        text(disk, "serial"), Boolean.TRUE.equals(disk.get("rotational")), text(disk, "transport"))).toList(),
+                list(inventory.get("interfaces")).stream().map(nic -> new NicInfo(text(nic, "name"), text(nic, "mac"), number(nic, "speedMbs"))).toList(),
+                inventory.get("packages") instanceof List<?> packages ? packages.size() : 0, text(inventory, "packageManager"),
+                at == null ? null : at.getEpochSecond());
+    }
+
+    /**
+     * One problem for the host's vulnerable packages that have a fix: an error when one of them is critical (CVSS 9+),
+     * a warning otherwise. Vulnerabilities without a fix are counted in the widget, not raised: nothing can be done yet.
+     */
+    public static List<Found> vulnerabilityProblems(Map<String, Object> scan, String host) {
+        if (scan == null || !Boolean.TRUE.equals(scan.get("supported"))) return List.of();
+        List<Map<String, Object>> packages = list(scan.get("packages"));
+        if (packages.isEmpty()) return List.of();
+        long critical = number(scan, "critical");
+        String detail = packages.stream().limit(3).map(pkg -> {
+            Map<String, Object> worst = list(pkg.get("findings")).stream().findFirst().orElse(Map.of());
+            Double score = decimal(worst, "score");
+            return text(pkg, "source") + " " + Objects.requireNonNullElse(text(worst, "cve"), "") + (score == null ? "" : " (" + score + ")");
+        }).collect(java.util.stream.Collectors.joining(", "));
+        return List.of(new Found(critical > 0 ? "bad" : "warning",
+                packages.size() + (packages.size() == 1 ? " package" : " packages") + " on " + host + " with fixed vulnerabilities to install",
+                detail, "vulnerabilities"));
+    }
+
     public static Overview overview(Map<String, Object> report) {
         Map<String, Object> cpu = map(report.get("cpu"));
         Map<String, Object> memory = map(report.get("memory"));
