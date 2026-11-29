@@ -272,6 +272,17 @@ public final class ProblemSources {
                         .filter(task -> "OVERDUE".equals(text(task, "status")))
                         .map(task -> new Found("warning", text(task, "name") + " on " + text(task, "item") + " is overdue", "Due " + text(task, "scheduled"), "maintenance/" + text(task, "id")))
                         .toList())));
+        // An agent that waits for an answer, and a task that failed and nobody has looked at yet.
+        SOURCES.put(IntegrationType.ANTIGRAVITY, List.of(new Source(WidgetType.ANTIGRAVITY_TASKS, data -> rows(data)
+                .<Found>mapMulti((task, found) -> {
+                    String key = "task/" + text(task, "id");
+                    if ("NEEDS_INPUT".equals(text(task, "state"))) {
+                        found.accept(new Found("warning", "Antigravity task \"" + text(task, "title") + "\" waits for an answer", null, key));
+                    } else if ("FAILED".equals(text(task, "state"))) {
+                        found.accept(new Found("warning", "Antigravity task \"" + text(task, "title") + "\" failed", text(task, "error"), key));
+                    }
+                })
+                .toList())));
         SOURCES.put(IntegrationType.TRUENAS, List.of(new Source(WidgetType.TRUENAS_ALERTS, data -> items(data)
                 .filter(alert -> !Boolean.TRUE.equals(alert.get("dismissed")) && TRUENAS_LEVELS.contains(text(alert, "level")))
                 .map(alert -> new Found("WARNING".equals(text(alert, "level")) ? "warning" : "bad", text(alert, "message"), text(alert, "level")))

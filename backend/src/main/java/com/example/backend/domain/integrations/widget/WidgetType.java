@@ -344,6 +344,12 @@ public enum WidgetType {
     HOMEBOX_ITEMS,
     HOMEBOX_WARRANTIES,
     HOMEBOX_MAINTENANCE,
+    // ANTIGRAVITY
+    ANTIGRAVITY_OVERVIEW,
+    ANTIGRAVITY_NEW_TASK,
+    ANTIGRAVITY_TASKS,
+    ANTIGRAVITY_REVIEW,
+    ANTIGRAVITY_ENVIRONMENTS,
     // PLUGIN: one of the plugin's widgets, named by settings.pluginWidget
     PLUGIN,
     // SCRUTINY

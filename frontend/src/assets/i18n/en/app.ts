@@ -81,6 +81,8 @@ export default {
     ADDRESSES_INVALID: "Every address must start with http:// or https://",
     API_KEY: "API Key",
     API_KEY_VALUE: "API Key Value",
+    GITHUB_TOKEN: "GitHub token (optional)",
+    GITHUB_TOKEN_HINT: "Lets agents clone private repositories, push a branch and open pull requests. Google's egress proxy adds it to the agents' GitHub requests; the agent never sees it.",
     AUTH: "Authentication",
     BEARER: "Bearer Token (e.g., eyJhb...)",
     EDIT: "Edit Integration",

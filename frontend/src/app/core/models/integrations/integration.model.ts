@@ -71,6 +71,7 @@ export enum IntegrationType {
   DOCKGE = 'DOCKGE',
   BAZARR = 'BAZARR',
   HOMEBOX = 'HOMEBOX',
+  ANTIGRAVITY = 'ANTIGRAVITY',
   /** Added from a declarative plugin; IntegrationResponse.plugin names it. */
   PLUGIN = 'PLUGIN',
   CUSTOM = 'CUSTOM'

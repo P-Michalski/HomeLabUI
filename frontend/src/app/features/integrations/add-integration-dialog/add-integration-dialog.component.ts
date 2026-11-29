@@ -269,6 +269,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.WG_EASY]: [
     {label: 'Username and Password', value: IntegrationAuthType.BASIC}
   ],
+  // A Gemini API key from Google AI Studio, sent in x-goog-api-key; an optional GitHub token lets agents push.
+  [IntegrationType.ANTIGRAVITY]: [
+    {label: 'API Key', value: IntegrationAuthType.CUSTOM_HEADER}
+  ],
   // Plugins are added on the Plugins page; editing one offers the methods a plugin may use.
   [IntegrationType.PLUGIN]: [
     {label: 'None', value: IntegrationAuthType.NONE},
@@ -302,6 +306,8 @@ export function urlForType(control: AbstractControl): ValidationErrors | null {
   return pattern.test(value) ? null : {pattern: true};
 }
 
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com';
+
 // Services that read their API key from one specific header, so there is nothing to ask the user.
 const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.N8N]: 'X-N8N-API-KEY',
@@ -321,6 +327,7 @@ const FIXED_HEADER_NAMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.PAPERLESS]: 'Authorization',
   [IntegrationType.JELLYSEERR]: 'X-Api-Key',
   [IntegrationType.BAZARR]: 'X-API-KEY',
+  [IntegrationType.ANTIGRAVITY]: 'x-goog-api-key',
 };
 
 // Services that read their API key from one specific query parameter, so there is nothing to ask the user.
@@ -425,6 +432,7 @@ export class AddIntegrationDialogComponent implements OnInit {
     {label: 'Dockge', value: IntegrationType.DOCKGE},
     {label: 'Bazarr', value: IntegrationType.BAZARR},
     {label: 'Homebox', value: IntegrationType.HOMEBOX},
+    {label: 'Google Antigravity', value: IntegrationType.ANTIGRAVITY},
     {label: 'Custom REST API', value: IntegrationType.CUSTOM}
   ]));
 
@@ -526,6 +534,11 @@ export class AddIntegrationDialogComponent implements OnInit {
   get fixedParamName(): string | undefined {
     const type = this.form.get('type')?.value;
     return type ? FIXED_PARAM_NAMES[type] : undefined;
+  }
+
+  /** Google Antigravity can also keep a GitHub token, which Google's egress proxy adds to the agents' GitHub requests. */
+  get takesGithubToken(): boolean {
+    return this.form.get('type')?.value === IntegrationType.ANTIGRAVITY;
   }
 
   get requiresHttps(): boolean {
@@ -632,6 +645,12 @@ export class AddIntegrationDialogComponent implements OnInit {
             this.form.get('ignoreTls')?.setValue(type === IntegrationType.PROXMOX || type === IntegrationType.TRUENAS || type === IntegrationType.PROXMOX_BACKUP_SERVER || type === IntegrationType.UNIFI);
           }
 
+          // Google Antigravity always talks to the same Gemini API address.
+          if (type === IntegrationType.ANTIGRAVITY && !this.form.get('url')?.value) {
+            this.form.get('url')?.setValue(GEMINI_API_URL, {emitEvent: false});
+            if (!this.form.get('name')?.value) this.form.get('name')?.setValue('Google Antigravity', {emitEvent: false});
+          }
+
           // The address rule depends on the type (nut:// for NUT).
           this.form.get('url')?.updateValueAndValidity({emitEvent: false});
 
@@ -682,7 +701,8 @@ export class AddIntegrationDialogComponent implements OnInit {
       case IntegrationAuthType.CUSTOM_HEADER:
         cleanedCredentials = {
           headerName: this.fixedHeaderName ?? creds?.headerName ?? '',
-          headerValue: creds?.headerValue || ''
+          headerValue: creds?.headerValue || '',
+          ...(this.takesGithubToken ? {token: creds?.token || ''} : {}),
         };
         break;
       case IntegrationAuthType.QUERY_PARAM:
@@ -736,7 +756,9 @@ export class AddIntegrationDialogComponent implements OnInit {
 
   /** An example address in the scheme of the chosen type. */
   get urlPlaceholder(): string {
-    return this.form.get('type')?.value === IntegrationType.NUT ? 'nut://192.168.1.100:3493' : 'http://192.168.1.100:8080';
+    const type = this.form.get('type')?.value;
+    if (type === IntegrationType.ANTIGRAVITY) return GEMINI_API_URL;
+    return type === IntegrationType.NUT ? 'nut://192.168.1.100:3493' : 'http://192.168.1.100:8080';
   }
 
   get urlError(): string | null {

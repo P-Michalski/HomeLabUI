@@ -306,6 +306,15 @@
               @case ('CUSTOM') {
                 <app-custom-widget [widgetId]="item.id" [settings]="item.settings"></app-custom-widget>
               }
+              @case ('ANTIGRAVITY_NEW_TASK') {
+                <app-antigravity-task-form [widgetId]="item.id"></app-antigravity-task-form>
+              }
+              @case ('ANTIGRAVITY_TASKS') {
+                <app-antigravity-tasks [widgetId]="item.id" view="tasks"></app-antigravity-tasks>
+              }
+              @case ('ANTIGRAVITY_REVIEW') {
+                <app-antigravity-tasks [widgetId]="item.id" view="review"></app-antigravity-tasks>
+              }
               @default {
                 @if (widgetDefinition(item)?.dataView; as view) {
                   <app-data-widget [widgetId]="item.id" [view]="view"

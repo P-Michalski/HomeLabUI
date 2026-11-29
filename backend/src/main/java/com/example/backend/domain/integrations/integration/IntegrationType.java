@@ -61,6 +61,8 @@ public enum IntegrationType {
     DOCKGE,
     BAZARR,
     HOMEBOX,
+    /** Google Antigravity agents through the Gemini API: coding tasks in Google's cloud or on a connected computer. */
+    ANTIGRAVITY,
     /** Added from a declarative plugin; settings.pluginId names it. */
     PLUGIN,
     CUSTOM

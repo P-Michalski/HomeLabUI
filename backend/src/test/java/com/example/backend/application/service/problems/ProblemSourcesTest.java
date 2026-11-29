@@ -344,6 +344,23 @@ class ProblemSourcesTest {
     }
 
     @Test
+    void readsAntigravityTasksThatWaitForAnAnswerOrFailed() {
+        Map<String, Object> failed = new HashMap<>();
+        failed.put("id", "b");
+        failed.put("title", "Update dependencies");
+        failed.put("state", "FAILED");
+        failed.put("error", "Budget too small");
+        List<ProblemSources.Found> found = read(IntegrationType.ANTIGRAVITY, 0, List.of(
+                Map.of("id", "a", "title", "Fix login", "state", "NEEDS_INPUT"),
+                failed,
+                Map.of("id", "c", "title", "Write docs", "state", "REVIEW"),
+                Map.of("id", "d", "title", "Old failure", "state", "REJECTED")));
+        assertEquals(List.of(
+                new ProblemSources.Found("warning", "Antigravity task \"Fix login\" waits for an answer", null, "task/a"),
+                new ProblemSources.Found("warning", "Antigravity task \"Update dependencies\" failed", "Budget too small", "task/b")), found);
+    }
+
+    @Test
     void readsBazarrHealthLostLinksAndPausedProviders() {
         Map<String, Object> overview = new HashMap<>();
         overview.put("health", List.of("Sonarr: unreachable"));
