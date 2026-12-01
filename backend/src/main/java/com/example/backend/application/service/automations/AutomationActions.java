@@ -1,5 +1,8 @@
 package com.example.backend.application.service.automations;
 
+import com.example.backend.application.service.agents.AgentReports;
+import com.example.backend.application.service.agents.AgentService;
+import com.example.backend.domain.agents.Agent;
 import com.example.backend.application.dto.integrations.widget.WidgetOptionDto;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
 import com.example.backend.application.service.integrations.homeassistant.HomeAssistantService;
@@ -45,7 +48,9 @@ public class AutomationActions {
             AutomationActionType.UPSNAP_POWER, new Binding(IntegrationType.UPSNAP, WidgetType.UPSNAP_DEVICES, Set.of("wake", "shutdown", "reboot", "sleep")),
             AutomationActionType.PORTAINER_CONTAINER, new Binding(IntegrationType.PORTAINER, WidgetType.PORTAINER_CONTAINERS, Set.of("start", "stop", "restart")),
             AutomationActionType.PIHOLE_BLOCKING, new Binding(IntegrationType.PIHOLE, WidgetType.PIHOLE_BLOCKING, Set.of("disable", "enable")),
-            AutomationActionType.HOME_ASSISTANT_AUTOMATION, new Binding(IntegrationType.HOME_ASSISTANT, WidgetType.HOME_ASSISTANT_AUTOMATIONS, Set.of("run", "enable", "disable")));
+            AutomationActionType.HOME_ASSISTANT_AUTOMATION, new Binding(IntegrationType.HOME_ASSISTANT, WidgetType.HOME_ASSISTANT_AUTOMATIONS, Set.of("run", "enable", "disable")),
+            AutomationActionType.AGENT_SERVICE, new Binding(IntegrationType.AGENT, WidgetType.AGENT_SERVICES, Set.of("start", "stop", "restart")),
+            AutomationActionType.AGENT_CONTAINER, new Binding(IntegrationType.AGENT, WidgetType.AGENT_CONTAINERS, Set.of("start", "stop", "restart")));
 
     /** What a problem or schedule fills into a notification's text. */
     public record Context(String reason, Map<String, String> values) {
@@ -68,13 +73,15 @@ public class AutomationActions {
     private final UpSnapService upSnap;
     private final PortainerService portainer;
     private final HomeAssistantService homeAssistant;
+    private final AgentService agents;
 
     @Value("${app.frontend-url:http://localhost:4200}")
     private String frontendUrl = "http://localhost:4200";
 
     public AutomationActions(IntegrationRepository integrations, IntegrationSecurityService security, WidgetDataFetcher fetcher,
                              @Lazy LiveHub liveHub, NotificationChannelRepository channels, NotificationSender sender,
-                             ProxmoxService proxmox, UpSnapService upSnap, PortainerService portainer, HomeAssistantService homeAssistant) {
+                             ProxmoxService proxmox, UpSnapService upSnap, PortainerService portainer, HomeAssistantService homeAssistant,
+                             AgentService agents) {
         this.integrations = integrations;
         this.security = security;
         this.fetcher = fetcher;
@@ -85,6 +92,7 @@ public class AutomationActions {
         this.upSnap = upSnap;
         this.portainer = portainer;
         this.homeAssistant = homeAssistant;
+        this.agents = agents;
     }
 
     static AutomationActionType typeOf(Map<String, Object> action) {
@@ -188,6 +196,11 @@ public class AutomationActions {
                 if ("disable".equals(command)) params.put("seconds", minutes(action) * 60);
             }
             case HOME_ASSISTANT_AUTOMATION -> params.put("entityId", target);
+            case AGENT_SERVICE, AGENT_CONTAINER -> {
+                adapterAction = type == AutomationActionType.AGENT_SERVICE ? "service" : "container";
+                params.put("command", command);
+                params.put("name", target);
+            }
             default -> throw new IllegalStateException("Unknown action: " + type);
         }
         fetcher.adapterFor(widget).executeAction(widget, integration, adapterAction, params);
@@ -223,6 +236,19 @@ public class AutomationActions {
         return "notified " + sent + " of " + targets.size() + " channels" + (failures.isEmpty() ? "" : " (" + failures + ")");
     }
 
+    /** Services or containers the host allows controlling, from the agent's latest report. */
+    private List<WidgetOptionDto> agentTargets(AutomationActionType type, Integration integration) {
+        Agent agent = agents.forIntegration(integration.getId());
+        Map<String, Object> report = agent.getReport() == null ? Map.of() : agent.getReport();
+        List<String> allowed = agent.getAllowed() == null ? List.of() : agent.getAllowed();
+        if (type == AutomationActionType.AGENT_SERVICE) {
+            return AgentReports.services(report, allowed).stream().filter(AgentReports.ServiceInfo::controllable)
+                    .map(service -> new WidgetOptionDto(service.name(), service.name())).toList();
+        }
+        return AgentReports.containers(report, allowed).stream().filter(AgentReports.ContainerInfo::controllable)
+                .map(container -> new WidgetOptionDto(container.name(), container.name() + (container.image() == null ? "" : " (" + container.image() + ")"))).toList();
+    }
+
     /** What an action can act on, for the editor's list: VMs, devices, containers or Home Assistant automations. */
     public List<WidgetOptionDto> targets(User owner, AutomationActionType type, UUID integrationId) {
         Binding binding = BINDINGS.get(type);
@@ -241,6 +267,7 @@ public class AutomationActions {
             case HOME_ASSISTANT_AUTOMATION -> homeAssistant.getAutomations(integration).stream()
                     .map(automation -> new WidgetOptionDto(automation.entityId(), automation.name()))
                     .toList();
+            case AGENT_SERVICE, AGENT_CONTAINER -> agentTargets(type, integration);
             default -> List.of();
         };
     }

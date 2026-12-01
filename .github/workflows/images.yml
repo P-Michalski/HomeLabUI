@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "agent/**"
       - "frontend/**"
       - "deploy/**"
       - ".github/workflows/images.yml"
@@ -24,9 +25,11 @@ jobs:
       matrix:
         include:
           - name: backend
-            context: backend
+            context: .
+            file: backend/Dockerfile
           - name: web
             context: frontend
+            file: frontend/Dockerfile
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +57,11 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          # A release tag v1.2.3 becomes version 1.2.3 of the app and of the agent; other builds name their commit.
+          build-args: |
+            AGENT_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
+            APP_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || 'dev' }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

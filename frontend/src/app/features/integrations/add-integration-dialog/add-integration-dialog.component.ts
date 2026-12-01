@@ -269,6 +269,10 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
   [IntegrationType.WG_EASY]: [
     {label: 'Username and Password', value: IntegrationAuthType.BASIC}
   ],
+  // Agents are added on the Agents page and need no login: the agent has its own token.
+  [IntegrationType.AGENT]: [
+    {label: 'None', value: IntegrationAuthType.NONE}
+  ],
   // Plugins are added on the Plugins page; editing one offers the methods a plugin may use.
   [IntegrationType.PLUGIN]: [
     {label: 'None', value: IntegrationAuthType.NONE},
@@ -290,6 +294,7 @@ const AUTH_METHODS_MAP: Record<IntegrationType, { label: string; value: Integrat
 export const NON_HTTP_SCHEMES: Partial<Record<IntegrationType, string>> = {
   [IntegrationType.NUT]: 'nut',
   [IntegrationType.MQTT]: 'mqtts?',
+  [IntegrationType.AGENT]: 'agent',
 };
 
 /** http(s):// for web services; nut:// for a NUT server; mqtt(s):// for an MQTT broker. Reads the type from the same form. */

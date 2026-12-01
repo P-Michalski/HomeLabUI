@@ -5,7 +5,8 @@ import {environment} from '../../../../environments/environment';
 import {IntegrationType} from '../../models/integrations/integration.model';
 
 export type AutomationTrigger = 'PROBLEM_OPENED' | 'PROBLEM_RESOLVED' | 'SCHEDULE';
-export type AutomationActionType = 'NOTIFY' | 'PROXMOX_GUEST_POWER' | 'UPSNAP_POWER' | 'PORTAINER_CONTAINER' | 'PIHOLE_BLOCKING' | 'HOME_ASSISTANT_AUTOMATION';
+export type AutomationActionType = 'NOTIFY' | 'PROXMOX_GUEST_POWER' | 'UPSNAP_POWER' | 'PORTAINER_CONTAINER' | 'PIHOLE_BLOCKING' | 'HOME_ASSISTANT_AUTOMATION'
+  | 'AGENT_SERVICE' | 'AGENT_CONTAINER';
 
 export interface AutomationAction {
   type: AutomationActionType;
@@ -48,6 +49,8 @@ export const ACTION_KINDS: Record<AutomationActionType, {integration: Integratio
   PORTAINER_CONTAINER: {integration: IntegrationType.PORTAINER, commands: ['restart', 'start', 'stop'], target: true, icon: 'pi-box'},
   PIHOLE_BLOCKING: {integration: IntegrationType.PIHOLE, commands: ['disable', 'enable'], target: false, icon: 'pi-shield'},
   HOME_ASSISTANT_AUTOMATION: {integration: IntegrationType.HOME_ASSISTANT, commands: ['run', 'enable', 'disable'], target: true, icon: 'pi-home'},
+  AGENT_SERVICE: {integration: IntegrationType.AGENT, commands: ['restart', 'start', 'stop'], target: true, icon: 'pi-cog'},
+  AGENT_CONTAINER: {integration: IntegrationType.AGENT, commands: ['restart', 'start', 'stop'], target: true, icon: 'pi-box'},
 };
 
 @Injectable({providedIn: 'root'})

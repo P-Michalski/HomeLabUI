@@ -50,3 +50,14 @@
 		-Server
 	}
 }
+
+# Inside the Docker network only (the port is not published): the backend reads the root certificate here to hand it
+# to agents. Only the certificate, never the key, which is why the backend does not get Caddy's data volume.
+http://:8081 {
+	handle /ca.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		file_server
+	}
+	respond 404
+}

@@ -23,7 +23,12 @@ services:
 
   backend:
     image: ${HOMELABUI_IMAGE_PREFIX:-ghcr.io/p-michalski/homelabui}-backend:${HOMELABUI_VERSION:-latest}
-    build: ${HOMELABUI_SRC:-..}/backend
+    build:
+      context: ${HOMELABUI_SRC:-..}
+      dockerfile: backend/Dockerfile
+      args:
+        AGENT_VERSION: ${HOMELABUI_AGENT_VERSION:-dev}
+        APP_VERSION: ${HOMELABUI_APP_VERSION:-dev}
     restart: unless-stopped
     depends_on:
       db:
@@ -36,6 +41,8 @@ services:
       # Caddy passes the client's address and the https scheme in X-Forwarded-* headers.
       SERVER_FORWARD_HEADERS_STRATEGY: native
       COOKIE_SECURE: "true"
+      # Agents get Caddy's root certificate from here, so they can trust HomeLabUI's own certificate.
+      AGENT_CA: ${AGENT_CA:-http://web:8081/ca.crt}
     # The backend is reached only through Caddy; no port is published.
     expose:
       - "8080"

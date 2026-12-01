@@ -32,6 +32,11 @@ public interface IntegrationAdapter {
         return java.util.Optional.empty();
     }
 
+    /** The name the problem log keeps the problems from {@link #problems} under. */
+    default String problemSource() {
+        return "PLUGIN";
+    }
+
     default List<WidgetOptionDto> getWidgetOptions(DashboardWidget widget, Integration integration) {
         return List.of();
     }

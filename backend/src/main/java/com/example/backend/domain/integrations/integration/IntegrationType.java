@@ -61,6 +61,8 @@ public enum IntegrationType {
     DOCKGE,
     BAZARR,
     HOMEBOX,
+    /** A HomeLabUI agent on a host (see the agent/ folder); its data comes from the agents table. */
+    AGENT,
     /** Added from a declarative plugin; settings.pluginId names it. */
     PLUGIN,
     CUSTOM
