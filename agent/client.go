@@ -118,6 +118,11 @@ func (c *Client) Report(ctx context.Context, report Report) (reportAnswer, error
 	return answer, err
 }
 
+// Inventory sends what the host is made of; the server answers 204.
+func (c *Client) Inventory(ctx context.Context, inventory Inventory) error {
+	return c.call(ctx, c.poll, http.MethodPost, "/api/agent/inventory", inventory, nil)
+}
+
 // Commands waits for the next commands; it returns an empty list when none came in about 25 seconds.
 func (c *Client) Commands(ctx context.Context) ([]Command, error) {
 	var commands []Command

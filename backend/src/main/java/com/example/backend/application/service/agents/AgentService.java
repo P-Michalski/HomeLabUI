@@ -150,8 +150,13 @@ public class AgentService {
         return agents.findByTokenHash(sha256(token.trim()));
     }
 
+    /**
+     * Stores a report. The agent is loaded again in this transaction, so only the report's columns are written and a
+     * scan or an inventory stored meanwhile is kept.
+     */
     @Transactional
-    public void report(Agent agent, Map<String, Object> report, String address) {
+    public void report(Agent authenticated, Map<String, Object> report, String address) {
+        Agent agent = agents.findById(authenticated.getId()).orElseThrow();
         agent.setReport(report);
         agent.setLastSeenAt(clock.instant());
         agent.setLastAddress(cut(address, 64));
@@ -160,7 +165,15 @@ public class AgentService {
         agent.setArch(cut(AgentReports.text(report, "arch"), 20));
         agent.setVersion(cut(AgentReports.text(report, "version"), 40));
         agent.setAllowed(AgentReports.strings(report.get("allowed")).stream().limit(200).map(entry -> cut(entry, 210)).toList());
-        agents.save(agent);
+    }
+
+    /** Stores the inventory; its packages are scanned for vulnerabilities on the next round. */
+    @Transactional
+    public void inventory(Agent authenticated, Map<String, Object> inventory) {
+        Agent agent = agents.findById(authenticated.getId()).orElseThrow();
+        agent.setInventory(inventory);
+        agent.setInventoryAt(clock.instant());
+        agent.setVulnerabilitiesAt(null);
     }
 
     @Transactional(readOnly = true)

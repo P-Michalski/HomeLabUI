@@ -4,6 +4,7 @@
 //	homelabui-agent enroll --server https://homelab.lan --code ABCD-1234 [--ca-file ca.crt] [--allow container:*,reboot]
 //	homelabui-agent run [--config /etc/homelabui-agent/agent.json]
 //	homelabui-agent report       prints one report and exits, to see what would be sent
+//	homelabui-agent inventory    prints the inventory: hardware, disks, network cards, packages
 //	homelabui-agent version
 package main
 
@@ -42,6 +43,9 @@ func main() {
 		if err := runAgent(ctx, *path); err != nil {
 			log.Fatal(err)
 		}
+	case "inventory":
+		data, _ := json.MarshalIndent(collectInventory(ctx, virtualization(ctx)), "", "  ")
+		fmt.Println(string(data))
 	case "report":
 		collector := NewCollector(Allow{})
 		collector.Collect(ctx)
@@ -108,9 +112,10 @@ func runAgent(ctx context.Context, path string) error {
 	collector := NewCollector(config.Allow)
 	log.Printf("homelabui-agent %s reporting to %s every %ds; allowed: %v", version, config.Server, config.Interval, config.Allow.Granted())
 
-	fatal := make(chan error, 2)
+	fatal := make(chan error, 3)
 	go func() { fatal <- reportLoop(ctx, client, collector, config.Interval) }()
 	go func() { fatal <- commandLoop(ctx, client, collector) }()
+	go func() { fatal <- inventoryLoop(ctx, client) }()
 	select {
 	case <-ctx.Done():
 		return nil
@@ -141,6 +146,36 @@ func reportLoop(ctx context.Context, client *Client, collector *Collector, inter
 			if answer.Interval >= 10 {
 				wait = time.Duration(answer.Interval) * time.Second
 			}
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(wait):
+		}
+	}
+}
+
+// inventoryLoop reads the inventory every hour and sends it when it changed, and at least once a day.
+func inventoryLoop(ctx context.Context, client *Client) error {
+	virt := virtualization(ctx)
+	sent, sentAt := "", time.Time{}
+	for {
+		inventory := collectInventory(ctx, virt)
+		if fingerprint := inventory.fingerprint(); fingerprint != sent || time.Since(sentAt) > 24*time.Hour {
+			err := client.Inventory(ctx, inventory)
+			switch {
+			case errors.Is(err, errUnauthorized):
+				return err
+			case err != nil:
+				log.Printf("sending the inventory failed: %v", err)
+			default:
+				sent, sentAt = fingerprint, time.Now()
+			}
+		}
+		// After a failure, try again in five minutes rather than an hour.
+		wait := time.Hour
+		if sentAt.IsZero() || time.Since(sentAt) > time.Hour {
+			wait = 5 * time.Minute
 		}
 		select {
 		case <-ctx.Done():

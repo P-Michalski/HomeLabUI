@@ -31,6 +31,57 @@ Requirements:
 - `curl` and `sha256sum` (present on Debian, Ubuntu, Proxmox VE and Raspberry Pi OS);
 - optional: Docker, for containers; apt, for update counts.
 
+## Proxmox VE nodes and storage
+
+On a Proxmox VE node, or any host with ZFS or physical disks, the agent also reports storage and the node itself:
+
+- **ZFS pools** (`zpool list` and `zpool status`): size, fill level, fragmentation and health. Also the read, write and checksum errors of the devices, data errors, and the last scrub or resilver.
+- **Disk health** (`smartctl --json`, from smartmontools): whether the disk passes its own check, temperature and power-on time. For ATA disks it also reads reallocated, pending and uncorrectable sectors and the error log. For NVMe disks it reads wear, spare blocks, media errors and the critical warning. SMART is read every 30 minutes, so disks that sleep are not woken with every report.
+- **Proxmox VE**: the version and running kernel, and the state of `pve-cluster`, `pvedaemon`, `pveproxy`, `pvestatd`, `pvescheduler`, `pve-firewall` and, in a cluster, `corosync`. Also the cluster's quorum and which nodes are online (from `/etc/pve/.members`).
+
+Containers skip SMART and the Proxmox part: they see the host's disks but cannot read them.
+
+The widgets **ZFS Pools**, **Disk Health** and **Proxmox VE** show this. The problem log gets:
+
+- a pool that is not ONLINE, device errors and data errors;
+- a pool 80% (warning) or 90% (error) full;
+- a scrub older than 35 days;
+- a disk that fails its SMART check or reports a critical warning;
+- reallocated, pending or uncorrectable sectors, and NVMe media errors;
+- 90% of a disk's rated life used;
+- a Proxmox service that is not active, a cluster without quorum and an offline node.
+
+A node needs no allowed actions for any of this; a read-only agent is enough.
+
+## Inventory and vulnerabilities
+
+Besides the reports, each agent sends an **inventory**. It reads it every hour and sends it when it changed, and at least once a day:
+
+- hardware (`/sys/class/dmi/id`, or the board model on a Raspberry Pi), processor, memory and BIOS;
+- the system and kernel;
+- physical disks (`lsblk`) and network cards;
+- every installed package with its source package (`dpkg-query`).
+
+`homelabui-agent inventory` prints it without sending it.
+
+The server checks the packages against **OSV.dev**, the open vulnerability database fed by the Debian and Ubuntu security trackers. Only package names and versions are sent. One batch query finds the packages with any record, and only those are read in full. What OSV says about a package version is kept for 12 hours and shared by all hosts, so hosts on the same release cost one lookup. A host is checked when its inventory changed and every 12 hours.
+
+For each vulnerability that concerns the host's release:
+
+- **Fix.** The fixed version for exactly that release is read (`Debian:13`, `Ubuntu:24.04:LTS`).
+- **Severity.** The CVSS 3 base score is computed from the vector OSV gives (`Cvss`, by the CVSS 3.1 specification).
+- **Unimportant.** Vulnerabilities that the distribution marked *unimportant* are left out.
+
+Debian versions are compared like dpkg does (`DebianVersion`), to pick the newest fix.
+
+The **Vulnerabilities** widget lists packages with fixes, worst first, with the CVE, score and fixed version. Vulnerabilities without a fix yet are only counted. The problem log gets one problem per host: an error when any fixable vulnerability is critical (CVSS 9.0 or more), otherwise a warning. Installing the updates removes it on the next scan. The **Inventory** widget shows the rest.
+
+Limits:
+
+- Only Debian and Ubuntu (and Proxmox VE, which is Debian) are checked.
+- Proxmox replaces some Debian packages with its own builds (versions with `pmx` or `pve`), which Debian's advisories may not describe exactly.
+- To turn the check off, set `AGENT_VULNERABILITY_CHECK=false`.
+
 ## What the host allows
 
 The agent always only reads. Anything more is listed in `/etc/homelabui-agent/agent.json` on the host:

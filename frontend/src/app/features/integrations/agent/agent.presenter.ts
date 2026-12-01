@@ -70,6 +70,87 @@ function updates(data: any): WidgetContent {
   return {kind: 'tiles', minTileWidth: 100, actions, tiles};
 }
 
+function poolStatus(pool: any): RowStatus {
+  if (pool.health !== 'ONLINE') return 'bad';
+  if (pool.readErrors + pool.writeErrors + pool.checksumErrors > 0 || pool.capacity >= 80) return 'warning';
+  return 'good';
+}
+
+function lastScan(pool: any): string | undefined {
+  if (pool.scanRunning) return pool.scan === 'resilver' ? 'Resilver running' : 'Scrub running';
+  if (!pool.scanEnd) return undefined;
+  return pool.scan === 'resilver' ? `Last resilver ${shortDateTime(pool.scanEnd)}` : `Last scrub ${shortDateTime(pool.scanEnd)}`;
+}
+
+function proxmox(data: any): WidgetContent {
+  if (!data?.version) {
+    return {kind: 'message', icon: 'pi-server', tone: 'muted', text: 'This host is no Proxmox VE node'};
+  }
+  const running = data.services.filter((service: any) => !service.failed).length;
+  const failed = data.services.filter((service: any) => service.failed).map((service: any) => service.name);
+  const tiles: Tile[] = [
+    {label: 'Version', value: data.version, detail: data.kernel ?? undefined},
+    {label: 'Services running', value: `${running} / ${data.services.length}`, detail: failed.length ? failed.join(', ') : undefined},
+  ];
+  if (data.cluster) {
+    const online = data.nodes.filter((node: any) => node.online).length;
+    tiles.push({label: 'Quorum', value: data.quorate ? 'Yes' : 'No quorum', detail: data.cluster});
+    tiles.push({label: 'Nodes online', value: `${online} / ${data.nodes.length}`,
+      detail: data.nodes.filter((node: any) => !node.online).map((node: any) => node.name).join(', ') || undefined});
+  } else {
+    tiles.push({label: 'Cluster', value: 'Single node'});
+  }
+  return {kind: 'tiles', minTileWidth: 120, tiles};
+}
+
+function inventory(data: any): WidgetContent {
+  if (data?.pending) {
+    return {kind: 'message', icon: 'pi-list', tone: 'muted', text: 'The inventory comes within a few minutes'};
+  }
+  const rows: Row[] = [];
+  const add = (label: string, value: string | null | undefined, meta: string[] = []) => {
+    if (value) rows.push({title: value, subtitle: label, meta: meta.filter(Boolean)});
+  };
+  add('Hardware', [data.vendor, data.product].filter(Boolean).join(' '), data.board ? [data.board] : []);
+  add('Processor', data.cpu, [`${data.cores} cores`]);
+  add('Memory', data.memory ? formatBytes(data.memory) : null);
+  add('BIOS', data.bios, data.biosDate ? [data.biosDate] : []);
+  add('System', data.system, [data.kernel, data.arch, data.virtualization && data.virtualization !== 'none' ? data.virtualization : ''].filter(Boolean));
+  for (const disk of data.disks ?? []) {
+    add('Disk', disk.model || disk.name, [formatBytes(disk.size), disk.transport === 'nvme' ? 'NVMe' : disk.rotational ? 'HDD' : 'SSD', disk.name]);
+  }
+  for (const nic of data.interfaces ?? []) {
+    add('Network card', nic.name, [nic.mac, nic.speedMbs > 0 ? `${nic.speedMbs} Mb/s` : '']);
+  }
+  if (data.packageManager) add('Packages', String(data.packages), [data.packageManager]);
+  return {kind: 'rows', emptyText: 'Nothing reported', rows};
+}
+
+const SEVERITY_STATUS: Record<string, RowStatus> = {CRITICAL: 'bad', HIGH: 'bad', MEDIUM: 'warning', LOW: 'idle', NONE: 'idle', UNKNOWN: 'idle'};
+
+function vulnerabilities(data: any): WidgetContent {
+  if (data?.pending) {
+    return {kind: 'message', icon: 'pi-shield', tone: 'muted', text: 'Not checked yet', detail: 'Packages are checked a few minutes after the inventory arrives.'};
+  }
+  if (!data.supported) {
+    return {kind: 'message', icon: 'pi-shield', tone: 'muted', text: `Packages of ${data.ecosystem} are not checked`, detail: 'Debian and Ubuntu are supported.'};
+  }
+  if (!data.packages.length) {
+    return {kind: 'message', icon: 'pi-shield', tone: 'good', text: 'No known vulnerabilities with a fix',
+      detail: data.unfixed ? `${data.unfixed} without a fix yet` : undefined};
+  }
+  return {kind: 'rows', summary: `${data.packages.length} packages to update`, emptyText: '', rows: data.packages.map((pkg: any): Row => {
+    const worst = pkg.findings[0];
+    return {
+      title: pkg.source,
+      subtitle: `${pkg.version} → ${pkg.fixed}`,
+      status: SEVERITY_STATUS[pkg.severity] ?? 'idle',
+      meta: [worst?.score != null ? `${worst.cve} · ${worst.score}` : worst?.cve, pkg.findings.length > 1 ? `${pkg.findings.length} CVEs` : ''].filter(Boolean),
+      tooltip: worst?.summary || undefined,
+    };
+  })};
+}
+
 export function presentAgent(view: string, data: any): WidgetContent {
   switch (view) {
     case 'overview':
@@ -110,6 +191,30 @@ export function presentAgent(view: string, data: any): WidgetContent {
       return updates(data);
     case 'history':
       return chartContent(data, 'CPU, memory and disk', formatPercent, 100);
+    case 'zfs':
+      return {kind: 'rows', emptyText: 'No ZFS pools on this host', rows: data.map((pool: any): Row => ({
+        title: pool.name,
+        subtitle: pool.health,
+        status: poolStatus(pool),
+        meta: [`${formatBytes(pool.allocated)} / ${formatBytes(pool.size)}`, formatPercent(pool.capacity),
+          ...(pool.readErrors + pool.writeErrors + pool.checksumErrors > 0 ? [`${pool.readErrors}/${pool.writeErrors}/${pool.checksumErrors} errors`] : [])],
+        barPercent: pool.capacity,
+        tooltip: lastScan(pool),
+      }))};
+    case 'disk-health':
+      return {kind: 'rows', emptyText: 'No disks SMART can read', rows: data.map((disk: any): Row => ({
+        title: disk.device,
+        subtitle: disk.model ?? undefined,
+        status: disk.status,
+        meta: [...(disk.issues.length ? disk.issues : ['Healthy']), ...(disk.temperature !== null ? [`${disk.temperature} °C`] : [])],
+        tooltip: disk.powerOnHours !== null ? `Powered on ${Math.round(disk.powerOnHours / 24)} days` : undefined,
+      }))};
+    case 'proxmox':
+      return proxmox(data);
+    case 'inventory':
+      return inventory(data);
+    case 'vulnerabilities':
+      return vulnerabilities(data);
     default:
       return {kind: 'message', icon: 'pi-question-circle', tone: 'muted', text: 'Unknown widget'};
   }
