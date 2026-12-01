@@ -13,5 +13,9 @@ public enum AutomationActionType {
     /** Turns Pi-hole blocking off for a while, or back on. */
     PIHOLE_BLOCKING,
     /** Runs, turns on or turns off a Home Assistant automation. */
-    HOME_ASSISTANT_AUTOMATION
+    HOME_ASSISTANT_AUTOMATION,
+    /** Starts, stops or restarts a systemd service on a host with the HomeLabUI agent, if the host allows it. */
+    AGENT_SERVICE,
+    /** Starts, stops or restarts a Docker container on a host with the HomeLabUI agent, if the host allows it. */
+    AGENT_CONTAINER
 }

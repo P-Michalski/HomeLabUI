@@ -1,6 +1,7 @@
 package com.example.backend.infrastructure.security.config;
 
 import com.example.backend.infrastructure.security.filter.JwtAuthenticationFilter;
+import com.example.backend.infrastructure.security.oauth2.OAuthProviders;
 import com.example.backend.infrastructure.security.oauth2.handler.OAuth2AuthenticationSuccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthenticationProvider authenticationProvider;
     private final OAuth2AuthenticationSuccessHandler oAuth2SuccessHandler;
+    private final OAuthProviders oauthProviders;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -43,10 +45,10 @@ public class SecurityConfig {
                         .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/error", "/login/oauth2/**", "/oauth2/**").permitAll()
+                        // Agents sign in with their own token (checked in AgentController), not as users.
+                        .requestMatchers("/api/agent/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                .oauth2Login(oauth2 -> oauth2
-                        .successHandler(oAuth2SuccessHandler))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
@@ -64,6 +66,17 @@ public class SecurityConfig {
                             response.getWriter().write("{\"error\": \"Forbidden. You don't have permission to access this resource.\"}");
                         })
                 );
+
+        // GitHub and Google sign-in only when at least one of them is set up (see OAuthProviders).
+        oauthProviders.repository().ifPresent(registrations -> {
+            try {
+                http.oauth2Login(oauth2 -> oauth2
+                        .clientRegistrationRepository(registrations)
+                        .successHandler(oAuth2SuccessHandler));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
 
         return http.build();
     }

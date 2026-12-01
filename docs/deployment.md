@@ -1,5 +1,52 @@
 # Running HomeLabUI on a server
 
+## Quick install
+
+HomeLabUI runs as three containers: PostgreSQL, the backend, and Caddy, which serves the app over HTTPS and forwards the API to the backend. `deploy/compose.yaml` describes them; two scripts set them up.
+
+**On Proxmox VE**, in the shell of a node. This creates an unprivileged Debian 13 container (2 cores, 2 GB RAM, 10 GB disk, DHCP) with Docker inside and installs the app there:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/proxmox-lxc.sh)"
+```
+
+Variables change the defaults, for example `CTID=150 RAM=3072 STORAGE=local-zfs IP=192.168.1.50/24 GATEWAY=192.168.1.1 bash -c "$(curl ...)"`. The header of `deploy/proxmox-lxc.sh` lists them all.
+
+**On any Debian or Ubuntu host** (a VM, a container, a Raspberry Pi), as root:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | bash
+```
+
+The installer installs Docker when it is missing, writes `/opt/homelabui/.env` with new random secrets, starts the containers and prints the address and the first administrator's password. Running it again updates the app; `.env` and the data are kept.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HOMELABUI_HOST` | the host's IP address | The name people open, such as `homelab.lan`. The IP address keeps working as well. |
+| `HOMELABUI_TLS` | `internal` | `internal` uses Caddy's own certificate authority. An e-mail address gets a Let's Encrypt certificate instead, for a public domain. |
+| `HOMELABUI_REF` | `main` | The branch or tag to install. |
+| `HOMELABUI_SOURCE` | `0` | `1` builds the images from the source code on the host instead of downloading them (slower; for unreleased branches). |
+| `HOMELABUI_DIR` | `/opt/homelabui` | The installation folder. |
+
+**With Docker Compose by hand:** copy `deploy/compose.yaml` and a `.env` with the variables of the table below (at least `POSTGRES_PASSWORD`, `JWT_SECRET` as base64 of 32 or more random bytes, `ENCRYPTION_KEY` of 32 characters, `ADMIN_DEFAULT_*`, `FRONTEND_URL` and `HOMELABUI_SITE`), then run `docker compose up -d`. From a checkout of the repository, `docker compose up -d --build` in `deploy/` builds the images instead.
+
+### Images
+
+GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/homelabui-backend` and `ghcr.io/p-michalski/homelabui-web`: `latest` from `main`, and `1.2.3` and `1.2` from a `v1.2.3` tag. Pull requests only build them. Set `HOMELABUI_VERSION` in `.env` to stay on a release.
+
+### Certificate and passkeys
+
+With `HOMELABUI_TLS=internal`, browsers warn about the certificate until Caddy's root certificate is trusted. It can be downloaded from `https://<address>/homelabui-ca.crt` and installed as a trusted root certificate on each device. Keep the `caddy-data` volume, or a new authority is made. Passkeys need a trusted certificate and a name, not an IP address: set `HOMELABUI_HOST` (or `FRONTEND_URL` and `HOMELABUI_SITE` in `.env`) to a name that the local DNS resolves.
+
+### Changing settings, logs and backups
+
+- Settings: edit `/opt/homelabui/.env`, then run `docker compose up -d` in `/opt/homelabui`.
+- Logs: `docker compose logs -f backend`.
+- `ENCRYPTION_KEY` in `.env` decrypts the stored passwords of integrations. Keep a copy of `.env` outside the host.
+- A database backup: `docker compose exec db pg_dump -U homelabui homelabdb > homelabui.sql`. The configuration backup on the **Backup** page moves boards and integrations between instances.
+
+## Behind your own reverse proxy
+
 The frontend calls the API at `/api` on its own address. In development, `ng serve` forwards `/api` to the backend on port 8080 (`frontend/proxy.conf.json`). On a server, put one reverse proxy in front of both, so the browser sees a single origin:
 
 - `/` serves the built frontend (`frontend/dist/frontend/browser`), falling back to `index.html` for app routes.
@@ -48,6 +95,8 @@ Backend settings in `.env` for a server:
 | `TRUSTED_PROXIES` | Addresses of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
 | `ENCRYPTION_KEYS_PREVIOUS` | Optional. Earlier values of `ENCRYPTION_KEY`, comma-separated, while the key is being replaced (see *Secrets* below). They are only read, never written. |
 | `AUDIT_RETENTION_DAYS` | Optional. How many days the audit log keeps its entries; `0` keeps them forever. It defaults to `365`. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Sign-in with GitHub or Google is offered only for a provider whose ID and secret are both set; the sign-in page hides the other buttons. The callback address to register with the provider is `<FRONTEND_URL>/login/oauth2/code/github` (or `/google`). |
+| `SPRING_DATASOURCE_URL` | The database, by default `jdbc:postgresql://localhost:5438/homelabdb` (the development database of `backend/compose.yaml`). |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional. Needed for password-reset e-mails and e-mail notifications; without them the app still starts. |
 
 ## Problem checks

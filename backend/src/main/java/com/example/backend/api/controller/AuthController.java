@@ -7,6 +7,7 @@ import com.example.backend.application.service.AuthService;
 import com.example.backend.application.service.InvitationService;
 import com.example.backend.application.service.PasskeyService;
 import com.example.backend.application.service.UserService;
+import com.example.backend.infrastructure.security.oauth2.OAuthProviders;
 import com.example.backend.infrastructure.security.service.ClientInfoProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -14,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -25,6 +28,7 @@ public class AuthController {
     private final CookieService cookieService;
     private final InvitationService invitations;
     private final PasskeyService passkeyService;
+    private final OAuthProviders oauthProviders;
 
     private ResponseEntity<AuthResponse> buildResponseWithCookie(AuthResponse response) {
         return ResponseEntity.ok()
@@ -66,6 +70,12 @@ public class AuthController {
     public ResponseEntity<AuthResponse> exchangeOAuthCode(@Valid @RequestBody OAuthExchangeRequest request, HttpServletRequest http) {
         AuthResponse response = authService.exchangeOAuthCode(request.code(), request.mfaCode(), clientInfo.of(http));
         return response.isMfaRequired() ? ResponseEntity.ok(response) : buildResponseWithCookie(response);
+    }
+
+    /** The providers the sign-in page offers, such as "github" and "google"; empty when none is set up. */
+    @GetMapping("/providers")
+    public List<String> providers() {
+        return oauthProviders.names();
     }
 
     /** What the sign-up page shows about an invitation link; 400 when the link does not work. */
