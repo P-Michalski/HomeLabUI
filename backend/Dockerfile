@@ -1,48 +1,41 @@
-# syntax=docker/dockerfile:1.7
-# HomeLabUI backend (Spring Boot). Build from the backend/ directory:
-#   docker build -t homelabui-backend backend
+# The backend, with the agent programs it hands out to hosts. Build from the repository root:
+#   docker build -f backend/Dockerfile .
 
-# ---- Build: compile and package the jar ----
-FROM maven:3.9-eclipse-temurin-21 AS build
+# The agent for 64-bit Intel/AMD and ARM hosts; one static program each, tested first.
+# Build stages run on the build machine's own platform: the agent is cross-compiled and the jar runs anywhere,
+# so a multi-platform image does not compile under emulation.
+FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS agent
 WORKDIR /src
-# Dependencies first, so they stay cached while only the sources change.
-COPY pom.xml .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
-COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
-    && cp target/*.jar /src/app.jar \
-    # Split the jar into layers: dependencies change far less often than the application code.
-    && java -Djarmode=tools -jar /src/app.jar extract --layers --launcher --destination /src/extracted
+COPY agent/ .
+ARG AGENT_VERSION=dev
+RUN go vet ./... && go test ./... \
+ && for arch in amd64 arm64; do \
+      CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$AGENT_VERSION" \
+        -o /out/homelabui-agent-linux-$arch . ; \
+    done \
+ && echo "$AGENT_VERSION" > /out/VERSION
 
-# ---- Run: only a JRE and the application ----
-FROM eclipse-temurin:21-jre-noble
-LABEL org.opencontainers.image.title="HomeLabUI backend" \
-      org.opencontainers.image.description="API of HomeLabUI, a dashboard for home labs" \
-      org.opencontainers.image.source="https://github.com/P-Michalski/HomeLabUI" \
-      org.opencontainers.image.licenses="AGPL-3.0"
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+# Dependencies first, so a change in the code does not download them again.
+COPY backend/pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY backend/src ./src
+RUN mvn -B -q -DskipTests package && cp target/backend-*.jar /app.jar
 
-# curl only serves the health check below.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system --gid 10001 homelabui \
-    && useradd --system --uid 10001 --gid homelabui --home-dir /app --shell /usr/sbin/nologin homelabui
-
+FROM eclipse-temurin:21-jre
+# The release this image is (1.2.3), shown in the app and compared with the newest release.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+RUN groupadd --system homelabui && useradd --system --gid homelabui --home /app homelabui
 WORKDIR /app
-COPY --from=build --chown=homelabui:homelabui /src/extracted/dependencies/ ./
-COPY --from=build --chown=homelabui:homelabui /src/extracted/spring-boot-loader/ ./
-COPY --from=build --chown=homelabui:homelabui /src/extracted/snapshot-dependencies/ ./
-COPY --from=build --chown=homelabui:homelabui /src/extracted/application/ ./
-
+COPY --from=build /app.jar app.jar
+COPY --from=agent /out/ /app/agent/
 USER homelabui
 EXPOSE 8080
-
-# Container-friendly JVM defaults: use up to 75% of the memory limit, nothing else needed.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom" \
-    SPRING_DOCKER_COMPOSE_ENABLED=false \
-    TZ=UTC
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=5 \
-    CMD curl -fsS http://127.0.0.1:8080/actuator/health || exit 1
-
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+# Leave room in the container's memory limit for threads and native memory.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+# Healthy only when Spring Boot says so (database reachable, migrations done), not merely when the port is open.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && grep -q "\"UP\"" <&3' || exit 1
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

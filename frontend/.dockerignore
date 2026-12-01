@@ -1,9 +1,6 @@
-node_modules/
-dist/
-.angular/
-coverage/
-tmp/
-out-tsc/
+node_modules
+dist
+.angular
+coverage
+__screenshots__
 *.log
-.idea/
-.vscode/

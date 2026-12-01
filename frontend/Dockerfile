@@ -1,30 +1,19 @@
-# syntax=docker/dockerfile:1.7
-# HomeLabUI frontend (Angular) served by nginx, which also forwards /api to the backend.
-# Build from the frontend/ directory:
-#   docker build -t homelabui-frontend frontend
-
-# ---- Build: the production bundle ----
-FROM node:22-alpine AS build
+# The web server: the built Angular app served by Caddy, which also terminates HTTPS and forwards the API
+# to the backend container.
+# The bundle is the same for every platform, so it is built on the build machine's own one.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npx ng build --configuration production
 
-# ---- Run: unprivileged nginx with the static files ----
-FROM nginxinc/nginx-unprivileged:1.28-alpine
-LABEL org.opencontainers.image.title="HomeLabUI frontend" \
-      org.opencontainers.image.description="Web app of HomeLabUI, a dashboard for home labs" \
-      org.opencontainers.image.source="https://github.com/P-Michalski/HomeLabUI" \
-      org.opencontainers.image.licenses="AGPL-3.0"
-
-# Where nginx forwards /api; the compose file runs the backend under this name.
-ENV BACKEND_URL=http://backend:8080 \
-    NGINX_ENVSUBST_FILTER=^BACKEND_URL$
-
-COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
-COPY --from=build /src/dist/frontend/browser /usr/share/nginx/html
-
-EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD wget -q --spider http://127.0.0.1:8080/healthz || exit 1
+FROM caddy:2-alpine
+COPY --from=build /src/dist/frontend/browser /srv
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY docker-entrypoint.sh /usr/local/bin/homelabui-entrypoint
+EXPOSE 80 443
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1
+ENTRYPOINT ["homelabui-entrypoint"]
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

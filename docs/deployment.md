@@ -1,6 +1,50 @@
 # Running HomeLabUI on a server
 
-**Installing with Docker (recommended):** see [installation.md](installation.md) – one command installs the whole stack (PostgreSQL, backend, frontend with nginx) with secrets generated for your server. This page describes the settings and features in more depth, and how to run without Docker.
+## Quick install
+
+HomeLabUI runs as three containers: PostgreSQL, the backend, and Caddy, which serves the app over HTTPS and forwards the API to the backend. `deploy/compose.yaml` describes them; two scripts set them up. **The full guide (in Polish) is [installation.md](installation.md)**: every option, HTTPS modes, updates, backups, secrets and troubleshooting.
+
+**On Proxmox VE**, in the shell of a node. This creates an unprivileged Debian 13 container (2 cores, 2 GB RAM, 10 GB disk, DHCP) with Docker inside and installs the app there:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/proxmox-lxc.sh)"
+```
+
+**On any Debian or Ubuntu host** (a VM, a container, a Raspberry Pi), as root. On other systems install Docker first; the script then works too:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | bash
+```
+
+The installer installs Docker when it is missing, writes `/opt/homelabui/.env` with secrets generated for this server (database password, token key, encryption key), starts the containers and prints the address. Running it again updates the app; `.env` and the data are kept.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HOMELABUI_HOST` | the host's IP address | The name people open, such as `homelab.lan`. The IP address keeps working as well. |
+| `HOMELABUI_TLS` | `internal` | `internal` uses Caddy's own certificate authority. An e-mail address gets a Let's Encrypt certificate instead, for a public domain. `off` serves plain HTTP on port 80 for your own reverse proxy that does HTTPS. |
+| `HOMELABUI_TRUSTED_PROXIES` | – | With `off`: the address of that reverse proxy, whose `X-Forwarded-*` headers are believed. |
+| `HOMELABUI_REF` | the newest release | The branch or tag to install. |
+| `HOMELABUI_SOURCE` | `0` | `1` builds the images from the source code on the host instead of downloading them. |
+| `HOMELABUI_DIR` | `/opt/homelabui` | The installation folder. |
+
+**First sign-in.** Every installation starts with the same administrator: login `Admin`, password `Zaq12wsxcde3!` (e-mail `admin@homelabui.local`). The first sign-in must replace the login, e-mail and password; until then the server answers every other request of that account with 403 `CREDENTIALS_CHANGE_REQUIRED`.
+
+**With Docker Compose by hand:** copy `deploy/compose.yaml` and `deploy/.env.example` as `.env`, fill in the secrets (the file says how to generate them) and the addresses, then run `docker compose up -d`. From a checkout of the repository, `docker compose up -d --build` in `deploy/` builds the images instead.
+
+### Images
+
+GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/homelabui-backend` and `ghcr.io/p-michalski/homelabui-web` for amd64 and arm64: `edge` from `main`, and `1.2.3`, `1.2`, `1` and `latest` from a `v1.2.3` tag. Set `HOMELABUI_VERSION` in `.env` to stay on a release.
+
+### Certificate and passkeys
+
+With `HOMELABUI_TLS=internal`, browsers warn about the certificate until Caddy's root certificate is trusted. It can be downloaded from `https://<address>/homelabui-ca.crt` and installed as a trusted root certificate on each device. Keep the `caddy-data` volume, or a new authority is made. Passkeys need a trusted certificate and a name, not an IP address: set `HOMELABUI_HOST` (or `FRONTEND_URL` and `HOMELABUI_SITE` in `.env`) to a name that the local DNS resolves.
+
+### Changing settings, logs and backups
+
+- Settings: edit `/opt/homelabui/.env`, then run `docker compose up -d` in `/opt/homelabui`.
+- Logs: `docker compose logs -f backend`.
+- `ENCRYPTION_KEY` in `.env` decrypts the stored passwords of integrations. Keep a copy of `.env` outside the host.
+- A database backup: `docker compose exec -T db pg_dump -U homelabui -d homelabdb -Fc > homelabui.dump`. The configuration backup on the **Backup** page moves boards and integrations between instances.
 
 ## Without Docker
 
@@ -9,7 +53,7 @@ The frontend calls the API at `/api` on its own address. In development, `ng ser
 - `/` serves the built frontend (`frontend/dist/frontend/browser`), falling back to `index.html` for app routes.
 - `/api/` goes to the backend.
 
-Example for nginx (the Docker image uses the same rules, see `frontend/docker/nginx.conf.template`):
+Example for nginx (the Docker image does the same with Caddy, see `frontend/Caddyfile`):
 
 ```nginx
 server {
@@ -48,7 +92,8 @@ Backend settings (environment variables; `.env.example` in the repository root l
 | Variable | Set it to |
 |---|---|
 | `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | Secrets, generated once per installation (`install.sh` does it). |
-| `DB_HOST`, `DB_PORT`, `POSTGRES_DB`, `POSTGRES_USER` | Where the database is. They default to `localhost`, `5438`, `homelabdb` and no user. |
+| `SPRING_DATASOURCE_URL` | The whole database address, e.g. `jdbc:postgresql://db:5432/homelabdb` (the Docker stack sets it). Without it the address is built from `DB_HOST`, `DB_PORT` and `POSTGRES_DB`, by default `localhost`, `5438` (the development database of `backend/compose.yaml`) and `homelabdb`. |
+| `POSTGRES_USER` | The database user. |
 | `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset, account set-up and invitation links go there. It defaults to `http://localhost:4200`. |
 | `CORS_ALLOWED_ORIGINS` | Other addresses the app is opened at, comma-separated. It defaults to `http://localhost:4200`. |
 | `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |

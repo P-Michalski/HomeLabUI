@@ -25,7 +25,11 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker-compose
-    directory: /
+    directory: /deploy
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /agent
     schedule:
       interval: weekly
   - package-ecosystem: github-actions

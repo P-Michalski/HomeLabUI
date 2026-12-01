@@ -16,6 +16,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(rateLimitInterceptor)
                 .addPathPatterns("/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password",
                         "/api/auth/invitations/**",
-                        "/api/auth/passkey/**");
+                        "/api/auth/passkey/**", "/api/agent/enroll");
     }
 }

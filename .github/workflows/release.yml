@@ -1,133 +1,90 @@
-# Publishes the Docker images to the GitHub Container Registry (ghcr.io):
-#   - every push to main  -> tags "edge" and "sha-<commit>"     (newest development state)
-#   - a tag like v1.2.3   -> tags "1.2.3", "1.2", "1", "latest" (a release) and a GitHub Release
-#                            with docker-compose.yml, .env.example and install.sh attached
-# Images are built for amd64 and arm64 (e.g. Raspberry Pi 4/5), carry a provenance attestation
-# and an SBOM, and are checked for known vulnerabilities.
+# A release starts with a tag: git tag v1.2.3 && git push origin v1.2.3 (see docs/releasing.md).
+# The tests run first; then the GitHub release is created with notes from the merged pull requests, the agent programs
+# and the install files. images.yml builds the images 1.2.3 and 1.2 from the same tag.
 name: Release
 
 on:
   push:
-    branches: [main]
-    tags: ['v*.*.*']
-  workflow_dispatch:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
-  contents: read
-
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  REGISTRY: ghcr.io
+  contents: write
 
 jobs:
-  images:
-    name: Image ${{ matrix.component }}
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      packages: write        # push to ghcr.io
-      id-token: write        # sign the build provenance
-      attestations: write
-    strategy:
-      fail-fast: false
-      matrix:
-        component: [backend, frontend]
+    services:
+      # A real database, so the test that starts the whole application runs too.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: homelabdb
+          POSTGRES_USER: homelabui
+          POSTGRES_PASSWORD: release-test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U homelabui" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
 
-      # Image names must be lower case; the repository owner may not be.
-      - name: Image name
-        id: name
-        run: echo "image=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/homelabui-${{ matrix.component }}" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-
-      - uses: docker/login-action@v3
+      - uses: actions/setup-go@v5
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          go-version: "1.23"
+      - name: Agent tests
+        working-directory: agent
+        run: go vet ./... && go test ./...
 
-      - name: Tags and labels
-        id: meta
-        uses: docker/metadata-action@v5
+      - uses: actions/setup-java@v4
         with:
-          images: ${{ steps.name.outputs.image }}
-          tags: |
-            type=edge,branch=main
-            type=sha,prefix=sha-,format=short,enable=${{ github.ref == 'refs/heads/main' }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Backend tests
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/homelabdb
+          POSTGRES_USER: homelabui
+          POSTGRES_PASSWORD: release-test
+          JWT_SECRET: cmVsZWFzZS10ZXN0LXNlY3JldC1vZi1hdC1sZWFzdC0zMi1ieXRlcw==
+          ENCRYPTION_KEY: release-test-key-of-32-chars-ok!
+        run: mvn -B -q test
 
-      - name: Build and push
-        id: build
-        uses: docker/build-push-action@v6
+      - uses: actions/setup-node@v4
         with:
-          context: ${{ matrix.component }}
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: mode=max
-          sbom: true
-          cache-from: type=gha,scope=${{ matrix.component }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund && npx ng test --watch=false
 
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ steps.name.outputs.image }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-
-      - name: Scan for known vulnerabilities
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ steps.name.outputs.image }}@${{ steps.build.outputs.digest }}
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: '0'      # report only; set to '1' to stop a release on findings
-          format: table
-
-  github-release:
-    name: GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: images
+  release:
+    needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Release notes
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Agent programs and checksums
         run: |
           version="${GITHUB_REF_NAME#v}"
-          cat > release-notes.md <<EOF
-          ## Install
+          mkdir dist
+          for arch in amd64 arm64; do
+            (cd agent && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$version" \
+              -o ../dist/homelabui-agent-linux-$arch .)
+          done
+          cp deploy/install.sh deploy/proxmox-lxc.sh deploy/compose.yaml dist/
+          cp deploy/.env.example dist/homelabui.env.example
+          (cd dist && sha256sum -- * > SHA256SUMS)
 
-          \`\`\`bash
-          curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/install.sh | sudo bash -s -- --version ${version}
-          \`\`\`
-
-          ## Update an existing installation
-
-          \`\`\`bash
-          cd /opt/homelabui && sudo sed -i 's/^HOMELABUI_VERSION=.*/HOMELABUI_VERSION=${version}/' .env && sudo docker compose pull && sudo docker compose up -d
-          \`\`\`
-
-          Images: \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homelabui-backend:${version}\`, \`ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homelabui-frontend:${version}\`
-          EOF
-      - uses: softprops/action-gh-release@v2
-        with:
-          body_path: release-notes.md
-          generate_release_notes: true
-          files: |
-            docker-compose.yml
-            .env.example
-            install.sh
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=()
+          # v1.2.0-rc.1 and the like are pre-releases: installers do not pick them as the newest release.
+          case "$version" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "HomeLabUI $version" "${flags[@]}"

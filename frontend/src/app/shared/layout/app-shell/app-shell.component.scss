@@ -403,3 +403,17 @@
     background-color: rgb(var(--hl-card));
   }
 }
+
+.app-version {
+  padding: 0.15rem 0.75rem 0;
+  font-size: 0.7rem;
+  color: rgb(var(--hl-gray-500));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-available {
+  color: rgb(var(--hl-primary-600, 37 99 235));
+  font-weight: 600;
+}

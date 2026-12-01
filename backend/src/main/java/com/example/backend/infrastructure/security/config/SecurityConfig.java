@@ -41,6 +41,8 @@ public class SecurityConfig {
                         .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/error", "/actuator/health").permitAll()
+                        // Agents sign in with their own token (checked in AgentController), not as users.
+                        .requestMatchers("/api/agent/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

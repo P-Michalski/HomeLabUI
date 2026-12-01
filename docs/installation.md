@@ -1,111 +1,101 @@
 # Instalacja i wdrożenie HomeLabUI na serwerze
 
-Ten dokument opisuje krok po kroku, jak uruchomić HomeLabUI na własnym serwerze w kontenerach Dockera, jak je aktualizować, zabezpieczyć, wykonywać kopie zapasowe i rozwiązywać problemy.
+Ten dokument opisuje krok po kroku, jak uruchomić HomeLabUI na własnym serwerze w kontenerach Dockera. Omawia też aktualizacje, HTTPS, kopie zapasowe, sekrety i rozwiązywanie problemów. Ustawienia i funkcje aplikacji opisuje szczegółowo [deployment.md](deployment.md), a agentów hostów – [agents.md](agents.md).
 
 Spis treści:
 
 1. [Jak to jest zbudowane](#1-jak-to-jest-zbudowane)
 2. [Wymagania](#2-wymagania)
 3. [Instalacja jednym poleceniem](#3-instalacja-jednym-poleceniem)
-4. [Instalacja ręczna (krok po kroku)](#4-instalacja-ręczna-krok-po-kroku)
-5. [Pierwsze logowanie](#5-pierwsze-logowanie)
-6. [Konfiguracja – plik `.env`](#6-konfiguracja--plik-env)
-7. [Serwer poczty (SMTP)](#7-serwer-poczty-smtp)
-8. [HTTPS i reverse proxy](#8-https-i-reverse-proxy)
-9. [Aktualizacje i wersje](#9-aktualizacje-i-wersje)
-10. [Kopie zapasowe i odtwarzanie](#10-kopie-zapasowe-i-odtwarzanie)
-11. [Sekrety – co generuje instalator i jak je wymienić](#11-sekrety--co-generuje-instalator-i-jak-je-wymienić)
-12. [Budowanie obrazów ze źródeł](#12-budowanie-obrazów-ze-źródeł)
-13. [Rozwiązywanie problemów](#13-rozwiązywanie-problemów)
-14. [Odinstalowanie](#14-odinstalowanie)
+4. [Instalacja na Proxmox VE (kontener LXC)](#4-instalacja-na-proxmox-ve-kontener-lxc)
+5. [Instalacja ręczna](#5-instalacja-ręczna)
+6. [Pierwsze logowanie](#6-pierwsze-logowanie)
+7. [Konfiguracja – plik `.env`](#7-konfiguracja--plik-env)
+8. [HTTPS: certyfikat własny, Let's Encrypt albo własny reverse proxy](#8-https-certyfikat-własny-lets-encrypt-albo-własny-reverse-proxy)
+9. [Serwer poczty (SMTP)](#9-serwer-poczty-smtp)
+10. [Aktualizacje i wersje](#10-aktualizacje-i-wersje)
+11. [Kopie zapasowe i odtwarzanie](#11-kopie-zapasowe-i-odtwarzanie)
+12. [Sekrety – co generuje instalator i jak je wymienić](#12-sekrety--co-generuje-instalator-i-jak-je-wymienić)
+13. [Budowanie obrazów ze źródeł](#13-budowanie-obrazów-ze-źródeł)
+14. [Rozwiązywanie problemów](#14-rozwiązywanie-problemów)
+15. [Odinstalowanie](#15-odinstalowanie)
 
 ---
 
 ## 1. Jak to jest zbudowane
 
-Aplikacja działa jako trzy kontenery uruchamiane przez Docker Compose (`docker-compose.yml` w katalogu głównym repozytorium):
+Aplikację tworzą trzy kontenery opisane w `deploy/compose.yaml`:
 
 ```
- przeglądarka ──HTTP──▶ frontend (nginx, port HTTP_PORT, domyślnie 8080)
+ przeglądarka ──HTTPS──▶ web (Caddy, porty 80/443)
                            │  /        → aplikacja Angular (pliki statyczne)
                            │  /api/*   → backend
                            ▼
-                        backend (Spring Boot, port 8080 – tylko w sieci wewnętrznej)
+                        backend (Spring Boot + programy agentów; port 8080 tylko w sieci wewnętrznej)
                            │
                            ▼
-                        postgres (PostgreSQL 17 – tylko w sieci wewnętrznej, dane w wolumenie)
+                        db (PostgreSQL 17; tylko w sieci wewnętrznej, dane w wolumenie)
 ```
 
 | Kontener | Obraz | Rola |
 |---|---|---|
-| `frontend` | `ghcr.io/p-michalski/homelabui-frontend` | nginx bez uprawnień roota; serwuje aplikację i przekazuje `/api` do backendu (również strumień SSE `/api/live` bez buforowania). Jedyny kontener z opublikowanym portem. |
-| `backend` | `ghcr.io/p-michalski/homelabui-backend` | API (Java 21, Spring Boot), działa jako użytkownik `homelabui` (UID 10001). Przy starcie sam zakłada i migruje schemat bazy (Flyway). |
-| `postgres` | `postgres:17-alpine` | Baza danych. Dane leżą w wolumenie `homelabui-postgres-data`. |
+| `web` | `ghcr.io/p-michalski/homelabui-web` | Caddy: serwuje aplikację po **HTTPS** (domyślnie własny urząd certyfikacji, opcjonalnie Let's Encrypt), przekazuje `/api` do backendu (strumień `/api/live` bez buforowania) i udostępnia certyfikat główny do zaufania na urządzeniach. Jedyny kontener z opublikowanymi portami. |
+| `backend` | `ghcr.io/p-michalski/homelabui-backend` | API (Java 21, Spring Boot) razem z programami agentów (amd64/arm64), które wydaje hostom. Działa jako użytkownik bez uprawnień roota. Przy starcie sam zakłada i migruje schemat bazy (Flyway). |
+| `db` | `postgres:17-alpine` | Baza danych, dane w wolumenie `db`. |
 
-Ważne cechy:
+Najważniejsze cechy:
 
-- **Baza i backend nie są dostępne z zewnątrz** – tylko nginx ma opublikowany port.
-- **Każda instalacja ma własne sekrety** (hasło do bazy, klucz podpisu tokenów, klucz szyfrowania). Generuje je instalator; ten sam plik `.env` zasila i kontener bazy, i backend, więc baza od razu powstaje z wygenerowanym hasłem.
-- **Pierwszy administrator jest taki sam wszędzie** (`Admin` / `Zaq12wsxcde3!`), ale przy pierwszym logowaniu aplikacja wymusza ustawienie własnego loginu, e-maila i hasła – do tego czasu nie da się zrobić nic innego.
-- **Konta zakłada wyłącznie administrator** (zakładka *Użytkownicy*) albo osoba z jednorazowym linkiem zaproszenia wygenerowanym przez administratora. Samodzielnej rejestracji nie ma.
-- **Logowanie przez GitHub/Google zostało usunięte** – logowanie odbywa się loginem i hasłem (+ opcjonalnie kod 2FA) albo kluczem dostępu (passkey).
-- **Serwer poczty ustawia się w aplikacji**, a nie w zmiennych środowiskowych (patrz [rozdział 7](#7-serwer-poczty-smtp)).
+- **Baza i backend nie są dostępne z zewnątrz** – porty ma tylko Caddy.
+- **Każda instalacja ma własne sekrety**: hasło do bazy, klucz podpisu tokenów i klucz szyfrowania. Generuje je instalator. Ten sam plik `.env` zasila kontener bazy i backend, więc baza od razu powstaje z wygenerowanym hasłem.
+- **Pierwszy administrator jest taki sam wszędzie** (`Admin` / `Zaq12wsxcde3!`). Przy pierwszym logowaniu aplikacja wymusza ustawienie własnego loginu, e-maila i hasła – do tego czasu konto nie może nic innego.
+- **Konta zakłada wyłącznie administrator** (strona *Użytkownicy*) albo osoba z jednorazowym linkiem zaproszenia od administratora. Samodzielnej rejestracji nie ma.
+- **Logowanie** odbywa się loginem i hasłem (+ opcjonalnie kod z aplikacji TOTP) albo kluczem dostępu (passkey). Logowania przez GitHub i Google nie ma.
+- **Serwer poczty ustawia się w aplikacji**, a nie w zmiennych środowiskowych ([rozdział 9](#9-serwer-poczty-smtp)).
 
 ## 2. Wymagania
 
-- Serwer z Linuksem (Debian, Ubuntu, Fedora, Raspberry Pi OS 64-bit…), architektura **amd64** lub **arm64**.
-- **Docker Engine 24+** z wtyczką **Docker Compose v2** (polecenie `docker compose`, nie `docker-compose`).
-  Instalacja Dockera: <https://docs.docker.com/engine/install/> (np. na Debianie/Ubuntu: `curl -fsSL https://get.docker.com | sh`).
-- Około **1 GB RAM** wolnej pamięci (backend ~400–600 MB, baza ~100 MB, nginx ~10 MB) i **2 GB** miejsca na dysku na obrazy i dane.
-- `curl` lub `wget` (dla instalatora).
-- Wolny port na serwerze (domyślnie **8080**).
-
-Sprawdzenie:
-
-```bash
-docker --version
-```
-
-```bash
-docker compose version
-```
+- Linux na **amd64** lub **arm64** (Debian, Ubuntu, Raspberry Pi OS 64-bit, maszyna wirtualna albo kontener LXC na Proxmoksie).
+- **Docker** z wtyczką **Compose v2**. Na Debianie i Ubuntu instalator doinstaluje go sam; na innych systemach zainstaluj go wcześniej: <https://docs.docker.com/engine/install/>.
+- Ok. **2 GB RAM** i **10 GB** dysku (tyle przydziela skrypt dla Proxmoksa).
+- Wolne porty **80** i **443** (można je zmienić, [rozdział 7](#7-konfiguracja--plik-env)).
+- Dostęp do internetu podczas instalacji (obrazy z `ghcr.io`).
 
 ## 3. Instalacja jednym poleceniem
 
+Na dowolnym hoście z Debianem lub Ubuntu, jako root:
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | sudo bash
 ```
 
 Instalator:
 
-1. sprawdza, czy jest Docker i Docker Compose v2;
-2. tworzy katalog `/opt/homelabui` i pobiera do niego `docker-compose.yml`;
-3. **przy pierwszym uruchomieniu** zapisuje `/opt/homelabui/.env` z sekretami wygenerowanymi dla tego serwera (uprawnienia `600`), pyta o port i adres, pod którym aplikacja będzie otwierana, wykrywa strefę czasową i wybiera wolną podsieć dla sieci Dockera;
+1. doinstalowuje brakujące narzędzia i Dockera (Debian/Ubuntu);
+2. wybiera najnowsze wydanie (release) albo – przed pierwszym wydaniem – gałąź `main`, i pobiera z niej `compose.yaml` do `/opt/homelabui`;
+3. **przy pierwszym uruchomieniu** zapisuje `/opt/homelabui/.env` z sekretami wygenerowanymi dla tego serwera (uprawnienia `600`), adresem hosta i strefą czasową;
 4. pobiera obrazy, uruchamia stos i czeka, aż aplikacja odpowie;
 5. wypisuje adres i dane pierwszego logowania.
 
-Ponowne uruchomienie instalatora **nie nadpisuje** `.env` (sekrety zostają) – pobiera najnowszy `docker-compose.yml` i obrazy, czyli działa jak aktualizacja.
+Ponowne uruchomienie **nie nadpisuje** `.env` (sekrety i dane zostają): pobiera nowy `compose.yaml` i obrazy, czyli **aktualizuje** aplikację.
 
-Opcje (przy uruchamianiu przez potok dodaj je po `bash -s --`):
+Opcje to zmienne środowiskowe podawane przed `bash`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/install.sh | sudo bash -s -- --port 80 --url https://homelab.example.lan --version 1.0.0 --yes
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | sudo HOMELABUI_HOST=homelab.lan bash
 ```
 
-| Opcja | Znaczenie | Domyślnie |
+| Zmienna | Znaczenie | Domyślnie |
 |---|---|---|
-| `--dir KATALOG` | katalog instalacji | `/opt/homelabui` |
-| `--port PORT` | port na serwerze | `8080` |
-| `--url ADRES` | adres otwierany w przeglądarce (linki w e-mailach, passkeys) | `http://<IP serwera>:<port>` |
-| `--version WERSJA` | wersja obrazów, np. `1.0.0` | `latest` |
-| `--ref GAŁĄŹ/TAG` | skąd pobrać `docker-compose.yml` | `main` lub `v<WERSJA>` |
-| `--build` | zbuduj obrazy z lokalnego klonu repozytorium zamiast je pobierać | – |
-| `--no-start` | tylko przygotuj pliki, nie uruchamiaj | – |
-| `-y`, `--yes` | nie zadawaj pytań | – |
+| `HOMELABUI_HOST` | Nazwa, pod którą aplikacja będzie otwierana, np. `homelab.lan`. Adres IP działa dodatkowo. | adres IP hosta |
+| `HOMELABUI_TLS` | `internal` (własny urząd certyfikacji Caddy), adres e-mail (certyfikat Let's Encrypt dla domeny publicznej) albo `off` (samo HTTP za Twoim reverse proxy) – patrz [rozdział 8](#8-https-certyfikat-własny-lets-encrypt-albo-własny-reverse-proxy). | `internal` |
+| `HOMELABUI_TRUSTED_PROXIES` | Przy `HOMELABUI_TLS=off`: adres Twojego reverse proxy, np. `192.168.1.5`. | – |
+| `HOMELABUI_REF` | Gałąź albo tag do zainstalowania, np. `v1.2.0`. | najnowsze wydanie |
+| `HOMELABUI_SOURCE` | `1` buduje obrazy ze źródeł na serwerze zamiast je pobierać. | `0` |
+| `HOMELABUI_DIR` | Katalog instalacji. | `/opt/homelabui` |
 
-> **Bezpieczeństwo potoku `curl | bash`:** jeśli wolisz najpierw przeczytać skrypt, pobierz go i uruchom osobno:
+> **Wolisz przeczytać skrypt przed uruchomieniem?**
 > ```bash
-> curl -fsSLO https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/install.sh
+> curl -fsSLO https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh
 > ```
 > ```bash
 > less install.sh
@@ -113,10 +103,33 @@ curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/install.
 > ```bash
 > sudo bash install.sh
 > ```
+> Każde wydanie zawiera też `install.sh` i plik `SHA256SUMS` do sprawdzenia sumy kontrolnej.
 
-## 4. Instalacja ręczna (krok po kroku)
+## 4. Instalacja na Proxmox VE (kontener LXC)
 
-Dla osób, które chcą zrobić wszystko samodzielnie (np. pod Portainerem, Dockge lub w istniejącym katalogu ze stosami).
+W powłoce węzła Proxmoksa (jako root):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/proxmox-lxc.sh)"
+```
+
+Skrypt tworzy nieuprzywilejowany kontener Debian 13 z Dockerem w środku (2 rdzenie, 2 GB RAM, 10 GB dysku, DHCP) i uruchamia w nim instalator. Ustawienia zmieniasz zmiennymi, np.:
+
+```bash
+CTID=150 RAM=3072 STORAGE=local-zfs IP=192.168.1.50/24 GATEWAY=192.168.1.1 HOMELABUI_HOST=homelab.lan bash -c "$(curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/proxmox-lxc.sh)"
+```
+
+Pełna lista zmiennych jest w nagłówku `deploy/proxmox-lxc.sh`. Aktualizacja później (w miejsce `150` wpisz numer kontenera):
+
+```bash
+pct exec 150 -- bash -c "curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | bash"
+```
+
+Bez dostępu do GitHuba (np. prywatna kopia) można przekazać archiwum źródeł: `HOMELABUI_ARCHIVE=/root/homelabui.tar.gz` – obrazy zostaną zbudowane w kontenerze.
+
+## 5. Instalacja ręczna
+
+Dla osób, które chcą wszystko kontrolować (Portainer, Dockge, inny system niż Debian).
 
 **Krok 1 – katalog i pliki:**
 
@@ -125,11 +138,11 @@ sudo mkdir -p /opt/homelabui && cd /opt/homelabui
 ```
 
 ```bash
-sudo curl -fsSLO https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/docker-compose.yml
+sudo curl -fsSLO https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/compose.yaml
 ```
 
 ```bash
-sudo curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/.env.example -o .env
+sudo curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/.env.example -o .env
 ```
 
 ```bash
@@ -139,70 +152,68 @@ sudo chmod 600 .env
 **Krok 2 – wygeneruj sekrety** i wpisz je w `.env` w miejsce `CHANGE_ME`:
 
 ```bash
-echo "POSTGRES_PASSWORD=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=' | cut -c1-40)"
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
 ```
 
 ```bash
-echo "JWT_SECRET=$(head -c 66 /dev/urandom | base64 | tr -d '\n')"
+echo "JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')"
 ```
 
 ```bash
-echo "ENCRYPTION_KEY=$(head -c 24 /dev/urandom | base64)"
+echo "ENCRYPTION_KEY=$(openssl rand -hex 16)"
 ```
 
-Wymagania formatów: `JWT_SECRET` to Base64 z co najmniej 64 bajtów (dla HS512), `ENCRYPTION_KEY` ma dokładnie 16, 24 lub 32 znaki (AES), hasło do bazy najlepiej bez znaków specjalnych.
+`JWT_SECRET` to Base64 z co najmniej 32 bajtów (zalecane 64), `ENCRYPTION_KEY` ma dokładnie 16, 24 lub 32 znaki.
 
-**Krok 3 – adres i port.** Ustaw w `.env` co najmniej:
+**Krok 3 – adresy.** Ustaw w `.env` co najmniej `HOMELABUI_SITE`, `HOMELABUI_DEFAULT_SNI`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` i `TZ` (opis w [rozdziale 7](#7-konfiguracja--plik-env)), np.:
 
 ```dotenv
-FRONTEND_URL=http://192.168.1.50:8080
-CORS_ALLOWED_ORIGINS=http://192.168.1.50:8080
-HTTP_PORT=8080
+HOMELABUI_SITE=homelab.lan, 192.168.1.50
+HOMELABUI_DEFAULT_SNI=192.168.1.50
+FRONTEND_URL=https://homelab.lan
+CORS_ALLOWED_ORIGINS=https://192.168.1.50
 TZ=Europe/Warsaw
 ```
 
-**Krok 4 – uruchom:**
-
-```bash
-sudo docker compose pull
-```
+**Krok 4 – uruchom i sprawdź:**
 
 ```bash
 sudo docker compose up -d
 ```
 
-**Krok 5 – sprawdź stan** (wszystkie trzy kontenery powinny mieć status `healthy`; pierwszy start trwa do ~1–2 minut, bo backend zakłada schemat bazy):
-
 ```bash
 sudo docker compose ps
 ```
 
+Wszystkie trzy kontenery powinny mieć status `healthy` (pierwszy start trwa 1–2 minuty, bo backend zakłada schemat bazy). Na koniec sprawdź odpowiedź API:
+
 ```bash
-curl -s http://127.0.0.1:8080/api/auth/features
+curl -sk https://127.0.0.1/api/auth/features
 ```
 
-Odpowiedź `{"passwordResetByEmail":false}` oznacza, że frontend, backend i baza działają.
+Odpowiedź `{"passwordResetByEmail":false}` oznacza, że Caddy, backend i baza działają.
 
-## 5. Pierwsze logowanie
+## 6. Pierwsze logowanie
 
-1. Otwórz adres z `FRONTEND_URL` (np. `http://192.168.1.50:8080`).
+1. Otwórz adres z `FRONTEND_URL` (np. `https://192.168.1.50`). Przy `HOMELABUI_TLS=internal` przeglądarka ostrzeże o certyfikacie – patrz [rozdział 8](#8-https-certyfikat-własny-lets-encrypt-albo-własny-reverse-proxy).
 2. Zaloguj się danymi domyślnymi:
    - login: **`Admin`**
    - hasło: **`Zaq12wsxcde3!`**
-3. Aplikacja od razu przeniesie Cię na ekran **„Ustaw swoje konto administratora”**. Podaj własny login, adres e-mail i hasło (min. 8 znaków, wielka i mała litera, cyfra i jeden ze znaków `@$!%*?&`). Login `admin`, e-mail `admin@homelabui.local` ani domyślne hasło nie zostaną przyjęte.
-4. Po zapisaniu domyślne dane przestają działać, inne sesje tego konta są wylogowane, a Ty trafiasz na dashboard.
+3. Aplikacja od razu przeniesie Cię na ekran **„Ustaw swoje konto administratora”**. Podaj własny login, adres e-mail i hasło: min. 8 znaków, wielka i mała litera, cyfra oraz jeden ze znaków `@$!%*?&`. Domyślne wartości (`admin`, `admin@homelabui.local`, `Zaq12wsxcde3!`) nie zostaną przyjęte.
+4. Po zapisaniu domyślne dane przestają działać, inne sesje tego konta zostają wylogowane, a Ty trafiasz na dashboard.
 
-Dopóki dane nie zostaną zmienione, serwer odrzuca każde inne żądanie tego konta (`403 CREDENTIALS_CHANGE_REQUIRED`), więc nawet znając domyślne hasło nie da się nic odczytać ani zmienić – poza samym ustawieniem danych. **Zrób to od razu po instalacji**, zanim udostępnisz aplikację w sieci.
+Dopóki dane nie zostaną zmienione, serwer odrzuca każde inne żądanie tego konta (`403 CREDENTIALS_CHANGE_REQUIRED`). Nawet ktoś znający domyślne hasło nie odczyta ani nie zmieni niczego poza samym ustawieniem danych. **Zrób to od razu po instalacji**, zanim udostępnisz aplikację w sieci.
 
-Następne kroki po zalogowaniu:
+Dalej warto:
 
-- **Bezpieczeństwo** (menu konta): włącz logowanie dwuetapowe (aplikacja TOTP) lub dodaj klucz dostępu (passkey).
-- **Powiadomienia → Serwer poczty**: ustaw SMTP, jeśli chcesz wysyłać e-maile ([rozdział 7](#7-serwer-poczty-smtp)).
-- **Użytkownicy**: zakładaj konta dla domowników (lub twórz linki zaproszeń).
+- **Bezpieczeństwo** (menu konta): włączyć logowanie dwuetapowe albo dodać klucz dostępu (passkey).
+- **Powiadomienia → Serwer poczty**: ustawić SMTP ([rozdział 9](#9-serwer-poczty-smtp)).
+- **Użytkownicy**: założyć konta domownikom albo utworzyć linki zaproszeń.
+- **Agenci**: zainstalować agenta na hostach, które mają być monitorowane ([agents.md](agents.md)).
 
-## 6. Konfiguracja – plik `.env`
+## 7. Konfiguracja – plik `.env`
 
-Wszystkie ustawienia stosu są w `/opt/homelabui/.env`. Po zmianie zastosuj je poleceniem:
+Wszystkie ustawienia są w `/opt/homelabui/.env` (opisany wzór: `deploy/.env.example`). Zmiany zastosujesz poleceniem:
 
 ```bash
 cd /opt/homelabui && sudo docker compose up -d
@@ -210,257 +221,244 @@ cd /opt/homelabui && sudo docker compose up -d
 
 | Zmienna | Opis | Domyślnie |
 |---|---|---|
-| `POSTGRES_PASSWORD` | Hasło do bazy (używa go kontener bazy **i** backend). | generowane |
-| `JWT_SECRET` | Klucz podpisu tokenów logowania (Base64, ≥ 64 bajty). | generowany |
-| `ENCRYPTION_KEY` | Klucz AES szyfrujący sekrety w bazie (16/24/32 znaki). | generowany |
+| `HOMELABUI_SITE` | Nazwy i adresy, na które odpowiada Caddy, po przecinku. | adres hosta |
+| `HOMELABUI_TLS` | `internal`, adres e-mail (Let's Encrypt) albo `off`. | `internal` |
+| `HOMELABUI_DEFAULT_SNI` | Certyfikat dla połączeń po samym adresie IP (przeglądarka nie podaje wtedy nazwy). | IP hosta |
+| `HOMELABUI_TRUSTED_PROXIES` | Przy `off`: adresy/sieci Twojego reverse proxy, którego nagłówkom `X-Forwarded-*` Caddy wierzy. | puste |
+| `FRONTEND_URL` | Adres otwierany w przeglądarce (zawsze `https://`). Wskazują na niego linki w e-mailach i powiadomieniach; passkeys działają tylko na nim. | `https://<host>` |
+| `CORS_ALLOWED_ORIGINS` | Inne adresy, pod którymi otwierana jest aplikacja, po przecinku. | `https://<IP>` |
+| `HOMELABUI_HTTP_PORT`, `HOMELABUI_HTTPS_PORT` | Porty na hoście. | `80`, `443` |
+| `HOMELABUI_BIND` | Interfejs nasłuchu: `0.0.0.0` (wszystkie) albo `127.0.0.1` (tylko reverse proxy na tym hoście). | `0.0.0.0` |
+| `HOMELABUI_VERSION` | Wersja obrazów: `edge`, `latest`, `1.2.3` albo `1.2` ([rozdział 10](#10-aktualizacje-i-wersje)). | wersja z instalacji |
+| `TZ` | Strefa czasowa, np. `Europe/Warsaw` – używają jej automatyzacje „o godzinie”. | wykryta / `UTC` |
+| `POSTGRES_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY` | Sekrety ([rozdział 12](#12-sekrety--co-generuje-instalator-i-jak-je-wymienić)). | generowane |
 | `ENCRYPTION_KEYS_PREVIOUS` | Poprzednie klucze szyfrowania podczas ich wymiany. | puste |
-| `FRONTEND_URL` | Adres otwierany w przeglądarce, bez `/` na końcu. Na niego wskazują linki w e-mailach i powiadomieniach; passkeys działają tylko na tym adresie. | `http://localhost:8080` |
-| `CORS_ALLOWED_ORIGINS` | Dodatkowe adresy, pod którymi otwierana jest aplikacja (po przecinku). | jak `FRONTEND_URL` |
-| `HTTP_PORT` | Port na serwerze. | `8080` |
-| `HTTP_BIND` | Interfejs nasłuchu: `0.0.0.0` (wszystkie) lub `127.0.0.1` (tylko lokalny reverse proxy). | `0.0.0.0` |
-| `COOKIE_SECURE` | `true`, gdy aplikacja jest dostępna przez HTTPS. Przy `true` i zwykłym HTTP logowanie nie zadziała. | `false` (instalator ustawia `true` dla adresu `https://`) |
-| `EXTRA_TRUSTED_PROXIES` | Adresy/sieci (CIDR) Twojego reverse proxy przed stosem, żeby dziennik audytu i limit logowań widziały prawdziwe adresy klientów. | `127.0.0.1` |
-| `HOMELABUI_SUBNET` | Podsieć wewnętrznej sieci stosu (nginx z tej sieci jest zaufanym proxy). Zmień tylko przy kolizji. | `172.30.231.0/24` |
-| `PASSKEYS_RP_ID` | Domena kluczy dostępu (np. `example.lan`, by działały w subdomenach). Zmiana unieważnia istniejące klucze. | host z `FRONTEND_URL` |
-| `HOMELABUI_VERSION` | Wersja obrazów: `latest`, `1.2.3`, `1.2`, `edge`. | `latest` |
-| `HOMELABUI_REGISTRY` | Rejestr obrazów. | `ghcr.io/p-michalski` |
-| `TZ` | Strefa czasowa (np. `Europe/Warsaw`) – używają jej automatyzacje „o godzinie”. | wykryta / `UTC` |
+| `PASSKEYS_RP_ID` | Domena kluczy dostępu, np. `example.lan`, gdy mają działać w subdomenach. Zmiana unieważnia istniejące klucze. | host z `FRONTEND_URL` |
 | `AUDIT_RETENTION_DAYS` | Ile dni trzymać dziennik audytu (`0` = zawsze). | `365` |
-| `POSTGRES_DB`, `POSTGRES_USER` | Nazwa bazy i użytkownik. Nie zmieniaj po instalacji. | `homelabdb`, `homelabui` |
+| `AGENT_CA` | Skąd backend bierze certyfikat główny dla agentów; puste, gdy certyfikat jest publicznie zaufany. | wewnętrzny adres Caddy |
 
-> `POSTGRES_PASSWORD`, `POSTGRES_USER` i `POSTGRES_DB` są czytane przez obraz PostgreSQL **tylko przy pierwszym utworzeniu bazy**. Zmiana w `.env` po instalacji nie zmienia hasła w istniejącej bazie – patrz [rozdział 11](#11-sekrety--co-generuje-instalator-i-jak-je-wymienić).
+`.env` trafia w całości do backendu (`env_file`), więc można w nim ustawić także zaawansowane opcje z [deployment.md](deployment.md), np. `HOMELAB_PROBLEMS_INTERVAL=PT2M`.
 
-Ustawienia zaawansowane backendu (opisane w [deployment.md](deployment.md), np. `HOMELAB_PROBLEMS_INTERVAL`) można dopisać w `docker-compose.yml` w sekcji `backend.environment` – najlepiej w osobnym pliku `docker-compose.override.yml`, którego instalator nie nadpisze:
+> `POSTGRES_PASSWORD` jest czytane przez obraz PostgreSQL **tylko przy tworzeniu bazy**. Zmiana w `.env` po instalacji nie zmienia hasła w istniejącej bazie – instrukcja jest w [rozdziale 12](#12-sekrety--co-generuje-instalator-i-jak-je-wymienić).
 
-```yaml
-# /opt/homelabui/docker-compose.override.yml
-services:
-  backend:
-    environment:
-      HOMELAB_PROBLEMS_INTERVAL: PT2M
+## 8. HTTPS: certyfikat własny, Let's Encrypt albo własny reverse proxy
+
+Aplikacja zawsze działa po HTTPS: tego wymagają klucze dostępu (passkeys), instalacja jako aplikacja (PWA) na telefonie i bezpieczne ciasteczka sesji. Do wyboru są trzy tryby (`HOMELABUI_TLS`).
+
+### `internal` – sieć domowa (domyślnie)
+
+Caddy tworzy własny urząd certyfikacji i wystawia nim certyfikat. Przeglądarki ostrzegają, dopóki nie zaufasz certyfikatowi głównemu:
+
+1. Pobierz `https://<adres>/homelabui-ca.crt`.
+2. Zainstaluj go jako zaufany certyfikat główny na każdym urządzeniu (Windows: *Zaufane główne urzędy certyfikacji*; macOS: Pęk kluczy → *Zawsze ufaj*; Android: *Ustawienia → Zabezpieczenia → Zainstaluj certyfikat CA*; iOS: zainstaluj profil i włącz go w *Ogólne → To urządzenie → Zaufanie certyfikatom*).
+
+Wolumenu `caddy-data` nie usuwaj – zawiera klucz urzędu; nowy urząd oznacza ponowną instalację certyfikatu na urządzeniach. Passkeys wymagają **nazwy**, nie adresu IP: ustaw `HOMELABUI_HOST` (albo `FRONTEND_URL` i `HOMELABUI_SITE`) na nazwę rozwiązywaną przez lokalny DNS.
+
+### Adres e-mail – domena publiczna z Let's Encrypt
+
+Dla domeny dostępnej z internetu (porty 80 i 443 przekierowane na serwer):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | sudo HOMELABUI_HOST=homelab.example.com HOMELABUI_TLS=ty@example.com bash
 ```
 
-## 7. Serwer poczty (SMTP)
+### `off` – za Twoim własnym reverse proxy
 
-Poczta **nie jest** konfigurowana w `.env`. Administrator ustawia ją w aplikacji: **Powiadomienia → Serwer poczty**.
+Gdy masz już Nginx Proxy Managera, Traefika, Caddy na innym hoście albo Cloudflare Tunnel, który obsługuje HTTPS, HomeLabUI może nasłuchiwać po samym HTTP na porcie 80:
+
+```dotenv
+HOMELABUI_TLS=off
+# adres Twojego reverse proxy (albo sieć, np. 172.18.0.0/16, gdy działa w Dockerze na tym samym hoście):
+HOMELABUI_TRUSTED_PROXIES=192.168.1.5
+# publiczny adres, pod którym proxy wystawia aplikację:
+FRONTEND_URL=https://homelab.example.com
+CORS_ALLOWED_ORIGINS=https://homelab.example.com
+# opcjonalnie: inny port i tylko lokalny dostęp, gdy proxy działa na tym samym hoście
+HOMELABUI_HTTP_PORT=8080
+HOMELABUI_BIND=127.0.0.1
+```
+
+Potem uruchom `sudo docker compose up -d`. W reverse proxy kieruj ruch na `http://<serwer>:<HOMELABUI_HTTP_PORT>` i:
+
+- przekazuj nagłówki `X-Forwarded-For` i `X-Forwarded-Proto` (wszystkie popularne proxy robią to domyślnie);
+- wyłącz buforowanie odpowiedzi dla `/api/live` (aktualizacje na żywo). W Nginx Proxy Managerze dodaj w *Advanced* `proxy_buffering off;`, w Caddy `flush_interval -1`.
+
+Tylko adresy z `HOMELABUI_TRUSTED_PROXIES` mogą podać adres klienta. Do backendu trafia zawsze jeden, sprawdzony adres, więc klient nie może podrobić swojego IP, żeby obejść limit 5 prób logowania na minutę.
+
+## 9. Serwer poczty (SMTP)
+
+Poczty **nie** konfiguruje się w `.env`. Robi to administrator w aplikacji: **Powiadomienia → Serwer poczty**.
 
 | Pole | Przykład |
 |---|---|
 | Serwer SMTP | `smtp.gmail.com`, `smtp.mailgun.org`, `192.168.1.10` |
 | Port / szyfrowanie | `587` + STARTTLS (najczęściej), `465` + SSL/TLS, `25` + brak (przekaźnik w LAN) |
-| Login / hasło | dane konta SMTP; hasło jest szyfrowane kluczem `ENCRYPTION_KEY` i nigdy nie wraca do przeglądarki |
+| Login / hasło | Dane konta SMTP. Hasło jest szyfrowane kluczem `ENCRYPTION_KEY` i nigdy nie wraca do przeglądarki. |
 | Adres nadawcy | `homelab@twojadomena.pl` |
 
 Po zapisaniu użyj **„Wyślij test”**. Poczta służy do:
 
-- linków ustawienia hasła dla kont założonych przez administratora,
-- linków zaproszeń (gdy podano adres e-mail),
-- resetu hasła przez użytkownika („Nie pamiętasz hasła?” – **link pojawia się na stronie logowania tylko, gdy poczta jest włączona**),
+- linków ustawienia hasła dla kont założonych przez administratora;
+- linków zaproszeń (gdy podano e-mail);
+- resetu hasła przez samego użytkownika – link **„Nie pamiętasz hasła?” pojawia się na stronie logowania tylko wtedy, gdy poczta jest włączona**;
 - powiadomień e-mail.
 
-Bez poczty wszystko działa dalej: administrator widzi linki (ustawienia hasła, resetu, zaproszeń) w aplikacji i przekazuje je samodzielnie.
+Bez poczty wszystko działa dalej: administrator widzi linki w aplikacji i przekazuje je sam. Przy Gmailu potrzebne jest **hasło aplikacji** (wymaga włączonej weryfikacji dwuetapowej na koncie Google); zwykłe hasło nie zadziała.
 
-Gmail: włącz weryfikację dwuetapową na koncie Google i wygeneruj **hasło aplikacji** – zwykłe hasło nie zadziała.
+## 10. Aktualizacje i wersje
 
-## 8. HTTPS i reverse proxy
+Obrazy w `ghcr.io/p-michalski/homelabui-backend` i `homelabui-web` (amd64 i arm64):
 
-Do pracy w LAN wystarczy HTTP. **HTTPS jest potrzebny** do: kluczy dostępu (passkeys) spoza `localhost`, instalacji jako PWA na telefonie i dostępu z internetu.
-
-Zasada: reverse proxy z certyfikatem kieruje ruch na `http://<serwer>:8080`. Potem w `.env`:
-
-```dotenv
-FRONTEND_URL=https://homelab.example.com
-CORS_ALLOWED_ORIGINS=https://homelab.example.com
-COOKIE_SECURE=true
-# adres reverse proxy, jeśli działa na innym hoście lub w innym kontenerze:
-EXTRA_TRUSTED_PROXIES=192.168.1.5
-# gdy proxy działa na tym samym serwerze – nie wystawiaj portu na zewnątrz:
-HTTP_BIND=127.0.0.1
-```
-
-i `sudo docker compose up -d`.
-
-**Caddy** (automatyczny certyfikat Let's Encrypt):
-
-```caddyfile
-homelab.example.com {
-    reverse_proxy 127.0.0.1:8080 {
-        flush_interval -1
-    }
-}
-```
-
-**Nginx Proxy Manager:** nowy *Proxy Host* → Forward `http`, host serwera, port `8080`; zaznacz *Websockets Support*; w zakładce *SSL* wybierz certyfikat i *Force SSL*. W *Advanced* dodaj `proxy_buffering off;` (dla strumienia aktualizacji na żywo).
-
-**Traefik** (w tym samym `docker-compose.override.yml`, gdy Traefik działa w Dockerze w sieci `proxy`):
-
-```yaml
-services:
-  frontend:
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.homelabui.rule=Host(`homelab.example.com`)
-      - traefik.http.routers.homelabui.entrypoints=websecure
-      - traefik.http.routers.homelabui.tls.certresolver=letsencrypt
-      - traefik.http.services.homelabui.loadbalancer.server.port=8080
-    networks: [homelabui, proxy]
-networks:
-  proxy:
-    external: true
-```
-
-Wtedy dopisz podsieć sieci `proxy` do `EXTRA_TRUSTED_PROXIES` (sprawdzisz ją: `docker network inspect proxy`).
-
-**Cloudflare Tunnel / Tailscale:** kieruj tunel na `http://localhost:8080`, ustaw `FRONTEND_URL` na publiczny adres https i `COOKIE_SECURE=true`.
-
-## 9. Aktualizacje i wersje
-
-Obrazy są publikowane w GitHub Container Registry:
-
-| Tag | Co zawiera |
+| Tag | Zawartość |
 |---|---|
-| `latest` | najnowsze wydanie (release) |
-| `1.2.3` / `1.2` / `1` | konkretne wydanie / najnowsza poprawka 1.2 / najnowsze 1.x |
+| `latest` | najnowsze wydanie |
+| `1.2.3`, `1.2`, `1` | konkretne wydanie / najnowsza poprawka 1.2 / najnowsze 1.x |
 | `edge` | bieżący stan gałęzi `main` (wersja rozwojowa) |
 
-Aktualizacja (dane i sekrety zostają):
+Instalator ustawia `HOMELABUI_VERSION` na najnowsze wydanie (albo `edge`, dopóki nie ma żadnego). Uruchomiony ponownie przenosi instalację na nowsze wydanie. To zalecany sposób aktualizacji:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | sudo bash
+```
+
+Ręcznie (pobiera obrazy wersji ustawionej w `.env`):
 
 ```bash
 cd /opt/homelabui && sudo docker compose pull && sudo docker compose up -d
 ```
 
-albo ponowne uruchomienie instalatora. Przejście na konkretną wersję: ustaw `HOMELABUI_VERSION=1.2.3` w `.env`, potem `pull` i `up -d`. Zaleca się przypięcie wersji (np. `1.2`) na serwerach, na których zależy Ci na przewidywalności.
+Administrator widzi w menu bocznym numer wersji i powiadomienie, gdy wyjdzie nowsze wydanie. Migracje bazy wykonują się same przy starcie backendu. **Przed aktualizacją zrób kopię bazy** ([rozdział 11](#11-kopie-zapasowe-i-odtwarzanie)) – powrót do starszej wersji po migracji wymaga odtworzenia kopii.
 
-Migracje bazy wykonują się automatycznie przy starcie backendu. **Przed aktualizacją zrób kopię bazy** ([rozdział 10](#10-kopie-zapasowe-i-odtwarzanie)) – powrót do starszej wersji po migracji wymaga odtworzenia kopii.
+## 11. Kopie zapasowe i odtwarzanie
 
-Sprzątanie starych obrazów:
+Do pełnego odtworzenia potrzebujesz **zrzutu bazy** i **pliku `.env`** – bez `ENCRYPTION_KEY` zaszyfrowane sekrety integracji są nie do odczytania. Warto też zachować wolumen `caddy-data` (urząd certyfikacji).
 
-```bash
-sudo docker image prune -f
-```
-
-## 10. Kopie zapasowe i odtwarzanie
-
-Do pełnego odtworzenia potrzebujesz **dwóch rzeczy**: zrzutu bazy i pliku `.env` (bez `ENCRYPTION_KEY` zaszyfrowane sekrety integracji są nie do odczytania).
-
-**Kopia bazy:**
+Kopia bazy:
 
 ```bash
-cd /opt/homelabui && sudo docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > homelabui-$(date +%F).dump
+cd /opt/homelabui && sudo docker compose exec -T db pg_dump -U homelabui -d homelabdb -Fc > homelabui-$(date +%F).dump
 ```
 
-**Kopia ustawień:**
+Kopia ustawień:
 
 ```bash
 sudo cp /opt/homelabui/.env /bezpieczne/miejsce/homelabui.env
 ```
 
-Przykładowy wpis crona (codziennie o 3:15, 14 dni wstecz) – w `sudo crontab -e`:
+Codzienna kopia o 3:15 z przechowywaniem przez 14 dni – wpis do `sudo crontab -e`:
 
 ```cron
-15 3 * * * cd /opt/homelabui && docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /var/backups/homelabui-$(date +\%F).dump && find /var/backups -name 'homelabui-*.dump' -mtime +14 -delete
+15 3 * * * cd /opt/homelabui && docker compose exec -T db pg_dump -U homelabui -d homelabdb -Fc > /var/backups/homelabui-$(date +\%F).dump && find /var/backups -name 'homelabui-*.dump' -mtime +14 -delete
 ```
 
-**Odtwarzanie** (na tym samym lub nowym serwerze, z tym samym `.env`) – najpierw zatrzymaj aplikację i zostaw działającą tylko bazę:
+**Odtwarzanie** (na tym samym albo nowym serwerze, z tym samym `.env`). Najpierw zatrzymaj aplikację i zostaw działającą tylko bazę:
 
 ```bash
-cd /opt/homelabui && sudo docker compose stop frontend backend
-```
-
-```bash
-sudo docker compose up -d postgres
+cd /opt/homelabui && sudo docker compose stop web backend
 ```
 
 ```bash
-sudo docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < homelabui-2026-11-28.dump
+sudo docker compose up -d db
 ```
+
+Wczytaj zrzut (w miejsce daty wpisz nazwę swojego pliku):
+
+```bash
+sudo docker compose exec -T db pg_restore -U homelabui -d homelabdb --clean --if-exists --no-owner < homelabui-2026-12-01.dump
+```
+
+Uruchom resztę stosu:
 
 ```bash
 sudo docker compose up -d
 ```
 
-Niezależnie od tego administrator może pobrać kopię **konfiguracji** (integracje, dashboardy, automatyzacje) jako plik JSON na stronie **Kopia zapasowa** w aplikacji – to wygodne przy przenosinach, ale nie zastępuje zrzutu bazy (historia, dziennik problemów i audytu nie są w pliku).
+Niezależnie od tego administrator może pobrać kopię **konfiguracji** (integracje, dashboardy, automatyzacje) jako plik JSON na stronie **Kopia zapasowa**. To wygodne przy przenosinach, ale nie zastępuje zrzutu bazy.
 
-## 11. Sekrety – co generuje instalator i jak je wymienić
+## 12. Sekrety – co generuje instalator i jak je wymienić
 
 | Sekret | Do czego służy | Skutek zmiany |
 |---|---|---|
-| `POSTGRES_PASSWORD` | hasło użytkownika bazy | trzeba zmienić też w samej bazie (poniżej) |
-| `JWT_SECRET` | podpis tokenów logowania | wszyscy zostaną wylogowani – nic więcej |
+| `POSTGRES_PASSWORD` | hasło użytkownika bazy | trzeba je zmienić także w samej bazie (poniżej) |
+| `JWT_SECRET` | podpis tokenów logowania | wszyscy zostaną wylogowani |
 | `ENCRYPTION_KEY` | szyfrowanie sekretów integracji, kanałów powiadomień, 2FA i hasła SMTP | **bez procedury wymiany dane staną się nieczytelne** |
 
-Instalator generuje je z `/dev/urandom` osobno dla każdej instalacji i zapisuje wyłącznie w `.env` (uprawnienia `600`). Nie trafiają do obrazów ani do repozytorium.
+Instalator generuje je przez `openssl rand` osobno dla każdej instalacji i zapisuje wyłącznie w `.env` (uprawnienia `600`). Nie trafiają do obrazów ani do repozytorium.
 
-**Wymiana hasła do bazy:**
-
-```bash
-cd /opt/homelabui && NEW=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=' | cut -c1-40)
-```
+**Wymiana hasła do bazy** – wygeneruj nowe hasło:
 
 ```bash
-sudo docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"ALTER USER \\\"\$POSTGRES_USER\\\" PASSWORD '$NEW'\""
+cd /opt/homelabui && NEW=$(openssl rand -hex 24)
 ```
+
+Zmień je w bazie:
+
+```bash
+sudo docker compose exec -T db psql -U homelabui -d homelabdb -c "ALTER USER homelabui PASSWORD '$NEW'"
+```
+
+Zapisz je w `.env` i uruchom ponownie stos:
 
 ```bash
 sudo sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$NEW/" .env && sudo docker compose up -d
 ```
 
-**Wymiana `JWT_SECRET`:** wpisz nową wartość i `sudo docker compose up -d`.
+**Wymiana `JWT_SECRET`:** wpisz nową wartość i uruchom `sudo docker compose up -d`.
 
 **Wymiana `ENCRYPTION_KEY`:**
 
-1. Przenieś obecny klucz do `ENCRYPTION_KEYS_PREVIOUS`, a w `ENCRYPTION_KEY` wpisz nowy (`head -c 24 /dev/urandom | base64`).
-2. `sudo docker compose up -d`.
-3. W aplikacji: **Sekrety → Zaszyfruj ponownie**; sprawdź, że wszystko jest na nowym kluczu.
-4. Usuń stary klucz z `ENCRYPTION_KEYS_PREVIOUS` i ponownie `up -d`.
+1. Przenieś obecny klucz do `ENCRYPTION_KEYS_PREVIOUS`, a w `ENCRYPTION_KEY` wpisz nowy (`openssl rand -hex 16`).
+2. Uruchom `sudo docker compose up -d`.
+3. W aplikacji kliknij **Sekrety → Zaszyfruj ponownie** i sprawdź, że wszystko jest na nowym kluczu.
+4. Usuń stary klucz z `ENCRYPTION_KEYS_PREVIOUS` i ponownie uruchom `up -d`.
 
-**Zapomniane hasło administratora.** Najprościej: inny administrator generuje link resetu na stronie *Użytkownicy*, albo – gdy poczta jest włączona – „Nie pamiętasz hasła?” na stronie logowania. Gdy żadna z tych dróg nie jest dostępna, link resetu (ważny 30 minut) można utworzyć bezpośrednio w bazie – w miejsce `TWOJ_LOGIN` wpisz login konta:
-
-```bash
-cd /opt/homelabui && TOKEN=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
-```
+**Zapomniane hasło administratora.** Najprościej: inny administrator generuje link resetu na stronie *Użytkownicy*, albo – gdy poczta jest włączona – użyj „Nie pamiętasz hasła?”. Gdy żadna z tych dróg nie jest dostępna, utwórz link resetu (ważny 30 minut) bezpośrednio w bazie. Najpierw wygeneruj token:
 
 ```bash
-sudo docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"INSERT INTO password_reset_tokens (id, token, expiry_date, user_id) SELECT gen_random_uuid(), '$TOKEN', now() + interval '30 minutes', id FROM users WHERE username = 'TWOJ_LOGIN'\""
+cd /opt/homelabui && TOKEN=$(openssl rand -hex 24)
 ```
+
+Zapisz go w bazie – w miejsce `TWOJ_LOGIN` wpisz login konta:
+
+```bash
+sudo docker compose exec -T db psql -U homelabui -d homelabdb -c "INSERT INTO password_reset_tokens (id, token, expiry_date, user_id) SELECT gen_random_uuid(), '$TOKEN', now() + interval '30 minutes', id FROM users WHERE username = 'TWOJ_LOGIN'"
+```
+
+Wypisz link:
 
 ```bash
 echo "$(grep ^FRONTEND_URL= .env | cut -d= -f2-)/reset-password?token=$TOKEN"
 ```
 
-Otwórz wypisany adres i ustaw nowe hasło. Warto mieć dwa konta administratorów albo włączoną pocztę, żeby nie było to potrzebne.
+Otwórz go i ustaw nowe hasło.
 
-## 12. Budowanie obrazów ze źródeł
+## 13. Budowanie obrazów ze źródeł
 
-Bez rejestru, np. do testowania zmian:
+Na serwerze, bez rejestru obrazów:
 
 ```bash
-git clone https://github.com/P-Michalski/HomeLabUI.git && cd HomeLabUI
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | sudo HOMELABUI_SOURCE=1 HOMELABUI_REF=main bash
+```
+
+W klonie repozytorium (z własnym `deploy/.env`):
+
+```bash
+cd deploy && docker compose up -d --build
+```
+
+Obrazy osobno – backend budowany jest z katalogu głównego repozytorium, bo zawiera też programy agentów:
+
+```bash
+docker build -f backend/Dockerfile -t homelabui-backend .
 ```
 
 ```bash
-sudo bash install.sh --build --dir /opt/homelabui
+docker build -t homelabui-web frontend
 ```
 
-albo bezpośrednio w klonie (z własnym `.env` obok):
+## 14. Rozwiązywanie problemów
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
-```
-
-Obrazy osobno:
-
-```bash
-docker build -t homelabui-backend backend
-```
-
-```bash
-docker build -t homelabui-frontend frontend
-```
-
-## 13. Rozwiązywanie problemów
-
-Logi:
+Logi backendu:
 
 ```bash
 cd /opt/homelabui && sudo docker compose logs -f backend
@@ -468,33 +466,32 @@ cd /opt/homelabui && sudo docker compose logs -f backend
 
 | Objaw | Przyczyna i rozwiązanie |
 |---|---|
-| `POSTGRES_PASSWORD is not set` przy `docker compose up` | Brak `.env` obok `docker-compose.yml` albo brak wartości – uruchom instalator lub uzupełnij `.env`. |
-| Backend restartuje się, w logach `password authentication failed` | Zmieniono `POSTGRES_PASSWORD` w `.env` po utworzeniu bazy – przywróć poprzednie hasło albo zmień je w bazie ([rozdział 11](#11-sekrety--co-generuje-instalator-i-jak-je-wymienić)). |
-| `Encryption keys must be 16, 24 or 32 characters long` | Zły format `ENCRYPTION_KEY`. |
-| Logowanie „nic nie robi”, a w przeglądarce widać 403 | Aplikacja otwierana pod adresem innym niż `FRONTEND_URL` za reverse proxy z HTTPS – dopisz ten adres do `CORS_ALLOWED_ORIGINS`. |
-| Po zalogowaniu od razu wylogowuje | `COOKIE_SECURE=true` przy dostępie przez HTTP – ustaw `false` albo używaj HTTPS. |
-| `Pool overlaps with other one on this address space` | Podsieć `HOMELABUI_SUBNET` koliduje z inną siecią Dockera – zmień ją w `.env`. |
-| Port zajęty (`address already in use`) | Zmień `HTTP_PORT` w `.env`. |
-| Widżety odświeżają się co 30 s zamiast na żywo | Reverse proxy buforuje SSE – wyłącz buforowanie dla `/api/live` (patrz [rozdział 8](#8-https-i-reverse-proxy)). |
-| Wszyscy użytkownicy dzielą limit 5 logowań/min, w audycie widać adres proxy | Dodaj adres reverse proxy do `EXTRA_TRUSTED_PROXIES`. |
-| Passkeys nie działają | Wymagają HTTPS (lub `localhost`) i otwierania aplikacji dokładnie pod `FRONTEND_URL`. |
-| Brak „Nie pamiętasz hasła?” na stronie logowania | To celowe, dopóki poczta nie jest włączona w *Powiadomienia → Serwer poczty*. |
+| `Set POSTGRES_PASSWORD in .env` | Brak `.env` obok `compose.yaml` albo brak wartości – uruchom instalator albo uzupełnij `.env`. |
+| Backend restartuje się, w logach `password authentication failed` | `POSTGRES_PASSWORD` zmieniono w `.env` po utworzeniu bazy – przywróć poprzednie albo zmień hasło w bazie ([rozdział 12](#12-sekrety--co-generuje-instalator-i-jak-je-wymienić)). |
+| Ostrzeżenie o certyfikacie w przeglądarce | Tryb `internal` – zaufaj `https://<adres>/homelabui-ca.crt` ([rozdział 8](#8-https-certyfikat-własny-lets-encrypt-albo-własny-reverse-proxy)). |
+| Połączenie po IP zrywa się z błędem TLS | `HOMELABUI_DEFAULT_SNI` musi być adresem IP hosta. |
+| Logowanie odrzucone (403), gdy aplikacja jest otwierana pod innym adresem | Dopisz ten adres do `CORS_ALLOWED_ORIGINS` i `HOMELABUI_SITE`. |
+| Za własnym proxy: wszyscy dzielą limit logowań, w audycie widać adres proxy | Ustaw `HOMELABUI_TRUSTED_PROXIES` na adres proxy. |
+| Widżety odświeżają się co 30 s zamiast na żywo | Reverse proxy buforuje `/api/live` – wyłącz buforowanie ([rozdział 8](#8-https-certyfikat-własny-lets-encrypt-albo-własny-reverse-proxy)). |
+| Passkeys nie działają | Wymagają zaufanego certyfikatu, nazwy (nie IP) i otwierania aplikacji dokładnie pod `FRONTEND_URL`. |
+| Brak „Nie pamiętasz hasła?” | To celowe, dopóki poczta nie jest włączona w *Powiadomienia → Serwer poczty*. |
+| Port 80/443 zajęty | Zmień `HOMELABUI_HTTP_PORT` / `HOMELABUI_HTTPS_PORT` albo użyj trybu `off`. |
 
-Stan kontenerów i ich health-check:
+Stan kontenerów i ich health-checków:
 
 ```bash
 sudo docker compose ps
 ```
 
-## 14. Odinstalowanie
+## 15. Odinstalowanie
 
-Zatrzymanie i usunięcie kontenerów (dane zostają w wolumenie):
+Zatrzymanie i usunięcie kontenerów (dane zostają w wolumenach):
 
 ```bash
 cd /opt/homelabui && sudo docker compose down
 ```
 
-Usunięcie **wszystkiego łącznie z danymi** (nieodwracalne – najpierw zrób kopię):
+Usunięcie **wszystkiego łącznie z danymi i urzędem certyfikacji** (nieodwracalne – najpierw zrób kopię):
 
 ```bash
 cd /opt/homelabui && sudo docker compose down -v

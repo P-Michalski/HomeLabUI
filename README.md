@@ -1,16 +1,22 @@
 # HomeLabUI
 
-A self-hosted dashboard for your home lab: one place for Proxmox, TrueNAS, Portainer, Pi-hole, Jellyfin, Home Assistant and 40+ other services, with live widgets, a problem log, notifications, automations, uptime history and multi-user access control.
+A self-hosted dashboard for your home lab: one place for Proxmox, TrueNAS, Portainer, Pi-hole, Jellyfin, Home Assistant and 40+ other services, with live widgets, host agents, a problem log, notifications, automations, uptime history and multi-user access control.
 
 ## Quick start
 
-On a Linux server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose v2:
+On a Debian or Ubuntu host (a VM, an LXC container, a Raspberry Pi), as root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | sudo bash
 ```
 
-The installer puts everything in `/opt/homelabui`, generates secrets that are unique to your server (database password, token signing key, encryption key), pulls the images and starts the stack. Then open `http://<your-server>:8080` and sign in with:
+On a Proxmox VE node, to create a dedicated LXC container and install into it:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/proxmox-lxc.sh)"
+```
+
+The installer puts everything in `/opt/homelabui`, installs Docker if it is missing, and generates secrets unique to your server (database password, token signing key, encryption key). It then starts the stack and prints the address. Open it (HTTPS with Caddy's own certificate authority by default) and sign in with:
 
 | Login | Password |
 |---|---|
@@ -18,55 +24,59 @@ The installer puts everything in `/opt/homelabui`, generates secrets that are un
 
 You are asked right away to set your own login, e-mail and password; until you do, the account can do nothing else.
 
-Prefer to read the script first, install by hand, put it behind HTTPS or build from source? See **[docs/installation.md](docs/installation.md)**.
-
-Update later:
-
-```bash
-cd /opt/homelabui && sudo docker compose pull && sudo docker compose up -d
-```
+Running the installer again updates the app and keeps your data and settings. Let's Encrypt, running behind your own reverse proxy, manual installation, backups and troubleshooting: see **[docs/installation.md](docs/installation.md)**.
 
 ## What runs
 
 | Container | Image | Exposed |
 |---|---|---|
-| `frontend` | `ghcr.io/p-michalski/homelabui-frontend` (nginx + Angular app) | port `8080` |
-| `backend` | `ghcr.io/p-michalski/homelabui-backend` (Spring Boot API) | internal only |
-| `postgres` | `postgres:17-alpine` | internal only |
+| `web` | `ghcr.io/p-michalski/homelabui-web` (Caddy + Angular app) | ports `80`, `443` |
+| `backend` | `ghcr.io/p-michalski/homelabui-backend` (Spring Boot API + host agents) | internal only |
+| `db` | `postgres:17-alpine` | internal only |
 
-Images are published for `amd64` and `arm64` with build provenance attestations.
+Images are published for `amd64` and `arm64` with build provenance attestations: `latest` and `1.2.3` for releases, `edge` for the newest build of `main`.
 
 ## Accounts and e-mail
 
 - Accounts are created only by an administrator (**Users** page) or with a one-time invitation link an administrator makes. There is no open sign-up.
 - Sign-in: login and password, optional two-step login (TOTP) or passkeys.
-- The SMTP server is configured in the app by an administrator (**Notifications > E-mail server**). Without it, the app shows set-up and reset links for the administrator to pass on.
+- An administrator configures the SMTP server in the app (**Notifications > E-mail server**). Without it, the app shows set-up and reset links for the administrator to pass on.
 
 ## Documentation
 
 - [Installation and operations](docs/installation.md) – install, configure, HTTPS, updates, backups, troubleshooting (Polish)
-- [CI/CD with GitHub Actions](docs/ci-cd.md) – how images and releases are built (Polish)
 - [Settings and features](docs/deployment.md)
+- [Host agents](docs/agents.md)
+- [Releases](docs/releasing.md)
+- [CI/CD with GitHub Actions](docs/ci-cd.md) (Polish)
 - [Architecture](docs/architecture.md)
 - [Security review](docs/security-audit.md)
 - [Plugins](docs/plugins.md)
 
 ## Development
 
-```bash
-docker compose -f backend/compose.yaml up -d        # development database on port 5438
-```
+Start the development database on port 5438:
 
 ```bash
-cp backend/.env.example backend/.env                 # then fill in the values
+docker compose -f backend/compose.yaml up -d
 ```
+
+Create the backend settings, then fill in the values:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Run the backend:
 
 ```bash
 cd backend && mvn spring-boot:run
 ```
 
+Run the frontend at http://localhost:4200:
+
 ```bash
-cd frontend && npm ci && npx ng serve                # http://localhost:4200
+cd frontend && npm ci && npx ng serve
 ```
 
 ## License
