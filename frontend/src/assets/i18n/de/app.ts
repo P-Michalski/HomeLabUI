@@ -756,6 +756,10 @@ export default {
     DONE_SKIPPED: "Fertig: {{restored}} Widgets sind zurück; {{skipped}} fehlen, weil ihre Integration gelöscht wurde.",
     FAILED: "Das hat nicht geklappt. Versuche es erneut."
   },
+  VERSION: {
+    UPDATE: "Version {{version}} ist da",
+    DEVELOPMENT: "Ein Entwicklungsstand, keine Veröffentlichung"
+  },
   AGENTS: {
     ACCEPTED: "Angenommen, bestehen noch",
     PROBLEMS_ACCEPTED: "Angenommene Probleme: {{accepted}}",

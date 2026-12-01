@@ -1,0 +1,92 @@
+# A release starts with a tag: git tag v1.2.3 && git push origin v1.2.3 (see docs/releasing.md).
+# The tests run first; then the GitHub release is created with notes from the merged pull requests, the agent programs
+# and the install files. images.yml builds the images 1.2.3 and 1.2 from the same tag.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # A real database, so the test that starts the whole application runs too.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: homelabdb
+          POSTGRES_USER: homelabui
+          POSTGRES_PASSWORD: release-test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U homelabui" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Agent tests
+        working-directory: agent
+        run: go vet ./... && go test ./...
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Backend tests
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/homelabdb
+          POSTGRES_USER: homelabui
+          POSTGRES_PASSWORD: release-test
+          JWT_SECRET: cmVsZWFzZS10ZXN0LXNlY3JldC1vZi1hdC1sZWFzdC0zMi1ieXRlcw==
+          ENCRYPTION_KEY: release-test-key-of-32-chars-ok!
+          ADMIN_DEFAULT_USERNAME: admin
+          ADMIN_DEFAULT_EMAIL: admin@example.com
+          ADMIN_DEFAULT_PASSWORD: ReleaseTest1234!
+        run: mvn -B -q test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund && npx ng test --watch=false
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Agent programs and checksums
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          for arch in amd64 arm64; do
+            (cd agent && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$version" \
+              -o ../dist/homelabui-agent-linux-$arch .)
+          done
+          cp deploy/install.sh deploy/proxmox-lxc.sh deploy/compose.yaml dist/
+          (cd dist && sha256sum -- * > SHA256SUMS)
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=()
+          # v1.2.0-rc.1 and the like are pre-releases: installers do not pick them as the newest release.
+          case "$version" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "HomeLabUI $version" "${flags[@]}"

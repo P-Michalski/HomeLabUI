@@ -73,7 +73,8 @@ done
 pct exec "$CTID" -- bash -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates >/dev/null"
 
 say "Installing HomeLabUI in the container"
-settings=(HOMELABUI_REPO="$REPO" HOMELABUI_REF="$REF" HOMELABUI_HOST="${HOMELABUI_HOST:-}" HOMELABUI_TLS="${HOMELABUI_TLS:-internal}")
+# Only a ref someone asked for is passed on; otherwise the installer picks the newest release.
+settings=(HOMELABUI_REPO="$REPO" HOMELABUI_REF="${HOMELABUI_REF:-}" HOMELABUI_HOST="${HOMELABUI_HOST:-}" HOMELABUI_TLS="${HOMELABUI_TLS:-internal}")
 if [ -n "${HOMELABUI_ARCHIVE:-}" ]; then
   [ -f "$HOMELABUI_ARCHIVE" ] || fail "$HOMELABUI_ARCHIVE was not found."
   pct push "$CTID" "$HOMELABUI_ARCHIVE" /tmp/homelabui-src.tar.gz
