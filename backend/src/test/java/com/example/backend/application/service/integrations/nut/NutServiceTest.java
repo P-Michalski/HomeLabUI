@@ -18,6 +18,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,6 +53,8 @@ class NutServiceTest {
 
     private ServerSocket server;
     private final List<String> received = new CopyOnWriteArrayList<>();
+    /** One permit per conversation the fake server has finished, so tests read {@link #received} only after it. */
+    private final Semaphore conversationsDone = new Semaphore(0);
     private NutService service;
     private final Integration integration = Integration.builder().url("nut://127.0.0.1").build();
 
@@ -74,11 +78,18 @@ class NutServiceTest {
                 } catch (IOException e) {
                     // The test closed the server.
                 }
+                // The client may return before the server has read its last line (LOGOUT); this marks the end.
+                conversationsDone.release();
             }
         });
         thread.setDaemon(true);
         thread.start();
         service = new NutService(ignored -> new NutConnection("127.0.0.1", server.getLocalPort()));
+    }
+
+    /** Waits until the fake server has handled a whole conversation, LOGOUT included. */
+    private void awaitConversation() throws InterruptedException {
+        assertThat(conversationsDone.tryAcquire(5, TimeUnit.SECONDS)).as("the fake server finished the conversation").isTrue();
     }
 
     @AfterEach
@@ -87,7 +98,7 @@ class NutServiceTest {
     }
 
     @Test
-    void readsEveryUpsWithItsMainValues() {
+    void readsEveryUpsWithItsMainValues() throws InterruptedException {
         List<Ups> units = service.getUpsList(integration);
 
         assertThat(units).extracting(Ups::name).containsExactly("labups", "rackups");
@@ -105,6 +116,7 @@ class NutServiceTest {
         assertThat(rack.model()).isEqualTo("5E 850i");
         assertThat(rack.charge()).isNull();
         // Each read ends the conversation politely.
+        awaitConversation();
         assertThat(received).contains("LOGOUT");
     }
 
@@ -116,9 +128,11 @@ class NutServiceTest {
     }
 
     @Test
-    void refusesUpsNamesThatCouldChangeTheCommand() {
+    void refusesUpsNamesThatCouldChangeTheCommand() throws InterruptedException {
         assertThatThrownBy(() -> service.getUps(integration, "labups\nLIST CLIENT")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> service.getUps(integration, "gone")).hasMessageContaining("no UPS \"gone\"");
+        // The refused name never opens a connection; the second call is the only conversation, and all of it is read.
+        awaitConversation();
         assertThat(received).noneMatch(line -> line.contains("CLIENT"));
     }
 
