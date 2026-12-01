@@ -28,6 +28,7 @@ services:
       dockerfile: backend/Dockerfile
       args:
         AGENT_VERSION: ${HOMELABUI_AGENT_VERSION:-dev}
+        APP_VERSION: ${HOMELABUI_APP_VERSION:-dev}
     restart: unless-stopped
     depends_on:
       db:

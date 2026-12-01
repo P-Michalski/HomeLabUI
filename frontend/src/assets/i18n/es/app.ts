@@ -756,6 +756,10 @@ export default {
     DONE_SKIPPED: "Hecho: {{restored}} widgets restaurados; {{skipped}} omitidos porque su integración se eliminó.",
     FAILED: "No funcionó. Inténtalo de nuevo."
   },
+  VERSION: {
+    UPDATE: "Ya está la versión {{version}}",
+    DEVELOPMENT: "Una versión de desarrollo, no una publicación"
+  },
   AGENTS: {
     ACCEPTED: "Aceptados, siguen ahí",
     PROBLEMS_ACCEPTED: "Problemas aceptados: {{accepted}}",

@@ -355,6 +355,8 @@ public enum WidgetType {
     AGENT_ZFS,
     AGENT_DISK_HEALTH,
     AGENT_PROXMOX,
+    AGENT_INVENTORY,
+    AGENT_VULNERABILITIES,
     // PLUGIN: one of the plugin's widgets, named by settings.pluginWidget
     PLUGIN,
     // SCRUTINY

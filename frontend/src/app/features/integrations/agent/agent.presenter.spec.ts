@@ -93,6 +93,37 @@ describe('Agent presenter', () => {
     expect(presentAgent('proxmox', {version: null, services: [], nodes: []}).kind).toBe('message');
   });
 
+  it('lists the inventory as label and value', () => {
+    const content = presentAgent('inventory', {vendor: 'Dell Inc.', product: 'OptiPlex 3090', board: 'Dell Inc. 0MV368', cpu: 'i5-10500', cores: 12,
+      memory: 16 * GB, bios: 'Dell Inc. 2.28.0', biosDate: '11/30/2025', system: 'Debian GNU/Linux 13 (trixie)', kernel: '7.0.14-25-pve', arch: 'amd64',
+      virtualization: 'none', disks: [{name: 'nvme0n1', size: 480 * GB, model: 'CT480E100SSD8', rotational: false, transport: 'nvme'}],
+      interfaces: [{name: 'nic0', mac: 'b0:4f:13:15:b0:0f', speedMbs: 1000}], packages: 743, packageManager: 'dpkg'});
+
+    expect(content.kind === 'rows' && content.rows.map(row => [row.subtitle, row.title])).toEqual([
+      ['Hardware', 'Dell Inc. OptiPlex 3090'], ['Processor', 'i5-10500'], ['Memory', '16.0 GiB'], ['BIOS', 'Dell Inc. 2.28.0'],
+      ['System', 'Debian GNU/Linux 13 (trixie)'], ['Disk', 'CT480E100SSD8'], ['Network card', 'nic0'], ['Packages', '743']]);
+    if (content.kind === 'rows') expect(content.rows[5].meta).toEqual(['480.0 GiB', 'NVMe', 'nvme0n1']);
+    expect(presentAgent('inventory', {pending: true}).kind).toBe('message');
+  });
+
+  it('shows vulnerable packages worst first, and says when there are none', () => {
+    const content = presentAgent('vulnerabilities', {supported: true, ecosystem: 'Debian:13', unfixed: 4, packages: [
+      {source: 'curl', version: '8.14.1-2', fixed: '8.14.1-2+deb13u3', severity: 'CRITICAL',
+        findings: [{cve: 'CVE-2025-1', score: 9.8, summary: 'Overflow.'}, {cve: 'CVE-2025-2', score: 5}]},
+      {source: 'zlib', version: '1.3', fixed: '1.3+deb13u1', severity: 'UNKNOWN', findings: [{cve: 'CVE-2025-3', score: null, summary: ''}]},
+    ]});
+
+    expect(content.kind).toBe('rows');
+    if (content.kind === 'rows') {
+      expect(content.summary).toBe('2 packages to update');
+      expect(content.rows[0]).toEqual({title: 'curl', subtitle: '8.14.1-2 → 8.14.1-2+deb13u3', status: 'bad',
+        meta: ['CVE-2025-1 · 9.8', '2 CVEs'], tooltip: 'Overflow.'});
+      expect(content.rows[1].meta).toEqual(['CVE-2025-3']);
+    }
+    expect(presentAgent('vulnerabilities', {supported: true, packages: [], unfixed: 3}).kind).toBe('message');
+    expect(presentAgent('vulnerabilities', {supported: false, ecosystem: 'Alpine Linux'}).kind).toBe('message');
+  });
+
   it('says so when the host has no package manager it knows', () => {
     const content = presentAgent('updates', {count: null, security: null, checkedAt: null, packages: [], rebootRequired: false, canRefresh: false, canReboot: true});
 

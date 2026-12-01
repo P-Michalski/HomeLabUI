@@ -32,6 +32,7 @@ import java.util.UUID;
 public class AgentController {
     /** Reports are a few kilobytes; anything far bigger is refused rather than stored. */
     private static final long MAX_REPORT_BYTES = 1024 * 1024;
+    private static final long MAX_INVENTORY_BYTES = 8 * 1024 * 1024;
     private static final MediaType SHELL = MediaType.parseMediaType("text/x-shellscript;charset=UTF-8");
 
     private final AgentService agents;
@@ -81,6 +82,19 @@ public class AgentController {
         if (agent == null) return unauthorized();
         agents.report(agent, report, clientInfo.of(request).ipAddress());
         return ResponseEntity.ok(Map.of("interval", AgentService.REPORT_INTERVAL_SECONDS));
+    }
+
+    /** The host's inventory, sent when it changed and once a day; a few hundred kilobytes with the package list. */
+    @PostMapping("/inventory")
+    public ResponseEntity<?> inventory(@RequestHeader(value = "X-Agent-Token", required = false) String token,
+                                       @RequestBody Map<String, Object> inventory, HttpServletRequest request) {
+        if (request.getContentLengthLong() > MAX_INVENTORY_BYTES) {
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
+        }
+        Agent agent = agents.authenticate(token).orElse(null);
+        if (agent == null) return unauthorized();
+        agents.inventory(agent, inventory);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/commands")

@@ -53,6 +53,35 @@ The widgets **ZFS Pools**, **Disk Health** and **Proxmox VE** show this. The pro
 
 A node needs no allowed actions for any of this; a read-only agent is enough.
 
+## Inventory and vulnerabilities
+
+Besides the reports, each agent sends an **inventory**. It reads it every hour and sends it when it changed, and at least once a day:
+
+- hardware (`/sys/class/dmi/id`, or the board model on a Raspberry Pi), processor, memory and BIOS;
+- the system and kernel;
+- physical disks (`lsblk`) and network cards;
+- every installed package with its source package (`dpkg-query`).
+
+`homelabui-agent inventory` prints it without sending it.
+
+The server checks the packages against **OSV.dev**, the open vulnerability database fed by the Debian and Ubuntu security trackers. Only package names and versions are sent. One batch query finds the packages with any record, and only those are read in full. What OSV says about a package version is kept for 12 hours and shared by all hosts, so hosts on the same release cost one lookup. A host is checked when its inventory changed and every 12 hours.
+
+For each vulnerability that concerns the host's release:
+
+- **Fix.** The fixed version for exactly that release is read (`Debian:13`, `Ubuntu:24.04:LTS`).
+- **Severity.** The CVSS 3 base score is computed from the vector OSV gives (`Cvss`, by the CVSS 3.1 specification).
+- **Unimportant.** Vulnerabilities that the distribution marked *unimportant* are left out.
+
+Debian versions are compared like dpkg does (`DebianVersion`), to pick the newest fix.
+
+The **Vulnerabilities** widget lists packages with fixes, worst first, with the CVE, score and fixed version. Vulnerabilities without a fix yet are only counted. The problem log gets one problem per host: an error when any fixable vulnerability is critical (CVSS 9.0 or more), otherwise a warning. Installing the updates removes it on the next scan. The **Inventory** widget shows the rest.
+
+Limits:
+
+- Only Debian and Ubuntu (and Proxmox VE, which is Debian) are checked.
+- Proxmox replaces some Debian packages with its own builds (versions with `pmx` or `pve`), which Debian's advisories may not describe exactly.
+- To turn the check off, set `AGENT_VULNERABILITY_CHECK=false`.
+
 ## What the host allows
 
 The agent always only reads. Anything more is listed in `/etc/homelabui-agent/agent.json` on the host:
