@@ -57,6 +57,10 @@
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
 		@other not path_regexp -[0-9A-Z]{8}\.(js|css)$
 		header @other Cache-Control "no-cache"
+		# The installable app (PWA): Caddy does not know the manifest's extension. The service worker (sw.js,
+		# ngsw-worker.js, ngsw.json) falls under "no-cache" above, so browsers always see a new version.
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type application/manifest+json
 		file_server
 	}
 

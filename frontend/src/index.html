@@ -5,9 +5,20 @@
   <title>HomelabUI</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dashboard and monitoring for your homelab.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Installable app (PWA): see PwaService and docs/pwa.md. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f29331">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- iPhone and iPad read these instead of the manifest's icons and name. -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HomeLabUI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
 <app-root></app-root>
+<noscript>HomeLabUI needs JavaScript.</noscript>
 </body>
 </html>

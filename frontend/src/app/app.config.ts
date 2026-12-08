@@ -1,6 +1,7 @@
 import {
   ApplicationConfig, importProvidersFrom,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners
 } from '@angular/core';
@@ -17,6 +18,8 @@ import {TranslateLoader, TranslateModule} from '@ngx-translate/core';
 import {applyInitialTheme, getInitialThemePreset, ThemeService} from './core/services/theme.service';
 import {LanguageService} from './core/services/language.service';
 import {StaticTranslateLoader} from '../assets/i18n/static-translate.loader';
+import {provideServiceWorker} from '@angular/service-worker';
+import {PwaService} from './core/services/pwa/pwa.service';
 
 applyInitialTheme();
 
@@ -25,6 +28,12 @@ export const appConfig: ApplicationConfig = {
     MessageService,
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    // The installable app (PWA): sw.js wraps Angular's service worker and leaves the API to the network.
+    // Off in development (ng serve), where files change all the time.
+    provideServiceWorker('sw.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000'
+    }),
     provideHttpClient(
       withInterceptors([authInterceptor])
     ),
@@ -54,6 +63,8 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       // Picks the language before the first page renders, on every page, not only where the picker is.
       inject(LanguageService);
+      // Starts listening for the browser's install prompt early, before any page with an install button opens.
+      inject(PwaService);
     }),
     provideAppInitializer(async () => {
       const authService = inject(AuthService);

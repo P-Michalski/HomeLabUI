@@ -75,6 +75,14 @@
           <p-button [label]="('AUTH.LOGIN.BTN_PASSKEY' | translate)" icon="pi pi-key" [outlined]="true" haptic="selection"
                     [loading]="passkeyLoading()" styleClass="w-full" (onClick)="signInWithPasskey()"></p-button>
         }
+
+        @if (pwa.showInstall()) {
+          <div class="flex flex-col gap-2 border-t border-surface-200 dark:border-surface-700 pt-4 text-center"
+               data-testid="login-pwa-install">
+            <p class="m-0 text-xs text-surface-600 dark:text-surface-400">{{ 'APP.PWA.LOGIN_HINT' | translate }}</p>
+            <app-pwa-install-button styleClass="w-full" haptic="selection"></app-pwa-install-button>
+          </div>
+        }
       </form>
     }
 

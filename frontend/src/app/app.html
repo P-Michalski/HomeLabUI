@@ -1,3 +1,8 @@
 <router-outlet/>
 
 <p-toast position="top-right"></p-toast>
+
+<!-- Install instructions and the "new version" notice of the installable app, loaded the first time either is needed. -->
+@defer (when pwa.instructionsVisible() || pwa.updateReady()) {
+  <app-pwa/>
+}

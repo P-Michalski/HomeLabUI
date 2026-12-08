@@ -39,6 +39,8 @@ GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/home
 
 With `HOMELABUI_TLS=internal`, browsers warn about the certificate until Caddy's root certificate is trusted. It can be downloaded from `https://<address>/homelabui-ca.crt` and installed as a trusted root certificate on each device. Keep the `caddy-data` volume, or a new authority is made. Passkeys need a trusted certificate and a name, not an IP address: set `HOMELABUI_HOST` (or `FRONTEND_URL` and `HOMELABUI_SITE` in `.env`) to a name that the local DNS resolves.
 
+The same trusted certificate is what phones need to install HomeLabUI as an app (PWA); see [pwa.md](pwa.md).
+
 ### Changing settings, logs and backups
 
 - Settings: edit `/opt/homelabui/.env`, then run `docker compose up -d` in `/opt/homelabui`.
