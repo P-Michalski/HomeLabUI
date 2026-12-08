@@ -1,6 +1,3 @@
-import {toSignal} from '@angular/core/rxjs-interop';
-import {ActivatedRoute} from '@angular/router';
-import {environment} from '../../../../environments/environment';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -54,26 +51,18 @@ export class LoginComponent implements OnInit {
   /** Passkeys need a browser that supports them and a secure address (HTTPS or localhost). */
   public passkeySupported = this.passkeys.supported();
   public passkeyLoading = signal(false);
-  /** Only the providers the server has set up get a button. */
-  public providers = toSignal(this.authService.signInProviders, {initialValue: [] as string[]});
 
   public currentStep = signal<LoginStep>('LOGIN');
   public isLoading = signal(false);
   public errorMessage = signal<string | null>(null);
   public successMessage = signal<string | null>(null);
 
-  private route = inject(ActivatedRoute);
+  /** Shown only when the server can send the reset link by e-mail. */
+  public passwordResetByEmail = signal(false);
 
   ngOnInit() {
-    const oauthErrors: Record<string, string> = {
-      oauth_failed: 'AUTH.LOGIN.ERR_OAUTH_FAILED',
-      oauth_account_exists: 'AUTH.LOGIN.ERR_OAUTH_ACCOUNT_EXISTS',
-      invitation_required: 'AUTH.LOGIN.ERR_INVITATION_REQUIRED',
-      invitation_invalid: 'AUTH.LOGIN.ERR_INVITATION_INVALID',
-      invitation_email: 'AUTH.LOGIN.ERR_INVITATION_EMAIL',
-    };
-    const error = this.route.snapshot.queryParamMap.get('error');
-    if (error && oauthErrors[error]) this.errorMessage.set(oauthErrors[error]);
+    // "Forgot password" only works when an administrator set up the mail server.
+    this.authService.features().subscribe(features => this.passwordResetByEmail.set(features.passwordResetByEmail));
     this.mfaForm.get('mfaCode')?.valueChanges.subscribe(value => {
       this.haptics.soft();
       if (value && value.toString().length === 6) {
@@ -147,9 +136,13 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** An account whose administrator requires two-step login, and which has none yet, goes to set it up first. */
+  /**
+   * The built-in administrator with the first-start credentials replaces them first; an account whose administrator
+   * requires two-step login, and which has none yet, goes to set it up first.
+   */
   private afterSignIn() {
-    this.router.navigate([this.authService.currentUser()?.twoStepSetupRequired ? '/security' : '/dashboard']);
+    const user = this.authService.currentUser();
+    this.router.navigate([user?.credentialsChangeRequired ? '/setup-account' : user?.twoStepSetupRequired ? '/security' : '/dashboard']);
   }
 
   public signInWithPasskey() {
@@ -204,11 +197,4 @@ export class LoginComponent implements OnInit {
     this.successMessage.set(null);
   }
 
-  public loginWithGithub() {
-    window.location.href = `${environment.backendUrl}/oauth2/authorization/github`;
-  }
-
-  public loginWithGoogle() {
-    window.location.href = `${environment.backendUrl}/oauth2/authorization/google`;
-  }
 }

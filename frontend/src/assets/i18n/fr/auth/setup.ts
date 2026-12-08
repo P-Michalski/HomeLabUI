@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Configurez votre compte administrateur",
+  INTRO: "Vous vous êtes connecté avec les identifiants par défaut de la documentation. Choisissez votre identifiant, votre adresse e-mail et votre mot de passe – ceux par défaut ne fonctionneront plus.",
+  USERNAME: "Identifiant",
+  EMAIL: "Adresse e-mail",
+  PASSWORD: "Nouveau mot de passe",
+  CONFIRM: "Répétez le mot de passe",
+  PASSWORD_RULES: "Au moins 8 caractères avec une majuscule, une minuscule, un chiffre et l’un de @$!%*?&.",
+  MISMATCH: "Les mots de passe ne sont pas identiques.",
+  SUBMIT: "Enregistrer et continuer",
+  LOGOUT: "Se déconnecter",
+  ERR_DEFAULT_USERNAME: "Choisissez un identifiant différent de celui par défaut.",
+  ERR_DEFAULT_EMAIL: "Saisissez votre propre adresse e-mail.",
+  ERR_DEFAULT_PASSWORD: "Choisissez un mot de passe différent de celui par défaut.",
+  ERR_USERNAME_TAKEN: "Cet identifiant est déjà utilisé par un autre compte.",
+  ERR_EMAIL_TAKEN: "Cette adresse e-mail est déjà utilisée par un autre compte.",
+};

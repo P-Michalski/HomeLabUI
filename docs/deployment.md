@@ -2,7 +2,7 @@
 
 ## Quick install
 
-HomeLabUI runs as three containers: PostgreSQL, the backend, and Caddy, which serves the app over HTTPS and forwards the API to the backend. `deploy/compose.yaml` describes them; two scripts set them up.
+HomeLabUI runs as three containers: PostgreSQL, the backend, and Caddy, which serves the app over HTTPS and forwards the API to the backend. `deploy/compose.yaml` describes them; two scripts set them up. **The full guide (in Polish) is [installation.md](installation.md)**: every option, HTTPS modes, updates, backups, secrets and troubleshooting.
 
 **On Proxmox VE**, in the shell of a node. This creates an unprivileged Debian 13 container (2 cores, 2 GB RAM, 10 GB disk, DHCP) with Docker inside and installs the app there:
 
@@ -10,29 +10,30 @@ HomeLabUI runs as three containers: PostgreSQL, the backend, and Caddy, which se
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/proxmox-lxc.sh)"
 ```
 
-Variables change the defaults, for example `CTID=150 RAM=3072 STORAGE=local-zfs IP=192.168.1.50/24 GATEWAY=192.168.1.1 bash -c "$(curl ...)"`. The header of `deploy/proxmox-lxc.sh` lists them all.
-
-**On any Debian or Ubuntu host** (a VM, a container, a Raspberry Pi), as root:
+**On any Debian or Ubuntu host** (a VM, a container, a Raspberry Pi), as root. On other systems install Docker first; the script then works too:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/P-Michalski/HomeLabUI/main/deploy/install.sh | bash
 ```
 
-The installer installs Docker when it is missing, writes `/opt/homelabui/.env` with new random secrets, starts the containers and prints the address and the first administrator's password. Running it again updates the app; `.env` and the data are kept.
+The installer installs Docker when it is missing, writes `/opt/homelabui/.env` with secrets generated for this server (database password, token key, encryption key), starts the containers and prints the address. Running it again updates the app; `.env` and the data are kept.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `HOMELABUI_HOST` | the host's IP address | The name people open, such as `homelab.lan`. The IP address keeps working as well. |
-| `HOMELABUI_TLS` | `internal` | `internal` uses Caddy's own certificate authority. An e-mail address gets a Let's Encrypt certificate instead, for a public domain. |
-| `HOMELABUI_REF` | `main` | The branch or tag to install. |
-| `HOMELABUI_SOURCE` | `0` | `1` builds the images from the source code on the host instead of downloading them (slower; for unreleased branches). |
+| `HOMELABUI_TLS` | `internal` | `internal` uses Caddy's own certificate authority. An e-mail address gets a Let's Encrypt certificate instead, for a public domain. `off` serves plain HTTP on port 80 for your own reverse proxy that does HTTPS. |
+| `HOMELABUI_TRUSTED_PROXIES` | – | With `off`: the address of that reverse proxy, whose `X-Forwarded-*` headers are believed. |
+| `HOMELABUI_REF` | the newest release | The branch or tag to install. |
+| `HOMELABUI_SOURCE` | `0` | `1` builds the images from the source code on the host instead of downloading them. |
 | `HOMELABUI_DIR` | `/opt/homelabui` | The installation folder. |
 
-**With Docker Compose by hand:** copy `deploy/compose.yaml` and a `.env` with the variables of the table below (at least `POSTGRES_PASSWORD`, `JWT_SECRET` as base64 of 32 or more random bytes, `ENCRYPTION_KEY` of 32 characters, `ADMIN_DEFAULT_*`, `FRONTEND_URL` and `HOMELABUI_SITE`), then run `docker compose up -d`. From a checkout of the repository, `docker compose up -d --build` in `deploy/` builds the images instead.
+**First sign-in.** Every installation starts with the same administrator: login `Admin`, password `Zaq12wsxcde3!` (e-mail `admin@homelabui.local`). The first sign-in must replace the login, e-mail and password; until then the server answers every other request of that account with 403 `CREDENTIALS_CHANGE_REQUIRED`.
+
+**With Docker Compose by hand:** copy `deploy/compose.yaml` and `deploy/.env.example` as `.env`, fill in the secrets (the file says how to generate them) and the addresses, then run `docker compose up -d`. From a checkout of the repository, `docker compose up -d --build` in `deploy/` builds the images instead.
 
 ### Images
 
-GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/homelabui-backend` and `ghcr.io/p-michalski/homelabui-web`: `latest` from `main`, and `1.2.3` and `1.2` from a `v1.2.3` tag. Pull requests only build them. Set `HOMELABUI_VERSION` in `.env` to stay on a release.
+GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/homelabui-backend` and `ghcr.io/p-michalski/homelabui-web` for amd64 and arm64: `edge` from `main`, and `1.2.3`, `1.2`, `1` and `latest` from a `v1.2.3` tag. Set `HOMELABUI_VERSION` in `.env` to stay on a release.
 
 ### Certificate and passkeys
 
@@ -43,17 +44,16 @@ With `HOMELABUI_TLS=internal`, browsers warn about the certificate until Caddy's
 - Settings: edit `/opt/homelabui/.env`, then run `docker compose up -d` in `/opt/homelabui`.
 - Logs: `docker compose logs -f backend`.
 - `ENCRYPTION_KEY` in `.env` decrypts the stored passwords of integrations. Keep a copy of `.env` outside the host.
-- A database backup: `docker compose exec db pg_dump -U homelabui homelabdb > homelabui.sql`. The configuration backup on the **Backup** page moves boards and integrations between instances.
+- A database backup: `docker compose exec -T db pg_dump -U homelabui -d homelabdb -Fc > homelabui.dump`. The configuration backup on the **Backup** page moves boards and integrations between instances.
 
-## Behind your own reverse proxy
+## Without Docker
 
 The frontend calls the API at `/api` on its own address. In development, `ng serve` forwards `/api` to the backend on port 8080 (`frontend/proxy.conf.json`). On a server, put one reverse proxy in front of both, so the browser sees a single origin:
 
 - `/` serves the built frontend (`frontend/dist/frontend/browser`), falling back to `index.html` for app routes.
 - `/api/` goes to the backend.
-- `/oauth2/` and `/login/oauth2/` go to the backend too, if GitHub or Google sign-in is used.
 
-Example for nginx:
+Example for nginx (the Docker image does the same with Caddy, see `frontend/Caddyfile`):
 
 ```nginx
 server {
@@ -68,7 +68,7 @@ server {
     # Live updates are one long Server-Sent Events response per tab: it must not be buffered or cut short.
     location /api/live {
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
@@ -76,28 +76,36 @@ server {
         proxy_read_timeout 15m;
     }
 
-    location ~ ^/(api|oauth2|login/oauth2)/ {
+    location /api/ {
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-Backend settings in `.env` for a server:
+`Host $http_host` (with the port) matters: the backend compares it with the browser's `Origin` to recognise a same-origin request; with `$host` an app on a non-standard port is refused unless its address is in `CORS_ALLOWED_ORIGINS`.
+
+Backend settings (environment variables; `.env.example` in the repository root lists them all):
 
 | Variable | Set it to |
 |---|---|
-| `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset links and the OAuth return go there. It defaults to `http://localhost:4200`. |
-| `CORS_ALLOWED_ORIGINS` | Only needed when the app is served from another host or port than the API. A comma-separated list of origins. It defaults to `http://localhost:4200`. |
+| `JWT_SECRET`, `ENCRYPTION_KEY`, `POSTGRES_PASSWORD` | Secrets, generated once per installation (`install.sh` does it). |
+| `SPRING_DATASOURCE_URL` | The whole database address, e.g. `jdbc:postgresql://db:5432/homelabdb` (the Docker stack sets it). Without it the address is built from `DB_HOST`, `DB_PORT` and `POSTGRES_DB`, by default `localhost`, `5438` (the development database of `backend/compose.yaml`) and `homelabdb`. |
+| `POSTGRES_USER` | The database user. |
+| `FRONTEND_URL` | The address people open, e.g. `https://homelab.example.lan`. Password-reset, account set-up and invitation links go there. It defaults to `http://localhost:4200`. |
+| `CORS_ALLOWED_ORIGINS` | Other addresses the app is opened at, comma-separated. It defaults to `http://localhost:4200`. |
 | `COOKIE_SECURE` | `true` behind HTTPS, so the refresh cookie is only sent over encrypted connections. |
-| `TRUSTED_PROXIES` | Addresses of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
+| `TRUSTED_PROXIES` | Addresses or networks (CIDR, e.g. `172.30.231.0/24`) of reverse proxies whose `X-Forwarded-For` header is believed when counting login attempts (five per minute per client). It defaults to loopback, which fits a proxy on the same machine. Add the proxy's address when it runs elsewhere (another host or container), or every client shares the proxy's limit. |
 | `ENCRYPTION_KEYS_PREVIOUS` | Optional. Earlier values of `ENCRYPTION_KEY`, comma-separated, while the key is being replaced (see *Secrets* below). They are only read, never written. |
 | `AUDIT_RETENTION_DAYS` | Optional. How many days the audit log keeps its entries; `0` keeps them forever. It defaults to `365`. |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Sign-in with GitHub or Google is offered only for a provider whose ID and secret are both set; the sign-in page hides the other buttons. The callback address to register with the provider is `<FRONTEND_URL>/login/oauth2/code/github` (or `/google`). |
-| `SPRING_DATASOURCE_URL` | The database, by default `jdbc:postgresql://localhost:5438/homelabdb` (the development database of `backend/compose.yaml`). |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional. Needed for password-reset e-mails and e-mail notifications; without them the app still starts. |
+
+The **first administrator** is created on the first start with the login `Admin`, the e-mail `admin@homelabui.local` and the password `Zaq12wsxcde3!` – the same everywhere. The first sign-in must replace all three; until then the account can do nothing else.
+
+The **mail server** (SMTP) is not an environment variable: an administrator sets it in the app under **Notifications > E-mail server** (the password is stored encrypted with `ENCRYPTION_KEY`). Without it, the app shows password-reset and set-up links for the administrator to pass on, and "Forgot password?" is hidden on the sign-in page.
+
+Accounts are made only by an administrator on the **Users** page or from a one-time invitation link an administrator creates; nobody can sign up on their own.
 
 ## Problem checks
 
@@ -145,7 +153,7 @@ Problem automations run after the background check (every minute) that saw the c
 
 ## Notifications
 
-Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the same `MAIL_*` settings as password reset. Links in notifications point to `FRONTEND_URL`.
+Each user sets up their own channels in the problem log, under **Notifications**: ntfy, Gotify, Discord, Telegram, a webhook (JSON) or e-mail. Tokens and webhook URLs are stored encrypted with `ENCRYPTION_KEY` and are never sent back to the browser. E-mail uses the mail server an administrator sets under **Notifications > E-mail server**. Links in notifications point to `FRONTEND_URL`.
 
 ## Uptime history
 

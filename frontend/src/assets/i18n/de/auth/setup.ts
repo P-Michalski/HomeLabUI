@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Administratorkonto einrichten",
+  INTRO: "Du hast dich mit den Standard-Anmeldedaten aus der Dokumentation angemeldet. Wähle eigenen Benutzernamen, E-Mail-Adresse und Passwort – die Standarddaten funktionieren danach nicht mehr.",
+  USERNAME: "Benutzername",
+  EMAIL: "E-Mail-Adresse",
+  PASSWORD: "Neues Passwort",
+  CONFIRM: "Passwort wiederholen",
+  PASSWORD_RULES: "Mindestens 8 Zeichen mit Groß- und Kleinbuchstaben, einer Ziffer und einem der Zeichen @$!%*?&.",
+  MISMATCH: "Die Passwörter stimmen nicht überein.",
+  SUBMIT: "Speichern und weiter",
+  LOGOUT: "Abmelden",
+  ERR_DEFAULT_USERNAME: "Wähle einen anderen Benutzernamen als den Standard.",
+  ERR_DEFAULT_EMAIL: "Gib deine eigene E-Mail-Adresse ein.",
+  ERR_DEFAULT_PASSWORD: "Wähle ein anderes Passwort als das Standardpasswort.",
+  ERR_USERNAME_TAKEN: "Dieser Benutzername gehört schon zu einem anderen Konto.",
+  ERR_EMAIL_TAKEN: "Diese E-Mail-Adresse gehört schon zu einem anderen Konto.",
+};

@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Configura tu cuenta de administrador",
+  INTRO: "Has iniciado sesión con las credenciales predeterminadas de la documentación. Elige tu propio usuario, correo y contraseña: las predeterminadas dejarán de funcionar.",
+  USERNAME: "Usuario",
+  EMAIL: "Correo electrónico",
+  PASSWORD: "Nueva contraseña",
+  CONFIRM: "Repite la contraseña",
+  PASSWORD_RULES: "Al menos 8 caracteres con mayúscula, minúscula, un dígito y uno de @$!%*?&.",
+  MISMATCH: "Las contraseñas no coinciden.",
+  SUBMIT: "Guardar y continuar",
+  LOGOUT: "Cerrar sesión",
+  ERR_DEFAULT_USERNAME: "Elige un usuario distinto del predeterminado.",
+  ERR_DEFAULT_EMAIL: "Introduce tu propio correo.",
+  ERR_DEFAULT_PASSWORD: "Elige una contraseña distinta de la predeterminada.",
+  ERR_USERNAME_TAKEN: "Este usuario ya lo usa otra cuenta.",
+  ERR_EMAIL_TAKEN: "Este correo ya lo usa otra cuenta.",
+};

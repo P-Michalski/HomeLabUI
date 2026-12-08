@@ -22,9 +22,11 @@ export const routes: Routes = [
     canActivate: [guestGuard],
   },
   {
-    path: 'oauth2-redirect',
-    loadComponent: () => import('./features/auth/oauth2-redirect/oauth2-redirect.component')
-      .then(m => m.Oauth2RedirectComponent),
+    // The built-in administrator replaces the first-start login, e-mail and password here before anything else.
+    path: 'setup-account',
+    loadComponent: () => import('./features/auth/setup-account/setup-account.component')
+      .then(m => m.SetupAccountComponent),
+    canActivate: [authGuard],
   },
   // Signed-in pages share the app shell: the side navigation and the content area.
   {

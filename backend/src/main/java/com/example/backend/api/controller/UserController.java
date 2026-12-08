@@ -31,6 +31,7 @@ public class UserController {
     private final MfaService mfaService;
     private final UserPreferencesService userPreferencesService;
     private final UserAdminService userAdminService;
+    private final com.example.backend.application.service.InitialCredentialsService initialCredentials;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
@@ -42,6 +43,13 @@ public class UserController {
             Authentication authentication,
             @Valid @RequestBody UserProfileUpdateRequest request) {
         return ResponseEntity.ok(userService.updateCurrentUser(authentication.getName(), request));
+    }
+
+    /** Replaces the first-start credentials of the built-in administrator; answers a new access token. */
+    @PutMapping("/me/initial-credentials")
+    public ResponseEntity<com.example.backend.application.dto.auth.AuthResponse> replaceInitialCredentials(
+            @Valid @RequestBody InitialCredentialsRequest request, Authentication authentication) {
+        return ResponseEntity.ok(initialCredentials.replace(authentication.getName(), request));
     }
 
     @PutMapping("/me/theme")

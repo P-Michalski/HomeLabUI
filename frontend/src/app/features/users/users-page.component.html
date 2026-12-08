@@ -69,10 +69,6 @@
                       </div>
                       <div class="truncate text-xs text-gray-500">
                         {{ user.username }} · {{ user.email }}
-                        @if (user.provider !== 'LOCAL') {
-                          · <i class="pi text-xs" [class]="user.provider === 'GITHUB' ? 'pi-github' : 'pi-google'" aria-hidden="true"></i>
-                          {{ user.provider === 'GITHUB' ? 'GitHub' : 'Google' }}
-                        }
                       </div>
                     </div>
                   </div>

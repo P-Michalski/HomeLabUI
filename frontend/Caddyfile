@@ -2,16 +2,31 @@
 #
 # HOMELABUI_SITE  the addresses people open, comma-separated, e.g. "homelab.lan, 192.168.1.50".
 # HOMELABUI_TLS   "internal" (default): Caddy's own certificate authority, for a home network;
-#                 an e-mail address: a Let's Encrypt certificate, for a public domain.
+#                 an e-mail address: a Let's Encrypt certificate, for a public domain;
+#                 "off": plain HTTP on port 80, for running behind your own reverse proxy that does HTTPS
+#                 (Nginx Proxy Manager, Traefik, Cloudflare Tunnel...).
 # HOMELABUI_DEFAULT_SNI  the certificate for connections that name no server, which is every connection
 #                 to an IP address (browsers send no server name for those); install.sh sets the host's IP.
+# HOMELABUI_TRUSTED_PROXIES  addresses or networks of your own reverse proxy (with HOMELABUI_TLS=off), whose
+#                 X-Forwarded-For and X-Forwarded-Proto headers are believed.
+# docker-entrypoint.sh turns these into HOMELABUI_TLS_MODE, HOMELABUI_SITE_ADDRESS and /etc/caddy/options.caddy.
 {
 	admin off
 	default_sni {$HOMELABUI_DEFAULT_SNI:localhost}
+	import /etc/caddy/options.caddy
 }
 
-{$HOMELABUI_SITE:localhost} {
-	tls {$HOMELABUI_TLS:internal}
+(tls_internal) {
+	tls internal
+}
+(tls_acme) {
+	tls {$HOMELABUI_TLS}
+}
+(tls_off) {
+}
+
+{$HOMELABUI_SITE_ADDRESS:localhost} {
+	import tls_{$HOMELABUI_TLS_MODE:internal}
 	encode zstd gzip
 
 	# The root certificate of Caddy's own authority, to add to a device's trusted certificates.
@@ -23,11 +38,14 @@
 		file_server
 	}
 
-	@backend path /api/* /oauth2/* /login/oauth2/*
+	@backend path /api/*
 	handle @backend {
 		# flush_interval -1: live updates (/api/live) are a long stream that must not be buffered.
 		reverse_proxy backend:8080 {
 			flush_interval -1
+			# One address: the client as Caddy sees it. Caddy believes X-Forwarded-For only from
+			# HOMELABUI_TRUSTED_PROXIES, so a client cannot hand the backend a made-up address.
+			header_up X-Forwarded-For {client_ip}
 		}
 	}
 
@@ -54,6 +72,10 @@
 # Inside the Docker network only (the port is not published): the backend reads the root certificate here to hand it
 # to agents. Only the certificate, never the key, which is why the backend does not get Caddy's data volume.
 http://:8081 {
+	# Health check of the container itself.
+	handle /healthz {
+		respond "ok"
+	}
 	handle /ca.crt {
 		root * /data/caddy/pki/authorities/local
 		rewrite * /root.crt

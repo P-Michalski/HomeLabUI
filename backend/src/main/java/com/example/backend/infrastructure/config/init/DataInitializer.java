@@ -7,11 +7,14 @@ import com.example.backend.domain.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+/**
+ * Makes the built-in administrator when the database has no users yet. Its credentials are fixed
+ * ({@link DefaultAdmin}); the first sign-in has to replace them before the account can do anything else.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -19,38 +22,26 @@ public class DataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.admin.default-username}")
-    private String adminUsername;
-
-    @Value("${app.admin.default-email}")
-    private String adminEmail;
-
-    @Value("${app.admin.default-password}")
-    private String defaultAdminPassword;
-
     @Override
     @Transactional
     public void run(String... args) {
-        if (userRepository.count() == 0) {
-            log.info("Database is empty. Creating default initial admin user...");
-
-            User admin = User.builder()
-                    .username(adminUsername)
-                    .email(adminEmail)
-                    .password(passwordEncoder.encode(defaultAdminPassword))
-                    .firstName("System")
-                    .lastName("Administrator")
-                    .role(Role.ADMIN)
-                    .provider(AuthProvider.LOCAL)
-                    .enabled(true)
-                    .locked(false)
-                    .build();
-
-            userRepository.save(admin);
-            log.info("Default admin user created successfully.");
-            log.warn("PLEASE CHANGE THE DEFAULT ADMINISTRATOR PASSWORD UPON FIRST LOGIN.");
-        } else {
+        if (userRepository.count() > 0) {
             log.debug("Database is already seeded with users. Skipping initialization.");
+            return;
         }
+        userRepository.save(User.builder()
+                .username(DefaultAdmin.USERNAME)
+                .email(DefaultAdmin.EMAIL)
+                .password(passwordEncoder.encode(DefaultAdmin.PASSWORD))
+                .firstName("System")
+                .lastName("Administrator")
+                .role(Role.ADMIN)
+                .provider(AuthProvider.LOCAL)
+                .enabled(true)
+                .locked(false)
+                .credentialsChangeRequired(true)
+                .build());
+        log.warn("Created the built-in administrator '{}' with the default password from the documentation. "
+                + "Sign in now: the first sign-in sets your own login, e-mail and password.", DefaultAdmin.USERNAME);
     }
 }

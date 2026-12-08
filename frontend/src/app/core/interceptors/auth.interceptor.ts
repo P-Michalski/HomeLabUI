@@ -26,6 +26,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthUrl) {
         return handle401Error(authReq, next, authService);
       }
+      // The built-in administrator still has the first-start credentials: the server allows nothing else until
+      // they are replaced.
+      if (error instanceof HttpErrorResponse && error.status === 403 && error.error?.error === 'CREDENTIALS_CHANGE_REQUIRED'
+        && !router.url.startsWith('/setup-account')) {
+        router.navigate(['/setup-account']);
+      }
       // An administrator requires two-step login and the account has none yet: the server allows only the
       // security settings until it is set up.
       if (error instanceof HttpErrorResponse && error.status === 403 && error.error?.error === 'TWO_STEP_SETUP_REQUIRED'

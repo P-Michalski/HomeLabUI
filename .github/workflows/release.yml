@@ -46,9 +46,6 @@ jobs:
           POSTGRES_PASSWORD: release-test
           JWT_SECRET: cmVsZWFzZS10ZXN0LXNlY3JldC1vZi1hdC1sZWFzdC0zMi1ieXRlcw==
           ENCRYPTION_KEY: release-test-key-of-32-chars-ok!
-          ADMIN_DEFAULT_USERNAME: admin
-          ADMIN_DEFAULT_EMAIL: admin@example.com
-          ADMIN_DEFAULT_PASSWORD: ReleaseTest1234!
         run: mvn -B -q test
 
       - uses: actions/setup-node@v4
@@ -79,6 +76,7 @@ jobs:
               -o ../dist/homelabui-agent-linux-$arch .)
           done
           cp deploy/install.sh deploy/proxmox-lxc.sh deploy/compose.yaml dist/
+          cp deploy/.env.example dist/homelabui.env.example
           (cd dist && sha256sum -- * > SHA256SUMS)
 
       - name: GitHub release

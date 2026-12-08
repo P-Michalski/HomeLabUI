@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Ustaw swoje konto administratora",
+  INTRO: "Zalogowano się domyślnymi danymi z dokumentacji. Ustaw własny login, adres e-mail i hasło – domyślne przestaną działać.",
+  USERNAME: "Login",
+  EMAIL: "Adres e-mail",
+  PASSWORD: "Nowe hasło",
+  CONFIRM: "Powtórz hasło",
+  PASSWORD_RULES: "Co najmniej 8 znaków, w tym wielka i mała litera, cyfra oraz jeden ze znaków @$!%*?&.",
+  MISMATCH: "Hasła nie są identyczne.",
+  SUBMIT: "Zapisz i przejdź dalej",
+  LOGOUT: "Wyloguj",
+  ERR_DEFAULT_USERNAME: "Wybierz login inny niż domyślny.",
+  ERR_DEFAULT_EMAIL: "Podaj własny adres e-mail.",
+  ERR_DEFAULT_PASSWORD: "Wybierz hasło inne niż domyślne.",
+  ERR_USERNAME_TAKEN: "Ten login ma już inne konto.",
+  ERR_EMAIL_TAKEN: "Ten adres e-mail ma już inne konto.",
+};

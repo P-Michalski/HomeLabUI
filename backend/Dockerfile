@@ -2,7 +2,9 @@
 #   docker build -f backend/Dockerfile .
 
 # The agent for 64-bit Intel/AMD and ARM hosts; one static program each, tested first.
-FROM golang:1.23-alpine AS agent
+# Build stages run on the build machine's own platform: the agent is cross-compiled and the jar runs anywhere,
+# so a multi-platform image does not compile under emulation.
+FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS agent
 WORKDIR /src
 COPY agent/ .
 ARG AGENT_VERSION=dev
@@ -13,7 +15,7 @@ RUN go vet ./... && go test ./... \
     done \
  && echo "$AGENT_VERSION" > /out/VERSION
 
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
 # Dependencies first, so a change in the code does not download them again.
 COPY backend/pom.xml .
@@ -33,6 +35,7 @@ USER homelabui
 EXPOSE 8080
 # Leave room in the container's memory limit for threads and native memory.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+# Healthy only when Spring Boot says so (database reachable, migrations done), not merely when the port is open.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-  CMD bash -c '</dev/tcp/127.0.0.1/8080' || exit 1
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && grep -q "\"UP\"" <&3' || exit 1
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

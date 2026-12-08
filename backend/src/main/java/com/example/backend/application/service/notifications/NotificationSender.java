@@ -3,10 +3,8 @@ package com.example.backend.application.service.notifications;
 import com.example.backend.domain.notifications.NotificationChannel;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
+import com.example.backend.application.service.mail.MailSettingsService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -45,23 +43,17 @@ public class NotificationSender {
 
     private final HttpClient http;
     private final JsonMapper jsonMapper;
-    private final ObjectProvider<JavaMailSender> mailSender;
-
-    @Value("${app.mail.from:noreply@homelabui.local}")
-    private String mailFrom;
-
-    @Value("${spring.mail.host:}")
-    private String mailHost = "";
+    private final MailSettingsService mail;
 
     @Autowired
-    public NotificationSender(JsonMapper jsonMapper, ObjectProvider<JavaMailSender> mailSender) {
-        this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NORMAL).build(), jsonMapper, mailSender);
+    public NotificationSender(JsonMapper jsonMapper, MailSettingsService mail) {
+        this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NORMAL).build(), jsonMapper, mail);
     }
 
-    NotificationSender(HttpClient http, JsonMapper jsonMapper, ObjectProvider<JavaMailSender> mailSender) {
+    NotificationSender(HttpClient http, JsonMapper jsonMapper, MailSettingsService mail) {
         this.http = http;
         this.jsonMapper = jsonMapper;
-        this.mailSender = mailSender;
+        this.mail = mail;
     }
 
     public void send(NotificationChannel channel, Message message) {
@@ -159,16 +151,16 @@ public class NotificationSender {
     }
 
     private void email(NotificationChannel channel, Message message) {
-        JavaMailSender sender = mailSender.getIfAvailable();
-        if (sender == null || mailHost == null || mailHost.isBlank()) throw new SendException("E-mail is not set up on the server (MAIL_HOST and the other MAIL_ settings).");
+        MailSettingsService.ConfiguredSender sender = mail.sender().orElseThrow(() ->
+                new SendException("E-mail is not set up. An administrator sets up the mail server under Notifications."));
+        String to = required(channel.getTarget(), "An e-mail address is needed.");
         try {
-            MimeMessage mail = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mail, false, "UTF-8");
-            helper.setTo(required(channel.getTarget(), "An e-mail address is needed."));
-            helper.setFrom(mailFrom);
+            MimeMessage email = sender.sender().createMimeMessage();
+            MimeMessageHelper helper = sender.start(email, false);
+            helper.setTo(to);
             helper.setSubject(message.title());
             helper.setText(message.text() + (message.link() == null ? "" : "\n\n" + message.link()));
-            sender.send(mail);
+            sender.sender().send(email);
         } catch (Exception e) {
             log.debug("E-mail notification failed", e);
             throw new SendException("The e-mail could not be sent: " + e.getMessage());

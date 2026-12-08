@@ -4,10 +4,10 @@ import com.example.backend.api.utils.CookieService;
 import com.example.backend.application.dto.auth.*;
 import com.example.backend.application.dto.user.admin.AdminUserDtos.InvitationInfo;
 import com.example.backend.application.service.AuthService;
+import com.example.backend.application.service.EmailService;
 import com.example.backend.application.service.InvitationService;
 import com.example.backend.application.service.PasskeyService;
 import com.example.backend.application.service.UserService;
-import com.example.backend.infrastructure.security.oauth2.OAuthProviders;
 import com.example.backend.infrastructure.security.service.ClientInfoProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -15,8 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -28,7 +26,7 @@ public class AuthController {
     private final CookieService cookieService;
     private final InvitationService invitations;
     private final PasskeyService passkeyService;
-    private final OAuthProviders oauthProviders;
+    private final EmailService emailService;
 
     private ResponseEntity<AuthResponse> buildResponseWithCookie(AuthResponse response) {
         return ResponseEntity.ok()
@@ -65,35 +63,16 @@ public class AuthController {
         return buildResponseWithCookie(authService.loginWithPasskey(request.challengeId(), request.credential(), clientInfo.of(http)));
     }
 
-    /** Finishes a GitHub or Google sign-in with the one-time code from the redirect. */
-    @PostMapping("/oauth2/exchange")
-    public ResponseEntity<AuthResponse> exchangeOAuthCode(@Valid @RequestBody OAuthExchangeRequest request, HttpServletRequest http) {
-        AuthResponse response = authService.exchangeOAuthCode(request.code(), request.mfaCode(), clientInfo.of(http));
-        return response.isMfaRequired() ? ResponseEntity.ok(response) : buildResponseWithCookie(response);
-    }
-
-    /** The providers the sign-in page offers, such as "github" and "google"; empty when none is set up. */
-    @GetMapping("/providers")
-    public List<String> providers() {
-        return oauthProviders.names();
-    }
-
     /** What the sign-up page shows about an invitation link; 400 when the link does not work. */
     @GetMapping("/invitations/{token}")
     public InvitationInfo invitation(@PathVariable String token) {
         return invitations.describe(token);
     }
 
-    /**
-     * Starts a GitHub or Google sign-up from an invitation: the token goes into a short-lived cookie, which the
-     * sign-in's success handler reads when the provider sends the browser back.
-     */
-    @PostMapping("/invitations/{token}/oauth")
-    public ResponseEntity<Void> startOAuthSignUp(@PathVariable String token) {
-        invitations.describe(token);
-        return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, cookieService.createInvitationCookie(token).toString())
-                .build();
+    /** What the sign-in page may offer before anyone signs in. */
+    @GetMapping("/features")
+    public java.util.Map<String, Boolean> features() {
+        return java.util.Map.of("passwordResetByEmail", emailService.available());
     }
 
     @PostMapping("/logout")

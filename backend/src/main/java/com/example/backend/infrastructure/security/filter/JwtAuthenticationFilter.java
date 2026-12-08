@@ -40,6 +40,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return path != null && TWO_STEP_SETUP_PATHS.matcher(path).matches();
     }
 
+    /** What an account that still has the first-start credentials may reach: reading itself and replacing them. */
+    private static final Pattern CREDENTIALS_CHANGE_PATHS = Pattern.compile(
+            "^/api/(auth/.*|users/me|users/me/(theme|initial-credentials))$");
+
+    static boolean allowedDuringCredentialsChange(String path) {
+        return path != null && CREDENTIALS_CHANGE_PATHS.matcher(path).matches();
+    }
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -94,6 +102,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new WebAuthenticationDetailsSource().buildDetails(request)
                 );
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+                // The built-in administrator still has the well-known first-start credentials: only replacing them works.
+                if (userDetails instanceof User user && user.isCredentialsChangeRequired()
+                        && !allowedDuringCredentialsChange(request.getRequestURI())) {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\": \"CREDENTIALS_CHANGE_REQUIRED\"}");
+                    return;
+                }
                 // An administrator requires two-step login and the account has none yet: only its own settings work.
                 if (userDetails instanceof User user && user.needsTwoStepSetup() && !allowedDuringTwoStepSetup(request.getRequestURI())) {
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);

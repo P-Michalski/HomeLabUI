@@ -1,0 +1,17 @@
+export default {
+  HEADER: "Configura il tuo account amministratore",
+  INTRO: "Hai effettuato l’accesso con le credenziali predefinite della documentazione. Scegli nome utente, e-mail e password tuoi: quelli predefiniti smetteranno di funzionare.",
+  USERNAME: "Nome utente",
+  EMAIL: "Indirizzo e-mail",
+  PASSWORD: "Nuova password",
+  CONFIRM: "Ripeti la password",
+  PASSWORD_RULES: "Almeno 8 caratteri con una maiuscola, una minuscola, una cifra e uno tra @$!%*?&.",
+  MISMATCH: "Le password non coincidono.",
+  SUBMIT: "Salva e continua",
+  LOGOUT: "Esci",
+  ERR_DEFAULT_USERNAME: "Scegli un nome utente diverso da quello predefinito.",
+  ERR_DEFAULT_EMAIL: "Inserisci il tuo indirizzo e-mail.",
+  ERR_DEFAULT_PASSWORD: "Scegli una password diversa da quella predefinita.",
+  ERR_USERNAME_TAKEN: "Questo nome utente è già usato da un altro account.",
+  ERR_EMAIL_TAKEN: "Questo indirizzo e-mail è già usato da un altro account.",
+};

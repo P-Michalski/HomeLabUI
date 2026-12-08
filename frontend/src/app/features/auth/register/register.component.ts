@@ -1,6 +1,4 @@
-import {environment} from '../../../../environments/environment';
 import {Component, inject, OnInit, signal} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {CommonModule} from '@angular/common';
 import {ActivatedRoute, Router, RouterModule} from '@angular/router';
@@ -8,7 +6,6 @@ import {CardModule} from 'primeng/card';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
-import {DividerModule} from 'primeng/divider';
 import {MessageModule} from 'primeng/message';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {passwordMatchValidator} from '../../../shared/validators/password-match.validator';
@@ -29,7 +26,6 @@ import {widgetLocale} from '../../../core/i18n/widget-text';
     ButtonModule,
     InputTextModule,
     PasswordModule,
-    DividerModule,
     MessageModule,
     LanguagePickerComponent,
     FloatLabelModule,
@@ -40,7 +36,7 @@ import {widgetLocale} from '../../../core/i18n/widget-text';
 })
 /**
  * Sign-up from an invitation link (/register?invite=...). Without a working invitation the page only explains that
- * an administrator makes accounts; with one, it signs up with a password or with GitHub or Google.
+ * an administrator makes accounts; with one, it signs up with a login and password.
  */
 export class RegisterComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -50,8 +46,6 @@ export class RegisterComponent implements OnInit {
   private invitations = inject(UserAdminService);
 
   /** checking, no invitation in the address, a link that does not work, or a usable invitation. */
-  /** Only the providers the server has set up get a button. */
-  public providers = toSignal(this.authService.signInProviders, {initialValue: [] as string[]});
   public state = signal<'checking' | 'none' | 'invalid' | 'ready'>('checking');
   public invitation = signal<InvitationInfo | null>(null);
   private token: string | null = null;
@@ -134,24 +128,4 @@ export class RegisterComponent implements OnInit {
     });
   }
 
-  /** The invitation goes into a short cookie first, so the provider's sign-in can make the account with it. */
-  private signUpWith(provider: 'github' | 'google') {
-    if (!this.token) return;
-    this.isLoading.set(true);
-    this.invitations.startProviderSignUp(this.token).subscribe({
-      next: () => window.location.href = `${environment.backendUrl}/oauth2/authorization/${provider}`,
-      error: () => {
-        this.isLoading.set(false);
-        this.state.set('invalid');
-      },
-    });
-  }
-
-  public loginWithGithub() {
-    this.signUpWith('github');
-  }
-
-  public loginWithGoogle() {
-    this.signUpWith('google');
-  }
 }

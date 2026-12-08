@@ -13,7 +13,7 @@
 #   STORAGE   storage for the disk (default: the first one that holds containers)
 #   BRIDGE    network bridge (default: vmbr0)
 #   IP        "dhcp" (default) or an address with prefix such as 192.168.1.50/24, then also GATEWAY
-#   HOMELABUI_HOST, HOMELABUI_REF, HOMELABUI_SOURCE, HOMELABUI_TLS  are passed on to install.sh
+#   HOMELABUI_HOST, HOMELABUI_REF, HOMELABUI_SOURCE, HOMELABUI_TLS, HOMELABUI_TRUSTED_PROXIES  are passed on to install.sh
 #   HOMELABUI_ARCHIVE  a .tar.gz of the repository on this node (git archive --format=tar.gz HEAD), installed
 #                      and built from instead of downloading from GitHub: for a private copy or no internet
 set -euo pipefail
@@ -74,7 +74,8 @@ pct exec "$CTID" -- bash -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractiv
 
 say "Installing HomeLabUI in the container"
 # Only a ref someone asked for is passed on; otherwise the installer picks the newest release.
-settings=(HOMELABUI_REPO="$REPO" HOMELABUI_REF="${HOMELABUI_REF:-}" HOMELABUI_HOST="${HOMELABUI_HOST:-}" HOMELABUI_TLS="${HOMELABUI_TLS:-internal}")
+settings=(HOMELABUI_REPO="$REPO" HOMELABUI_REF="${HOMELABUI_REF:-}" HOMELABUI_HOST="${HOMELABUI_HOST:-}" HOMELABUI_TLS="${HOMELABUI_TLS:-internal}"
+  HOMELABUI_TRUSTED_PROXIES="${HOMELABUI_TRUSTED_PROXIES:-}")
 if [ -n "${HOMELABUI_ARCHIVE:-}" ]; then
   [ -f "$HOMELABUI_ARCHIVE" ] || fail "$HOMELABUI_ARCHIVE was not found."
   pct push "$CTID" "$HOMELABUI_ARCHIVE" /tmp/homelabui-src.tar.gz
