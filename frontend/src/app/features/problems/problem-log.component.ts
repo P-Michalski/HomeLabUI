@@ -54,6 +54,9 @@ export class ProblemLogComponent implements OnInit, OnDestroy {
     this.loadHistory();
     // /problems?tab=notifications opens a tab directly.
     const tab = this.route.snapshot.queryParamMap.get('tab');
+    // Other pages link here with a search, such as the Agents page with an agent's name.
+    const search = this.route.snapshot.queryParamMap.get('q');
+    if (search) this.filter.set(search);
     // Notifications used to be a tab here; they have their own page now.
     if (tab === 'notifications') this.router.navigate(['/notifications'], {replaceUrl: true});
     else if (tab && TABS.includes(tab as Tab)) this.show(tab as Tab);

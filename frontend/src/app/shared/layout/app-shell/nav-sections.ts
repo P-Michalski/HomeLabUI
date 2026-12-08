@@ -47,6 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {path: '/options', icon: 'pi pi-sliders-h', label: 'APP.MENU.APPEARANCE'},
       {path: '/security', icon: 'pi pi-shield', label: 'APP.MENU.SECURITY_PAGE'},
       {path: '/users', icon: 'pi pi-users', label: 'APP.MENU.USERS', adminOnly: true, tour: 'users'},
+      {path: '/agents', icon: 'pi pi-desktop', label: 'APP.MENU.AGENTS', adminOnly: true},
       {path: '/plugins', icon: 'pi pi-th-large', label: 'APP.MENU.PLUGINS', adminOnly: true},
       {path: '/secrets', icon: 'pi pi-key', label: 'APP.MENU.SECRETS', adminOnly: true},
       {path: '/backup', icon: 'pi pi-database', label: 'APP.MENU.BACKUP', adminOnly: true},

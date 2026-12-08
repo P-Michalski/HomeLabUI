@@ -1,5 +1,6 @@
 import {environment} from '../../../../environments/environment';
 import {Component, inject, OnInit, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {CommonModule} from '@angular/common';
 import {ActivatedRoute, Router, RouterModule} from '@angular/router';
@@ -49,6 +50,8 @@ export class RegisterComponent implements OnInit {
   private invitations = inject(UserAdminService);
 
   /** checking, no invitation in the address, a link that does not work, or a usable invitation. */
+  /** Only the providers the server has set up get a button. */
+  public providers = toSignal(this.authService.signInProviders, {initialValue: [] as string[]});
   public state = signal<'checking' | 'none' | 'invalid' | 'ready'>('checking');
   public invitation = signal<InvitationInfo | null>(null);
   private token: string | null = null;

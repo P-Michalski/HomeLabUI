@@ -1,7 +1,7 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {HttpClient} from '@angular/common/http';
-import {Observable, of, tap, map, switchMap} from 'rxjs';
+import {Observable, of, tap, map, switchMap, catchError, shareReplay} from 'rxjs';
 import {
   AuthResponse,
   ForgotPasswordRequest,
@@ -23,6 +23,12 @@ export class AuthService {
   private usersUrl = `${environment.apiUrl}/users`;
   public isAuthenticated = signal<boolean>(this.hasToken());
   public currentUser = signal<UserResponse | null>(null);
+
+  /** GitHub and Google sign-in the server has set up, asked once per page load; empty when there is none. */
+  public readonly signInProviders: Observable<string[]> = this.http.get<string[]>(`${environment.apiUrl}/auth/providers`).pipe(
+    catchError(() => of([])),
+    shareReplay(1),
+  );
 
   constructor() {
   }

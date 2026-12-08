@@ -16,6 +16,7 @@ import {TourService} from '../../../core/services/tour.service';
 import {NAV_SECTIONS, NavItem} from './nav-sections';
 import {CommandPaletteComponent} from '../../components/command-palette/command-palette.component';
 import {CommandPaletteTriggerComponent} from '../../components/command-palette/command-palette-trigger.component';
+import {VersionService} from '../../../core/services/version.service';
 
 /**
  * The frame around every signed-in page: a side navigation with the dashboards and the other pages, which folds to
@@ -34,11 +35,13 @@ export class AppShellComponent implements OnInit {
   readonly problems = inject(ProblemsService);
   private auth = inject(AuthService);
   readonly languages = inject(LanguageService);
+  readonly version = inject(VersionService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private tour = inject(TourService);
 
   constructor() {
+    this.version.load();
     // The tour opens once, after the first sign-in, on the dashboard (where most of what it shows is) and never in
     // kiosk mode. A short wait lets the board and the navigation render first.
     effect(() => {
@@ -53,6 +56,7 @@ export class AppShellComponent implements OnInit {
   readonly boards = this.dashboards.boards;
   readonly activeBoardId = this.dashboards.activeDashboardId;
   private readonly isAdmin = computed(() => this.auth.currentUser()?.role === 'ADMIN');
+  readonly isAdminUser = this.isAdmin;
   readonly sections = computed(() => NAV_SECTIONS.map(section => ({
     ...section,
     items: section.items.filter(item => !item.adminOnly || this.isAdmin()),
