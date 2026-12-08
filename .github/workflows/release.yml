@@ -48,7 +48,7 @@ jobs:
           ENCRYPTION_KEY: release-test-key-of-32-chars-ok!
         run: mvn -B -q test
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
