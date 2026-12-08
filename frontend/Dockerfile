@@ -1,7 +1,7 @@
 # The web server: the built Angular app served by Caddy, which also terminates HTTPS and forwards the API
 # to the backend container.
 # The bundle is the same for every platform, so it is built on the build machine's own one.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
