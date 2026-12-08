@@ -109,6 +109,13 @@
               <p-password formControlName="headerValue" [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.API_KEY_VALUE') | translate" [toggleMask]="true"
                           [feedback]="false" class="w-full [&>input]:w-full"></p-password>
             </div>
+            @if (takesGithubToken) {
+              <div class="w-full">
+                <p-password formControlName="token" [placeholder]="secretPlaceholder('APP.INTEGRATION_FORM.GITHUB_TOKEN') | translate" [toggleMask]="true"
+                            [feedback]="false" class="w-full [&>input]:w-full"></p-password>
+                <small class="text-gray-500">{{ 'APP.INTEGRATION_FORM.GITHUB_TOKEN_HINT' | translate }}</small>
+              </div>
+            }
           </div>
         }
 

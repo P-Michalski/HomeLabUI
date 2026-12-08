@@ -71,6 +71,11 @@ const NOUNS: Record<string, Forms> = {
   'snapshot': ['snapshot', 'snapshoty', 'snapshotów'],
   'group': ['grupa', 'grupy', 'grup'],
   'client': ['klient', 'klienci', 'klientów'],
+  'computer': ['komputer', 'komputery', 'komputerów'],
+  'cloud sandbox': ['piaskownica w chmurze', 'piaskownice w chmurze', 'piaskownic w chmurze'],
+  'file': ['plik', 'pliki', 'plików'],
+  'changed file': ['zmieniony plik', 'zmienione pliki', 'zmienionych plików'],
+  'turn': ['tura', 'tury', 'tur'],
 };
 const PLURAL_NOUNS: Record<string, string> = {
   'PRs': 'PR', 'containers': 'container', 'feeds': 'feed', 'folders': 'folder', 'grabs': 'grab', 'indexers': 'indexer',
@@ -80,6 +85,7 @@ const PLURAL_NOUNS: Record<string, string> = {
   'workflows': 'workflow', 'movies': 'movie', 'artists': 'artist', 'hosts': 'host', 'users': 'user', 'address rules': 'address rule',
   'cores': 'core', 'comments': 'comment', 'photos': 'photo', 'videos': 'video', 'errors': 'error', 'days': 'day', 'CPUs': 'CPU',
   'devices': 'device', 'ports': 'port', 'tests': 'test', 'disks': 'disk', 'snapshots': 'snapshot', 'groups': 'group', 'clients': 'client',
+  'computers': 'computer', 'cloud sandboxes': 'cloud sandbox', 'files': 'file', 'changed files': 'changed file', 'turns': 'turn',
 };
 
 /** "5 running" reads badly with Polish grammar, so these become "działa: 5". */
@@ -101,6 +107,16 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
     if (m[2] === 'days left') return `zostało dni: ${m[1]}`;
     return null;
   }],
+  // Google Antigravity
+  [/^Used (\d{2} [A-Z][a-z]{2}, \d{2}:\d{2})$/, m => `Używane ${m[1]}`],
+  [/^Created (\d{2} [A-Z][a-z]{2}, \d{2}:\d{2})$/, m => `Utworzone ${m[1]}`],
+  [/^Stop the agent working on (.+)\?$/, m => `Zatrzymać agenta pracującego nad ${m[1]}?`],
+  [/^Accept the work on (.+)\?$/, m => `Zaakceptować pracę nad ${m[1]}?`],
+  [/^Reject the work on (.+)\?$/, m => `Odrzucić pracę nad ${m[1]}?`],
+  [/^Remove (.+)\? Its cloud sandbox and the files in it are deleted\.$/, m => `Usunąć ${m[1]}? Jego piaskownica w chmurze i pliki w niej zostaną usunięte.`],
+  [/^Remove (.+) from the list\? The files on the computer stay\.$/, m => `Usunąć ${m[1]} z listy? Pliki na komputerze zostaną.`],
+  [/^Disconnect (.+)\? Its key stops working and local tasks cannot use it any more\.$/, m => `Odłączyć ${m[1]}? Jego klucz przestanie działać i zadania lokalne nie będą mogły go używać.`],
+  [/^Delete the sandbox of (.+)\? Its files are gone afterwards\.$/, m => `Usunąć piaskownicę zadania ${m[1]}? Jej pliki znikną.`],
   [/^(\d+) of (\d+) queues working$/, m => `pracujące kolejki: ${m[1]} z ${m[2]}`],
   [/^(\d+) of (\d+) up$/, m => `działa: ${m[1]} z ${m[2]}`],
   [/^(\d+)% battery$/, m => `bateria ${m[1]}%`],

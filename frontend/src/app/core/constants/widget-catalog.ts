@@ -2914,6 +2914,53 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     description: 'Scheduled maintenance, overdue tasks first.'
   },
   {
+    type: WidgetType.ANTIGRAVITY_OVERVIEW,
+    integrationType: IntegrationType.ANTIGRAVITY,
+    name: 'Agents Overview',
+    category: 'AI Agents',
+    defaultWidth: 12,
+    defaultHeight: 3,
+    dataView: 'overview',
+    description: 'Tasks that run, wait for an answer, wait for review or failed, connected computers and tokens used.'
+  },
+  {
+    type: WidgetType.ANTIGRAVITY_NEW_TASK,
+    integrationType: IntegrationType.ANTIGRAVITY,
+    name: 'New Agent Task',
+    category: 'AI Agents',
+    defaultWidth: 8,
+    defaultHeight: 12,
+    description: 'Gives a task to an Antigravity agent: in the cloud on a GitHub repository or on a local project, with the model, budget and network.'
+  },
+  {
+    type: WidgetType.ANTIGRAVITY_TASKS,
+    integrationType: IntegrationType.ANTIGRAVITY,
+    name: 'Agent Tasks',
+    category: 'AI Agents',
+    defaultWidth: 10,
+    defaultHeight: 9,
+    description: 'Every task with its state and what the agent did. Open one to read its summary, answer the agent, stop it or review it.'
+  },
+  {
+    type: WidgetType.ANTIGRAVITY_REVIEW,
+    integrationType: IntegrationType.ANTIGRAVITY,
+    name: 'Ready for Review',
+    category: 'AI Agents',
+    defaultWidth: 10,
+    defaultHeight: 6,
+    description: 'Finished work to accept or reject, stopped work and questions of the agent.'
+  },
+  {
+    type: WidgetType.ANTIGRAVITY_ENVIRONMENTS,
+    integrationType: IntegrationType.ANTIGRAVITY,
+    name: 'Sandboxes and Computers',
+    category: 'AI Agents',
+    defaultWidth: 12,
+    defaultHeight: 5,
+    dataView: 'environments',
+    description: 'Cloud sandboxes of the tasks and the computers connected for local work, with their state and size.'
+  },
+  {
     type: WidgetType.AGENT_OVERVIEW,
     integrationType: IntegrationType.AGENT,
     name: 'Overview',

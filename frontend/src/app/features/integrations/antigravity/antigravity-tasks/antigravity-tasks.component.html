@@ -1,0 +1,174 @@
+@if (loadFailed()) {
+  <app-widget-error service="Google Antigravity" [error]="loadError()" [widgetId]="widgetId()" (retry)="retry()"></app-widget-error>
+} @else if (data(); as all) {
+  @if (open(); as task) {
+    <!-- One task: what the agent did and what can be done next. -->
+    <div class="flex h-full flex-col gap-2 overflow-auto p-1 text-sm">
+      <div class="flex shrink-0 items-start gap-2">
+        <button type="button" class="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-gray-500 hover:bg-gray-100"
+                [attr.aria-label]="'Back to the list' | wt" [title]="'Back to the list' | wt" (click)="back()">
+          <i class="pi pi-arrow-left text-xs"></i>
+        </button>
+        <div class="min-w-0 flex-1">
+          <div class="truncate font-semibold text-gray-800" [title]="task.title">{{ task.title }}</div>
+          <div class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+            <span class="flex items-center gap-1">
+              <span class="h-2 w-2 rounded-full" [class]="look[task.state].dot"></span>{{ look[task.state].label | wt }}
+            </span>
+            <span><i class="pi text-[10px]" [class]="task.location === 'LOCAL' ? 'pi-desktop' : 'pi-github'"></i> {{ where(task) }}</span>
+            <span>{{ task.model ?? ('Agent default' | wt) }}</span>
+            @if (task.totalTokens) {
+              <span>{{ tokens(task.totalTokens) }} {{ 'tokens' | wt }}</span>
+            }
+          </div>
+        </div>
+        @if (task.pullRequestUrl) {
+          <a class="flex shrink-0 items-center gap-1 rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-700 no-underline hover:bg-gray-50"
+             [href]="task.pullRequestUrl" target="_blank" rel="noopener noreferrer">
+            <i class="pi pi-github text-xs"></i>{{ 'Pull request' | wt }}
+          </a>
+        }
+      </div>
+
+      <div class="shrink-0 text-xs text-gray-500">
+        {{ 'Started' | wt }} {{ date(task.created) | wt }}@if (task.createdBy) { · {{ task.createdBy }}}
+        @if (task.finished) { · {{ 'Finished' | wt }} {{ date(task.finished) | wt }}}
+        @if (task.turns > 1) { · {{ task.turns + ' turns' | wt }}}
+      </div>
+
+      @if (task.error) {
+        <div class="shrink-0 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700">{{ task.error }}</div>
+      }
+
+      <section class="shrink-0">
+        <button type="button" class="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs font-semibold text-gray-600"
+                [attr.aria-expanded]="showPrompt()" (click)="showPrompt.set(!showPrompt())">
+          <i class="pi text-[10px]" [class]="showPrompt() ? 'pi-chevron-down' : 'pi-chevron-right'"></i>{{ 'Task' | wt }}
+        </button>
+        @if (showPrompt()) {
+          <p class="m-0 mt-1 whitespace-pre-wrap rounded bg-gray-50 p-2 text-xs text-gray-700">{{ task.prompt }}</p>
+        }
+      </section>
+
+      @if (task.output) {
+        <section class="shrink-0">
+          <div class="text-xs font-semibold text-gray-600">{{ 'Summary of the agent' | wt }}</div>
+          <p class="m-0 mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded border border-gray-200 p-2 text-xs text-gray-800">{{ task.output }}</p>
+        </section>
+      } @else if (active(task)) {
+        <div class="flex shrink-0 items-center gap-2 text-xs text-gray-500"><i class="pi pi-spin pi-spinner text-xs"></i>{{ 'The agent is working. Its summary appears here when it is done.' | wt }}</div>
+      }
+
+      @if (task.files.length) {
+        <section class="shrink-0">
+          <div class="text-xs font-semibold text-gray-600">{{ task.files.length + (task.files.length === 1 ? ' changed file' : ' changed files') | wt }}</div>
+          <ul class="m-0 mt-1 flex list-none flex-col gap-0.5 p-0">
+            @for (file of task.files; track file) {
+              <li class="truncate font-mono text-[11px] text-gray-700" [title]="file"><i class="pi pi-pencil mr-1 text-[10px] text-gray-400"></i>{{ file }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (task.activity.length) {
+        <section class="shrink-0">
+          <div class="text-xs font-semibold text-gray-600">{{ 'Newest steps' | wt }}</div>
+          <ol class="m-0 mt-1 flex list-none flex-col gap-0.5 p-0">
+            @for (step of task.activity; track $index) {
+              <li class="flex items-start gap-1.5 text-[11px]" [class]="step.error ? 'text-red-600' : 'text-gray-600'">
+                <i class="pi mt-0.5 text-[10px]" [class]="icons[step.kind] ?? 'pi-circle'"></i>
+                <span class="min-w-0 flex-1 break-words" [class.font-mono]="step.kind === 'command' || step.kind === 'edit' || step.kind === 'read'">{{ step.text }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+      @if (canAct()) {
+        <div class="mt-auto flex shrink-0 flex-col gap-2 border-t border-gray-100 pt-2">
+          @if (canReply(task)) {
+            <textarea class="w-full resize-none rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-800 focus:border-blue-500 focus:outline-none"
+                      rows="2" maxlength="20000" [placeholder]="replyPlaceholder(task) | wt" [attr.aria-label]="replyLabel(task) | wt"
+                      [value]="reply()" (input)="reply.set(value($event))"></textarea>
+          }
+          @if (actionError()) {
+            <div class="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700" role="alert">{{ actionError() | wt }}</div>
+          }
+          @if (pending(); as question) {
+            <div class="flex flex-wrap items-center gap-2 rounded border border-gray-200 bg-white p-2 text-xs shadow-sm" role="alertdialog" [attr.aria-label]="question.question | wt">
+              <span class="min-w-0 flex-1">{{ question.question | wt }}</span>
+              <button type="button" class="cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 hover:bg-gray-50" (click)="pending.set(null)">{{ 'Cancel' | wt }}</button>
+              <button type="button" class="cursor-pointer rounded border-0 px-2 py-1 text-white disabled:opacity-60"
+                      [class]="question.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'"
+                      [disabled]="busy()" (click)="confirm(task)">{{ (busy() ? 'Working…' : question.label) | wt }}</button>
+            </div>
+          } @else {
+            <div class="flex flex-wrap justify-end gap-2">
+              @if (active(task)) {
+                <button type="button" class="cursor-pointer rounded border border-red-300 bg-white px-2 py-1 text-xs text-red-700 hover:bg-red-50" (click)="ask(task, 'cancel')">
+                  <i class="pi pi-stop-circle text-xs"></i> {{ 'Stop' | wt }}
+                </button>
+              } @else {
+                <button type="button" class="cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-600 hover:bg-gray-50" (click)="ask(task, 'remove')">
+                  <i class="pi pi-trash text-xs"></i> {{ 'Remove' | wt }}
+                </button>
+                @if (finished(task)) {
+                  <button type="button" class="cursor-pointer rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-50" (click)="ask(task, 'reject')">
+                    <i class="pi pi-times text-xs"></i> {{ 'Reject' | wt }}
+                  </button>
+                  <button type="button" class="cursor-pointer rounded border-0 bg-emerald-600 px-2 py-1 text-xs text-white hover:bg-emerald-700" (click)="ask(task, 'accept')">
+                    <i class="pi pi-check text-xs"></i> {{ 'Accept' | wt }}
+                  </button>
+                }
+                <button type="button" class="cursor-pointer rounded border-0 bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
+                        [disabled]="busy() || (!reply().trim() && task.state !== 'STOPPED')" (click)="sendReply(task)">
+                  <i class="pi pi-send text-xs"></i> {{ replyLabel(task) | wt }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="flex h-full flex-col gap-1 overflow-hidden p-1">
+      @if (view() === 'tasks' && all.length) {
+        <div class="flex shrink-0 flex-wrap gap-1" role="tablist" [attr.aria-label]="'Show tasks' | wt">
+          @for (option of filters; track option.value) {
+            <button type="button" role="tab" [attr.aria-selected]="filter() === option.value"
+                    class="cursor-pointer rounded-full border px-2 py-0.5 text-xs"
+                    [class]="filter() === option.value ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'"
+                    (click)="filter.set(option.value)">{{ option.label | wt }} {{ counts()[option.value] }}</button>
+          }
+        </div>
+      }
+      <ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-auto p-0">
+        @for (task of tasks(); track task.id) {
+          <li>
+            <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-1 py-1 text-left text-sm hover:bg-gray-50"
+                    (click)="select(task)">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="look[task.state].dot" [title]="look[task.state].label | wt"></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-gray-800">{{ task.title }}</span>
+                <span class="block truncate text-xs text-gray-400">
+                  <i class="pi text-[10px]" [class]="task.location === 'LOCAL' ? 'pi-desktop' : 'pi-github'"></i> {{ where(task) }}
+                </span>
+              </span>
+              <span class="flex shrink-0 flex-col items-end text-xs">
+                <span [class]="task.state === 'FAILED' ? 'text-red-600' : task.state === 'NEEDS_INPUT' || task.state === 'REVIEW' ? 'font-semibold text-gray-800' : 'text-gray-500'">{{ look[task.state].label | wt }}</span>
+                <span class="text-gray-400">{{ date(task.finished ?? task.updated) | wt }}</span>
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="flex h-full flex-col items-center justify-center gap-1 text-center">
+            <i class="pi text-2xl" [class]="view() === 'review' ? 'pi-check-circle text-green-600' : 'pi-sparkles text-gray-400'"></i>
+            <span class="text-sm text-gray-500">{{ (view() === 'review' ? 'Nothing waits for you' : all.length ? 'No tasks here' : 'No tasks yet. Start one with New Agent Task.') | wt }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+} @else {
+  <div class="flex h-full items-center justify-center text-gray-400"><i class="pi pi-spin pi-spinner text-2xl"></i></div>
+}

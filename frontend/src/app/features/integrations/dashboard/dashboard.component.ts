@@ -57,6 +57,8 @@ import {ProxmoxWidgetComponent} from '../proxmox/proxmox-widget/proxmox-widget.c
 import {ProxmoxDetailWidgetComponent} from '../proxmox/proxmox-detail-widget/proxmox-detail-widget.component';
 import {TrueNasWidgetComponent} from '../truenas/truenas-widget/truenas-widget.component';
 import {DataWidgetComponent} from '../shared/data-widget/data-widget.component';
+import {AntigravityTaskFormComponent} from '../antigravity/antigravity-task-form/antigravity-task-form.component';
+import {AntigravityTasksComponent} from '../antigravity/antigravity-tasks/antigravity-tasks.component';
 import {WidgetDataService, WidgetOption} from '../../../core/services/integrations/widget-data.service';
 import {NewDashboardDialogComponent} from '../new-dashboard-dialog/new-dashboard-dialog.component';
 import {BoardShareDialogComponent} from '../board-share-dialog/board-share-dialog.component';
@@ -130,6 +132,8 @@ import {IconPickerComponent} from '../../../shared/components/icon-picker/icon-p
     ProxmoxDetailWidgetComponent,
     TrueNasWidgetComponent,
     DataWidgetComponent,
+    AntigravityTaskFormComponent,
+    AntigravityTasksComponent,
     ProblemsBarComponent,
     TranslatePipe,
     SelectModule,

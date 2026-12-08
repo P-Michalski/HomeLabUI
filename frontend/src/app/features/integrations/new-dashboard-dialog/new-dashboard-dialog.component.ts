@@ -69,6 +69,7 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   DOCKGE: 'Dockge',
   BAZARR: 'Bazarr',
   HOMEBOX: 'Homebox',
+  ANTIGRAVITY: 'Google Antigravity',
   AGENT: 'Agent',
   PLUGIN: 'Plugin',
   CUSTOM: 'Custom REST API',

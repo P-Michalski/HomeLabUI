@@ -65,6 +65,7 @@ const SECTIONS = {
   'Dockge': ['DOCKGE'],
   'Bazarr': ['BAZARR'],
   'Homebox': ['HOMEBOX'],
+  'Google Antigravity': ['ANTIGRAVITY'],
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],

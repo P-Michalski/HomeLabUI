@@ -80,6 +80,8 @@ export default {
     ADDRESSES_INVALID: "Cada endereço tem de começar por http:// ou https://",
     API_KEY: "Chave de API",
     API_KEY_VALUE: "Valor da chave de API",
+    GITHUB_TOKEN: "Token do GitHub (opcional)",
+    GITHUB_TOKEN_HINT: "Permite que os agentes clonem repositórios privados, enviem um branch e abram pull requests. O proxy de saída da Google adiciona-o aos pedidos dos agentes ao GitHub; o agente nunca o vê.",
     AUTH: "Autenticação",
     BEARER: "Token Bearer (p. ex., eyJhb...)",
     EDIT: "Editar integração",
