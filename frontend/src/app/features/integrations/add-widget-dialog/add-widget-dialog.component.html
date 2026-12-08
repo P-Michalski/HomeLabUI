@@ -8,6 +8,9 @@
       <p>{{ 'APP.ADD_WIDGET.NEED_INTEGRATION' | translate }}</p>
       <p-button [label]="'APP.ADD_WIDGET.ADD_FIRST' | translate" icon="pi pi-plus"
                 (onClick)="openAddIntegration.emit(); close()"></p-button>
+      @for (widget of standaloneWidgets; track widget.type) {
+        <ng-container [ngTemplateOutlet]="standaloneCard" [ngTemplateOutletContext]="{$implicit: widget}"></ng-container>
+      }
     </div>
   } @else {
     <div class="flex h-full flex-col gap-3">
@@ -24,6 +27,9 @@
         </div>
 
         <div class="grid w-full auto-rows-max grid-cols-1 gap-4 overflow-y-auto pr-2 sm:grid-cols-2 md:w-2/3">
+          @for (widget of visibleStandalone(); track widget.type) {
+            <ng-container [ngTemplateOutlet]="standaloneCard" [ngTemplateOutletContext]="{$implicit: widget}"></ng-container>
+          }
           @for (choice of visibleChoices(); track choice.key) {
             <div class="flex flex-col gap-2 rounded-lg border bg-gray-50 p-3 shadow-sm transition hover:shadow-md"
                  [class.col-span-2]="previewKey() === choice.key">
@@ -56,10 +62,30 @@
               </div>
             </div>
           } @empty {
+            @if (visibleStandalone().length === 0) {
             <div class="col-span-full py-10 text-center text-sm text-gray-500">{{ 'APP.ADD_WIDGET.NO_MATCH' | translate: {search: search()} }}</div>
+            }
           }
         </div>
       </div>
     </div>
   }
 </p-dialog>
+
+<ng-template #standaloneCard let-widget>
+  <div class="flex flex-col gap-2 rounded-lg border border-primary bg-gray-50 p-3 text-left shadow-sm transition hover:shadow-md">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex min-w-0 items-center gap-2">
+        <i [class]="widget.icon + ' text-primary'"></i>
+        <div class="min-w-0">
+          <h4 class="m-0 truncate font-bold">{{ widget.name | translate }}</h4>
+          <div class="truncate text-xs text-gray-500">{{ widget.category | translate }}</div>
+        </div>
+      </div>
+      <span class="whitespace-nowrap text-xs text-gray-400">{{ widget.defaultWidth }}×{{ widget.defaultHeight }}</span>
+    </div>
+    <p class="m-0 min-h-10 text-sm text-gray-600">{{ widget.description | translate }}</p>
+    <p-button [label]="'APP.COMMON.ADD' | translate" icon="pi pi-plus" size="small" class="mt-auto" styleClass="w-full"
+              (onClick)="addStandalone(widget)"></p-button>
+  </div>
+</ng-template>

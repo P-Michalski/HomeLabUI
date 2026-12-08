@@ -1,0 +1,40 @@
+@if (shown()) {
+  <div class="as-bar" [style.left.px]="barLeft()" [style.width.px]="barWidth()">
+    <svg #stage class="as-stage" role="img" [attr.aria-label]="'APP.CHECK_IN.ASSISTANT.HOLD' | translate: {name: name()}"
+         (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)"
+         (pointercancel)="pointerUp($event)" (contextmenu)="$event.preventDefault()"></svg>
+  </div>
+}
+
+@if (hold(); as ring) {
+  <svg class="as-ring" [style.left.px]="ring.x - 24" [style.top.px]="ring.y - 24" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="17" class="as-ring-track"/>
+    <circle cx="24" cy="24" r="17" class="as-ring-fill" [attr.stroke-dasharray]="ringLength"
+            [attr.stroke-dashoffset]="ringLength * (1 - ring.progress)" transform="rotate(-90 24 24)"/>
+  </svg>
+}
+
+@if (panel(); as at) {
+  <section #panel class="as-panel" role="dialog" aria-labelledby="as-title" [style.left.px]="at.left" [style.bottom.px]="at.bottom">
+    <header class="as-head">
+      <app-lab-icon class="as-lab" pose="listening" shape="circle"/>
+      <div class="min-w-0 flex-1">
+        <h2 id="as-title" class="as-title">{{ 'APP.CHECK_IN.ASSISTANT.TITLE' | translate: {name: name()} }}</h2>
+        <p class="as-sub">{{ 'APP.CHECK_IN.ASSISTANT.SUBTITLE' | translate }}</p>
+      </div>
+      <button type="button" class="as-close" (click)="closeHelp()" [attr.aria-label]="'APP.CHECK_IN.ASSISTANT.CLOSE' | translate">
+        <i class="pi pi-times"></i>
+      </button>
+    </header>
+    <ul class="as-list">
+      @for (id of questions(); track id) {
+        <li><button type="button" class="as-question" (click)="ask(id)">
+          <i class="pi pi-question-circle"></i><span>{{ 'APP.CHECK_IN.ASSISTANT.Q.' + id | translate }}</span>
+        </button></li>
+      }
+      <li><button type="button" class="as-question as-question--tour" (click)="ask('TOUR')">
+        <i class="pi pi-compass"></i><span>{{ 'APP.CHECK_IN.ASSISTANT.Q.TOUR' | translate }}</span>
+      </button></li>
+    </ul>
+  </section>
+}

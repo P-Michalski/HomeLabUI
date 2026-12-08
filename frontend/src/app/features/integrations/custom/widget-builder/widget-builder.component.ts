@@ -850,7 +850,7 @@ export class WidgetBuilderComponent implements OnInit {
       }
       const settings = (widget.settings ?? {}) as Partial<CustomWidgetSettings>;
       this.editing.set({id: widget.id, x: widget.positionX, y: widget.positionY});
-      this.selectedIntegrationId.set(widget.integrationId);
+      this.selectedIntegrationId.set(widget.integrationId ?? '');
       this.widgetName.set(settings.name ?? this.widgetName());
       if (settings.dataSource) {
         this.dataSourceEndpoint.set(settings.dataSource.endpoint);

@@ -433,3 +433,24 @@ html[data-theme='bauhaus'] {
     display: none;
   }
 }
+
+// The check-in dog's chip at the edge of the screen while it fetches a toy thrown off the screen. It lives in an
+// overlay on <body>, outside every component, so its style is global.
+.hl-dog-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 700 12px/1.2 var(--hl-font-sans, system-ui, sans-serif);
+  color: #fff;
+  white-space: nowrap;
+  background: linear-gradient(90deg, #ff7a1a, #8b5cf6);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+
+.hl-dog-chip-arrow {
+  display: inline-block;
+}

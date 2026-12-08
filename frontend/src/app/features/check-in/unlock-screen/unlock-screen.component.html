@@ -1,0 +1,40 @@
+<div class="us-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="'APP.CHECK_IN.UNLOCK.TITLE' | translate"
+     tabindex="-1" (keydown)="onKey($event)">
+  <div class="us-stage">
+    <div class="us-rays" aria-hidden="true"></div>
+    <div class="us-glow" aria-hidden="true"></div>
+    @for (spark of sparks; track $index) {
+      <span class="us-spark" aria-hidden="true"
+            [style.--angle]="spark.angle + 'deg'" [style.--distance]="spark.distance + 'px'"
+            [style.--delay]="spark.delay + 's'" [style.background]="spark.color"></span>
+    }
+    <div class="us-card">
+      <div class="us-kicker">{{ 'APP.CHECK_IN.UNLOCK.TITLE' | translate }}</div>
+      <div class="us-goal">
+        {{ (achievement().kind === 'total' ? 'APP.CHECK_IN.ACHIEVEMENT.TOTAL' : 'APP.CHECK_IN.ACHIEVEMENT.STREAK') | translate: {count: achievement().threshold} }}
+      </div>
+      <div class="us-items" [class.us-many]="rewards().length > 1">
+        @for (item of rewards(); track item.reward.id) {
+          <div class="us-reward" [style.animation-delay]="0.4 + $index * 0.25 + 's'">
+            <div class="us-item">
+              <app-reward-art class="us-art" [reward]="item.reward" [dog]="dog()" [spin]="true"></app-reward-art>
+            </div>
+            <div class="us-name">{{ item.name }}</div>
+            <div class="us-type">{{ item.kind | translate }}</div>
+          </div>
+        }
+      </div>
+      <div class="us-actions">
+        <button type="button" class="us-button us-equip" (click)="equip.emit()" autofocus>
+          <i class="pi pi-check"></i> {{ 'APP.CHECK_IN.UNLOCK.EQUIP' | translate }}
+        </button>
+        <button type="button" class="us-button us-close" (click)="dismiss.emit()">{{ 'APP.CHECK_IN.UNLOCK.CLOSE' | translate }}</button>
+      </div>
+      @if (remaining() > 1) {
+        <button type="button" class="us-skip" (click)="skipAll.emit()">
+          {{ 'APP.CHECK_IN.UNLOCK.MORE' | translate: {count: remaining() - 1} }} · {{ 'APP.CHECK_IN.UNLOCK.SKIP_ALL' | translate }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

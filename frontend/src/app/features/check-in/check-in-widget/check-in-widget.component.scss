@@ -1,0 +1,483 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  // The theme's accent, by a short name: it is used all over the widget.
+  --ci-p: var(--p-primary-color, #8b5cf6);
+}
+
+.ci-flame {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: #ff7a1a;
+  background: color-mix(in srgb, #ff7a1a 14%, transparent);
+  transition: filter 0.3s, opacity 0.3s;
+}
+
+.ci-flame:not(.ci-flame-off) svg {
+  transform-origin: 50% 90%;
+  animation: ci-flicker 1.8s ease-in-out infinite;
+}
+
+.ci-flame-off {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+
+@keyframes ci-flicker {
+  40% { transform: scale(1.07, 1.12) rotate(3deg); }
+  75% { transform: scale(0.97, 1.04) rotate(-3deg); }
+}
+
+// The road to the next reward: a slim bar that fills up day by day.
+.ci-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgb(var(--hl-gray-500, 107 114 128));
+
+  i {
+    font-size: 11px;
+    color: var(--ci-p);
+  }
+}
+
+.ci-next-track {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--hl-gray-200, 229 231 235));
+}
+
+.ci-next-fill {
+  display: block;
+  height: 100%;
+  min-width: 5px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff7a1a, #ff5d8f 55%, var(--ci-p));
+  transition: width 0.8s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.ci-count {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.ci-bump {
+  animation: ci-bump 0.9s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes ci-bump {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.6) rotate(-6deg); color: #ff7a1a; }
+  100% { transform: scale(1); }
+}
+
+.ci-icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: rgb(var(--hl-gray-600, 75 85 99));
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: rgb(var(--hl-gray-100, 243 244 246));
+    border-color: rgb(var(--hl-gray-200, 229 231 235));
+  }
+}
+
+.ci-scene {
+  touch-action: none;
+  cursor: default;
+  // A soft sky over a floor in the theme's colours, so the white-outlined dog reads on light and dark themes.
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--ci-p) 10%, transparent), transparent 70%),
+    linear-gradient(rgb(var(--hl-gray-50, 249 250 251)), rgb(var(--hl-gray-100, 243 244 246)));
+
+  // The room's light: a warm pool from the upper left and corners that fall away into shade. It is one static
+  // layer over the scene, so it costs nothing while the dog moves.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(85% 70% at 22% 0%, rgb(255 244 214 / 0.26), transparent 62%),
+      radial-gradient(140% 120% at 50% 38%, transparent 58%, rgb(20 12 30 / 0.16) 100%);
+  }
+}
+
+
+.ci-stage {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+
+  ::ng-deep .dog {
+    cursor: pointer;
+  }
+
+  ::ng-deep .ci-toy {
+    cursor: grab;
+  }
+}
+
+.ci-name,
+.ci-hint,
+.ci-away,
+.ci-caught {
+  position: absolute;
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.ci-name,
+.ci-hint,
+.ci-away,
+.ci-caught {
+  z-index: 1;
+}
+
+.ci-name {
+  left: 8px;
+  top: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: rgb(var(--hl-gray-600, 75 85 99));
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 80%, transparent);
+}
+
+.ci-hint {
+  right: 8px;
+  top: 8px;
+  max-width: 55%;
+  text-align: right;
+  color: rgb(var(--hl-gray-500, 107 114 128));
+}
+
+.ci-away {
+  inset: 40% 12px auto 12px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 85%, transparent);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--hl-gray-500, 107 114 128));
+  animation: ci-pulse 1.4s ease-in-out infinite;
+}
+
+.ci-caught {
+  right: 8px;
+  top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(90deg, #ff5d8f, #8b5cf6);
+  animation: ci-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes ci-pulse {
+  50% { opacity: 0.45; }
+}
+
+@keyframes ci-pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+.ci-check-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  position: relative;
+  overflow: hidden;
+  color: var(--p-primary-contrast-color, #fff);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.16), transparent 55%, rgb(0 0 0 / 0.14)), var(--ci-p);
+  box-shadow: 0 6px 16px -8px var(--ci-p), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s, box-shadow 0.2s;
+
+  // A glint runs across the button while today's check-in is still waiting.
+  &:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
+    transform: translateX(-100%);
+    animation: ci-glint 3.6s ease-in-out infinite;
+  }
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:disabled:not(.ci-done) {
+    opacity: 0.6;
+  }
+
+  &.ci-done {
+    color: rgb(var(--hl-gray-600, 75 85 99));
+    background: rgb(var(--hl-gray-100, 243 244 246));
+    box-shadow: none;
+
+    i {
+      color: #22a565;
+    }
+  }
+}
+
+@keyframes ci-glint {
+  0%, 55% { transform: translateX(-100%); }
+  85%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ci-check-in::after,
+  .ci-flame svg {
+    animation: none !important;
+  }
+}
+
+.ci-toy-choice {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: rgb(var(--hl-gray-50, 249 250 251));
+  cursor: pointer;
+
+  &:hover {
+    border-color: rgb(var(--hl-gray-300, 209 213 219));
+  }
+
+  &.ci-selected {
+    border-color: var(--p-primary-color, #8b5cf6);
+  }
+}
+
+.ci-locked {
+  position: relative;
+  cursor: default;
+
+  svg {
+    filter: grayscale(1) brightness(0.55);
+    opacity: 0.55;
+  }
+
+  i {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    font-size: 11px;
+    color: rgb(var(--hl-gray-600, 75 85 99));
+  }
+}
+
+.ci-active {
+  color: var(--ci-p);
+  border-color: var(--ci-p);
+}
+
+.ci-room-bar,
+.ci-item-bar {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 88%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgb(var(--hl-gray-700, 55 65 81));
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(var(--hl-gray-100, 243 244 246));
+    }
+  }
+}
+
+.ci-room-bar {
+  inset: 6px 6px auto 6px;
+  flex-wrap: wrap;
+}
+
+.ci-done-button {
+  color: var(--p-primary-contrast-color, #fff) !important;
+  background: var(--ci-p) !important;
+}
+
+.ci-item-bar {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.ci-edit-hint {
+  inset: auto 8px 8px auto;
+  top: auto;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, rgb(var(--hl-card, 255 255 255)) 80%, transparent);
+}
+
+.ci-room-choice {
+  position: relative;
+  padding: 3px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background: rgb(var(--hl-gray-50, 249 250 251));
+  cursor: pointer;
+
+  &.ci-selected {
+    border-color: var(--p-primary-color, #8b5cf6);
+  }
+
+  &.ci-locked {
+    cursor: default;
+
+    app-reward-art {
+      filter: grayscale(1) brightness(0.6);
+      opacity: 0.5;
+    }
+  }
+
+  i {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    font-size: 10px;
+    color: rgb(var(--hl-gray-600, 75 85 99));
+  }
+}
+
+.ci-color {
+  width: 34px;
+  height: 26px;
+  border: 1px solid rgb(var(--hl-gray-200, 229 231 235));
+  border-radius: 6px;
+  padding: 1px;
+  background: transparent;
+}
+
+.ci-stage {
+  ::ng-deep .ci-editable {
+    cursor: move;
+  }
+
+  ::ng-deep .ci-deco.ci-selected {
+    filter: drop-shadow(0 0 1.5px var(--ci-p)) drop-shadow(0 0 1.5px var(--ci-p));
+  }
+
+  ::ng-deep .ci-bowl:not(.ci-editable) {
+    cursor: pointer;
+  }
+
+  ::ng-deep .room-blink {
+    animation: room-blink 1.6s steps(2) infinite;
+  }
+
+  ::ng-deep .room-neon {
+    filter: drop-shadow(0 0 2px #ff4fd8) drop-shadow(0 0 4px #ff4fd8);
+    animation: room-neon 3s ease-in-out infinite;
+  }
+
+  ::ng-deep .room-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: room-flame 0.6s ease-in-out infinite alternate;
+  }
+
+  ::ng-deep .room-flame-2 {
+    animation-duration: 0.45s;
+  }
+
+  ::ng-deep .room-fish {
+    animation: room-fish 6s ease-in-out infinite;
+  }
+
+  ::ng-deep .room-fish-2 {
+    animation-duration: 8s;
+    animation-direction: reverse;
+  }
+
+  ::ng-deep .room-disco {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: room-disco 4s linear infinite;
+  }
+
+  ::ng-deep .room-clock {
+    transform-box: view-box;
+  }
+}
+
+@keyframes room-blink {
+  50% { opacity: 0.25; }
+}
+
+@keyframes room-neon {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 1; }
+  50% { opacity: 0.55; }
+  53% { opacity: 1; }
+}
+
+@keyframes room-flame {
+  from { transform: scaleY(0.88) skewX(-3deg); }
+  to { transform: scaleY(1.08) skewX(3deg); }
+}
+
+@keyframes room-fish {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-16px); }
+}
+
+@keyframes room-disco {
+  to { transform: rotate(360deg); }
+}

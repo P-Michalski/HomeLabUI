@@ -1,6 +1,7 @@
 import {Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, signal, viewChild} from '@angular/core';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
+import {LabIconComponent} from '../lab-icon/lab-icon.component';
 import {TourService} from '../../../core/services/tour.service';
 import {LayoutService} from '../../../core/services/layout.service';
 
@@ -24,7 +25,7 @@ const DRAWER_BREAKPOINT = 1024;
 @Component({
   selector: 'app-tour',
   standalone: true,
-  imports: [TranslatePipe, ButtonModule],
+  imports: [TranslatePipe, ButtonModule, LabIconComponent],
   templateUrl: './tour.component.html',
   styleUrl: './tour.component.scss',
 })

@@ -43,6 +43,20 @@
   transform: translate(-50%, -50%);
 }
 
+// Lui, the Labrador of the tour, peeking out of the card's corner.
+.tour-lab {
+  flex: none;
+  width: 64px;
+  height: 70px;
+  margin: -14px 0 -4px -6px;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.12));
+  animation: tour-lab-in 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+@keyframes tour-lab-in {
+  from { transform: translateY(10px) rotate(-8deg) scale(0.7); opacity: 0; }
+}
+
 .tour-dots {
   display: flex;
   gap: 4px;
@@ -64,5 +78,9 @@
   .tour-spot,
   .tour-card {
     transition: none;
+  }
+
+  .tour-lab {
+    animation: none;
   }
 }

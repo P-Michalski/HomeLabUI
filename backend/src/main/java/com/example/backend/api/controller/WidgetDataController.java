@@ -57,6 +57,10 @@ public class WidgetDataController {
         if (!widget.getUserId().equals(getCurrentUser().getId())) {
             throw new AccessDeniedException("You do not have permission to access this widget.");
         }
+        if (widget.getIntegration() == null) {
+            // A widget of the app itself, such as the check-in, has its own API and no integration data.
+            throw new ResourceNotFoundException("Widget with ID " + widgetId + " has no integration data");
+        }
 
         return widget;
     }

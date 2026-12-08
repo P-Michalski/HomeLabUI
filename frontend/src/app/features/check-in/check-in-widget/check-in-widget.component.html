@@ -1,0 +1,209 @@
+<div class="ci-root flex h-full w-full flex-col gap-2 p-3">
+  <div class="flex items-start justify-between gap-2">
+    <div class="flex min-w-0 items-center gap-2">
+      <div class="ci-flame" [class.ci-flame-off]="!checkedIn()" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.5 11 11.5 11.4 11 8 11.6 4.6 12 2z" fill="currentColor"/>
+          <path d="M12 21a2.6 2.6 0 0 1-2.6-2.6c0-1.7 1.4-2.8 2.4-4.4.6 1.6 2.8 2.6 2.8 4.4A2.6 2.6 0 0 1 12 21z" fill="#fff" fill-opacity=".55"/>
+        </svg>
+      </div>
+      <div class="min-w-0 leading-tight">
+        <div class="flex items-baseline gap-1">
+          <span class="ci-count text-2xl font-extrabold text-gray-800" [class.ci-bump]="bump()">{{ streak() }}</span>
+          <span class="truncate text-sm font-semibold text-gray-600">{{ streakLabel() }}</span>
+        </div>
+        <div class="truncate text-xs text-gray-500">
+          {{ 'APP.CHECK_IN.TOTAL' | translate: {count: status()?.totalDays ?? 0} }} ·
+          {{ 'APP.CHECK_IN.BEST' | translate: {count: status()?.longestStreak ?? 0} }}
+        </div>
+      </div>
+    </div>
+    <div class="flex shrink-0 items-center gap-1">
+      <button type="button" class="ci-icon-button" (click)="toyPicker.toggle($event)"
+              [pTooltip]="'APP.CHECK_IN.CHOOSE_TOY' | translate" tooltipPosition="bottom"
+              [attr.aria-label]="'APP.CHECK_IN.CHOOSE_TOY' | translate">
+        <svg viewBox="-20 -20 40 40" width="22" height="22" [innerHTML]="currentToy().svg | toySvg"></svg>
+      </button>
+      <button type="button" class="ci-icon-button" (click)="modePicker.toggle($event)"
+              [pTooltip]="'APP.CHECK_IN.MODE.LABEL' | translate" tooltipPosition="bottom"
+              [attr.aria-label]="'APP.CHECK_IN.MODE.LABEL' | translate">
+        <i class="pi" [class.pi-window-maximize]="mode() === 'widget'" [class.pi-arrow-down]="mode() === 'bar'"
+           [class.pi-arrows-v]="mode() === 'mixed'"></i>
+      </button>
+      <button type="button" class="ci-icon-button" [class.ci-active]="editing()" (click)="editing() ? finishEditing(true) : startEditing()"
+              [pTooltip]="'APP.CHECK_IN.ROOM.EDIT' | translate" tooltipPosition="bottom"
+              [attr.aria-label]="'APP.CHECK_IN.ROOM.EDIT' | translate" [attr.aria-pressed]="editing()">
+        <i class="pi pi-home"></i>
+      </button>
+      <button type="button" class="ci-icon-button" (click)="openEditor()"
+              [pTooltip]="'APP.CHECK_IN.CUSTOMIZE' | translate" tooltipPosition="bottom"
+              [attr.aria-label]="'APP.CHECK_IN.CUSTOMIZE' | translate">
+        <i class="pi pi-palette"></i>
+      </button>
+    </div>
+  </div>
+
+  @if (nextReward(); as next) {
+    <div class="ci-next" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="next.need" [attr.aria-valuenow]="next.have"
+         [attr.aria-label]="'APP.CHECK_IN.NEXT_' + next.kind.toUpperCase() | translate: {have: next.have, need: next.need}"
+         [pTooltip]="'APP.CHECK_IN.NEXT_' + next.kind.toUpperCase() | translate: {have: next.have, need: next.need}" tooltipPosition="bottom">
+      <span class="ci-next-track"><span class="ci-next-fill" [style.width.%]="next.percent"></span></span>
+      <span class="ci-next-count">{{ next.have }}/{{ next.need }}</span>
+      <i class="pi pi-gift" aria-hidden="true"></i>
+    </div>
+  }
+
+  <div #scene class="ci-scene relative min-h-0 flex-1 select-none overflow-hidden rounded-xl"
+       (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+       (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)">
+    <svg #stage class="ci-stage" role="img" [attr.aria-label]="companion().name"></svg>
+    <div class="ci-name">{{ companion().name }}</div>
+    @if (editing()) {
+      <div class="ci-room-bar" (pointerdown)="$event.stopPropagation()">
+        <button type="button" (click)="floorPicker.toggle($event)"><i class="pi pi-th-large"></i> {{ 'APP.CHECK_IN.ROOM.FLOOR' | translate }}</button>
+        <button type="button" (click)="wallPicker.toggle($event)"><i class="pi pi-table"></i> {{ 'APP.CHECK_IN.ROOM.WALL' | translate }}</button>
+        <button type="button" (click)="decoPicker.toggle($event)"><i class="pi pi-plus"></i> {{ 'APP.CHECK_IN.ROOM.ADD' | translate }}</button>
+        <span class="flex-1"></span>
+        <button type="button" (click)="finishEditing(false)">{{ 'APP.COMMON.CANCEL' | translate }}</button>
+        <button type="button" class="ci-done-button" (click)="finishEditing(true)"><i class="pi pi-check"></i> {{ 'APP.CHECK_IN.ROOM.DONE' | translate }}</button>
+      </div>
+      @if (selected() !== null) {
+        <div class="ci-item-bar" (pointerdown)="$event.stopPropagation()">
+          <button type="button" (click)="scaleSelected(0.85)" [attr.aria-label]="'APP.CHECK_IN.ROOM.SMALLER' | translate"><i class="pi pi-minus"></i></button>
+          <button type="button" (click)="scaleSelected(1.18)" [attr.aria-label]="'APP.CHECK_IN.ROOM.BIGGER' | translate"><i class="pi pi-plus"></i></button>
+          <button type="button" (click)="flipSelected()" [attr.aria-label]="'APP.CHECK_IN.ROOM.FLIP' | translate"><i class="pi pi-arrow-right-arrow-left"></i></button>
+          <button type="button" (click)="removeSelected()" [attr.aria-label]="'APP.CHECK_IN.ROOM.REMOVE' | translate"><i class="pi pi-trash"></i></button>
+        </div>
+      } @else {
+        <div class="ci-hint ci-edit-hint">{{ 'APP.CHECK_IN.ROOM.HINT' | translate }}</div>
+      }
+    } @else if (onBar()) {
+      <div class="ci-away">{{ 'APP.CHECK_IN.ON_BAR' | translate: {name: companion().name} }}</div>
+    } @else if (away()) {
+      <div class="ci-away">{{ 'APP.CHECK_IN.AWAY' | translate: {name: companion().name, toy: toyInSentence(currentToy())} }}</div>
+    } @else if (hint() && caught() === null) {
+      <div class="ci-hint">{{ 'APP.CHECK_IN.HINT' | translate }}</div>
+    }
+    @if (caught() !== null) {
+      <div class="ci-caught">{{ 'APP.CHECK_IN.CAUGHT' | translate: {count: caught()} }}</div>
+    }
+  </div>
+
+  @if (roomError(); as message) {
+    <div class="text-xs text-red-600" role="alert">{{ message | translate }}</div>
+  }
+  @if (error(); as message) {
+    <div class="text-xs text-red-600" role="alert">{{ message | translate }}</div>
+  }
+  <button #checkInButton type="button" class="ci-check-in" [class.ci-done]="checkedIn()"
+          [disabled]="busy() || checkedIn() || away() || !status()" (click)="checkIn()">
+    @if (checkedIn()) {
+      <i class="pi pi-check-circle"></i>
+      <span>{{ 'APP.CHECK_IN.DONE' | translate }}</span>
+    } @else if (busy()) {
+      <i class="pi pi-spin pi-spinner"></i>
+    } @else {
+      <i class="pi pi-calendar-plus"></i>
+      <span>{{ 'APP.CHECK_IN.CHECK_IN' | translate }}</span>
+    }
+  </button>
+</div>
+
+<p-popover #toyPicker appendTo="body">
+  <div class="w-64">
+    <div class="mb-2 text-sm font-semibold text-gray-700">{{ 'APP.CHECK_IN.CHOOSE_TOY' | translate }}</div>
+    <div class="grid max-h-72 grid-cols-5 gap-1 overflow-y-auto">
+      @for (toy of toys; track toy.id) {
+        @if (toyAvailable(toy)) {
+          <button type="button" class="ci-toy-choice" [class.ci-selected]="toy.id === companion().toy"
+                  (click)="chooseToy(toy); toyPicker.hide()" [pTooltip]="toyLabel(toy)" [attr.aria-label]="toyLabel(toy)">
+            <svg viewBox="-21 -21 42 42" width="34" height="34" [innerHTML]="toy.svg | toySvg"></svg>
+          </button>
+        } @else {
+          <span class="ci-toy-choice ci-locked" [pTooltip]="toyLabel(toy) + ' · ' + toyRequirement(toy)" tabindex="0"
+                [attr.aria-label]="toyLabel(toy) + ', ' + toyRequirement(toy)">
+            <svg viewBox="-21 -21 42 42" width="34" height="34" [innerHTML]="toy.svg | toySvg"></svg>
+            <i class="pi pi-lock"></i>
+          </span>
+        }
+      }
+    </div>
+    <p class="m-0 mt-2 text-xs text-gray-500">{{ 'APP.CHECK_IN.THROW_TIP' | translate }}</p>
+  </div>
+</p-popover>
+
+<p-popover #modePicker appendTo="body">
+  <div class="w-72" role="radiogroup" [attr.aria-label]="'APP.CHECK_IN.MODE.LABEL' | translate">
+    <div class="mb-2 text-sm font-semibold text-gray-700">{{ 'APP.CHECK_IN.MODE.LABEL' | translate }}</div>
+    @for (item of modes; track item) {
+      <button type="button" role="radio" class="ci-room-choice mt-1 flex w-full items-start gap-2.5 px-2.5 py-2 text-left" [class.ci-selected]="mode() === item" [attr.aria-checked]="mode() === item"
+              (click)="setMode(item); modePicker.hide()">
+        <i class="pi mt-0.5 text-primary" [class.pi-window-maximize]="item === 'widget'" [class.pi-arrow-down]="item === 'bar'" [class.pi-arrows-v]="item === 'mixed'"></i>
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold">{{ 'APP.CHECK_IN.MODE.' + item.toUpperCase() | translate }}</span>
+          <span class="block text-xs text-gray-500">{{ 'APP.CHECK_IN.MODE.' + item.toUpperCase() + '_TIP' | translate: {name: companion().name} }}</span>
+        </span>
+      </button>
+    }
+  </div>
+</p-popover>
+
+<p-popover #floorPicker appendTo="body">
+  <ng-container [ngTemplateOutlet]="surfacePicker" [ngTemplateOutletContext]="{items: floors, type: 'floor'}"></ng-container>
+</p-popover>
+<p-popover #wallPicker appendTo="body">
+  <ng-container [ngTemplateOutlet]="surfacePicker" [ngTemplateOutletContext]="{items: walls, type: 'wall'}"></ng-container>
+</p-popover>
+<ng-template #surfacePicker let-items="items" let-type="type">
+  <div class="w-72">
+    <div class="mb-2 text-sm font-semibold text-gray-700">{{ (type === 'floor' ? 'APP.CHECK_IN.ROOM.FLOOR' : 'APP.CHECK_IN.ROOM.WALL') | translate }}</div>
+    <div class="grid grid-cols-4 gap-1">
+      @for (item of items; track item.id) {
+        <button type="button" class="ci-room-choice" [class.ci-selected]="surface(type).style === item.id" [class.ci-locked]="!itemAvailable(item)"
+                [pTooltip]="toyLabel($any(item)) + (itemAvailable(item) ? '' : ' · ' + roomItemRequirement(item.id))"
+                (click)="type === 'floor' ? setFloor(item.id) : setWall(item.id)">
+          <app-reward-art class="block h-10 w-full" [reward]="rewardOfRoomItem(type, item.id)"></app-reward-art>
+          @if (!itemAvailable(item)) { <i class="pi pi-lock"></i> }
+        </button>
+      }
+    </div>
+    <label class="mt-2 flex items-center gap-2 text-sm">
+      <input type="color" class="ci-color" [value]="surface(type).color" (input)="setSurfaceColor(type, $any($event.target).value)"/>
+      {{ 'APP.CHECK_IN.ROOM.COLOR' | translate }}
+    </label>
+  </div>
+</ng-template>
+<p-popover #decoPicker appendTo="body">
+  <div class="w-80">
+    <div class="mb-2 text-sm font-semibold text-gray-700">{{ 'APP.CHECK_IN.ROOM.DECORATIONS' | translate }}</div>
+    <div class="grid max-h-72 grid-cols-4 gap-1 overflow-y-auto">
+      @for (item of decorations; track item.id) {
+        <button type="button" class="ci-room-choice" [class.ci-locked]="!itemAvailable(item)"
+                [pTooltip]="toyLabel($any(item)) + (itemAvailable(item) ? '' : ' · ' + roomItemRequirement(item.id))"
+                (click)="addDecoration(item.id); decoPicker.hide()">
+          <app-reward-art class="block h-12 w-full" [reward]="rewardOfRoomItem('decoration', item.id)"></app-reward-art>
+          @if (!itemAvailable(item)) { <i class="pi pi-lock"></i> }
+        </button>
+      }
+    </div>
+    <div class="mb-1 mt-3 text-sm font-semibold text-gray-700">{{ 'APP.CHECK_IN.ROOM.BOWLS' | translate }}</div>
+    <div class="grid grid-cols-3 gap-1">
+      @for (item of bowlStyles; track item.id) {
+        <button type="button" class="ci-room-choice" [class.ci-selected]="shownRoom().bowls.style === item.id" [class.ci-locked]="!itemAvailable(item)"
+                [pTooltip]="toyLabel($any(item)) + (itemAvailable(item) ? '' : ' · ' + roomItemRequirement(item.id))"
+                (click)="setBowls(item.id)">
+          <app-reward-art class="block h-8 w-full" [reward]="rewardOfRoomItem('bowls', item.id)"></app-reward-art>
+          @if (!itemAvailable(item)) { <i class="pi pi-lock"></i> }
+        </button>
+      }
+    </div>
+    <p class="m-0 mt-2 text-xs text-gray-500">{{ 'APP.CHECK_IN.ROOM.BOWLS_TIP' | translate }}</p>
+  </div>
+</p-popover>
+
+<app-companion-editor [(visible)]="editorOpen" [config]="savedCompanion()" (save)="saveCompanion($event)"></app-companion-editor>
+
+@if (unlock(); as achievement) {
+  <app-unlock-screen [achievement]="achievement" [dog]="companion()" [remaining]="pendingCount()"
+                     (equip)="equipUnlock()" (dismiss)="closeUnlock()" (skipAll)="skipUnlocks()"></app-unlock-screen>
+}

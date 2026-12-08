@@ -1,3 +1,4 @@
+import {CheckInAssistantComponent} from '../../../features/check-in/assistant/check-in-assistant.component';
 import {Component, computed, DestroyRef, effect, inject, OnInit} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
@@ -25,7 +26,8 @@ import {VersionService} from '../../../core/services/version.service';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent, TourComponent, CommandPaletteComponent, CommandPaletteTriggerComponent],
+  imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent, TourComponent, CommandPaletteComponent,
+    CommandPaletteTriggerComponent, CheckInAssistantComponent],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })

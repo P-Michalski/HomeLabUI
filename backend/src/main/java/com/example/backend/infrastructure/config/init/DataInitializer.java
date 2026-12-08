@@ -1,5 +1,6 @@
 package com.example.backend.infrastructure.config.init;
 
+import com.example.backend.application.service.checkin.CheckInService;
 import com.example.backend.domain.user.AuthProvider;
 import com.example.backend.domain.user.Role;
 import com.example.backend.domain.user.User;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Component;
 public class DataInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CheckInService checkInService;
 
     @Override
     @Transactional
@@ -29,7 +31,7 @@ public class DataInitializer implements CommandLineRunner {
             log.debug("Database is already seeded with users. Skipping initialization.");
             return;
         }
-        userRepository.save(User.builder()
+        User admin = userRepository.save(User.builder()
                 .username(DefaultAdmin.USERNAME)
                 .email(DefaultAdmin.EMAIL)
                 .password(passwordEncoder.encode(DefaultAdmin.PASSWORD))
@@ -43,5 +45,7 @@ public class DataInitializer implements CommandLineRunner {
                 .build());
         log.warn("Created the built-in administrator '{}' with the default password from the documentation. "
                 + "Sign in now: the first sign-in sets your own login, e-mail and password.", DefaultAdmin.USERNAME);
+        // The default administrator gets every check-in reward unlocked, to try them all out.
+        checkInService.unlockEverything(admin.getId());
     }
 }

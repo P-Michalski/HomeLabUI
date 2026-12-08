@@ -1,0 +1,765 @@
+{
+  "breeds": {
+    "labrador": [
+      "yellow",
+      "black",
+      "chocolate",
+      "foxred"
+    ],
+    "golden": [
+      "golden",
+      "cream",
+      "red"
+    ],
+    "beagle": [
+      "tricolor",
+      "lemon",
+      "red"
+    ],
+    "corgi": [
+      "red",
+      "tricolor",
+      "sable"
+    ],
+    "husky": [
+      "grey",
+      "black",
+      "red"
+    ],
+    "shepherd": [
+      "blacktan",
+      "sable",
+      "black"
+    ],
+    "dachshund": [
+      "red",
+      "blacktan",
+      "dapple"
+    ],
+    "shiba": [
+      "red",
+      "sesame",
+      "blacktan"
+    ],
+    "frenchie": [
+      "fawn",
+      "cream",
+      "pied",
+      "brindle"
+    ],
+    "collie": [
+      "black",
+      "red",
+      "merle"
+    ],
+    "poodle": [
+      "white",
+      "apricot",
+      "black",
+      "chocolate"
+    ],
+    "dalmatian": [
+      "black",
+      "liver"
+    ],
+    "pug": [
+      "fawn",
+      "black",
+      "silver"
+    ],
+    "shihtzu": [
+      "gold",
+      "black",
+      "liver"
+    ],
+    "chihuahua": [
+      "fawn",
+      "chocolate",
+      "cream",
+      "blacktan"
+    ],
+    "rottweiler": [
+      "blacktan"
+    ],
+    "doberman": [
+      "blacktan",
+      "red",
+      "blue"
+    ],
+    "bernard": [
+      "red",
+      "brindle"
+    ],
+    "samoyed": [
+      "white",
+      "cream",
+      "biscuit"
+    ],
+    "akita": [
+      "red",
+      "white",
+      "brindle"
+    ],
+    "cocker": [
+      "golden",
+      "black",
+      "parti",
+      "blueroan"
+    ],
+    "bernese": [
+      "tricolor"
+    ],
+    "greyhound": [
+      "brindle",
+      "grey",
+      "black",
+      "white"
+    ],
+    "jackrussell": [
+      "tan",
+      "tricolor",
+      "patched"
+    ]
+  },
+  "earStyles": [
+    "floppy",
+    "long",
+    "pointy",
+    "bat",
+    "folded",
+    "curly",
+    "rose"
+  ],
+  "tailStyles": [
+    "otter",
+    "plume",
+    "whip",
+    "curl",
+    "stub",
+    "saber",
+    "pompom"
+  ],
+  "coatTypes": [
+    "short",
+    "feathered",
+    "plush",
+    "curly",
+    "long"
+  ],
+  "markings": [
+    "chest",
+    "belly",
+    "muzzle",
+    "face",
+    "mask",
+    "eyePatch",
+    "blaze",
+    "brows",
+    "socks",
+    "saddle",
+    "head",
+    "ears",
+    "earTips",
+    "tail",
+    "tailTip",
+    "spots"
+  ],
+  "patterns": [
+    "dots",
+    "patches",
+    "merle",
+    "brindle",
+    "ticked",
+    "tabby",
+    "sable"
+  ],
+  "neckwear": [
+    "collar",
+    "bandana",
+    "bowtie",
+    "none"
+  ],
+  "styles": [
+    "sticker",
+    "detailed",
+    "realistic",
+    "toon",
+    "comic",
+    "clay",
+    "lowpoly",
+    "papercut",
+    "watercolor",
+    "sketch",
+    "pixel"
+  ],
+  "sliders": {
+    "size": [
+      0.7,
+      1.3
+    ],
+    "bodyLength": [
+      0.75,
+      1.3
+    ],
+    "legLength": [
+      0.6,
+      1.4
+    ],
+    "chestDepth": [
+      0.8,
+      1.2
+    ],
+    "headSize": [
+      0.8,
+      1.25
+    ],
+    "muzzleLength": [
+      0.5,
+      1.5
+    ],
+    "earSize": [
+      0.7,
+      1.4
+    ],
+    "tailLength": [
+      0.5,
+      1.5
+    ],
+    "fluff": [
+      0,
+      1.6
+    ],
+    "eyeSize": [
+      0.7,
+      1.5
+    ],
+    "noseSize": [
+      0.7,
+      1.6
+    ],
+    "beard": [
+      0,
+      1.5
+    ],
+    "brows": [
+      0,
+      1.2
+    ]
+  },
+  "toys": {
+    "free": [
+      "vial",
+      "tennis",
+      "ball",
+      "frisbee",
+      "bone",
+      "duck",
+      "rope",
+      "stick",
+      "carrot",
+      "ring",
+      "chicken",
+      "elephant",
+      "hedgehog",
+      "donut",
+      "sock",
+      "octopus"
+    ],
+    "reward": [
+      "goldenBone",
+      "polyBall",
+      "polyStar",
+      "amberGem",
+      "medal",
+      "goldFrisbee",
+      "bronzeTrophy",
+      "silverTrophy",
+      "goldTrophy",
+      "dogBust"
+    ]
+  },
+  "accessories": {
+    "partyHat": "head",
+    "beanie": "head",
+    "cowboyHat": "head",
+    "wizardHat": "head",
+    "crown": "head",
+    "propellerCap": "head",
+    "headphones": "head",
+    "sunglasses": "eyes",
+    "roundGlasses": "eyes",
+    "starBandana": "neck",
+    "scarf": "neck",
+    "goldChain": "neck"
+  },
+  "floors": {
+    "free": [
+      "wood",
+      "tiles",
+      "carpet",
+      "concrete"
+    ],
+    "reward": [
+      "grass",
+      "marble",
+      "checker",
+      "goldTiles"
+    ]
+  },
+  "walls": {
+    "free": [
+      "paint",
+      "stripes",
+      "bricks",
+      "panels"
+    ],
+    "reward": [
+      "bones",
+      "nightSky",
+      "serverRoom",
+      "garden"
+    ]
+  },
+  "decorations": {
+    "free": [
+      "plant",
+      "frame",
+      "window",
+      "lamp",
+      "dogBed",
+      "rug",
+      "shelf",
+      "clock"
+    ],
+    "reward": [
+      "serverRack",
+      "neonSign",
+      "aquarium",
+      "trophyCabinet",
+      "fireplace",
+      "doghouse",
+      "discoBall",
+      "homelabPoster"
+    ]
+  },
+  "bowls": {
+    "free": [
+      "classic"
+    ],
+    "reward": [
+      "steel",
+      "gold"
+    ]
+  },
+  "bowlRates": {
+    "food": 0.022,
+    "water": 0.035
+  },
+  "achievements": [
+    {
+      "id": "total-1",
+      "kind": "total",
+      "threshold": 1,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "partyHat"
+        }
+      ]
+    },
+    {
+      "id": "total-2",
+      "kind": "total",
+      "threshold": 2,
+      "rewards": [
+        {
+          "type": "wall",
+          "id": "bones"
+        }
+      ]
+    },
+    {
+      "id": "total-3",
+      "kind": "total",
+      "threshold": 3,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "goldenBone"
+        }
+      ]
+    },
+    {
+      "id": "total-4",
+      "kind": "total",
+      "threshold": 4,
+      "rewards": [
+        {
+          "type": "floor",
+          "id": "grass"
+        }
+      ]
+    },
+    {
+      "id": "total-5",
+      "kind": "total",
+      "threshold": 5,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "sunglasses"
+        }
+      ]
+    },
+    {
+      "id": "total-7",
+      "kind": "total",
+      "threshold": 7,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "polyBall"
+        }
+      ]
+    },
+    {
+      "id": "total-10",
+      "kind": "total",
+      "threshold": 10,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "starBandana"
+        }
+      ]
+    },
+    {
+      "id": "total-12",
+      "kind": "total",
+      "threshold": 12,
+      "rewards": [
+        {
+          "type": "decoration",
+          "id": "doghouse"
+        }
+      ]
+    },
+    {
+      "id": "total-15",
+      "kind": "total",
+      "threshold": 15,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "polyStar"
+        }
+      ]
+    },
+    {
+      "id": "total-20",
+      "kind": "total",
+      "threshold": 20,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "beanie"
+        }
+      ]
+    },
+    {
+      "id": "total-25",
+      "kind": "total",
+      "threshold": 25,
+      "rewards": [
+        {
+          "type": "decoration",
+          "id": "serverRack"
+        }
+      ]
+    },
+    {
+      "id": "total-30",
+      "kind": "total",
+      "threshold": 30,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "bronzeTrophy"
+        }
+      ]
+    },
+    {
+      "id": "total-40",
+      "kind": "total",
+      "threshold": 40,
+      "rewards": [
+        {
+          "type": "wall",
+          "id": "garden"
+        }
+      ]
+    },
+    {
+      "id": "total-50",
+      "kind": "total",
+      "threshold": 50,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "headphones"
+        },
+        {
+          "type": "bowls",
+          "id": "steel"
+        }
+      ]
+    },
+    {
+      "id": "total-60",
+      "kind": "total",
+      "threshold": 60,
+      "rewards": [
+        {
+          "type": "decoration",
+          "id": "aquarium"
+        }
+      ]
+    },
+    {
+      "id": "total-75",
+      "kind": "total",
+      "threshold": 75,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "amberGem"
+        }
+      ]
+    },
+    {
+      "id": "total-100",
+      "kind": "total",
+      "threshold": 100,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "silverTrophy"
+        },
+        {
+          "type": "decoration",
+          "id": "trophyCabinet"
+        }
+      ]
+    },
+    {
+      "id": "total-150",
+      "kind": "total",
+      "threshold": 150,
+      "rewards": [
+        {
+          "type": "decoration",
+          "id": "fireplace"
+        }
+      ]
+    },
+    {
+      "id": "total-200",
+      "kind": "total",
+      "threshold": 200,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "wizardHat"
+        }
+      ]
+    },
+    {
+      "id": "total-250",
+      "kind": "total",
+      "threshold": 250,
+      "rewards": [
+        {
+          "type": "floor",
+          "id": "marble"
+        }
+      ]
+    },
+    {
+      "id": "total-300",
+      "kind": "total",
+      "threshold": 300,
+      "rewards": [
+        {
+          "type": "floor",
+          "id": "goldTiles"
+        }
+      ]
+    },
+    {
+      "id": "total-365",
+      "kind": "total",
+      "threshold": 365,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "goldTrophy"
+        },
+        {
+          "type": "bowls",
+          "id": "gold"
+        }
+      ]
+    },
+    {
+      "id": "streak-2",
+      "kind": "streak",
+      "threshold": 2,
+      "rewards": [
+        {
+          "type": "decoration",
+          "id": "homelabPoster"
+        }
+      ]
+    },
+    {
+      "id": "streak-3",
+      "kind": "streak",
+      "threshold": 3,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "medal"
+        }
+      ]
+    },
+    {
+      "id": "streak-4",
+      "kind": "streak",
+      "threshold": 4,
+      "rewards": [
+        {
+          "type": "floor",
+          "id": "checker"
+        }
+      ]
+    },
+    {
+      "id": "streak-5",
+      "kind": "streak",
+      "threshold": 5,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "roundGlasses"
+        }
+      ]
+    },
+    {
+      "id": "streak-7",
+      "kind": "streak",
+      "threshold": 7,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "goldFrisbee"
+        }
+      ]
+    },
+    {
+      "id": "streak-10",
+      "kind": "streak",
+      "threshold": 10,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "cowboyHat"
+        }
+      ]
+    },
+    {
+      "id": "streak-14",
+      "kind": "streak",
+      "threshold": 14,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "scarf"
+        },
+        {
+          "type": "decoration",
+          "id": "neonSign"
+        }
+      ]
+    },
+    {
+      "id": "streak-21",
+      "kind": "streak",
+      "threshold": 21,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "goldChain"
+        }
+      ]
+    },
+    {
+      "id": "streak-30",
+      "kind": "streak",
+      "threshold": 30,
+      "rewards": [
+        {
+          "type": "toy",
+          "id": "dogBust"
+        },
+        {
+          "type": "wall",
+          "id": "nightSky"
+        }
+      ]
+    },
+    {
+      "id": "streak-45",
+      "kind": "streak",
+      "threshold": 45,
+      "rewards": [
+        {
+          "type": "wall",
+          "id": "serverRoom"
+        }
+      ]
+    },
+    {
+      "id": "streak-60",
+      "kind": "streak",
+      "threshold": 60,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "propellerCap"
+        }
+      ]
+    },
+    {
+      "id": "streak-75",
+      "kind": "streak",
+      "threshold": 75,
+      "rewards": [
+        {
+          "type": "decoration",
+          "id": "discoBall"
+        }
+      ]
+    },
+    {
+      "id": "streak-100",
+      "kind": "streak",
+      "threshold": 100,
+      "rewards": [
+        {
+          "type": "accessory",
+          "id": "crown"
+        }
+      ]
+    }
+  ]
+}

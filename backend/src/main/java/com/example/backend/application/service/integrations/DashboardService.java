@@ -49,7 +49,7 @@ public class DashboardService {
     private DashboardWidgetResponse mapToResponse(DashboardWidget widget) {
         return new DashboardWidgetResponse(
                 widget.getId(),
-                widget.getIntegration().getId(),
+                widget.getIntegration() == null ? null : widget.getIntegration().getId(),
                 widget.getType(),
                 widget.getPositionX(),
                 widget.getPositionY(),
@@ -57,6 +57,10 @@ public class DashboardService {
                 widget.getHeight(),
                 widget.getSettings()
         );
+    }
+
+    private static boolean needsNoIntegration(WidgetExportDto widget) {
+        return widget.type() != null && widget.type().isStandalone();
     }
 
     private static DashboardResponse mapToResponse(Dashboard dashboard) {
@@ -130,9 +134,14 @@ public class DashboardService {
 
     @Transactional
     public DashboardWidgetResponse addWidget(User currentUser, DashboardWidgetRequest request) {
-        integrationSecurityService.verifyCanRead(currentUser, request.integrationId());
-
-        Integration integration = integrationService.getIntegrationEntityById(request.integrationId());
+        Integration integration = null;
+        if (!request.type().isStandalone()) {
+            if (request.integrationId() == null) {
+                throw new IllegalStateException("This widget needs an integration.");
+            }
+            integrationSecurityService.verifyCanRead(currentUser, request.integrationId());
+            integration = integrationService.getIntegrationEntityById(request.integrationId());
+        }
         Dashboard dashboard = request.dashboardId() == null
                 ? getOrCreateFirstDashboard(currentUser.getId())
                 : getOwnedDashboard(request.dashboardId(), currentUser.getId());
@@ -226,7 +235,7 @@ public class DashboardService {
                 .map(Integration::getType)
                 .collect(Collectors.toSet());
         List<WidgetExportDto> widgets = template.widgets().stream()
-                .filter(widget -> available.contains(widget.requiredIntegration()))
+                .filter(widget -> needsNoIntegration(widget) || available.contains(widget.requiredIntegration()))
                 .toList();
         if (widgets.isEmpty()) {
             throw new IllegalStateException("Add at least one of the integrations this dashboard uses first.");
@@ -238,7 +247,7 @@ public class DashboardService {
         Dashboard dashboard = getOwnedDashboard(dashboardId, userId);
         List<WidgetExportDto> widgetExports = widgetRepository.findAllByDashboardId(dashboardId).stream()
                 .map(w -> new WidgetExportDto(
-                        w.getIntegration().getType(),
+                        w.getIntegration() == null ? null : w.getIntegration().getType(),
                         w.getType(),
                         w.getPositionX(),
                         w.getPositionY(),
@@ -276,8 +285,8 @@ public class DashboardService {
                 .map(Integration::getType)
                 .collect(Collectors.toSet());
         List<WidgetExportDto> usable = widgets.stream()
-                .filter(widget -> widget != null && widget.requiredIntegration() != null && widget.type() != null)
-                .filter(widget -> available.contains(widget.requiredIntegration()))
+                .filter(widget -> widget != null && widget.type() != null)
+                .filter(widget -> needsNoIntegration(widget) || available.contains(widget.requiredIntegration()))
                 .map(DashboardService::withinGrid)
                 .toList();
         if (usable.isEmpty()) {
@@ -311,7 +320,7 @@ public class DashboardService {
             widgetRepository.save(DashboardWidget.builder()
                     .userId(currentUser.getId())
                     .dashboardId(dashboard.getId())
-                    .integration(integrations.get(widgetDto.requiredIntegration()))
+                    .integration(needsNoIntegration(widgetDto) ? null : integrations.get(widgetDto.requiredIntegration()))
                     .type(widgetDto.type())
                     .positionX(widgetDto.x())
                     .positionY(widgetDto.y())
@@ -330,6 +339,9 @@ public class DashboardService {
         Map<IntegrationType, Integration> resolved = new EnumMap<>(IntegrationType.class);
 
         for (WidgetExportDto widget : widgets) {
+            if (needsNoIntegration(widget)) {
+                continue;
+            }
             IntegrationType type = widget.requiredIntegration();
             UUID chosen = chosenIntegrations.get(type);
             resolved.computeIfAbsent(type, ignored -> allowed.stream()

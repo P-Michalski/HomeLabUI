@@ -8,7 +8,7 @@ import {IntegrationService} from '../../../core/services/integrations/integratio
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
 import {IntegrationResponse} from '../../../core/models/integrations/integration.model';
 import {TreeNode} from 'primeng/api';
-import {WIDGET_CATALOG, WidgetDefinition} from '../../../core/constants/widget-catalog';
+import {STANDALONE_WIDGETS, StandaloneWidgetDefinition, WIDGET_CATALOG, WidgetDefinition} from '../../../core/constants/widget-catalog';
 import {Router} from '@angular/router';
 import {WidgetType} from '../../../core/models/integrations/widget.model';
 import {IntegrationType} from '../../../core/models/integrations/integration.model';
@@ -30,7 +30,7 @@ interface Selection {
   category?: string;
 }
 
-import {TranslatePipe} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 
 import {translateWidgetText, widgetTexts} from '../../../core/i18n/widget-text';
 import {WidgetTextPipe} from '../../../shared/pipes/widget-text.pipe';
@@ -61,8 +61,10 @@ export class AddWidgetDialogComponent implements OnInit {
   /** The widgets of every installed plugin. */
   private pluginWidgets = computed(() => pluginWidgetDefinitions(this.pluginService.plugins()));
   private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+  private i18n = inject(TranslateService);
 
   integrations = signal<IntegrationResponse[]>([]);
+  readonly standaloneWidgets = STANDALONE_WIDGETS;
   search = signal('');
   selection = signal<Selection | null>(null);
   selectedNode = signal<TreeNode | null>(null);
@@ -89,6 +91,17 @@ export class AddWidgetDialogComponent implements OnInit {
   private matchingChoices = computed(() => {
     const words = this.search().toLowerCase().split(/\s+/).filter(word => word.length > 0);
     return this.choices().filter(choice => words.every(word => choice.searchText.includes(word)));
+  });
+
+  /** Widgets of the app itself (the check-in): always offered, also before any integration exists. */
+  visibleStandalone = computed(() => {
+    if (this.selection()) return [];
+    const words = this.search().toLowerCase().split(/\s+/).filter(word => word.length > 0);
+    return STANDALONE_WIDGETS.filter(widget => {
+      const text = [widget.name, widget.description, widget.category].map(key => this.i18n.instant(key)).join(' ').toLowerCase()
+        + ' check-in checkin dog pies';
+      return words.every(word => text.includes(word));
+    });
   });
 
   visibleChoices = computed(() => {
@@ -159,6 +172,21 @@ export class AddWidgetDialogComponent implements OnInit {
       width: choice.widget.defaultWidth,
       height: choice.widget.defaultHeight,
       settings: choice.widget.pluginWidget ? {plugin: choice.widget.plugin, pluginWidget: choice.widget.pluginWidget} : {}
+    }).subscribe(() => {
+      this.widgetAdded.emit();
+      this.close();
+    });
+  }
+
+  addStandalone(widget: StandaloneWidgetDefinition) {
+    this.dashboardService.addWidget({
+      integrationId: null,
+      type: widget.type,
+      positionX: 0,
+      positionY: 0,
+      width: widget.defaultWidth,
+      height: widget.defaultHeight,
+      settings: {},
     }).subscribe(() => {
       this.widgetAdded.emit();
       this.close();

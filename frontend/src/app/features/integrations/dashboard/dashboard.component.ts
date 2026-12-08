@@ -28,7 +28,8 @@ import {InputTextModule} from 'primeng/inputtext';
 import {Popover, PopoverModule} from 'primeng/popover';
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {ToolbarModule} from 'primeng/toolbar';
-import {WIDGET_CATALOG} from '../../../core/constants/widget-catalog';
+import {STANDALONE_WIDGETS, WIDGET_CATALOG} from '../../../core/constants/widget-catalog';
+import {CheckInWidgetComponent} from '../../check-in/check-in-widget/check-in-widget.component';
 import {
   IntegrationsManagerDialogComponent
 } from '../integrations-manager-dialog/integrations-manager-dialog.component';
@@ -86,7 +87,8 @@ const SLIDING_HEADER_CLASSES = 'absolute inset-x-0 top-0 z-[1] -translate-y-full
 export interface DashboardGridsterItem extends GridsterItemConfig {
   id: string;
   type: string;
-  integrationId: string;
+  /** Null for a widget of the app itself, such as the check-in. */
+  integrationId: string | null;
   settings?: Record<string, any>;
 }
 
@@ -142,6 +144,7 @@ import {CommandPaletteTriggerComponent} from '../../../shared/components/command
     TooltipModule,
     TieredMenuModule,
     BoardShareDialogComponent,
+    CheckInWidgetComponent,
   ],
   providers: [KioskMode],
   templateUrl: './dashboard.component.html',
@@ -285,7 +288,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
     // A widget's error can ask for its integration's settings; the board knows which integration that is.
     this.integrationEditor.editForWidget$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(widgetId => {
       const item = this.dashboard().find(widget => widget.id === widgetId);
-      if (!item) return;
+      if (!item?.integrationId) return;
       this.showIntegrationsModal.set(true);
       this.integrationsManager()?.editById(item.integrationId);
     });
@@ -578,6 +581,8 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   }
 
   defaultWidgetTitle(item: DashboardGridsterItem): string {
+    const standalone = STANDALONE_WIDGETS.find(widget => widget.type === item.type);
+    if (standalone) return this.t(standalone.name);
     const name = translateWidgetText(item.settings?.['name'] || this.widgetDefinition(item)?.name || item.type);
     const targetLabel = item.settings?.['targetLabel'];
     return targetLabel ? `${name}: ${targetLabel}` : name;
