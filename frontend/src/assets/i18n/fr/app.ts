@@ -13,6 +13,8 @@ export default {
     SEARCH_PLACEHOLDER: "Rechercher des widgets, par exemple torrents, alertes ou disque"
   },
   APPEARANCE: {
+    DARK_MODE: "Passer en mode sombre",
+    LIGHT_MODE: "Passer en mode clair",
     ACTIVE: "Actif",
     BACK: "Retour au tableau de bord",
     BACKGROUND: "Fond",

@@ -14,6 +14,8 @@ export default {
     SEARCH_PLACEHOLDER: "Szukaj widżetów, np. torrenty, alerty albo dysk"
   },
   APPEARANCE: {
+    DARK_MODE: "Włącz ciemny tryb",
+    LIGHT_MODE: "Włącz jasny tryb",
     ACTIVE: "Aktywny",
     BACK: "Wróć do dashboardu",
     BACKGROUND: "Tło",

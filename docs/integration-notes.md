@@ -6,7 +6,7 @@ The add integration form shows each section to the user. After editing this file
 
 ## All integrations
 
-- Only administrators can add, edit, test or delete integrations. Accounts created through Google or GitHub sign-in start with the `USER` role.
+- Only administrators can add, edit, test or delete integrations. Other accounts, made on the Users page or with an invitation, can only use the integrations they are given.
 - Integrations are managed in the dashboard: **Edit → Integrations**.
 - The URL must start with `http://` or `https://` and include the port when the service does not use the default one.
 - Passwords, tokens and API keys are never shown again after saving. Leaving a secret field empty while editing keeps the stored value.

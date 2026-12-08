@@ -13,6 +13,8 @@ export default {
     SEARCH_PLACEHOLDER: "Procurar widgets, por exemplo torrents, alertas ou disco"
   },
   APPEARANCE: {
+    DARK_MODE: "Mudar para o modo escuro",
+    LIGHT_MODE: "Mudar para o modo claro",
     ACTIVE: "Ativo",
     BACK: "Voltar ao painel",
     BACKGROUND: "Fundo",

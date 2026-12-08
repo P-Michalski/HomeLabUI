@@ -9,7 +9,7 @@ import {IntegrationService} from '../integrations/integration.service';
 import {WidgetDataService} from '../integrations/widget-data.service';
 import {AuthService} from '../auth/auth.service';
 import {LanguageService} from '../language.service';
-import {ThemeService} from '../theme.service';
+import {effectiveMode, ThemeService} from '../theme.service';
 import {LayoutService} from '../layout.service';
 import {DashboardSummary, DashboardWidgetResponse} from '../../models/integrations/dashboard.model';
 import {IntegrationResponse, IntegrationType} from '../../models/integrations/integration.model';
@@ -267,7 +267,7 @@ export class CommandPaletteService {
     return this.i18n.instant(key, params);
   }
 
-  private integrationName(id: string): string {
+  private integrationName(id: string | null): string {
     return this.integrations().find(integration => integration.id === id)?.name ?? '';
   }
 
@@ -309,7 +309,7 @@ export class CommandPaletteService {
   }
 
   private commandItems(): CommandItem[] {
-    const dark = this.theme.config().mode === 'dark';
+    const dark = effectiveMode(this.theme.config()) === 'dark';
     const items: CommandItem[] = [
       {
         id: 'command:new-board', group: 'command', icon: 'pi-plus', label: this.t('APP.PALETTE.CMD_NEW_BOARD'),

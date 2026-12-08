@@ -24,9 +24,9 @@ HomeLabUI never runs code on the services' hosts. Everything goes through each s
 ```mermaid
 flowchart LR
     browser[Angular 21 single-page app<br/>PrimeNG, Tailwind, ngx-translate]
-    proxy[Reverse proxy<br/>nginx: / and /api]
+    proxy[Reverse proxy<br/>Caddy: / and /api]
     api[Spring Boot 4 API<br/>Java 17]
-    db[(PostgreSQL<br/>Flyway migrations V1-V16)]
+    db[(PostgreSQL<br/>Flyway migrations V1-V31)]
     browser -- "HTTPS: REST + Server-Sent Events (/api/live)" --> proxy
     proxy --> api
     api -- JDBC / JPA --> db

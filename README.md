@@ -47,6 +47,7 @@ Images are published for `amd64` and `arm64` with build provenance attestations:
 - [Installation and operations](docs/installation.md) – install, configure, HTTPS, updates, backups, troubleshooting (Polish)
 - [Settings and features](docs/deployment.md)
 - [Host agents](docs/agents.md)
+- [Installable app (PWA)](docs/pwa.md)
 - [Releases](docs/releasing.md)
 - [CI/CD with GitHub Actions](docs/ci-cd.md) (Polish)
 - [Architecture](docs/architecture.md)

@@ -15,8 +15,7 @@ own window, without the browser's address bar, and starts from the files it keep
 | Instructions and the "new version" notice | `app-pwa`, loaded in the app's root the first time it is needed |
 | Settings card | `app-pwa-settings` on the Appearance page (`/options`): device, how the app is open, whether it is installed, HTTPS and the service worker |
 
-The service worker keeps only the app's own files. Requests to `/api/*`, `/oauth2/*` and `/login/oauth2/*` never go
-through it (see `sw.js`), so data, sign-in and the live stream behave exactly as without it.
+The service worker keeps only the app's own files. Requests to `/api/*` never go through it (see `sw.js`), so data, sign-in and the live stream behave exactly as without it.
 
 ## Detection
 

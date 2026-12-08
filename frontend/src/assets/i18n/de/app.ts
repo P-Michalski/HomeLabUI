@@ -13,6 +13,8 @@ export default {
     SEARCH_PLACEHOLDER: "Widgets suchen, zum Beispiel Torrents, Alarme oder Festplatte"
   },
   APPEARANCE: {
+    DARK_MODE: "Zum dunklen Modus wechseln",
+    LIGHT_MODE: "Zum hellen Modus wechseln",
     ACTIVE: "Aktiv",
     BACK: "Zurück zum Dashboard",
     BACKGROUND: "Hintergrund",
