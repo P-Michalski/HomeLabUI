@@ -42,7 +42,7 @@
     "primeng": "^21.1.1",
     "qr-code-styling": "^1.9.2",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
+    "tslib": "^2.9.1",
     "web-haptics": "^0.0.6"
   },
   "devDependencies": {
