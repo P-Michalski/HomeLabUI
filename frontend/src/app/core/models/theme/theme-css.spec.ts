@@ -1,5 +1,6 @@
 import {APP_THEMES, findAppTheme} from './app-themes';
-import {applyThemeToDocument, themeCssVariables} from './theme-css';
+import {applyThemeToDocument, backgroundCssVariables, themeCssVariables} from './theme-css';
+import {findBackground} from './backgrounds';
 
 describe('themeCssVariables', () => {
   it('leaves Tailwind colours alone for the default theme', () => {
@@ -47,5 +48,22 @@ describe('applyThemeToDocument', () => {
     expect(root.classList.contains('dark')).toBe(false);
     expect(root.dataset['theme']).toBe('default');
     expect(root.style.getPropertyValue('--hl-card')).toBe('');
+  });
+});
+
+describe('themes and backgrounds', () => {
+  it('has unique ids, a known category and an existing background for every theme', () => {
+    const ids = APP_THEMES.map(t => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const theme of APP_THEMES) {
+      if (theme.background) expect(findBackground(theme.background.key)).toBeDefined();
+    }
+  });
+
+  it('describes the background tile of a theme', () => {
+    const vars = backgroundCssVariables(findAppTheme('labrador')!);
+    expect(vars['--hl-bg-image']).toBe('url("assets/backgrounds/pattern-bones.png")');
+    expect(vars['--hl-bg-opacity']).toBe('0.26');
+    expect(backgroundCssVariables(findAppTheme('graphite')!)).toEqual({});
   });
 });

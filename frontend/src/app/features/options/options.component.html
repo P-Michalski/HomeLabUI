@@ -11,141 +11,229 @@
     </div>
   </div>
 
-  @for (group of groups; track group.id) {
-    <section [attr.aria-labelledby]="'theme-group-' + group.id">
-      <h2 [id]="'theme-group-' + group.id" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ group.label | translate }}</h2>
-      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
-        @for (theme of themesIn(group.id); track theme.id) {
-          <button type="button" class="theme-card" [class.theme-card--active]="isActive(theme.id)"
-                  [attr.aria-pressed]="isActive(theme.id)" (click)="themeService.setTheme(theme.id)">
-            <span class="theme-preview" [style.background]="preview(theme).page" aria-hidden="true"
-                  [class.theme-preview--square]="theme.square" [style.font-family]="previewFont(theme)">
-              <span class="theme-preview__bar" [style.background]="preview(theme).card" [style.border-color]="preview(theme).border">
-                <span class="theme-preview__dot" [style.background]="preview(theme).accent"></span>
-                <span class="theme-preview__line" [style.background]="preview(theme).muted"></span>
-              </span>
-              <span class="theme-preview__cards">
-                @for (i of [0, 1]; track i) {
-                  <span class="theme-preview__card" [style.background]="preview(theme).card" [style.border-color]="preview(theme).border">
-                    <span class="theme-preview__title" [style.color]="preview(theme).text">Aa</span>
-                    <span class="theme-preview__meter" [style.background]="preview(theme).border">
-                      <span [style.background]="preview(theme).accent" [style.width]="i ? '45%' : '72%'"></span>
+  <!-- Ready-made themes, one folding section per category. -->
+  <section class="flex flex-col gap-3" aria-labelledby="ready-themes">
+    <h2 id="ready-themes" class="m-0 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ 'APP.APPEARANCE.READY' | translate }}</h2>
+
+    @for (category of categories; track category.id) {
+      <div class="category" [class.category--open]="isOpen(category.id)">
+        <button type="button" class="category__header" [attr.aria-expanded]="isOpen(category.id)"
+                [attr.aria-controls]="'theme-category-' + category.id" (click)="toggleCategory(category.id)">
+          <i class="pi pi-chevron-right category__chevron" aria-hidden="true"></i>
+          <span class="category__title">{{ ('APP.APPEARANCE.CATEGORIES.' + category.id) | translate }}</span>
+          <span class="category__count" [attr.aria-label]="'APP.APPEARANCE.COUNT' | translate: {count: category.themes.length}">{{ category.themes.length }}</span>
+          @if (hasActive(category.themes)) {
+            <span class="category__active"><i class="pi pi-check-circle" aria-hidden="true"></i>{{ 'APP.APPEARANCE.ACTIVE' | translate }}</span>
+          }
+        </button>
+
+        <div class="category__body" [id]="'theme-category-' + category.id" [attr.inert]="isOpen(category.id) ? null : ''">
+          <div class="category__inner">
+            <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
+              @for (theme of category.themes; track theme.id) {
+                <div class="theme-card" [class.theme-card--active]="isActive(theme.id)">
+                  <button type="button" class="theme-card__select" [attr.aria-pressed]="isActive(theme.id)" (click)="themeService.setTheme(theme.id)">
+                    <span class="theme-preview" [style.background]="preview(theme).page" aria-hidden="true"
+                          [attr.data-style]="theme.style ?? 'smooth'" [style.font-family]="previewFont(theme)">
+                      @if (preview(theme).background; as bg) {
+                        <span class="theme-preview__bg" [style]="bg"></span>
+                      }
+                      <span class="theme-preview__bar" [style.background]="preview(theme).card" [style.border-color]="preview(theme).border">
+                        <span class="theme-preview__dot" [style.background]="preview(theme).accent"></span>
+                        <span class="theme-preview__line" [style.background]="preview(theme).muted"></span>
+                      </span>
+                      <span class="theme-preview__cards">
+                        @for (i of [0, 1]; track i) {
+                          <span class="theme-preview__card" [style.background]="preview(theme).card" [style.border-color]="preview(theme).border">
+                            <span class="theme-preview__title" [style.color]="preview(theme).text">Aa</span>
+                            <span class="theme-preview__meter" [style.background]="preview(theme).border">
+                              <span [style.background]="preview(theme).accent" [style.width]="i ? '45%' : '72%'"></span>
+                            </span>
+                          </span>
+                        }
+                      </span>
                     </span>
-                  </span>
+                    <span class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-color">{{ theme.name }}</span>
+                      @if (isActive(theme.id)) {
+                        <i class="pi pi-check-circle text-primary" [attr.aria-label]="'APP.APPEARANCE.ACTIVE' | translate"></i>
+                      }
+                    </span>
+                    <span class="text-xs text-color-secondary">{{ ('APP.THEMES.' + theme.id) | translate }}</span>
+                  </button>
+                  <button type="button" class="theme-card__edit" (click)="themeService.customizeFrom(theme.id)"
+                          [attr.aria-label]="'APP.APPEARANCE.CUSTOMIZE_FROM' | translate: {name: theme.name}"
+                          [title]="'APP.APPEARANCE.CUSTOMIZE_FROM' | translate: {name: theme.name}">
+                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- The custom theme. Every change applies to the whole app straight away. -->
+  <section class="custom" aria-labelledby="custom-theme">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 id="custom-theme" class="m-0 text-lg font-bold text-color">{{ 'APP.APPEARANCE.CUSTOM' | translate }}</h2>
+        <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.APPEARANCE.CUSTOM_INTRO' | translate }}</p>
+      </div>
+      @if (customActive()) {
+        <span class="flex items-center gap-2 text-sm font-semibold text-primary"><i class="pi pi-check-circle"></i> {{ 'APP.APPEARANCE.ACTIVE' | translate }}</span>
+      } @else {
+        <p-button [label]="'APP.APPEARANCE.USE_CUSTOM' | translate" icon="pi pi-palette" [outlined]="true" (onClick)="themeService.setTheme('custom')"/>
+      }
+    </div>
+
+    <div class="custom__grid">
+      <!-- Mode and colours -->
+      <div class="custom__block">
+        <h3 class="custom__heading">{{ 'APP.APPEARANCE.MODE' | translate }}</h3>
+        <div class="segmented" role="group" [attr.aria-label]="'APP.APPEARANCE.MODE' | translate">
+          @for (mode of ['light', 'dark']; track mode) {
+            <button type="button" class="segmented__option" [class.segmented__option--on]="custom().mode === mode"
+                    [attr.aria-pressed]="custom().mode === mode" (click)="setMode($any(mode))">
+              <i class="pi" [class.pi-sun]="mode === 'light'" [class.pi-moon]="mode === 'dark'" aria-hidden="true"></i>
+              {{ (mode === 'light' ? 'APP.APPEARANCE.LIGHT' : 'APP.APPEARANCE.DARK') | translate }}
+            </button>
+          }
+        </div>
+
+        <h3 class="custom__heading custom__heading--spaced">{{ 'APP.APPEARANCE.COLORS' | translate }}</h3>
+        <div class="flex flex-col gap-2">
+          @for (key of colorKeys; track key) {
+            <div class="color-row">
+              <label class="color-row__swatch" [style.background]="custom()[key]">
+                <input type="color" [value]="custom()[key]" (input)="setColor(key, $any($event.target).value)"
+                       [attr.aria-label]="('APP.APPEARANCE.COLOR.' + key) | translate">
+              </label>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="text-sm font-semibold text-color">{{ ('APP.APPEARANCE.COLOR.' + key) | translate }}</span>
+                <span class="text-xs text-color-secondary">{{ ('APP.APPEARANCE.COLOR_HINT.' + key) | translate }}</span>
+              </span>
+              <input pInputText class="color-row__hex" [value]="custom()[key]" maxlength="7" spellcheck="false"
+                     [attr.aria-label]="(('APP.APPEARANCE.COLOR.' + key) | translate) + ' (hex)'"
+                     (change)="setHex(key, $any($event.target))" (keydown.enter)="setHex(key, $any($event.target))">
+            </div>
+          }
+        </div>
+        <p-button class="mt-3 inline-block" [label]="'APP.APPEARANCE.SUGGEST' | translate" icon="pi pi-sparkles"
+                  severity="secondary" [text]="true" size="small" (onClick)="suggestFromTint()"/>
+      </div>
+
+      <!-- Component family and shape -->
+      <div class="custom__block">
+        <h3 class="custom__heading">{{ 'APP.APPEARANCE.PRESET' | translate }}</h3>
+        <p class="m-0 mb-2 text-xs text-color-secondary">{{ 'APP.APPEARANCE.PRESET_HINT' | translate }}</p>
+        <div class="segmented" role="group" [attr.aria-label]="'APP.APPEARANCE.PRESET' | translate">
+          @for (preset of presets; track preset) {
+            <button type="button" class="segmented__option" [class.segmented__option--on]="custom().preset === preset"
+                    [attr.aria-pressed]="custom().preset === preset" (click)="setPreset(preset)">{{ preset }}</button>
+          }
+        </div>
+
+        <h3 class="custom__heading custom__heading--spaced">{{ 'APP.APPEARANCE.STYLE' | translate }}</h3>
+        <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
+          @for (style of styles; track style.id) {
+            <button type="button" class="style-option" [class.style-option--on]="custom().style === style.id"
+                    [attr.aria-pressed]="custom().style === style.id" (click)="setStyle(style.id)">
+              <span class="style-sample" [attr.data-style]="style.id" aria-hidden="true">
+                <span class="style-sample__card"><span class="style-sample__button"></span></span>
+              </span>
+              <span class="text-sm font-semibold text-color">{{ ('APP.APPEARANCE.STYLES.' + style.id) | translate }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Background tile -->
+    <div class="custom__block mt-6">
+      <h3 class="custom__heading">{{ 'APP.APPEARANCE.BACKGROUND' | translate }}</h3>
+      <p class="m-0 mb-3 text-xs text-color-secondary">{{ 'APP.APPEARANCE.BACKGROUND_HINT' | translate }}</p>
+
+      <div class="bg-grid">
+        <button type="button" class="bg-option" [class.bg-option--on]="!custom().background"
+                [attr.aria-pressed]="!custom().background" (click)="setBackground(null)">
+          <span class="bg-option__thumb" [style.background]="custom().page"><i class="pi pi-ban" aria-hidden="true"></i></span>
+          <span class="bg-option__name">{{ 'APP.APPEARANCE.NONE' | translate }}</span>
+        </button>
+      </div>
+
+      @for (group of backgroundGroups; track group.id) {
+        <h4 class="mt-4 mb-2 text-xs font-semibold uppercase tracking-wider text-color-secondary">{{ ('APP.APPEARANCE.BG_GROUPS.' + group.id) | translate }}</h4>
+        <div class="bg-grid">
+          @for (bg of group.items; track backgroundKey(bg)) {
+            <button type="button" class="bg-option" [class.bg-option--on]="custom().background === backgroundKey(bg)"
+                    [attr.aria-pressed]="custom().background === backgroundKey(bg)" (click)="setBackground(bg)">
+              <span class="bg-option__thumb" [style.background]="custom().page">
+                <span class="bg-option__layer" [style]="thumbnail(bg)"></span>
+              </span>
+              <span class="bg-option__name">
+                {{ ('APP.APPEARANCE.BACKGROUNDS.' + bg.id) | translate }}
+                @if (bg.opaque) {
+                  <span class="bg-option__tag">{{ 'APP.APPEARANCE.OWN_COLOR' | translate }}</span>
                 }
               </span>
-            </span>
-            <span class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-color">{{ theme.name }}</span>
-              @if (isActive(theme.id)) {
-                <i class="pi pi-check-circle text-primary" [attr.aria-label]="'APP.APPEARANCE.ACTIVE' | translate"></i>
-              }
-            </span>
-            <span class="text-xs text-color-secondary">{{ ('APP.THEMES.' + theme.id) | translate }}</span>
-          </button>
-        }
-      </div>
-    </section>
-  }
-
-  <section aria-labelledby="theme-group-custom">
-    <h2 id="theme-group-custom" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ 'APP.APPEARANCE.CUSTOM' | translate }}</h2>
-    <p-card>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="m-0 text-sm text-color-secondary">{{ 'APP.APPEARANCE.CUSTOM_INTRO' | translate }}</p>
-        @if (!isActive('custom')) {
-          <p-button [label]="'APP.APPEARANCE.USE_CUSTOM' | translate" icon="pi pi-sliders-h" [outlined]="true" (onClick)="themeService.setTheme('custom')"/>
-        } @else {
-          <span class="flex items-center gap-2 text-sm font-semibold text-primary"><i class="pi pi-check-circle"></i> {{ 'APP.APPEARANCE.ACTIVE' | translate }}</span>
-        }
-      </div>
-
-      @if (isActive('custom')) {
-        <div class="mt-6 flex flex-wrap gap-4 pb-6 border-b border-surface-200 dark:border-surface-700">
-          <p-button
-            [label]="(themeService.config().mode === 'dark' ? 'APP.APPEARANCE.LIGHT_MODE' : 'APP.APPEARANCE.DARK_MODE') | translate"
-            [icon]="themeService.config().mode === 'dark' ? 'pi pi-sun' : 'pi pi-moon'"
-            (onClick)="themeService.toggleMode()"/>
-          <p-button label="RTL / LTR" icon="pi pi-arrows-h" severity="secondary" (onClick)="themeService.toggleRtl()"/>
-          <p-button
-            [label]="'APP.APPEARANCE.RIPPLE' | translate"
-            [icon]="themeService.config().ripple ? 'pi pi-check' : 'pi pi-times'"
-            [severity]="themeService.config().ripple ? 'success' : 'danger'"
-            (onClick)="themeService.toggleRipple()"/>
-        </div>
-
-        <h3 class="text-base font-bold mt-6 mb-3 text-color">{{ 'APP.APPEARANCE.PRESET' | translate }}</h3>
-        <div class="flex flex-wrap gap-2">
-          @for (preset of presets; track preset) {
-            <p-button [label]="preset" [outlined]="themeService.config().preset !== preset"
-                      (onClick)="themeService.setPreset(preset)"/>
-          }
-        </div>
-
-        <h3 class="text-base font-bold mt-6 mb-3 text-color">{{ 'APP.APPEARANCE.SURFACE' | translate }}</h3>
-        <div class="flex flex-wrap gap-2">
-          @for (surface of surfaces; track surface) {
-            <p-button [label]="surface" severity="secondary" [outlined]="themeService.config().surface !== surface"
-                      (onClick)="themeService.setSurface(surface)"/>
-          }
-        </div>
-
-        <h3 class="text-base font-bold mt-6 mb-3 text-color">{{ 'APP.APPEARANCE.ACCENT' | translate }}</h3>
-        <div class="flex flex-wrap gap-2">
-          @for (accent of accents; track accent) {
-            <p-button [label]="accent" [outlined]="themeService.config().accent !== accent"
-                      (onClick)="themeService.setAccent(accent)"/>
+            </button>
           }
         </div>
       }
-    </p-card>
+
+      @if (selectedBackground(); as bg) {
+        <div class="bg-controls">
+          @if (bg.kind === 'pattern') {
+            <div class="color-row">
+              <label class="color-row__swatch" [style.background]="custom().patternColor">
+                <input type="color" [value]="custom().patternColor" (input)="update({patternColor: $any($event.target).value})"
+                       [attr.aria-label]="'APP.APPEARANCE.PATTERN_COLOR' | translate">
+              </label>
+              <span class="flex-1 text-sm font-semibold text-color">{{ 'APP.APPEARANCE.PATTERN_COLOR' | translate }}</span>
+              <input pInputText class="color-row__hex" [value]="custom().patternColor" maxlength="7" spellcheck="false"
+                     [attr.aria-label]="('APP.APPEARANCE.PATTERN_COLOR' | translate) + ' (hex)'"
+                     (change)="setHex('patternColor', $any($event.target))" (keydown.enter)="setHex('patternColor', $any($event.target))">
+            </div>
+          }
+          <label class="slider-row">
+            <span class="text-sm font-semibold text-color">{{ 'APP.APPEARANCE.OPACITY' | translate }}</span>
+            <p-slider class="flex-1" [ngModel]="custom().patternOpacity" (ngModelChange)="update({patternOpacity: $event})"
+                      [min]="0" [max]="100" [ariaLabel]="'APP.APPEARANCE.OPACITY' | translate"/>
+            <span class="slider-row__value">{{ custom().patternOpacity }}%</span>
+          </label>
+          <label class="slider-row">
+            <span class="text-sm font-semibold text-color">{{ 'APP.APPEARANCE.SCALE' | translate }}</span>
+            <p-slider class="flex-1" [ngModel]="custom().patternScale" (ngModelChange)="update({patternScale: $event})"
+                      [min]="25" [max]="300" [step]="5" [ariaLabel]="'APP.APPEARANCE.SCALE' | translate"/>
+            <span class="slider-row__value">{{ custom().patternScale }}%</span>
+          </label>
+        </div>
+      }
+    </div>
   </section>
 
+  <!-- Settings that apply to every theme. -->
+  <section class="custom" aria-labelledby="appearance-extras">
+    <h2 id="appearance-extras" class="m-0 mb-3 text-lg font-bold text-color">{{ 'APP.APPEARANCE.EXTRAS' | translate }}</h2>
+    <div class="flex flex-wrap gap-6">
+      <label class="flex items-center gap-3 text-sm text-color">
+        <p-toggleswitch [ngModel]="themeService.config().ripple" (ngModelChange)="themeService.toggleRipple()"/>
+        {{ 'APP.APPEARANCE.RIPPLE' | translate }}
+      </label>
+      <label class="flex items-center gap-3 text-sm text-color">
+        <p-toggleswitch [ngModel]="themeService.config().rtl" (ngModelChange)="themeService.toggleRtl()"/>
+        {{ 'APP.APPEARANCE.RTL' | translate }}
+      </label>
+    </div>
+  </section>
+
+  <!-- The installable app (PWA) on this device. -->
   <section aria-labelledby="pwa-settings-title">
     <h2 id="pwa-settings-title" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ 'APP.PWA.SETTINGS_TITLE' | translate }}</h2>
     <app-pwa-settings/>
   </section>
-
-  <p-card [header]="'APP.APPEARANCE.PREVIEW' | translate">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <div class="flex flex-col gap-6">
-        <div>
-          <h4 class="text-sm font-semibold text-color-secondary uppercase tracking-wider mb-3">{{ 'APP.APPEARANCE.BUTTONS' | translate }}</h4>
-          <div class="flex flex-wrap gap-3 items-center">
-            <p-button label="Primary"/>
-            <p-button label="Secondary" severity="secondary"/>
-            <p-button label="Outlined" [outlined]="true"/>
-            <p-button label="Danger" severity="danger" [outlined]="true"/>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-sm font-semibold text-color-secondary uppercase tracking-wider mb-3">{{ 'APP.APPEARANCE.FORMS' | translate }}</h4>
-          <div class="flex flex-col gap-4">
-            <input pInputText [placeholder]="'APP.APPEARANCE.FOCUS' | translate" class="w-full" [attr.aria-label]="'APP.APPEARANCE.SAMPLE_FIELD' | translate"/>
-            <div class="flex items-center gap-6">
-              <p-checkbox [binary]="true" [(ngModel)]="testBool" inputId="preview-check"/>
-              <label for="preview-check" class="-ml-4 text-sm">{{ 'APP.APPEARANCE.CHECK_ME' | translate }}</label>
-              <p-toggleSwitch [(ngModel)]="testBool" [ariaLabel]="'APP.APPEARANCE.SAMPLE_SWITCH' | translate"/>
-            </div>
-            <p-slider [(ngModel)]="testValue" class="w-full" [ariaLabel]="'APP.APPEARANCE.SAMPLE_SLIDER' | translate"/>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-col gap-4">
-        <h4 class="m-0 text-sm font-semibold text-color-secondary uppercase tracking-wider">{{ 'APP.APPEARANCE.WIDGET' | translate }}</h4>
-        <div class="rounded-lg border bg-white shadow-sm overflow-hidden">
-          <div class="bg-gray-50 px-3 py-2 border-b font-semibold text-sm text-gray-700">{{ 'APP.APPEARANCE.SAMPLE_WIDGET' | translate }}</div>
-          <ul class="m-0 list-none p-3 flex flex-col gap-2 text-sm">
-            <li class="flex justify-between"><span class="text-gray-700">hl-media</span><span class="font-semibold text-green-600">running</span></li>
-            <li class="flex justify-between"><span class="text-gray-700">hl-backup</span><span class="font-semibold text-amber-600">degraded</span></li>
-            <li class="flex justify-between"><span class="text-gray-700">hl-old</span><span class="font-semibold text-red-600">stopped</span></li>
-            <li class="flex justify-between"><span class="text-gray-500">Link</span><span class="text-blue-600">{{ 'APP.APPEARANCE.DETAILS' | translate }}</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </p-card>
 
 </div>

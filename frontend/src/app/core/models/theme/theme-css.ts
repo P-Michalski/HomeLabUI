@@ -1,4 +1,5 @@
 import {AppTheme, PaletteStep} from './app-themes';
+import {findBackground} from './backgrounds';
 
 // Keep in sync with tailwind.config.js, which declares these variables with Tailwind's own colours.
 const STEPS: Exclude<PaletteStep, '0'>[] = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
@@ -34,16 +35,41 @@ export function themeCssVariables(theme: AppTheme): Record<string, string> {
   return vars;
 }
 
+/**
+ * The variables that draw the theme's background tile (see styles.scss): the file, its size on screen, how
+ * strongly it shows and, for patterns, the colour of the shapes.
+ */
+export function backgroundCssVariables(theme: AppTheme): Record<string, string> {
+  const background = findBackground(theme.background?.key);
+  if (!background) return {};
+  const scale = (theme.background?.scale ?? 100) / 100;
+  const fallbackColor = theme.primary[theme.accentFill?.color ?? (theme.mode === 'dark' ? '400' : '500')];
+  return {
+    '--hl-bg-image': `url("${background.file}")`,
+    '--hl-bg-size': `${Math.round(background.size * scale)}px`,
+    '--hl-bg-opacity': String((theme.background?.opacity ?? (background.kind === 'pattern' ? 12 : 100)) / 100),
+    '--hl-bg-color': theme.background?.color ?? fallbackColor
+  };
+}
+
 let appliedVariables: string[] = [];
 
-/** Puts the theme on <html>: the dark class, `data-theme` for the special looks, and the colour variables. */
+/**
+ * Puts the theme on <html>: the dark class, `data-theme` for the special looks, `data-ui-style` for the shape,
+ * `data-bg` for a background tile, and the colour variables.
+ */
 export function applyThemeToDocument(root: HTMLElement, mode: 'light' | 'dark', theme: AppTheme | undefined) {
   root.classList.toggle('dark', mode === 'dark');
   if (theme) root.dataset['theme'] = theme.id;
   else delete root.dataset['theme'];
+  root.dataset['uiStyle'] = theme?.style ?? 'smooth';
+
+  const background = theme ? findBackground(theme.background?.key) : undefined;
+  if (background) root.dataset['bg'] = background.kind;
+  else delete root.dataset['bg'];
 
   for (const name of appliedVariables) root.style.removeProperty(name);
-  const vars = theme ? themeCssVariables(theme) : {};
+  const vars = theme ? {...themeCssVariables(theme), ...backgroundCssVariables(theme)} : {};
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
   appliedVariables = Object.keys(vars);
 }
