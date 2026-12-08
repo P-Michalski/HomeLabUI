@@ -4,7 +4,7 @@
 # The agent for 64-bit Intel/AMD and ARM hosts; one static program each, tested first.
 # Build stages run on the build machine's own platform: the agent is cross-compiled and the jar runs anywhere,
 # so a multi-platform image does not compile under emulation.
-FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS agent
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS agent
 WORKDIR /src
 COPY agent/ .
 ARG AGENT_VERSION=dev
