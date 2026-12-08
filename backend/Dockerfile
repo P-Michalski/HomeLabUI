@@ -1,0 +1,38 @@
+# The backend, with the agent programs it hands out to hosts. Build from the repository root:
+#   docker build -f backend/Dockerfile .
+
+# The agent for 64-bit Intel/AMD and ARM hosts; one static program each, tested first.
+FROM golang:1.23-alpine AS agent
+WORKDIR /src
+COPY agent/ .
+ARG AGENT_VERSION=dev
+RUN go vet ./... && go test ./... \
+ && for arch in amd64 arm64; do \
+      CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$AGENT_VERSION" \
+        -o /out/homelabui-agent-linux-$arch . ; \
+    done \
+ && echo "$AGENT_VERSION" > /out/VERSION
+
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
+# Dependencies first, so a change in the code does not download them again.
+COPY backend/pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY backend/src ./src
+RUN mvn -B -q -DskipTests package && cp target/backend-*.jar /app.jar
+
+FROM eclipse-temurin:21-jre
+# The release this image is (1.2.3), shown in the app and compared with the newest release.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+RUN groupadd --system homelabui && useradd --system --gid homelabui --home /app homelabui
+WORKDIR /app
+COPY --from=build /app.jar app.jar
+COPY --from=agent /out/ /app/agent/
+USER homelabui
+EXPOSE 8080
+# Leave room in the container's memory limit for threads and native memory.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD bash -c '</dev/tcp/127.0.0.1/8080' || exit 1
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

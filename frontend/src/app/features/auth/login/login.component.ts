@@ -1,3 +1,4 @@
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute} from '@angular/router';
 import {environment} from '../../../../environments/environment';
 import {Component, inject, OnInit, signal} from '@angular/core';
@@ -53,6 +54,8 @@ export class LoginComponent implements OnInit {
   /** Passkeys need a browser that supports them and a secure address (HTTPS or localhost). */
   public passkeySupported = this.passkeys.supported();
   public passkeyLoading = signal(false);
+  /** Only the providers the server has set up get a button. */
+  public providers = toSignal(this.authService.signInProviders, {initialValue: [] as string[]});
 
   public currentStep = signal<LoginStep>('LOGIN');
   public isLoading = signal(false);
