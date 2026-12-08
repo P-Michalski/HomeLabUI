@@ -6,6 +6,8 @@
       <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.APPEARANCE.INTRO' | translate }}</p>
     </div>
     <div class="flex items-center gap-2">
+      <!-- Phones and tablets without the app; the card below has the details on every device. -->
+      <app-pwa-install-button/>
     </div>
   </div>
 
@@ -97,6 +99,11 @@
         </div>
       }
     </p-card>
+  </section>
+
+  <section aria-labelledby="pwa-settings-title">
+    <h2 id="pwa-settings-title" class="m-0 mb-3 text-sm font-semibold uppercase tracking-wider text-color-secondary">{{ 'APP.PWA.SETTINGS_TITLE' | translate }}</h2>
+    <app-pwa-settings/>
   </section>
 
   <p-card [header]="'APP.APPEARANCE.PREVIEW' | translate">

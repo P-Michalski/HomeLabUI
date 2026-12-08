@@ -19,6 +19,8 @@ import {TranslateModule} from '@ngx-translate/core';
 import {HapticDirective} from '../../../shared/directives/haptic.directive';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {passkeyCancelled, PasskeyService} from '../../../core/services/auth/passkey.service';
+import {PwaService} from '../../../core/services/pwa/pwa.service';
+import {PwaInstallButtonComponent} from '../../../shared/components/pwa/pwa-install-button.component';
 
 type LoginStep = 'LOGIN' | 'MFA' | 'FORGOT_PASSWORD';
 
@@ -39,7 +41,8 @@ type LoginStep = 'LOGIN' | 'MFA' | 'FORGOT_PASSWORD';
     FloatLabelModule,
     LanguagePickerComponent,
     TranslateModule,
-    HapticDirective
+    HapticDirective,
+    PwaInstallButtonComponent
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -50,6 +53,8 @@ export class LoginComponent implements OnInit {
   private router = inject(Router);
   private haptics = inject(HapticsService);
   private passkeys = inject(PasskeyService);
+  /** On a phone or tablet without the app, the form offers to install it (PWA). */
+  public pwa = inject(PwaService);
 
   /** Passkeys need a browser that supports them and a secure address (HTTPS or localhost). */
   public passkeySupported = this.passkeys.supported();

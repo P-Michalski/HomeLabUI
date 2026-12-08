@@ -21,6 +21,8 @@ interface ThemePreview {
 }
 
 import {TranslatePipe} from '@ngx-translate/core';
+import {PwaSettingsComponent} from '../../shared/components/pwa/pwa-settings.component';
+import {PwaInstallButtonComponent} from '../../shared/components/pwa/pwa-install-button.component';
 
 @Component({
   selector: 'app-options',
@@ -32,7 +34,9 @@ import {TranslatePipe} from '@ngx-translate/core';
     InputTextModule,
     CheckboxModule,
     ToggleSwitchModule,
-    SliderModule
+    SliderModule,
+    PwaSettingsComponent,
+    PwaInstallButtonComponent
   ],
   standalone: true,
   templateUrl: './options.component.html',

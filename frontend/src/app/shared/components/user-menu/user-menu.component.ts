@@ -12,6 +12,7 @@ import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
 import {TranslatePipe} from '@ngx-translate/core';
 import {TourService} from '../../../core/services/tour.service';
+import {PwaService} from '../../../core/services/pwa/pwa.service';
 
 @Component({
   selector: 'app-user-menu',
@@ -81,6 +82,15 @@ export class UserMenuComponent {
   }
 
   private tour = inject(TourService);
+
+  /** On a phone or tablet without the app, the menu offers to install it (PWA). */
+  readonly pwa = inject(PwaService);
+
+  installApp(popover: any) {
+    this.isMenuOpen.set(false);
+    popover.hide();
+    void this.pwa.install();
+  }
 
   /** Starts the tour again on the dashboard, where most of what it points at is. */
   openTour(popover: any) {

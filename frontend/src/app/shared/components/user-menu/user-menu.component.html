@@ -54,6 +54,11 @@
               styleClass="w-full justify-start py-1.5 px-3" haptic (onClick)="openPage(popover, '/security')"></p-button>
     <p-button icon="pi pi-compass" [label]="'APP.TOUR.REPLAY' | translate" [text]="true" severity="secondary" size="small"
               styleClass="w-full justify-start py-1.5 px-3" haptic (onClick)="openTour(popover)"></p-button>
+    @if (pwa.showInstall()) {
+      <p-button icon="pi pi-mobile" [label]="'APP.PWA.INSTALL' | translate" [text]="true" severity="secondary" size="small"
+                styleClass="w-full justify-start py-1.5 px-3" haptic data-testid="menu-pwa-install"
+                (onClick)="installApp(popover)"></p-button>
+    }
 
     <p-divider styleClass="!my-1"></p-divider>
 
