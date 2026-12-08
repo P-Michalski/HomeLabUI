@@ -15,7 +15,7 @@ RUN go vet ./... && go test ./... \
     done \
  && echo "$AGENT_VERSION" > /out/VERSION
 
-FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src
 # Dependencies first, so a change in the code does not download them again.
 COPY backend/pom.xml .
