@@ -71,6 +71,8 @@ export enum IntegrationType {
   DOCKGE = 'DOCKGE',
   BAZARR = 'BAZARR',
   HOMEBOX = 'HOMEBOX',
+  /** A HomeLabUI agent on a host; added on the Agents page. */
+  AGENT = 'AGENT',
   /** Added from a declarative plugin; IntegrationResponse.plugin names it. */
   PLUGIN = 'PLUGIN',
   CUSTOM = 'CUSTOM'

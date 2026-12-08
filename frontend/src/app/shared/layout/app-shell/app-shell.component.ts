@@ -14,6 +14,7 @@ import {LanguageService} from '../../../core/services/language.service';
 import {UserMenuComponent} from '../../components/user-menu/user-menu.component';
 import {TourComponent} from '../../components/tour/tour.component';
 import {TourService} from '../../../core/services/tour.service';
+import {VersionService} from '../../../core/services/version.service';
 
 export interface NavItem {
   path: string;
@@ -63,6 +64,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {path: '/options', icon: 'pi pi-sliders-h', label: 'APP.MENU.APPEARANCE'},
       {path: '/security', icon: 'pi pi-shield', label: 'APP.MENU.SECURITY_PAGE'},
       {path: '/users', icon: 'pi pi-users', label: 'APP.MENU.USERS', adminOnly: true, tour: 'users'},
+      {path: '/agents', icon: 'pi pi-desktop', label: 'APP.MENU.AGENTS', adminOnly: true},
       {path: '/plugins', icon: 'pi pi-th-large', label: 'APP.MENU.PLUGINS', adminOnly: true},
       {path: '/secrets', icon: 'pi pi-key', label: 'APP.MENU.SECRETS', adminOnly: true},
       {path: '/backup', icon: 'pi pi-database', label: 'APP.MENU.BACKUP', adminOnly: true},
@@ -88,11 +90,13 @@ export class AppShellComponent implements OnInit {
   readonly problems = inject(ProblemsService);
   private auth = inject(AuthService);
   readonly languages = inject(LanguageService);
+  readonly version = inject(VersionService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private tour = inject(TourService);
 
   constructor() {
+    this.version.load();
     // The tour opens once, after the first sign-in, on the dashboard (where most of what it shows is) and never in
     // kiosk mode. A short wait lets the board and the navigation render first.
     effect(() => {
@@ -107,6 +111,7 @@ export class AppShellComponent implements OnInit {
   readonly boards = this.dashboards.boards;
   readonly activeBoardId = this.dashboards.activeDashboardId;
   private readonly isAdmin = computed(() => this.auth.currentUser()?.role === 'ADMIN');
+  readonly isAdminUser = this.isAdmin;
   readonly sections = computed(() => NAV_SECTIONS.map(section => ({
     ...section,
     items: section.items.filter(item => !item.adminOnly || this.isAdmin()),

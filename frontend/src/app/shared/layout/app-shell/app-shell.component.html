@@ -60,6 +60,15 @@
       </nav>
 
       <div class="sidebar-footer">
+        @if (version.info(); as info) {
+          @if (info.updateAvailable && isAdminUser() && info.latest) {
+            <a class="nav-item update-available" [href]="info.latest.url" target="_blank" rel="noopener" data-testid="update-available"
+               [pTooltip]="'APP.VERSION.UPDATE' | translate: {version: info.latest.version}" tooltipPosition="right" [tooltipDisabled]="!layout.collapsed()">
+              <i class="pi pi-arrow-circle-up nav-icon" aria-hidden="true"></i>
+              <span class="sidebar-text truncate">{{ 'APP.VERSION.UPDATE' | translate: {version: info.latest.version} }}</span>
+            </a>
+          }
+        }
         <!-- A full-size row, so it is as easy to hit folded as unfolded. -->
         <button type="button" class="nav-item collapse-button" (click)="layout.toggleCollapsed()"
                 [attr.aria-label]="(layout.collapsed() ? 'APP.NAV.EXPAND' : 'APP.NAV.COLLAPSE') | translate"
@@ -75,6 +84,10 @@
           <i class="pi pi-chevron-up sidebar-text ml-auto text-xs" aria-hidden="true"></i>
         </button>
         <app-user-menu [compact]="layout.collapsed()" data-tour="account"></app-user-menu>
+        @if (version.info(); as info) {
+          <span class="sidebar-text app-version" data-testid="app-version"
+                [title]="info.release ? '' : ('APP.VERSION.DEVELOPMENT' | translate)">HomeLabUI {{ info.version }}</span>
+        }
       </div>
     </aside>
 
