@@ -562,6 +562,14 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Installations in Docker or as TrueNAS apps normally have AdGuard's own updater turned off. The update widget still reports new releases but cannot install them, so updates must be done in TrueNAS or Docker.
 - The update widget reads AdGuard's official version feed, which can list a release before the TrueNAS catalog offers it.
 
+## HomeLabUI agent
+
+- Agents are added on the **Agents** page (System menu), not here: the page gives a command to run as root on the host, and the agent connects by itself. See `docs/agents.md`.
+- The address is `agent://<host name>` and only names the host; the agent reaches HomeLabUI, not the other way round, so the host needs no open port.
+- The host decides what HomeLabUI may do there (start, stop and restart containers or chosen services, refresh package lists, reboot). Buttons appear only for what it allows; change it in `/etc/homelabui-agent/agent.json` on the host.
+- An agent that has not reported for about 100 seconds counts as down in the problem log and on the uptime page.
+- Developed and tested with Debian 13 containers on the test Proxmox cluster.
+
 ## Plugins
 
 - An integration added from a plugin (the **Plugins** page) works like a built-in one: its widgets are in the widget list and its problems in the problem log. The plugin decides which login methods it accepts.

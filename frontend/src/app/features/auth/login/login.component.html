@@ -65,19 +65,24 @@
 
         <p class="m-0 mt-1 text-center text-sm text-surface-600 dark:text-surface-400">{{ 'AUTH.LOGIN.NO_ACCOUNT' | translate }}</p>
 
+        @if (passkeySupported || providers().length) {
         <p-divider align="center" styleClass="my-1">
           <span class="text-surface-500 text-sm">{{ 'COMMON.OR' | translate }}</span>
         </p-divider>
+        }
 
         <div class="flex flex-col gap-3">
           @if (passkeySupported) {
             <p-button [label]="('AUTH.LOGIN.BTN_PASSKEY' | translate)" icon="pi pi-key" [outlined]="true" haptic="selection"
                       [loading]="passkeyLoading()" styleClass="w-full" (onClick)="signInWithPasskey()"></p-button>
           }
+          @if (providers().includes('github')) {
           <p-button [label]="('AUTH.LOGIN.BTN_GITHUB' | translate)" icon="pi pi-github" severity="contrast"
                     [outlined]="true" haptic="selection"
                     styleClass="w-full" (onClick)="loginWithGithub()"></p-button>
+          }
 
+          @if (providers().includes('google')) {
           <p-button
             styleClass="w-full flex items-center justify-center gap-2 bg-surface-0 dark:bg-surface-900 border border-surface-200 dark:border-surface-700 text-surface-900 dark:text-surface-0 hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
             (onClick)="loginWithGoogle()" haptic="selection">
@@ -99,6 +104,7 @@
               <span class="font-semibold">{{ 'AUTH.LOGIN.BTN_GOOGLE' | translate }}</span>
             </ng-template>
           </p-button>
+          }
         </div>
       </form>
     }

@@ -72,6 +72,8 @@ export enum IntegrationType {
   BAZARR = 'BAZARR',
   HOMEBOX = 'HOMEBOX',
   ANTIGRAVITY = 'ANTIGRAVITY',
+  /** A HomeLabUI agent on a host; added on the Agents page. */
+  AGENT = 'AGENT',
   /** Added from a declarative plugin; IntegrationResponse.plugin names it. */
   PLUGIN = 'PLUGIN',
   CUSTOM = 'CUSTOM'

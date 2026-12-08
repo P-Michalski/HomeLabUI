@@ -15,8 +15,10 @@ const VIEW_WIDTH = 100;
 const VIEW_HEIGHT = 40;
 
 // Validated categorical slots, light then dark, so series stay distinct with color vision deficiency.
-const SERIES_STROKES = ['stroke-[#2a78d6] dark:stroke-[#3987e5]', 'stroke-[#eb6834] dark:stroke-[#d95926]'];
-const SERIES_FILLS = ['bg-[#2a78d6] dark:bg-[#3987e5]', 'bg-[#eb6834] dark:bg-[#d95926]'];
+// The third slot (aqua) passes the all-pairs checks with the first two; on the light surface it is below 3:1, so
+// the legend names every series.
+const SERIES_STROKES = ['stroke-[#2a78d6] dark:stroke-[#3987e5]', 'stroke-[#eb6834] dark:stroke-[#d95926]', 'stroke-[#00b894] dark:stroke-[#00a888]'];
+const SERIES_FILLS = ['bg-[#2a78d6] dark:bg-[#3987e5]', 'bg-[#eb6834] dark:bg-[#d95926]', 'bg-[#00b894] dark:bg-[#00a888]'];
 
 import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
 import {widgetDateTime} from '../../../../core/i18n/widget-text';

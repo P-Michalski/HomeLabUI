@@ -69,6 +69,7 @@ const SECTIONS = {
   'Home Assistant': ['HOME_ASSISTANT'],
   'Uptime Kuma': ['UPTIME_KUMA'],
   'AdGuard Home': ['ADGUARD_HOME'],
+  'HomeLabUI agent': ['AGENT'],
   'Plugins': ['PLUGIN'],
   'Custom REST API': ['CUSTOM'],
 };

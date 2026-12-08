@@ -63,6 +63,8 @@ public enum IntegrationType {
     HOMEBOX,
     /** Google Antigravity agents through the Gemini API: coding tasks in Google's cloud or on a connected computer. */
     ANTIGRAVITY,
+    /** A HomeLabUI agent on a host (see the agent/ folder); its data comes from the agents table. */
+    AGENT,
     /** Added from a declarative plugin; settings.pluginId names it. */
     PLUGIN,
     CUSTOM

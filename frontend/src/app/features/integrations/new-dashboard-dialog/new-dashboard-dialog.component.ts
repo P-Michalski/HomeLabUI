@@ -70,6 +70,7 @@ export const INTEGRATION_LABELS: Record<string, string> = {
   BAZARR: 'Bazarr',
   HOMEBOX: 'Homebox',
   ANTIGRAVITY: 'Google Antigravity',
+  AGENT: 'Agent',
   PLUGIN: 'Plugin',
   CUSTOM: 'Custom REST API',
 };

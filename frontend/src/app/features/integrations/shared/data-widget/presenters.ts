@@ -49,6 +49,7 @@ import {presentLidarr, presentRadarr, presentSonarr} from '../../arr/arr.present
 import {presentGitea} from '../../gitea/gitea.presenter';
 import {presentPrometheus} from '../../prometheus/prometheus.presenter';
 import {presentTraefik} from '../../traefik/traefik.presenter';
+import {presentAgent} from '../../agent/agent.presenter';
 import {presentGlances} from '../../glances/glances.presenter';
 import {presentPulse} from '../../pulse/pulse.presenter';
 import {presentNginxProxyManager} from '../../nginx-proxy-manager/nginx-proxy-manager.presenter';
@@ -86,6 +87,7 @@ export const DATA_WIDGET_PRESENTERS: Partial<Record<IntegrationType, Presenter>>
   [IntegrationType.BAZARR]: presentBazarr,
   [IntegrationType.HOMEBOX]: presentHomebox,
   [IntegrationType.ANTIGRAVITY]: presentAntigravity,
+  [IntegrationType.AGENT]: presentAgent,
   [IntegrationType.PLUGIN]: presentPlugin,
   [IntegrationType.NAVIDROME]: presentNavidrome,
   [IntegrationType.AUDIOBOOKSHELF]: presentAudiobookshelf,
