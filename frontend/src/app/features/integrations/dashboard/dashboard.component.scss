@@ -256,3 +256,35 @@ gridster {
     outline-offset: 2px;
   }
 }
+
+// The widget the command palette moved to, outlined for a moment.
+gridster-item.widget-focused {
+  animation: widget-focus 2.4s ease-out;
+}
+
+@keyframes widget-focus {
+  0%, 60% {
+    box-shadow: 0 0 0 3px var(--p-primary-color);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  gridster-item.widget-focused {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--p-primary-color);
+  }
+}
+
+// The command palette's search box (Ctrl+K). Below 1024 px the app's top bar has its own search button.
+.toolbar-search {
+  width: clamp(11rem, 22vw, 18rem);
+}
+
+@media (max-width: 1023px) {
+  .toolbar-search {
+    display: none;
+  }
+}

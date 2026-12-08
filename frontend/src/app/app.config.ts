@@ -61,10 +61,11 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       // Applies the saved direction and ripple setting on every page, not only on the options page.
       inject(ThemeService);
-      // Picks the language before the first page renders, on every page, not only where the picker is.
-      inject(LanguageService);
       // Starts listening for the browser's install prompt early, before any page with an install button opens.
       inject(PwaService);
+      // Picks the language before the first page renders, on every page, not only where the picker is, and waits
+      // for its texts, which are downloaded separately for every language but English.
+      return inject(LanguageService).ready;
     }),
     provideAppInitializer(async () => {
       const authService = inject(AuthService);

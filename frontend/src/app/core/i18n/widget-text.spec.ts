@@ -1,6 +1,7 @@
-import {translateWidgetText, widgetDateTime, widgetTextLanguage} from './widget-text';
+import {loadWidgetLanguage, translateWidgetText, widgetDateTime, widgetTextLanguage} from './widget-text';
 
 describe('translateWidgetText', () => {
+  beforeAll(() => loadWidgetLanguage('pl'));
   afterEach(() => widgetTextLanguage.set('en'));
 
   it('leaves everything in English when the app is in English', () => {

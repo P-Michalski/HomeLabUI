@@ -53,7 +53,8 @@
       }
     </div>
     <div class="p-toolbar-group-end flex flex-wrap items-center gap-2">
-      <!-- Status first, then actions; at most one filled button, the one that ends what the user is doing. -->
+      <!-- Search first (Ctrl+K), then status, then actions; at most one filled button, the one that ends what the user is doing. -->
+      <app-command-palette-trigger class="toolbar-search"/>
       <span class="live-chip" role="status" [class.live-chip--on]="live.connected()"
             [pTooltip]="(live.connected() ? 'APP.LIVE.ON_TOOLTIP' : 'APP.LIVE.OFF_TOOLTIP') | translate" tooltipPosition="bottom">
         <span class="live-chip__dot" aria-hidden="true"></span>
@@ -112,6 +113,7 @@
     <gridster [options]="options()" class="w-full h-full bg-transparent">
       @for (item of dashboard(); track item.id) {
         <gridster-item [item]="item" class="group bg-white rounded-lg shadow-sm border !flex flex-col overflow-hidden"
+                     [attr.data-widget-id]="item.id" [class.widget-focused]="focusedWidgetId() === item.id"
                      [style.--hl-stacked-height.px]="stackedHeight(item)">
 
           @if (headerDisplay(item) === 'slideOnEdgeHover') {

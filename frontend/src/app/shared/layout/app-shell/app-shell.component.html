@@ -112,8 +112,9 @@
           <i class="pi pi-bars"></i>
         </button>
         <span class="font-semibold text-color">HomeLabUI</span>
+        <app-command-palette-trigger class="ml-auto" [compact]="true"/>
         @if (problems.count() > 0) {
-          <a routerLink="/problems" class="nav-badge ml-auto" [class.nav-badge--bad]="problems.badCount() > 0"
+          <a routerLink="/problems" class="nav-badge" [class.nav-badge--bad]="problems.badCount() > 0"
              [attr.aria-label]="'APP.PROBLEMS.COUNT' | translate: {count: problems.count()}">{{ problems.count() }}</a>
         }
       </header>
@@ -122,5 +123,6 @@
       <router-outlet/>
     </main>
     <app-tour/>
+    <app-command-palette/>
   </div>
 </div>

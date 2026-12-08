@@ -1,0 +1,106 @@
+@if (palette.isOpen()) {
+  <div class="palette-backdrop" (click)="close()" aria-hidden="true"></div>
+  <div class="palette" role="dialog" aria-modal="true" [attr.aria-label]="'APP.PALETTE.TITLE' | translate">
+    <div class="palette-search">
+      <i class="pi pi-search palette-search__icon" aria-hidden="true"></i>
+      <input #input type="text" class="palette-search__input" autocomplete="off" spellcheck="false"
+             role="combobox" aria-autocomplete="list" aria-controls="palette-results" [attr.aria-expanded]="true"
+             [attr.aria-activedescendant]="activeItem() ? 'palette-item-' + activeIndex() : null"
+             [placeholder]="'APP.PALETTE.PLACEHOLDER' | translate" [attr.aria-label]="'APP.PALETTE.PLACEHOLDER' | translate"
+             [value]="query()" (input)="onInput($any($event.target).value)" (keydown)="onKeydown($event)"/>
+      @if (palette.loading()) {
+        <i class="pi pi-spin pi-spinner palette-search__busy" [attr.aria-label]="'APP.PALETTE.LOADING' | translate"></i>
+      }
+      <kbd class="palette-kbd">Esc</kbd>
+    </div>
+
+    <div class="palette-scopes" role="tablist" [attr.aria-label]="'APP.PALETTE.SCOPE' | translate">
+      @for (option of scopes; track option.value) {
+        <button type="button" role="tab" class="palette-scope" [class.palette-scope--active]="scope() === option.value"
+                [attr.aria-selected]="scope() === option.value" tabindex="-1" (click)="setScope(option.value)">
+          <i class="pi" [class]="option.icon" aria-hidden="true"></i>{{ option.label | translate }}
+        </button>
+      }
+    </div>
+
+    @if (confirming(); as item) {
+      <div class="palette-confirm" role="alertdialog" [attr.aria-label]="item.confirm">
+        <i class="pi palette-confirm__icon" [class]="item.icon" [class.palette-confirm__icon--danger]="item.danger" aria-hidden="true"></i>
+        <div class="min-w-0 flex-1">
+          <div class="palette-confirm__question">{{ item.confirm }}</div>
+          @if (item.detail) {
+            <div class="palette-item__detail">{{ item.detail }}</div>
+          }
+        </div>
+        <button type="button" class="palette-button" (click)="cancelConfirm()">{{ 'APP.COMMON.CANCEL' | translate }}</button>
+        <button type="button" class="palette-button palette-button--primary" [class.palette-button--danger]="item.danger"
+                [disabled]="busy()" (click)="runConfirmed()">
+          @if (busy()) {
+            <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          }
+          {{ 'APP.PALETTE.CONFIRM' | translate }} <kbd class="palette-kbd palette-kbd--inverse">Enter</kbd>
+        </button>
+      </div>
+    }
+
+    @if (result(); as r) {
+      <div class="palette-result" role="status" [class.palette-result--bad]="!r.ok">
+        <i class="pi" [class.pi-check-circle]="r.ok" [class.pi-times-circle]="!r.ok" aria-hidden="true"></i>
+        @if (r.ok) {
+          {{ 'APP.PALETTE.DONE' | translate: {action: r.text} }}
+        } @else {
+          {{ 'APP.PALETTE.FAILED' | translate }} {{ r.text }}
+        }
+      </div>
+    }
+
+    <div #list id="palette-results" class="palette-results" role="listbox" [attr.aria-label]="'APP.PALETTE.RESULTS' | translate">
+      @for (section of sections(); track section.label) {
+        @if (section.label) {
+          <div class="palette-heading" role="presentation">{{ section.label | translate }}</div>
+        }
+        @for (item of section.items; track item.id) {
+          @let index = indexOf(item);
+          <button type="button" class="palette-item" role="option" tabindex="-1"
+                  [id]="'palette-item-' + index" [attr.data-index]="index"
+                  [class.palette-item--active]="index === activeIndex()" [attr.aria-selected]="index === activeIndex()"
+                  (mousemove)="activeIndex() !== index && activeIndex.set(index)" (click)="choose(item)">
+            <span class="palette-item__icon" [class.palette-item__icon--action]="item.group === 'action'"
+                  [class.palette-item__icon--danger]="item.danger" aria-hidden="true">
+              <i class="pi" [class]="item.icon"></i>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="palette-item__label">{{ item.label }}</span>
+              @if (item.detail) {
+                <span class="palette-item__detail">{{ item.detail }}</span>
+              }
+            </span>
+            @if (query()) {
+              <span class="palette-item__group">{{ groupLabels[item.group] | translate }}</span>
+            }
+            @if (index === activeIndex()) {
+              <i class="pi pi-arrow-right palette-item__enter" aria-hidden="true"></i>
+            }
+          </button>
+        }
+      } @empty {
+        <div class="palette-empty">
+          @if (palette.loading()) {
+            {{ 'APP.PALETTE.LOADING' | translate }}
+          } @else if (query()) {
+            {{ 'APP.PALETTE.NO_RESULTS' | translate: {query: query()} }}
+          } @else {
+            {{ 'APP.PALETTE.NOTHING' | translate }}
+          }
+        </div>
+      }
+    </div>
+
+    <div class="palette-footer" aria-hidden="true">
+      <span><kbd class="palette-kbd">↑</kbd><kbd class="palette-kbd">↓</kbd> {{ 'APP.PALETTE.HINT_MOVE' | translate }}</span>
+      <span><kbd class="palette-kbd">Enter</kbd> {{ 'APP.PALETTE.HINT_RUN' | translate }}</span>
+      <span><kbd class="palette-kbd">Tab</kbd> {{ 'APP.PALETTE.HINT_SCOPE' | translate }}</span>
+      <span class="ml-auto"><kbd class="palette-kbd">{{ isMac ? '⌘' : 'Ctrl' }}</kbd><kbd class="palette-kbd">K</kbd> {{ 'APP.PALETTE.HINT_TOGGLE' | translate }}</span>
+    </div>
+  </div>
+}

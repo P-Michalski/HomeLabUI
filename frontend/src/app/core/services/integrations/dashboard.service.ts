@@ -27,6 +27,11 @@ export class DashboardService {
   readonly boards = signal<DashboardSummary[]>([]);
   /** Bumped when the navigation asks for a new dashboard; the dashboard page opens its dialog. */
   readonly newBoardRequests = signal(0);
+  /**
+   * Something the command palette asked the dashboard page to do; the page opens if needed, does it and clears it.
+   * `at` makes two identical requests in a row different.
+   */
+  readonly paletteRequest = signal<{kind: 'addWidget' | 'kiosk' | 'focusWidget'; widgetId?: string; at: number} | null>(null);
 
   selectDashboard(id: string) {
     this.activeDashboardId.set(id);
