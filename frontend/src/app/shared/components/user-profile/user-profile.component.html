@@ -4,13 +4,36 @@
   <fieldset class="avatar-field m-0 flex flex-col gap-3 border-0 p-0">
     <legend class="mb-2 p-0 text-sm font-semibold">{{ 'APP.PROFILE.AVATAR' | translate }}</legend>
     <div class="flex items-center gap-3">
-      <app-user-avatar [avatarUrl]="avatarUrl()" [initials]="initials()" [size]="4" data-testid="avatar-current"></app-user-avatar>
+      <app-user-avatar [avatarUrl]="avatarUrl()" [imageSrc]="imageFor(avatarUrl())" [initials]="initials()" [size]="4"
+                       data-testid="avatar-current"></app-user-avatar>
       <div class="min-w-0 flex-1 text-sm text-color-secondary">
         {{ 'APP.PROFILE.AVATAR_HINT' | translate }}
         @if (avatarChanged()) {
           <span class="mt-1 block font-semibold text-primary">{{ 'APP.PROFILE.AVATAR_UNSAVED' | translate }}</span>
         }
       </div>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <span class="text-xs font-semibold uppercase tracking-wide text-color-secondary">{{ 'APP.PROFILE.AVATAR_OWN' | translate }}</span>
+      <div class="flex flex-wrap items-center gap-3">
+        @if (ownPicture(); as own) {
+          <button type="button" role="radio" class="avatar-option" [class.avatar-option--active]="avatarUrl() === own"
+                  [attr.aria-checked]="avatarUrl() === own" [title]="'APP.PROFILE.AVATAR_OWN' | translate"
+                  [attr.aria-label]="'APP.PROFILE.AVATAR_OWN' | translate" (click)="pickAvatar(own)" data-testid="avatar-own">
+            <app-user-avatar [avatarUrl]="own" [imageSrc]="imageFor(own)" [initials]="initials()" [size]="2.6"></app-user-avatar>
+          </button>
+        }
+        <input #avatarFile type="file" class="hidden" [accept]="accept" (change)="onFileChosen($event)" data-testid="avatar-file"/>
+        <p-button [label]="(ownPicture() ? 'APP.PROFILE.AVATAR_UPLOAD_OTHER' : 'APP.PROFILE.AVATAR_UPLOAD') | translate" icon="pi pi-upload"
+                  size="small" severity="secondary" [outlined]="true" (onClick)="avatarFile.click()"></p-button>
+        <small class="text-color-secondary">{{ 'APP.PROFILE.AVATAR_FORMATS' | translate }}</small>
+      </div>
+      @if (fileError()) {
+        <small class="text-red-600" role="alert" data-testid="avatar-file-error">{{ fileError() }}</small>
+      }
+      @if (cropImage(); as image) {
+        <app-avatar-cropper [image]="image" (cropped)="onCropped($event)" (cancelled)="cancelCrop()"></app-avatar-cropper>
+      }
     </div>
     @for (group of avatarGroups; track group.id) {
       <div class="flex flex-col gap-1.5">

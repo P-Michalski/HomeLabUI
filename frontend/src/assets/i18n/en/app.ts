@@ -456,6 +456,16 @@ export default {
     AVATAR_HINT: "Pick a dog or another icon for your account. It shows in the menu and next to your name.",
     AVATAR_UNSAVED: "Not saved yet: use “Save changes”.",
     AVATAR_INITIALS: "Initials",
+    AVATAR_OWN: "Your picture",
+    AVATAR_UPLOAD: "Upload a picture",
+    AVATAR_UPLOAD_OTHER: "Upload another",
+    AVATAR_FORMATS: "PNG, JPEG, WebP or GIF, up to 10 MB",
+    AVATAR_FILE_ERRORS: {TYPE: "Only PNG, JPEG, WebP and GIF pictures can be used.", TOO_LARGE: "The file is too large: at most 10 MB.", TOO_SMALL: "The picture is too small: at least 64 × 64 pixels.", BROKEN: "The picture could not be read. Try another file."},
+    AVATAR_CROP_HINT: "Drag the picture to choose what shows in the circle, and zoom with the slider or the mouse wheel. The darkened corners are cut off.",
+    AVATAR_CROP_AREA: "Picture position: drag, or use the arrow keys and + / −",
+    AVATAR_PREVIEW: "Preview",
+    AVATAR_ZOOM: "Zoom",
+    AVATAR_USE: "Use this picture",
     AVATAR_GROUPS: {dogs: "Dogs", animals: "Other animals", other: "Other"}
   },
   SECURITY: {

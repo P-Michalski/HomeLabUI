@@ -14,6 +14,13 @@ import {SelectModule} from 'primeng/select';
 import {LanguageService} from '../../../core/services/language.service';
 import {UserAvatarComponent} from '../user-avatar/user-avatar.component';
 import {AVATAR_PRESETS, AvatarGroup, presetAvatarUrl} from '../user-avatar/avatar-presets';
+import {AvatarCropperComponent} from '../user-avatar/avatar-cropper.component';
+import {AVATAR_ACCEPT, AvatarFileError, loadAvatarFile} from '../user-avatar/avatar-file';
+import {UPLOADED_AVATAR_PREFIX} from '../user-avatar/user-avatar.component';
+import {Observable, of, switchMap} from 'rxjs';
+
+/** The avatar address of a cropped picture that is uploaded when the profile is saved. */
+const PENDING_UPLOAD = UPLOADED_AVATAR_PREFIX + 'pending';
 
 @Component({
   selector: 'app-user-profile',
@@ -25,7 +32,8 @@ import {AVATAR_PRESETS, AvatarGroup, presetAvatarUrl} from '../user-avatar/avata
     SelectModule,
     ButtonModule,
     InputTextModule,
-    UserAvatarComponent
+    UserAvatarComponent,
+    AvatarCropperComponent
   ],
   templateUrl: './user-profile.component.html',
   styleUrl: './user-profile.component.scss',
@@ -47,6 +55,16 @@ export class UserProfileComponent {
     .map(group => ({id: group, presets: AVATAR_PRESETS.filter(preset => preset.group === group)
       .map(preset => ({url: presetAvatarUrl(preset.id), name: preset.name}))}));
   avatarChanged = computed(() => (this.avatarUrl() ?? null) !== (this.user()?.avatarUrl ?? null));
+  readonly accept = AVATAR_ACCEPT;
+  readonly pendingUpload = PENDING_UPLOAD;
+  /** A picked file waiting to be placed in the circle. */
+  cropImage = signal<HTMLImageElement | null>(null);
+  /** The cropped picture, uploaded on save, and an object URL to show it until then. */
+  croppedPicture = signal<{blob: Blob; url: string} | null>(null);
+  fileError = signal<string | null>(null);
+  /** The account's own picture, as a choice next to the icons: the new crop, or the one uploaded before. */
+  ownPicture = computed<string | null>(() => this.croppedPicture() ? PENDING_UPLOAD
+    : this.user()?.avatarUrl?.startsWith(UPLOADED_AVATAR_PREFIX) ? this.user()!.avatarUrl! : null);
   initials = computed(() => {
     const u = this.user();
     if (!u) return '?';
@@ -83,6 +101,44 @@ export class UserProfileComponent {
     this.avatarUrl.set(url);
   }
 
+  /** The picture to show for an avatar address: the unsaved crop for the pending one. */
+  imageFor(url: string | null): string | null {
+    return url === PENDING_UPLOAD ? this.croppedPicture()?.url ?? null : null;
+  }
+
+  async onFileChosen(event: Event) {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0];
+    field.value = '';
+    if (!file) return;
+    this.fileError.set(null);
+    try {
+      this.releaseCropImage();
+      this.cropImage.set(await loadAvatarFile(file));
+    } catch (error) {
+      const problem = error instanceof AvatarFileError ? error.problem : 'BROKEN';
+      this.fileError.set(this.i18n.instant('APP.PROFILE.AVATAR_FILE_ERRORS.' + problem));
+    }
+  }
+
+  onCropped(blob: Blob) {
+    const old = this.croppedPicture();
+    if (old) URL.revokeObjectURL(old.url);
+    this.croppedPicture.set({blob, url: URL.createObjectURL(blob)});
+    this.avatarUrl.set(PENDING_UPLOAD);
+    this.releaseCropImage();
+  }
+
+  cancelCrop() {
+    this.releaseCropImage();
+  }
+
+  private releaseCropImage() {
+    const image = this.cropImage();
+    if (image?.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
+    this.cropImage.set(null);
+  }
+
   saveProfile() {
     if (this.profileForm.invalid) return;
 
@@ -97,14 +153,24 @@ export class UserProfileComponent {
       locale: this.user()?.locale ?? this.languageService.currentLanguage(),
     };
 
-    this.userService.updateProfile(request).subscribe({
+    // A new picture is uploaded first; the profile then points at it.
+    const picture = this.croppedPicture();
+    const upload: Observable<string> = this.avatarUrl() === PENDING_UPLOAD && picture
+      ? this.userService.uploadAvatar(picture.blob).pipe(switchMap(user => of(user.avatarUrl ?? '')))
+      : of(request.avatarUrl ?? '');
+    upload.pipe(switchMap(avatarUrl => this.userService.updateProfile({...request, avatarUrl}))).subscribe({
       next: (updatedUser) => {
+        if (picture && updatedUser.avatarUrl?.startsWith(UPLOADED_AVATAR_PREFIX)) {
+          URL.revokeObjectURL(picture.url);
+          this.croppedPicture.set(null);
+        }
         this.authService.currentUser.set(updatedUser);
         this.messageService.add({severity: 'success', summary: this.i18n.instant('APP.COMMON.SUCCESS'), detail: this.i18n.instant('APP.PROFILE.SAVED')});
         this.loading.set(false);
       },
-      error: () => {
-        this.messageService.add({severity: 'error', summary: this.i18n.instant('APP.COMMON.ERROR'), detail: this.i18n.instant('APP.PROFILE.SAVE_FAILED')});
+      error: (error) => {
+        this.messageService.add({severity: 'error', summary: this.i18n.instant('APP.COMMON.ERROR'),
+          detail: error?.error?.message ?? this.i18n.instant('APP.PROFILE.SAVE_FAILED')});
         this.loading.set(false);
       }
     });

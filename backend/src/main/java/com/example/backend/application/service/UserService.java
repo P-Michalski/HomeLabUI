@@ -42,6 +42,7 @@ public class UserService {
     private final AuditService audit;
     private final com.example.backend.domain.user.PasskeyRepository passkeys;
     private final com.example.backend.domain.user.MfaBackupCodeRepository backupCodes;
+    private final com.example.backend.domain.user.UserAvatarRepository avatars;
 
     @Transactional
     public User createUser(String email, String username, String password, AuthProvider provider) {
@@ -107,6 +108,7 @@ public class UserService {
 
         applyProfile(user, request.getFirstName(), request.getLastName(), request.getAvatarUrl(),
                 request.getDescription(), request.getLocale());
+        forgetUnusedUpload(user);
 
         return UserResponse.fromEntity(userRepository.save(user));
     }
@@ -119,6 +121,14 @@ public class UserService {
         if (avatarUrl != null) user.setAvatarUrl(avatarUrl.isBlank() ? null : avatarUrl.trim());
         if (description != null) user.setDescription(description);
         if (locale != null) user.setLocale(locale);
+    }
+
+    /** An uploaded picture is kept only while the account shows it. */
+    private void forgetUnusedUpload(User user) {
+        String url = user.getAvatarUrl();
+        if (user.getId() != null && (url == null || !url.startsWith(UserAvatarService.UPLOAD_PREFIX)) && avatars.existsById(user.getId())) {
+            avatars.deleteById(user.getId());
+        }
     }
 
     /**
@@ -166,6 +176,7 @@ public class UserService {
 
         applyProfile(user, request.getFirstName(), request.getLastName(), request.getAvatarUrl(),
                 request.getDescription(), request.getLocale());
+        forgetUnusedUpload(user);
 
         List<String> changes = new java.util.ArrayList<>();
         if (request.getRole() != null && request.getRole() != user.getRole()) changes.add("role " + user.getRole() + " -> " + request.getRole());

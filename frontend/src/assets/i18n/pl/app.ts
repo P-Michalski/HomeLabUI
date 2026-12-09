@@ -456,6 +456,16 @@ export default {
     AVATAR_HINT: "Wybierz pieska albo inną ikonkę dla swojego konta. Pojawia się w menu i obok Twojego imienia.",
     AVATAR_UNSAVED: "Jeszcze niezapisane: użyj „Zapisz zmiany”.",
     AVATAR_INITIALS: "Inicjały",
+    AVATAR_OWN: "Twoje zdjęcie",
+    AVATAR_UPLOAD: "Prześlij własne zdjęcie",
+    AVATAR_UPLOAD_OTHER: "Prześlij inne",
+    AVATAR_FORMATS: "PNG, JPEG, WebP lub GIF, do 10 MB",
+    AVATAR_FILE_ERRORS: {TYPE: "Można użyć tylko obrazów PNG, JPEG, WebP i GIF.", TOO_LARGE: "Plik jest za duży: maksymalnie 10 MB.", TOO_SMALL: "Obraz jest za mały: co najmniej 64 × 64 piksele.", BROKEN: "Nie udało się odczytać obrazu. Spróbuj innego pliku."},
+    AVATAR_CROP_HINT: "Przeciągnij obraz, aby wybrać, co będzie widać w kółku, i przybliż go suwakiem lub kółkiem myszy. Przyciemnione rogi zostaną obcięte.",
+    AVATAR_CROP_AREA: "Położenie obrazu: przeciągnij albo użyj strzałek oraz + / −",
+    AVATAR_PREVIEW: "Podgląd",
+    AVATAR_ZOOM: "Powiększenie",
+    AVATAR_USE: "Użyj tego zdjęcia",
     AVATAR_GROUPS: {dogs: "Pieski", animals: "Inne zwierzaki", other: "Inne"}
   },
   SECURITY: {

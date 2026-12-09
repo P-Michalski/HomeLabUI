@@ -14,6 +14,8 @@ import com.example.backend.application.service.UserService;
 import com.example.backend.application.dto.user.admin.AdminUserDtos;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -32,6 +34,7 @@ public class UserController {
     private final UserPreferencesService userPreferencesService;
     private final UserAdminService userAdminService;
     private final com.example.backend.application.service.InitialCredentialsService initialCredentials;
+    private final com.example.backend.application.service.UserAvatarService avatarService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
@@ -43,6 +46,28 @@ public class UserController {
             Authentication authentication,
             @Valid @RequestBody UserProfileUpdateRequest request) {
         return ResponseEntity.ok(userService.updateCurrentUser(authentication.getName(), request));
+    }
+
+    /**
+     * Sets an uploaded picture (PNG, JPEG or WebP, at most 512 KB) as the account's avatar. The body is the image
+     * itself; its type is read from the file, not from the request.
+     */
+    @PutMapping(value = "/me/avatar", consumes = MediaType.ALL_VALUE)
+    public ResponseEntity<UserResponse> uploadAvatar(Authentication authentication, @RequestBody byte[] image) {
+        return ResponseEntity.ok(avatarService.upload(authentication.getName(), image));
+    }
+
+    /** The picture the account uploaded, for its own avatar. */
+    @GetMapping("/me/avatar")
+    public ResponseEntity<byte[]> avatar(Authentication authentication) {
+        return avatarService.find(authentication.getName())
+                .map(picture -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(picture.contentType()))
+                        .header("X-Content-Type-Options", "nosniff")
+                        .header("Content-Security-Policy", "default-src 'none'")
+                        .cacheControl(CacheControl.noCache().cachePrivate())
+                        .body(picture.data()))
+                .orElse(ResponseEntity.notFound().build());
     }
 
     /** Replaces the first-start credentials of the built-in administrator; answers a new access token. */

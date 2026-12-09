@@ -18,6 +18,16 @@ export class UserService {
     return this.http.put<UserResponse>(`${this.apiUrl}/me`, request);
   }
 
+  /** Sets an uploaded picture (PNG, JPEG or WebP) as the account's avatar; answers the updated account. */
+  uploadAvatar(image: Blob): Observable<UserResponse> {
+    return this.http.put<UserResponse>(`${this.apiUrl}/me/avatar`, image);
+  }
+
+  /** The picture the account uploaded. */
+  avatar(): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/me/avatar`, {responseType: 'blob'});
+  }
+
   changePassword(request: ChangePasswordRequest) {
     return this.http.put<void>(`${this.apiUrl}/me/password`, request);
   }

@@ -494,6 +494,16 @@ export default {
     AVATAR_HINT: "Escolha um cão ou outro ícone para a sua conta. Aparece no menu e junto ao seu nome.",
     AVATAR_UNSAVED: "Ainda não guardado: use «Guardar alterações».",
     AVATAR_INITIALS: "Iniciais",
+    AVATAR_OWN: "A sua fotografia",
+    AVATAR_UPLOAD: "Carregar uma fotografia",
+    AVATAR_UPLOAD_OTHER: "Carregar outra",
+    AVATAR_FORMATS: "PNG, JPEG, WebP ou GIF, até 10 MB",
+    AVATAR_FILE_ERRORS: {TYPE: "Só pode usar imagens PNG, JPEG, WebP e GIF.", TOO_LARGE: "O ficheiro é demasiado grande: no máximo 10 MB.", TOO_SMALL: "A imagem é demasiado pequena: pelo menos 64 × 64 píxeis.", BROKEN: "Não foi possível ler a imagem. Experimente outro ficheiro."},
+    AVATAR_CROP_HINT: "Arraste a imagem para escolher o que aparece no círculo e faça zoom com o controlo deslizante ou a roda do rato. Os cantos escurecidos são cortados.",
+    AVATAR_CROP_AREA: "Posição da imagem: arraste ou use as setas e + / −",
+    AVATAR_PREVIEW: "Pré-visualização",
+    AVATAR_ZOOM: "Zoom",
+    AVATAR_USE: "Usar esta fotografia",
     AVATAR_GROUPS: {dogs: "Cães", animals: "Outros animais", other: "Outros"}
   },
   SECURITY: {

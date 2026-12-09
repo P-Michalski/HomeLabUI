@@ -28,6 +28,7 @@ class UserServiceUpdateTest {
     private UserRepository userRepository;
     private RefreshTokenRepository refreshTokenRepository;
     private UserService service;
+    private com.example.backend.domain.user.UserAvatarRepository avatars;
     private User member;
     private User admin;
 
@@ -35,10 +36,12 @@ class UserServiceUpdateTest {
     void setUp() {
         userRepository = mock(UserRepository.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
+        avatars = mock(com.example.backend.domain.user.UserAvatarRepository.class);
         service = new UserService(userRepository, mock(PasswordEncoder.class), refreshTokenRepository,
                 mock(PasswordResetTokenRepository.class), mock(EmailService.class),
                 mock(com.example.backend.application.service.audit.AuditService.class),
-                mock(com.example.backend.domain.user.PasskeyRepository.class), mock(com.example.backend.domain.user.MfaBackupCodeRepository.class));
+                mock(com.example.backend.domain.user.PasskeyRepository.class), mock(com.example.backend.domain.user.MfaBackupCodeRepository.class),
+                avatars);
 
         member = User.builder().id(UUID.randomUUID()).username("member").email("member@example.com")
                 .firstName("Ada").lastName("Nowak").avatarUrl("https://example.com/a.png").locale("pl")
@@ -103,6 +106,18 @@ class UserServiceUpdateTest {
         assertEquals("Ola", member.getFirstName());
         assertEquals("https://example.com/a.png", member.getAvatarUrl());
         assertEquals("pl", member.getLocale());
+    }
+
+    @Test
+    void anUploadedPictureIsRemovedOnceTheAccountShowsSomethingElse() {
+        member.setAvatarUrl("upload:1");
+        when(avatars.existsById(member.getId())).thenReturn(true);
+
+        service.updateCurrentUser("member", UserProfileUpdateRequest.builder().avatarUrl("upload:1").build());
+        verify(avatars, never()).deleteById(any());
+
+        service.updateCurrentUser("member", UserProfileUpdateRequest.builder().avatarUrl("preset:dog-pug").build());
+        verify(avatars).deleteById(member.getId());
     }
 
     @Test
