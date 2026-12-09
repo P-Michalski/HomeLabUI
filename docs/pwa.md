@@ -8,7 +8,8 @@ own window, without the browser's address bar, and starts from the files it keep
 | Part | Where |
 | --- | --- |
 | Manifest (name, colours, icons, shortcuts) | `frontend/public/manifest.webmanifest`, linked from `frontend/src/index.html` |
-| Icons, made from the HomeLabUI logo | `frontend/public/icons/` (`icon-*` for any shape, `maskable-*` for Android's masks, `apple-touch-icon.png` for iPhone and iPad), and `frontend/public/favicon.ico` |
+| Icons, made from the logo's mark (without the name) | `frontend/public/icons/` (`icon-*` for any shape, `maskable-*` for Android's masks, `apple-touch-icon.png` for iPhone and iPad), `frontend/public/favicon.ico` and `favicon.png` |
+| Logos shown in the app | `frontend/public/brand/`: `logo-horizontal(-dark).png` (name on the right) in the side and top bars, `logo-stacked(-dark).png` (name below) on the sign-in pages, `logo-mark.png` (the mark alone); the `-dark` files are used with the dark theme |
 | Service worker | `frontend/public/sw.js`, a wrapper around Angular's `ngsw-worker.js`, configured by `frontend/ngsw-config.json`; registered by `provideServiceWorker` in `app.config.ts`, only in production builds |
 | `PwaService` | `frontend/src/app/core/services/pwa/pwa.service.ts`: device and install detection, the browser's install prompt, updates |
 | Install button | `app-pwa-install-button`: on the login form, in the account menu and on the Appearance page |
@@ -67,6 +68,13 @@ version.
 
 ## Changing the icons
 
-The icons are generated from the logo: a transparent background for `icon-*`, the logo at 66 % on white for
+The icons are generated from the logo's mark (`brand/logo-mark.png`): a transparent background for `icon-*`, the logo at 66 % on white for
 `maskable-*` (Android crops these to a circle or a rounded square) and at 80 % on white for `apple-touch-icon.png`.
-Keep the file names, or update `manifest.webmanifest` and `index.html` to match.
+`favicon.png` (96 px) and `favicon.ico` (16–48 px) are the mark on a transparent background. Keep the file names, or update
+`manifest.webmanifest`, `index.html` and `ngsw-config.json` to match.
+
+## Testing locally
+
+[docs/pwa-local-testing.md](pwa-local-testing.md) (Polish) walks through a production build served by
+`npm run serve:pwa`, DevTools checks, installing on a computer, Android (`adb reverse`) and iPhone (mkcert), offline start,
+updates and resetting.

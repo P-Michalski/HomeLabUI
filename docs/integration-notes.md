@@ -580,4 +580,6 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - The API must return JSON, because the Widget Studio reads values from JSON responses.
 - Widget data and action endpoints must be paths on the integration's server that start with a single `/`, such as `/api/status`. Full URLs are rejected so that stored credentials cannot be sent to another server.
+- In the Widget Studio, **Data → Fetch sample** calls the widget's endpoint once and lists every field of the answer; any element can be bound to one of them (lists and tables to an array, with a field per item). **Use demo data** fills the sample with made-up values to design without a server. Fetching a sample needs the right to read the integration.
+- Widget and element states (Studio, **States** tab) compare fields of the answer with a value and change colours, text, visibility or animation when they match; later matching rules win.
 - **Test Connection** requests the root of the URL. A `404` or `405` response counts as success, while authentication errors, server errors and unreachable hosts fail.
