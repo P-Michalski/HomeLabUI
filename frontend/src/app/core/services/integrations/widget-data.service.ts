@@ -31,6 +31,12 @@ export class WidgetDataService {
     return this.http.get<T>(`${this.apiUrl}/preview`, {params});
   }
 
+  /** What a GET to a path of the integration answers, for Widget Studio's field explorer. Nothing is saved. */
+  sampleCustomData<T>(integrationId: string, endpoint: string): Observable<T> {
+    const params = new HttpParams().set('integrationId', integrationId).set('endpoint', endpoint);
+    return this.http.get<T>(`${this.apiUrl}/custom/sample`, {params});
+  }
+
   getWidgetOptions(widgetId: string): Observable<WidgetOption[]> {
     return this.http.get<WidgetOption[]>(`${this.apiUrl}/${widgetId}/options`);
   }

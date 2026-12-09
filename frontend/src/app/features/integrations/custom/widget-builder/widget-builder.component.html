@@ -1,898 +1,928 @@
-<div class="hl-page flex flex-col h-screen w-screen bg-slate-100 overflow-hidden select-none">
+<div class="studio hl-page select-none">
 
-  <!-- ================= GÓRNY PASEK STUDIO ================= -->
-  <header
-    class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shadow-2xs shrink-0 z-30">
-    <div class="flex items-center gap-3">
-      <p-button icon="pi pi-arrow-left" severity="secondary" [text]="true" size="small"
-                [pTooltip]="'APP.APPEARANCE.BACK' | translate" (onClick)="goBack()"></p-button>
-      <div class="h-5 w-[1px] bg-slate-200"></div>
-      <div class="flex items-center gap-2">
-        <i class="pi pi-sparkles text-blue-600"></i>
-        <input pInputText [ngModel]="widgetName()" (ngModelChange)="widgetName.set($event)"
-               class="font-semibold text-sm border-transparent hover:border-slate-300 focus:border-blue-500 px-2 py-1 rounded transition w-52"
-               [placeholder]="'APP.STUDIO.WIDGET_NAME' | translate"/>
-      </div>
+  <!-- ================= Toolbar ================= -->
+  <header class="studio-bar" data-tour="studio-bar">
+    <div class="studio-bar__group min-w-0">
+      <p-button icon="pi pi-arrow-left" severity="secondary" [text]="true" size="small" [ariaLabel]="'APP.APPEARANCE.BACK' | translate"
+                [pTooltip]="'APP.APPEARANCE.BACK' | translate" tooltipPosition="bottom" (onClick)="goBack()"/>
+      <button type="button" class="studio-icon-btn" (click)="toggleLeft()" [class.studio-icon-btn--on]="leftOpen()"
+              [attr.aria-label]="'APP.STUDIO.TOGGLE_LEFT' | translate" [pTooltip]="'APP.STUDIO.TOGGLE_LEFT' | translate" tooltipPosition="bottom">
+        <i class="pi pi-objects-column"></i>
+      </button>
+      <span class="studio-divider"></span>
+      <i class="pi pi-palette text-primary hidden sm:inline"></i>
+      <input pInputText [ngModel]="widgetName()" (ngModelChange)="widgetName.set($event)" class="studio-name"
+             [attr.aria-label]="'APP.STUDIO.WIDGET_NAME' | translate" [placeholder]="'APP.STUDIO.WIDGET_NAME' | translate"/>
+      <p-select [options]="integrations()" [ngModel]="selectedIntegrationId()" [disabled]="editing() !== null"
+                (ngModelChange)="selectedIntegrationId.set($event)" optionLabel="name" optionValue="id" size="small"
+                [placeholder]="'APP.STUDIO.SELECT_INTEGRATION' | translate" class="w-44" appendTo="body" [filter]="integrations().length > 8"
+                [ariaLabel]="'APP.STUDIO.SELECT_INTEGRATION' | translate" data-tour="studio-integration"/>
     </div>
 
-    <div class="flex items-center gap-2">
-      <p-select [options]="integrations()"
-                [ngModel]="selectedIntegrationId()" [disabled]="editing() !== null"
-                (ngModelChange)="selectedIntegrationId.set($event)"
-                optionLabel="name" optionValue="id" [placeholder]="'APP.STUDIO.SELECT_INTEGRATION' | translate"
-                class="w-48 text-xs" appendTo="body"></p-select>
-
-      <!-- Popover: Źródło danych GET -->
-      <p-button [label]="'APP.STUDIO.DATA_SOURCE' | translate" icon="pi pi-database" severity="secondary" size="small" [outlined]="true"
-                (onClick)="dsPop.toggle($event)"></p-button>
-      <p-popover #dsPop appendTo="body">
-        <div class="flex flex-col gap-3 w-80 p-1">
-          <div class="flex items-center justify-between border-b pb-2">
-            <span class="font-bold text-sm text-slate-800">{{ 'APP.STUDIO.POLLING' | translate }}</span>
-            <span class="text-[11px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">REST Proxy</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.ENDPOINT' | translate }}</label>
-            <input pInputText [ngModel]="dataSourceEndpoint()" (ngModelChange)="dataSourceEndpoint.set($event)"
-                   placeholder="/control/status" class="w-full text-sm font-mono"/>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.REFRESH' | translate }}</label>
-            <p-inputNumber [ngModel]="refreshIntervalSec()" (ngModelChange)="refreshIntervalSec.set($event)"
-                           [min]="2" [max]="3600" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-          </div>
-        </div>
-      </p-popover>
-
-      <!-- Popover: Rozmiar Makro i Mikro -->
-      <p-button [label]="macroWidth() + '×' + macroHeight() + ' (' + microColumns() + '×' + microRows() + ')'"
-                icon="pi pi-th-large" severity="secondary" size="small" [outlined]="true"
-                (onClick)="gridPop.toggle($event)"></p-button>
-      <p-popover #gridPop appendTo="body">
-        <div class="flex flex-col gap-4 w-80 p-1">
-          <div>
-            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">{{ 'APP.STUDIO.TILE_SIZE' | translate }}</div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.WIDTH' | translate }}</label>
-                <p-inputNumber [ngModel]="macroWidth()" (ngModelChange)="macroWidth.set($event)"
-                               [min]="1" [max]="12" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.HEIGHT' | translate }}</label>
-                <p-inputNumber [ngModel]="macroHeight()" (ngModelChange)="macroHeight.set($event)"
-                               [min]="1" [max]="12" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div class="font-bold text-sm text-slate-800 border-b pb-1.5 mb-2">{{ 'APP.STUDIO.MICRO_GRID' | translate }}</div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.COLUMNS' | translate }}</label>
-                <p-inputNumber [ngModel]="microColumns()" (ngModelChange)="microColumns.set($event)"
-                               [min]="1" [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ROWS' | translate }}</label>
-                <p-inputNumber [ngModel]="microRows()" (ngModelChange)="microRows.set($event)"
-                               [min]="1" [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-              </div>
-            </div>
-          </div>
-        </div>
-      </p-popover>
-
-      <!-- Styl kafelka -->
-      <p-button [label]="'APP.STUDIO.TILE_STYLE' | translate" icon="pi pi-palette" severity="secondary" size="small" [outlined]="true"
-                (onClick)="selectedElementId.set(null); rightTab.set('tile')"></p-button>
-
-      <!-- Podgląd JSON -->
-      <p-button icon="pi pi-code" severity="secondary" size="small" [outlined]="true"
-                [pTooltip]="'APP.STUDIO.INSPECT_JSON' | translate" (onClick)="jsonPop.toggle($event)"></p-button>
+    <div class="studio-bar__group">
+      <button type="button" class="studio-icon-btn" (click)="undo()" [disabled]="!canUndo()"
+              [attr.aria-label]="'APP.STUDIO.UNDO' | translate" [pTooltip]="'APP.STUDIO.UNDO' | translate" tooltipPosition="bottom">
+        <i class="pi pi-undo"></i>
+      </button>
+      <button type="button" class="studio-icon-btn" (click)="redo()" [disabled]="!canRedo()"
+              [attr.aria-label]="'APP.STUDIO.REDO' | translate" [pTooltip]="'APP.STUDIO.REDO' | translate" tooltipPosition="bottom">
+        <i class="pi pi-refresh"></i>
+      </button>
+      <span class="studio-divider"></span>
+      <button type="button" class="studio-icon-btn" (click)="showGrid.set(!showGrid())" [class.studio-icon-btn--on]="showGrid()"
+              [attr.aria-label]="'APP.STUDIO.SHOW_GRID' | translate" [pTooltip]="'APP.STUDIO.SHOW_GRID' | translate" tooltipPosition="bottom">
+        <i class="pi pi-th-large"></i>
+      </button>
+      <button type="button" class="studio-icon-btn" (click)="openDesignJson(); jsonPop.toggle($event)"
+              [attr.aria-label]="'APP.STUDIO.INSPECT_JSON' | translate" [pTooltip]="'APP.STUDIO.INSPECT_JSON' | translate" tooltipPosition="bottom"
+              data-testid="design-json">
+        <i class="pi pi-code"></i>
+      </button>
       <p-popover #jsonPop appendTo="body">
-        <div class="w-96 p-1 flex flex-col gap-2">
-          <div class="font-bold text-xs uppercase text-slate-500">{{ 'APP.STUDIO.LIVE_JSON' | translate }}</div>
-          <pre
-            class="bg-slate-900 text-emerald-400 p-3 rounded-lg text-[11px] font-mono max-h-80 overflow-auto">{{ formattedSchemaJson() }}</pre>
+        <div class="flex w-[28rem] max-w-[90vw] flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-color">{{ 'APP.STUDIO.LIVE_JSON' | translate }}</span>
+            <span class="flex gap-1">
+              <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-copy" [label]="'APP.STUDIO.COPY' | translate" (onClick)="copyDesignJson()"/>
+              <p-button size="small" icon="pi pi-upload" [label]="'APP.STUDIO.IMPORT' | translate" (onClick)="applyDesignJson()"/>
+            </span>
+          </div>
+          <p class="m-0 text-xs text-color-secondary">{{ 'APP.STUDIO.JSON_HINT' | translate }}</p>
+          <textarea pTextarea rows="16" class="studio-code" [ngModel]="designJson()" (ngModelChange)="designJson.set($event)" spellcheck="false"></textarea>
+          @if (designJsonError()) {
+            <span class="text-xs text-red-600">{{ 'APP.STUDIO.JSON_INVALID' | translate }}</span>
+          }
         </div>
       </p-popover>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <p-button [label]="'APP.STUDIO.CLEAR' | translate" icon="pi pi-trash" severity="danger" [text]="true" size="small"
-                [disabled]="elements().length === 0" (onClick)="clearCanvas()"></p-button>
+      <button type="button" class="studio-icon-btn" (click)="startTutorial()" data-testid="studio-tutorial"
+              [attr.aria-label]="'APP.STUDIO.TUTORIAL' | translate" [pTooltip]="'APP.STUDIO.TUTORIAL' | translate" tooltipPosition="bottom">
+        <i class="pi pi-question-circle"></i>
+      </button>
+      <button type="button" class="studio-icon-btn" (click)="toggleRight()" [class.studio-icon-btn--on]="rightOpen()"
+              [attr.aria-label]="'APP.STUDIO.TOGGLE_RIGHT' | translate" [pTooltip]="'APP.STUDIO.TOGGLE_RIGHT' | translate" tooltipPosition="bottom">
+        <i class="pi pi-sliders-h"></i>
+      </button>
+      <span class="studio-divider"></span>
+      <p-button class="studio-clear" [label]="'APP.STUDIO.CLEAR' | translate" icon="pi pi-trash" severity="danger" [text]="true" size="small"
+                [ariaLabel]="'APP.STUDIO.CLEAR' | translate"
+                [disabled]="elements().length === 0" (onClick)="clearCanvas()"/>
       <p-button [label]="(editing() ? 'APP.STUDIO.SAVE_CHANGES' : 'APP.STUDIO.SAVE') | translate" icon="pi pi-check" size="small"
-                [loading]="isSaving()" (onClick)="saveWidget()"></p-button>
-      <app-user-menu></app-user-menu>
+                [loading]="isSaving()" (onClick)="saveWidget()" data-tour="studio-save"/>
     </div>
   </header>
 
-  <!-- ================= GŁÓWNY OBSZAR ROBOCZY ================= -->
-  <div class="flex flex-1 min-h-0 overflow-hidden relative">
+  <div class="studio-body">
 
-    <!-- 1. LEWY PANEL: Pojedyncze Klocki | Wielopaki (Multi-Packs) | Warstwy -->
-    <aside class="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20">
-      <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50 p-1 gap-1">
-        <button type="button" (click)="leftTab.set('presets')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="leftTab() === 'presets' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          <i class="pi pi-box mr-1"></i> {{ 'APP.STUDIO.BLOCKS' | translate }}
-        </button>
-        <button type="button" (click)="leftTab.set('bundles')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="leftTab() === 'bundles' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          <i class="pi pi-th-large mr-1"></i> {{ 'APP.STUDIO.PACKS' | translate }}
-        </button>
-        <button type="button" (click)="leftTab.set('layers')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="leftTab() === 'layers' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          {{ 'APP.STUDIO.LAYERS' | translate }} ({{ elements().length }})
-        </button>
+    <!-- ================= Left: blocks, packs, data, layers ================= -->
+    @if (leftOpen()) {
+    <aside class="studio-panel studio-panel--left" data-tour="studio-palette">
+      <div class="studio-tabs studio-tabs--4" role="tablist">
+        @for (tab of [['presets', 'pi-box', 'APP.STUDIO.BLOCKS'], ['bundles', 'pi-clone', 'APP.STUDIO.PACKS'], ['data', 'pi-database', 'APP.STUDIO.TAB_SOURCE'], ['layers', 'pi-bars', 'APP.STUDIO.LAYERS']]; track tab[0]) {
+          <button type="button" role="tab" class="studio-tab" [class.studio-tab--on]="leftTab() === tab[0]" [attr.aria-selected]="leftTab() === tab[0]"
+                  (click)="leftTab.set($any(tab[0]))" [attr.data-tour]="tab[0] === 'data' ? 'studio-data-tab' : null" [attr.data-testid]="'left-tab-' + tab[0]">
+            <i class="pi {{ tab[1] }}"></i><span>{{ tab[2] | translate }}</span>
+            @if (tab[0] === 'layers') {
+              <span class="studio-count">{{ elements().length }}</span>
+            }
+          </button>
+        }
       </div>
 
-      <!-- ZAKŁADKA A: POJEDYNCZE KLOCKI (SKATEGORYZOWANE, 1:1 Z DUCHEM) -->
-      @if (leftTab() === 'presets') {
-        <div class="flex flex-wrap gap-1 p-2.5 border-b border-slate-100 bg-slate-50/50">
-          <button type="button" (click)="activePresetCategory.set('ALL')"
-                  class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition"
-                  [ngClass]="activePresetCategory() === 'ALL' ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-200/70 text-slate-600 hover:bg-slate-200'">
-            {{ 'APP.STUDIO.ALL' | translate }} ({{ presetViewItems.length }})
-          </button>
-          @for (cat of presetCategories; track cat) {
-            <button type="button" (click)="activePresetCategory.set(cat)"
-                    class="px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition"
-                    [ngClass]="activePresetCategory() === cat ? 'bg-blue-600 text-white shadow-2xs' : 'bg-slate-200/70 text-slate-600 hover:bg-slate-200'">
-              {{ cat }}
-            </button>
-          }
-        </div>
-
-        <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-2.5">
-          @for (item of filteredPresetItems(); track item.preset.id) {
-            <div (pointerdown)="startPresetDrag($event, item, previewBox)"
-                 class="group border border-slate-200 hover:border-blue-400 rounded-xl p-2.5 bg-slate-50/50 hover:bg-white cursor-grab active:cursor-grabbing transition-all hover:shadow-md">
-
-              <div class="flex items-center justify-between mb-1.5">
-                <span
-                  class="text-xs font-bold text-slate-700 group-hover:text-blue-600 truncate">{{ item.preset.name }}</span>
-                <span class="text-[10px] font-mono bg-slate-200/80 text-slate-600 px-1.5 py-0.5 rounded shrink-0">
-                  {{ item.preset.defaultW }}x{{ item.preset.defaultH }}
-                </span>
-              </div>
-
-              <!-- Kontener podglądu 1:1 (używa dokładnie tego samego szablonu #elementVisual co duch i płótno!) -->
-              <div #previewBox
-                   [ngStyle]="getVisualBoxStyle(item.previewElem)"
-                   class="h-14 flex items-center justify-center p-1.5 overflow-hidden pointer-events-none transition-transform group-hover:scale-[1.02]">
-                <ng-container *ngTemplateOutlet="elementVisual; context: { elem: shown(item.previewElem) }"></ng-container>
-              </div>
+      @switch (leftTab()) {
+        @case ('presets') {
+          <div class="studio-section studio-section--sticky">
+            <span class="p-input-icon-left w-full">
+              <input pInputText class="w-full text-sm" [ngModel]="paletteQuery()" (ngModelChange)="paletteQuery.set($event)"
+                     [placeholder]="'APP.STUDIO.SEARCH_BLOCKS' | translate" [attr.aria-label]="'APP.STUDIO.SEARCH_BLOCKS' | translate"/>
+            </span>
+            <div class="mt-2 flex flex-wrap gap-1">
+              <button type="button" class="studio-chip" [class.studio-chip--on]="activePresetCategory() === 'ALL'" (click)="activePresetCategory.set('ALL')">
+                {{ 'APP.STUDIO.ALL' | translate }}
+              </button>
+              @for (cat of presetCategories; track cat) {
+                <button type="button" class="studio-chip" [class.studio-chip--on]="activePresetCategory() === cat" (click)="activePresetCategory.set(cat)">
+                  {{ ('APP.STUDIO.CAT.' + categoryKeys[cat]) | translate }}
+                </button>
+              }
             </div>
-          }
-        </div>
-      }
-
-      <!-- ZAKŁADKA B: WIELOPAKI (MULTI-PACKS / GOTOWE ZESTAWY ELEMENTÓW) -->
-      @if (leftTab() === 'bundles') {
-        <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-3">
-          <div class="text-[11px] text-slate-500 leading-relaxed">
-            {{ 'APP.STUDIO.PACKS_HINT' | translate }}
           </div>
-
-          @for (bundle of bundles; track bundle.id) {
-            <div (pointerdown)="startBundleDrag($event, bundle, bundleBox)"
-                 class="group border border-slate-200 hover:border-blue-500 rounded-xl p-3 bg-slate-50/60 hover:bg-white cursor-grab active:cursor-grabbing transition-all hover:shadow-md flex flex-col gap-2">
-
-              <div class="flex items-center justify-between">
-                <span
-                  class="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition">{{ bundle.name }}</span>
-                <span
-                  class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-600 border border-blue-200">
-                  {{ bundle.badge }}
-                </span>
+          <div class="studio-scroll flex flex-col gap-2.5">
+            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.BLOCKS_HINT' | translate }}</p>
+            @for (item of filteredPresetItems(); track item.preset.id) {
+              <div class="studio-card group" (pointerdown)="startPresetDrag($event, item, previewBox)" [attr.data-testid]="'preset-' + item.preset.id">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
+                  <span class="truncate text-xs font-bold text-color group-hover:text-primary">{{ presetName(item.preset) }}</span>
+                  <span class="studio-tag">{{ typeName(item.preset.type) }}</span>
+                </div>
+                <div #previewBox class="studio-card__preview" [style.height.px]="item.preset.defaultH >= 4 ? 92 : 56">
+                  <app-custom-element [element]="item.previewElem" [data]="sampleData()" [followTheme]="followAppTheme()" [design]="true"
+                                      [history]="historyOf(item.previewElem)"/>
+                </div>
               </div>
+            } @empty {
+              <p class="py-6 text-center text-xs text-color-secondary">{{ 'APP.STUDIO.NO_BLOCKS' | translate }}</p>
+            }
+          </div>
+        }
 
-              <p class="text-[11px] text-slate-500 leading-snug">{{ bundle.description }}</p>
-
-              <!-- Miniaturowa siatka Wielopaku -->
-              <div #bundleBox
-                   [ngStyle]="getBundleMiniGridStyle(bundle)"
-                   class="h-20 bg-slate-100/80 p-1.5 rounded-lg border border-slate-200/80 pointer-events-none">
-                @for (sub of bundle.items; track $index) {
-                  <div [ngStyle]="getBundleSubItemStyle(sub)"
-                       class="flex items-center justify-center gap-1 px-1 overflow-hidden text-[9px] font-bold">
-                    @if (sub.props.icon) {
-                      <i [class]="sub.props.icon + ' text-[9px]'"
-                         [style.color]="sub.style.accentColor || sub.style.textColor"></i>
-                    }
-                    <span class="truncate">{{ sub.props.label || sub.props.text || sub.type }}</span>
-                  </div>
+        @case ('bundles') {
+          <div class="studio-scroll flex flex-col gap-3">
+            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.PACKS_HINT' | translate }}</p>
+            @for (bundle of bundles; track bundle.id) {
+              <div class="studio-card group flex flex-col gap-2" (pointerdown)="startBundleDrag($event, bundle, bundleBox)" [attr.data-testid]="'pack-' + bundle.id">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-color group-hover:text-primary">{{ bundleText(bundle, 'NAME') }}</span>
+                  <span class="studio-tag studio-tag--primary">{{ bundle.footprint.w }}×{{ bundle.footprint.h }}</span>
+                </div>
+                <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ bundleText(bundle, 'DESC') }}</p>
+                @if (bundle.widgetStates?.length) {
+                  <span class="studio-tag self-start"><i class="pi pi-flag text-[9px]"></i> {{ 'APP.STUDIO.PACK_HAS_STATES' | translate: {count: bundle.widgetStates!.length} }}</span>
                 }
+                <div #bundleBox [ngStyle]="getBundleMiniGridStyle(bundle)" class="studio-mini-grid">
+                  @for (sub of bundle.items; track $index) {
+                    <div [ngStyle]="getBundleSubItemStyle(sub)" class="flex items-center justify-center gap-1 overflow-hidden px-1 text-[9px] font-bold">
+                      @if (sub.props.icon) {
+                        <i [class]="sub.props.icon + ' text-[9px]'" [style.color]="sub.style.accentColor || sub.style.textColor"></i>
+                      }
+                      <span class="truncate">{{ sampleText(sub.props.label || sub.props.text) || typeName(sub.type) }}</span>
+                    </div>
+                  }
+                </div>
               </div>
-            </div>
-          }
-        </div>
-      }
+            }
+          </div>
+        }
 
-      <!-- ZAKŁADKA C: WARSTWY -->
-      @if (leftTab() === 'layers') {
-        <div class="p-3 overflow-y-auto flex-1 flex flex-col gap-1.5">
-          @if (elements().length === 0) {
-            <div class="text-center text-xs text-slate-400 py-8">{{ 'APP.STUDIO.NO_ELEMENTS' | translate }}</div>
-          }
-          @for (el of elements(); track el.id) {
-            <div (click)="selectElement(el.id)"
-                 class="flex items-center justify-between px-3 py-2 rounded-lg border text-xs cursor-pointer transition"
-                 [ngClass]="selectedElementId() === el.id ? 'bg-blue-50 border-blue-400 text-blue-700 font-semibold' : 'bg-white border-slate-200 hover:bg-slate-50'">
-              <div class="flex items-center gap-2 truncate">
-                <span
-                  class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{{ el.type }}</span>
-                <span class="truncate">{{ el.props.label || el.props.text || el.type }}</span>
+        @case ('data') {
+          <div class="studio-scroll flex flex-col gap-3" data-tour="studio-data">
+            <div class="studio-box flex flex-col gap-2">
+              <label class="studio-label" for="studio-endpoint">{{ 'APP.STUDIO.ENDPOINT' | translate }}</label>
+              <div class="flex gap-1">
+                <span class="studio-method">GET</span>
+                <input id="studio-endpoint" pInputText class="min-w-0 flex-1 font-mono text-xs" [ngModel]="dataSourceEndpoint()"
+                       (ngModelChange)="dataSourceEndpoint.set($event)" placeholder="/api/status" (keydown.enter)="fetchSample()"/>
               </div>
-              <span class="text-[10px] font-mono text-slate-400 ml-2 shrink-0">{{ el.position.w }}
-                x{{ el.position.h }}</span>
+              <span class="text-[11px] text-color-secondary">{{ 'APP.STUDIO.ENDPOINT_HINT' | translate }}</span>
+              <label class="studio-label" for="studio-refresh">{{ 'APP.STUDIO.REFRESH' | translate }}</label>
+              <p-inputNumber inputId="studio-refresh" [ngModel]="refreshIntervalSec()" (ngModelChange)="refreshIntervalSec.set($event ?? 15)"
+                             [min]="2" [max]="3600" [showButtons]="true" size="small" [fluid]="true" suffix=" s"/>
+              <div class="flex flex-wrap gap-1.5">
+                <p-button size="small" icon="pi pi-download" [label]="'APP.STUDIO.FETCH_SAMPLE' | translate" [loading]="sampleLoading()"
+                          (onClick)="fetchSample()" data-testid="fetch-sample"/>
+                <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-sparkles" [label]="'APP.STUDIO.USE_DEMO' | translate"
+                          (onClick)="useDemoData()"/>
+              </div>
+              <div class="studio-source" [attr.data-source]="sampleSource()">
+                <i class="pi" [class.pi-sparkles]="sampleSource() === 'demo'" [class.pi-cloud-download]="sampleSource() === 'live'" [class.pi-pencil]="sampleSource() === 'manual'"></i>
+                {{ ('APP.STUDIO.SOURCE_' + sampleSource().toUpperCase()) | translate }}
+              </div>
+              @if (sampleError(); as err) {
+                <div class="rounded-md bg-red-50 p-2 text-[11px] text-red-700" role="alert"><i class="pi pi-exclamation-circle mr-1"></i>{{ err }}</div>
+              }
             </div>
-          }
-        </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="studio-label">{{ 'APP.STUDIO.FIELDS' | translate }} ({{ fields().length }})</span>
+              </div>
+              <input pInputText class="w-full text-xs" [ngModel]="fieldQuery()" (ngModelChange)="fieldQuery.set($event)"
+                     [placeholder]="'APP.STUDIO.SEARCH_FIELDS' | translate"/>
+              <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.FIELDS_HINT' | translate }}</p>
+              <ul class="studio-fields" data-testid="field-list">
+                @for (field of filteredFields(); track field.path) {
+                  <li class="studio-field" [style.padding-left.px]="6 + field.depth * 8">
+                    <span class="studio-kind" [attr.data-kind]="field.kind">{{ field.kind === 'array' ? '[ ]' : field.kind === 'object' ? '{ }' : field.kind === 'number' ? '123' : field.kind === 'boolean' ? 'y/n' : 'abc' }}</span>
+                    <span class="min-w-0 flex-1 truncate font-mono" [title]="field.path">{{ field.path }}</span>
+                    <span class="max-w-[5rem] truncate text-[10px] text-color-secondary" [title]="field.preview">{{ field.preview }}</span>
+                    @if (selectedElement() && field.kind !== 'object') {
+                      <button type="button" class="studio-mini-btn" (click)="bindSelected(field)" [title]="'APP.STUDIO.BIND_SELECTED' | translate"
+                              [attr.aria-label]="'APP.STUDIO.BIND_SELECTED' | translate"><i class="pi pi-link"></i></button>
+                    }
+                    @if (field.kind !== 'object' && field.kind !== 'null') {
+                      <button type="button" class="studio-mini-btn studio-mini-btn--primary" (click)="addFromField(field)"
+                              [title]="'APP.STUDIO.ADD_FROM_FIELD' | translate" [attr.aria-label]="'APP.STUDIO.ADD_FROM_FIELD' | translate"
+                              [attr.data-testid]="'add-field-' + field.path"><i class="pi pi-plus"></i></button>
+                    }
+                  </li>
+                } @empty {
+                  <li class="p-3 text-center text-xs text-color-secondary">{{ 'APP.STUDIO.NO_FIELDS' | translate }}</li>
+                }
+              </ul>
+            </div>
+
+            <details class="studio-box">
+              <summary class="cursor-pointer text-xs font-semibold text-color">{{ 'APP.STUDIO.EDIT_SAMPLE' | translate }}</summary>
+              <p class="mt-2 mb-1 text-[11px] text-color-secondary">{{ 'APP.STUDIO.EDIT_SAMPLE_HINT' | translate }}</p>
+              <textarea pTextarea rows="10" class="studio-code" [ngModel]="sampleJson()" (ngModelChange)="sampleJson.set($event)" spellcheck="false"></textarea>
+              <div class="mt-1 flex items-center justify-between">
+                @if (sampleJsonError()) {
+                  <span class="text-[11px] text-red-600">{{ 'APP.STUDIO.JSON_INVALID' | translate }}</span>
+                } @else {
+                  <span></span>
+                }
+                <p-button size="small" [label]="'APP.STUDIO.APPLY' | translate" (onClick)="applySampleJson()"/>
+              </div>
+            </details>
+          </div>
+        }
+
+        @case ('layers') {
+          <div class="studio-scroll flex flex-col gap-1.5">
+            @for (el of elements(); track el.id; let i = $index; let first = $first; let last = $last) {
+              <div class="studio-layer" [class.studio-layer--on]="selectedElementId() === el.id" (click)="selectElement(el.id)">
+                <span class="studio-tag">{{ typeName(el.type) }}</span>
+                <span class="min-w-0 flex-1 truncate text-xs">{{ elementTitle(el) }}</span>
+                @if (el.rules?.length) {
+                  <i class="pi pi-flag text-[10px] text-amber-500" [pTooltip]="'APP.STUDIO.HAS_STATES' | translate"></i>
+                }
+                <button type="button" class="studio-mini-btn" (click)="$event.stopPropagation(); moveLayer(el, -1)" [disabled]="first"
+                        [attr.aria-label]="'APP.STUDIO.LAYER_DOWN' | translate"><i class="pi pi-arrow-up"></i></button>
+                <button type="button" class="studio-mini-btn" (click)="$event.stopPropagation(); moveLayer(el, 1)" [disabled]="last"
+                        [attr.aria-label]="'APP.STUDIO.LAYER_UP' | translate"><i class="pi pi-arrow-down"></i></button>
+                <button type="button" class="studio-mini-btn" (click)="$event.stopPropagation(); toggleLock(el)"
+                        [attr.aria-label]="(el.locked ? 'APP.STUDIO.UNLOCK' : 'APP.STUDIO.LOCK') | translate"
+                        [pTooltip]="(el.locked ? 'APP.STUDIO.UNLOCK' : 'APP.STUDIO.LOCK') | translate">
+                  <i class="pi" [class.pi-lock]="el.locked" [class.pi-lock-open]="!el.locked"></i>
+                </button>
+              </div>
+            } @empty {
+              <div class="py-8 text-center text-xs text-color-secondary">{{ 'APP.STUDIO.NO_ELEMENTS' | translate }}</div>
+            }
+          </div>
+        }
       }
     </aside>
+    }
 
-    <!-- 2. ŚRODKOWY PANEL: Płótno Widgetu -->
-    <main class="flex-1 flex flex-col items-center justify-center p-8 overflow-auto relative canvas-backdrop"
-          (pointerdown)="selectedElementId.set(null); rightTab.set('tile')">
+    <!-- ================= Centre: the canvas ================= -->
+    <main #canvasArea class="studio-canvas canvas-backdrop" (pointerdown)="deselect()" data-tour="studio-canvas">
 
       @if (toastMessage()) {
-        <div
-          class="absolute top-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg flex items-center gap-2 animate-bounce">
-          <i class="pi pi-info-circle text-amber-400"></i>
-          <span>{{ toastMessage() }}</span>
-        </div>
+        <div class="studio-toast" role="status"><i class="pi pi-info-circle text-amber-400"></i><span>{{ toastMessage() }}</span></div>
       }
 
-      <!-- Pływający pasek HUD dla zaznaczonego elementu -->
+      <div class="studio-canvas__top" (pointerdown)="$event.stopPropagation()">
+        <div class="studio-segment" role="radiogroup" [attr.aria-label]="'APP.STUDIO.PREVIEW_AS' | translate" data-tour="studio-preview">
+          <span class="px-2 text-[11px] font-semibold text-color-secondary">{{ 'APP.STUDIO.PREVIEW_AS' | translate }}</span>
+          @for (mode of previewModes; track mode) {
+            <button type="button" role="radio" [attr.aria-checked]="previewMode() === mode" [class.studio-segment--on]="previewMode() === mode"
+                    (click)="previewMode.set(mode)">{{ ('APP.STUDIO.PREVIEW_' + mode.toUpperCase()) | translate }}</button>
+          }
+        </div>
+        @if (activeState(); as st) {
+          <span class="studio-state-chip" [attr.data-tone]="st.tone"><i class="pi pi-flag"></i>{{ 'APP.STUDIO.STATE_ACTIVE' | translate: {name: st.name} }}</span>
+        }
+      </div>
+
       @if (selectedElement(); as sel) {
-        <div (pointerdown)="$event.stopPropagation()"
-             class="mb-4 bg-white border border-slate-200 shadow-md rounded-full px-3 py-1.5 flex items-center gap-1.5 z-30">
-          <span class="text-[11px] font-bold text-blue-600 px-2 border-r border-slate-200">
-            {{ sel.type }} ({{ sel.position.x }},{{ sel.position.y }} • {{ sel.position.w }}x{{ sel.position.h }})
-          </span>
-
-          <button type="button" (click)="nudgeSelected(-1, 0)"
-                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
-            <i class="pi pi-arrow-left text-xs"></i></button>
-          <button type="button" (click)="nudgeSelected(0, -1)"
-                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
-            <i class="pi pi-arrow-up text-xs"></i></button>
-          <button type="button" (click)="nudgeSelected(0, 1)"
-                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
-            <i class="pi pi-arrow-down text-xs"></i></button>
-          <button type="button" (click)="nudgeSelected(1, 0)"
-                  class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer">
-            <i class="pi pi-arrow-right text-xs"></i></button>
-
-          <div class="h-4 w-[1px] bg-slate-200 mx-1"></div>
-
-          <button type="button" (click)="stepResize(-1, 0)"
-                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
-            W-
-          </button>
-          <button type="button" (click)="stepResize(1, 0)"
-                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
-            W+
-          </button>
-          <button type="button" (click)="stepResize(0, -1)"
-                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
-            H-
-          </button>
-          <button type="button" (click)="stepResize(0, 1)"
-                  class="px-2 h-7 rounded hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-600 cursor-pointer">
-            H+
-          </button>
-
-          <div class="h-4 w-[1px] bg-slate-200 mx-1"></div>
-
-          <button type="button" (click)="duplicateSelectedElement()"
-                  class="w-7 h-7 rounded-full hover:bg-blue-50 text-blue-600 flex items-center justify-center cursor-pointer">
-            <i class="pi pi-copy text-xs"></i></button>
-          <button type="button" (click)="removeSelectedElement()"
-                  class="w-7 h-7 rounded-full hover:bg-rose-50 text-rose-600 flex items-center justify-center cursor-pointer">
-            <i class="pi pi-trash text-xs"></i></button>
+        <div class="studio-hud" (pointerdown)="$event.stopPropagation()">
+          <span class="studio-hud__title">{{ typeName(sel.type) }} · {{ sel.position.x }},{{ sel.position.y }} · {{ sel.position.w }}×{{ sel.position.h }}</span>
+          <button type="button" (click)="nudgeSelected(-1, 0)" [attr.aria-label]="'APP.STUDIO.MOVE_LEFT' | translate"><i class="pi pi-arrow-left"></i></button>
+          <button type="button" (click)="nudgeSelected(0, -1)" [attr.aria-label]="'APP.STUDIO.MOVE_UP' | translate"><i class="pi pi-arrow-up"></i></button>
+          <button type="button" (click)="nudgeSelected(0, 1)" [attr.aria-label]="'APP.STUDIO.MOVE_DOWN' | translate"><i class="pi pi-arrow-down"></i></button>
+          <button type="button" (click)="nudgeSelected(1, 0)" [attr.aria-label]="'APP.STUDIO.MOVE_RIGHT' | translate"><i class="pi pi-arrow-right"></i></button>
+          <span class="studio-divider"></span>
+          <button type="button" class="font-mono" (click)="stepResize(-1, 0)">W−</button>
+          <button type="button" class="font-mono" (click)="stepResize(1, 0)">W+</button>
+          <button type="button" class="font-mono" (click)="stepResize(0, -1)">H−</button>
+          <button type="button" class="font-mono" (click)="stepResize(0, 1)">H+</button>
+          <span class="studio-divider"></span>
+          <button type="button" (click)="toggleLock(sel)" [attr.aria-label]="(sel.locked ? 'APP.STUDIO.UNLOCK' : 'APP.STUDIO.LOCK') | translate">
+            <i class="pi" [class.pi-lock]="sel.locked" [class.pi-lock-open]="!sel.locked"></i></button>
+          <button type="button" class="text-primary" (click)="duplicateSelectedElement()" [attr.aria-label]="'APP.STUDIO.DUPLICATE' | translate"
+                  [pTooltip]="'APP.STUDIO.DUPLICATE' | translate"><i class="pi pi-copy"></i></button>
+          <button type="button" class="text-red-600" (click)="removeSelectedElement()" [attr.aria-label]="'APP.COMMON.DELETE' | translate"
+                  [pTooltip]="'APP.COMMON.DELETE' | translate"><i class="pi pi-trash"></i></button>
         </div>
       } @else {
-        <div class="mb-4 text-xs text-slate-500 font-medium flex items-center gap-2">
-          <span>{{ 'APP.STUDIO.FOOTPRINT' | translate }}: <strong>{{ macroWidth() }}x{{ macroHeight() }}</strong></span>
-          <span>•</span>
+        <div class="studio-hint">
+          <span>{{ 'APP.STUDIO.FOOTPRINT' | translate }}: <strong>{{ macroWidth() }}×{{ macroHeight() }}</strong></span>
+          @if (canvasScale() < 1) {
+            <span>·</span>
+            <span [pTooltip]="'APP.STUDIO.ZOOM_HINT' | translate"><i class="pi pi-search-minus text-[10px]"></i> {{ (canvasScale() * 100).toFixed(0) }}%</span>
+          }
+          <span>·</span>
           <span>{{ 'APP.STUDIO.RESIZE_HINT' | translate }}</span>
         </div>
       }
 
-      <!-- KAFELEK WIDGETU -->
-      <div #canvasGrid
-           (pointerdown)="$event.stopPropagation(); selectedElementId.set(null); rightTab.set('tile')"
-           [ngStyle]="getOuterWidgetStyle()"
-           class="shadow-xl relative transition-shadow">
+      <!-- The tile -->
+      <div class="studio-tile-wrap" [style.width.px]="tileWidth() * canvasScale()" [style.height.px]="tileHeight() * canvasScale()">
+        <div #canvasGrid (pointerdown)="$event.stopPropagation(); deselect()" [ngStyle]="getOuterWidgetStyle()"
+             [style.transform]="canvasScale() < 1 ? 'scale(' + canvasScale() + ')' : null"
+             class="studio-tile" [class.studio-tile--pulse]="activeState()?.pulse" data-testid="studio-canvas">
 
-        <!-- Uchwyty zmiany rozmiaru całego widgetu (Makro) -->
-        <div (pointerdown)="startMacroResize($event, 'e')"
-             class="absolute -right-3 top-1/2 -translate-y-1/2 w-2.5 h-14 bg-slate-400 hover:bg-blue-600 rounded-full cursor-ew-resize z-40 transition-colors"></div>
-        <div (pointerdown)="startMacroResize($event, 's')"
-             class="absolute -bottom-3 left-1/2 -translate-x-1/2 w-14 h-2.5 bg-slate-400 hover:bg-blue-600 rounded-full cursor-ns-resize z-40 transition-colors"></div>
-        <div (pointerdown)="startMacroResize($event, 'se')"
-             class="absolute -bottom-3 -right-3 w-5 h-5 bg-blue-600 border-2 border-white rounded-full cursor-nwse-resize z-40 shadow-md hover:scale-125 transition-transform"></div>
+          <div (pointerdown)="startMacroResize($event, 'e')" class="studio-macro studio-macro--e"></div>
+          <div (pointerdown)="startMacroResize($event, 's')" class="studio-macro studio-macro--s"></div>
+          <div (pointerdown)="startMacroResize($event, 'se')" class="studio-macro studio-macro--se"></div>
 
-        <!-- Tło z kropkowaną mikro-siatką pomocniczą -->
-        <div [ngStyle]="getCanvasGridStyle()" class="w-full h-full pointer-events-none absolute inset-0"
-             [style.padding.px]="containerStyle().padding">
-          @for (cell of gridCells(); track $index) {
-            <div class="border border-dashed border-slate-300/60 rounded-[4px]"></div>
-          }
-        </div>
-
-        <!-- Warstwa elementów i podglądu upuszczenia -->
-        <div [ngStyle]="getCanvasGridStyle()" class="w-full h-full relative z-10">
-
-          <!-- Podgląd miejsca lądowania (dla pojedynczego klocka lub każdego klocka w Wielopaku!) -->
-          @for (dp of dropPreviewCells(); track $index) {
-            <div [ngStyle]="getPreviewCellStyle(dp)"
-                 class="rounded-xl border-2 border-dashed transition-all pointer-events-none z-30 flex items-center justify-center text-[11px] font-bold"
-                 [ngClass]="dp.valid ? 'bg-blue-500/20 border-blue-500 text-blue-700' : 'bg-rose-500/25 border-rose-500 text-rose-700'">
-              {{ dp.valid ? (dp.w + 'x' + dp.h) : 'Blocked' }}
-            </div>
+          @if (stateBanner()) {
+            <div class="studio-banner" [attr.data-tone]="activeState()?.tone">{{ stateBanner() }}</div>
           }
 
-          @for (elem of elements(); track elem.id) {
-            <div [ngStyle]="getElementGridStyle(elem)"
-                 (pointerdown)="startCanvasElementDrag($event, elem)"
-                 [ngClass]="[
-                   getAnimationClass(elem.style.animation),
-                   selectedElementId() === elem.id ? 'ring-2 ring-blue-600 shadow-md z-20' : 'hover:ring-1 hover:ring-blue-400',
-                   draggingCanvasElement()?.id === elem.id ? 'opacity-20 scale-95 border-dashed' : ''
-                 ]"
-                 [class.element-pop-in]="justAddedId() === elem.id"
-                 class="group relative flex items-center justify-center p-1.5 cursor-grab active:cursor-grabbing transition-all overflow-hidden">
-
-              <!-- Wspólny szablon wizualny 1:1 -->
-              <ng-container *ngTemplateOutlet="elementVisual; context: { elem: shown(elem) }"></ng-container>
-
-              <!-- UCHWYTY RESIZE ELEMENTU -->
-              @if (selectedElementId() === elem.id && !draggingCanvasElement()) {
-                <div (pointerdown)="startResizeElement($event, elem, 'e')"
-                     class="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-6 bg-white border-2 border-blue-600 rounded-full cursor-ew-resize z-30 hover:scale-125 transition"></div>
-                <div (pointerdown)="startResizeElement($event, elem, 's')"
-                     class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-3 bg-white border-2 border-blue-600 rounded-full cursor-ns-resize z-30 hover:scale-125 transition"></div>
-                <div (pointerdown)="startResizeElement($event, elem, 'se')"
-                     class="absolute -bottom-2 -right-2 w-4 h-4 bg-blue-600 border-2 border-white rounded-full cursor-nwse-resize z-30 shadow hover:scale-125 transition"></div>
-                <div (pointerdown)="startResizeElement($event, elem, 'w')"
-                     class="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-6 bg-white border-2 border-blue-600 rounded-full cursor-ew-resize z-30 hover:scale-125 transition"></div>
-                <div (pointerdown)="startResizeElement($event, elem, 'n')"
-                     class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-6 h-3 bg-white border-2 border-blue-600 rounded-full cursor-ns-resize z-30 hover:scale-125 transition"></div>
+          @if (showGrid()) {
+            <div [ngStyle]="getCanvasGridStyle()" class="studio-grid-lines" [style.padding.px]="containerStyle().padding">
+              @for (cell of gridCells(); track $index) {
+                <div></div>
               }
             </div>
+          }
+
+          @switch (previewMode()) {
+            @case ('loading') {
+              <div class="studio-message"><i class="pi pi-spin pi-spinner text-2xl"></i><span>{{ messages().loading }}</span></div>
+            }
+            @case ('error') {
+              <div class="studio-message studio-message--error"><i class="pi pi-exclamation-circle text-2xl"></i>
+                <span>{{ messages().error || ('APP.STUDIO.MSG_ERROR_DEFAULT' | translate) }}</span></div>
+            }
+            @case ('empty') {
+              <div class="studio-message"><i class="pi pi-inbox text-2xl"></i><span>{{ messages().empty || ('APP.STUDIO.MSG_EMPTY_DEFAULT' | translate) }}</span></div>
+            }
+            @default {
+              <div [ngStyle]="getCanvasGridStyle()" class="relative z-10 h-full w-full">
+                @for (dp of dropPreviewCells(); track $index) {
+                  <div [ngStyle]="getPreviewCellStyle(dp)" class="studio-drop" [class.studio-drop--bad]="!dp.valid">
+                    {{ dp.valid ? (dp.w + '×' + dp.h) : ('APP.STUDIO.BLOCKED_SHORT' | translate) }}
+                  </div>
+                }
+                @for (elem of elements(); track elem.id) {
+                  <div [ngStyle]="getElementGridStyle(elem)" (pointerdown)="startCanvasElementDrag($event, elem)"
+                       class="studio-el group" [class.studio-el--on]="selectedElementId() === elem.id"
+                       [class.studio-el--dragging]="draggingCanvasElement()?.id === elem.id" [class.studio-el--locked]="elem.locked"
+                       [class.element-pop-in]="justAddedId() === elem.id" [attr.data-testid]="'canvas-el-' + elem.type">
+                    <app-custom-element [element]="elem" [data]="sampleData()" [history]="historyOf(elem)" [followTheme]="followAppTheme()" [design]="true"/>
+                    @if (elem.rules?.length) {
+                      <span class="studio-el__flag" [class.studio-el__flag--on]="ruleCount(elem) > 0" [pTooltip]="'APP.STUDIO.HAS_STATES' | translate">
+                        <i class="pi pi-flag"></i>@if (ruleCount(elem) > 0) {<span>{{ ruleCount(elem) }}</span>}
+                      </span>
+                    }
+                    @if (selectedElementId() === elem.id && !draggingCanvasElement() && !elem.locked) {
+                      <div (pointerdown)="startResizeElement($event, elem, 'e')" class="studio-handle studio-handle--e"></div>
+                      <div (pointerdown)="startResizeElement($event, elem, 's')" class="studio-handle studio-handle--s"></div>
+                      <div (pointerdown)="startResizeElement($event, elem, 'se')" class="studio-handle studio-handle--se"></div>
+                      <div (pointerdown)="startResizeElement($event, elem, 'w')" class="studio-handle studio-handle--w"></div>
+                      <div (pointerdown)="startResizeElement($event, elem, 'n')" class="studio-handle studio-handle--n"></div>
+                    }
+                  </div>
+                }
+                @if (elements().length === 0 && !dropPreviewCells().length) {
+                  <div class="studio-empty">
+                    <i class="pi pi-arrow-left"></i>
+                    <span>{{ 'APP.STUDIO.CANVAS_EMPTY' | translate }}</span>
+                  </div>
+                }
+              </div>
+            }
           }
         </div>
       </div>
     </main>
 
-    <!-- 3. PRAWY PANEL: Inspektor -->
-    <aside class="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-20">
-      <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 p-1 gap-1">
-        <button type="button" (click)="rightTab.set('data')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="rightTab() === 'data' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          {{ 'APP.STUDIO.TAB_DATA' | translate }}
-        </button>
-        <button type="button" (click)="rightTab.set('style')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="rightTab() === 'style' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          {{ 'APP.STUDIO.TAB_STYLE' | translate }}
-        </button>
-        <button type="button" (click)="rightTab.set('fx')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="rightTab() === 'fx' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          {{ 'APP.STUDIO.TAB_FX' | translate }}
-        </button>
-        <button type="button" (click)="rightTab.set('tile')"
-                class="py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer"
-                [ngClass]="rightTab() === 'tile' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'">
-          {{ 'APP.STUDIO.TAB_TILE' | translate }}
-        </button>
-      </div>
+    <!-- ================= Right: inspector ================= -->
+    @if (rightOpen()) {
+    <aside class="studio-panel studio-panel--right" data-tour="studio-inspector">
+      @if (selectedElement(); as el) {
+        <div class="studio-inspector-head">
+          <span class="studio-tag studio-tag--primary">{{ typeName(el.type) }}</span>
+          <input pInputText class="min-w-0 flex-1 text-xs" [(ngModel)]="el.name" (ngModelChange)="refreshElements()"
+                 [placeholder]="'APP.STUDIO.ELEMENT_NAME' | translate" [attr.aria-label]="'APP.STUDIO.ELEMENT_NAME' | translate"/>
+          <button type="button" class="studio-mini-btn" (click)="deselect()" [attr.aria-label]="'APP.STUDIO.TAB_TILE' | translate"
+                  [pTooltip]="'APP.STUDIO.TAB_TILE' | translate"><i class="pi pi-times"></i></button>
+        </div>
+        <div class="studio-tabs studio-tabs--4" role="tablist">
+          @for (tab of [['content', 'APP.STUDIO.TAB_CONTENT'], ['data', 'APP.STUDIO.TAB_DATA'], ['style', 'APP.STUDIO.TAB_STYLE'], ['states', 'APP.STUDIO.TAB_STATES']]; track tab[0]) {
+            <button type="button" role="tab" class="studio-tab" [class.studio-tab--on]="rightTab() === tab[0]" [attr.aria-selected]="rightTab() === tab[0]"
+                    (click)="rightTab.set($any(tab[0]))" [attr.data-tour]="tab[0] === 'states' ? 'studio-states' : null" [attr.data-testid]="'right-tab-' + tab[0]">
+              <span>{{ tab[1] | translate }}</span>
+              @if (tab[0] === 'states' && el.rules?.length) {
+                <span class="studio-count">{{ el.rules!.length }}</span>
+              }
+            </button>
+          }
+        </div>
 
-      @if (rightTab() === 'tile') {
-        <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
-          <div class="font-bold text-xs uppercase text-slate-500 border-b pb-1.5">{{ 'APP.STUDIO.CONTAINER' | translate }}</div>
-          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2">
-            <p-checkbox [binary]="true" [ngModel]="followAppTheme()" (ngModelChange)="followAppTheme.set($event)"
-                        inputId="follow-app-theme"></p-checkbox>
+        <div class="studio-scroll flex flex-col gap-4">
+          @switch (rightTab()) {
+
+            <!-- ===== Content ===== -->
+            @case ('content') {
+              @if (textTypes.includes(el.type)) {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.TEXT' | translate }}</label>
+                  <input pInputText [(ngModel)]="el.props.text" (ngModelChange)="refreshElements()" class="w-full text-sm"/>
+                  <span class="studio-help">{{ 'APP.STUDIO.PLACEHOLDER_HINT' | translate }} <code class="font-mono">{{ placeholderExample }}</code></span>
+                </div>
+              }
+              @if (!textTypes.includes(el.type) && el.type !== 'IMAGE') {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.LABEL' | translate }}</label>
+                  <input pInputText [(ngModel)]="el.props.label" (ngModelChange)="refreshElements()" class="w-full text-sm"/>
+                  <span class="studio-help">{{ 'APP.STUDIO.PLACEHOLDER_HINT' | translate }} <code class="font-mono">{{ placeholderExample }}</code></span>
+                </div>
+              }
+              @if (el.type !== 'IMAGE' && el.type !== 'DIVIDER') {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.ICON' | translate }}</label>
+                  <div class="flex items-center gap-2">
+                    <button type="button" class="studio-icon-choice" (click)="iconPickerOpen.set(true)">
+                      @if (el.props.icon) {
+                        <i [class]="el.props.icon"></i><span class="truncate">{{ iconName(el) }}</span>
+                      } @else {
+                        <span class="text-color-secondary">{{ 'APP.STUDIO.NO_ICON' | translate }}</span>
+                      }
+                    </button>
+                    @if (el.props.icon) {
+                      <button type="button" class="studio-mini-btn" (click)="setIcon(null)" [attr.aria-label]="'APP.STUDIO.NO_ICON' | translate"><i class="pi pi-times"></i></button>
+                    }
+                  </div>
+                  <app-icon-picker [visible]="iconPickerOpen()" (visibleChange)="iconPickerOpen.set($event)" [current]="iconName(el)"
+                                   letter="–" (picked)="setIcon($event)"/>
+                </div>
+              }
+              @if (el.type === 'ALERT') {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.TONE_LABEL' | translate }}</label>
+                  <p-select [options]="options(tones, 'APP.STUDIO.TONE')" optionLabel="label" optionValue="value" [(ngModel)]="el.props.tone"
+                            (ngModelChange)="refreshElements()" appendTo="body" size="small" class="w-full"/>
+                </div>
+              }
+              @if (el.type === 'LINK' || el.type === 'IMAGE') {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ (el.type === 'LINK' ? 'APP.STUDIO.LINK_URL' : 'APP.STUDIO.IMAGE_URL') | translate }}</label>
+                  <input pInputText [(ngModel)]="el.props.url" (ngModelChange)="refreshElements()" class="w-full font-mono text-xs" [placeholder]="urlExample"/>
+                  <span class="studio-help">{{ 'APP.STUDIO.URL_HINT' | translate }}</span>
+                  @if (el.type === 'LINK') {
+                    <label class="mt-1 flex items-center gap-2 text-xs"><p-checkbox [binary]="true" [(ngModel)]="el.props.openInNewTab" (ngModelChange)="refreshElements()"/>{{ 'APP.STUDIO.NEW_TAB' | translate }}</label>
+                  } @else {
+                    <p-select [options]="options(['contain', 'cover'], 'APP.STUDIO.FIT')" optionLabel="label" optionValue="value" [(ngModel)]="el.props.imageFit"
+                              (ngModelChange)="refreshElements()" appendTo="body" size="small" class="mt-1 w-full"/>
+                  }
+                </div>
+              }
+              @if (el.type === 'CHART') {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.CHART_KIND' | translate }}</label>
+                  <p-select [options]="options(chartKinds, 'APP.STUDIO.CHART')" optionLabel="label" optionValue="value" [(ngModel)]="el.props.chartKind"
+                            (ngModelChange)="refreshElements()" appendTo="body" size="small" class="w-full"/>
+                </div>
+              }
+              @if (el.type === 'CHART' || el.type === 'STAT_TREND' || el.type === 'SPARKBAR') {
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.HISTORY_SIZE' | translate }}</label>
+                  <p-inputNumber [(ngModel)]="el.props.historySize" (ngModelChange)="refreshElements()" [min]="0" [max]="500" [showButtons]="true" size="small" [fluid]="true"/>
+                  <span class="studio-help">{{ 'APP.STUDIO.HISTORY_HINT' | translate }}</span>
+                </div>
+              }
+              @if (el.type === 'BUTTON' || el.type === 'TOGGLE') {
+                <div class="studio-box flex flex-col gap-3">
+                  <div class="flex items-center gap-1.5 text-xs font-bold text-color"><i class="pi pi-bolt text-primary"></i>{{ 'APP.STUDIO.ACTION' | translate }}</div>
+                  <div class="grid grid-cols-[6rem_1fr] gap-2">
+                    <p-select [options]="httpMethods" [(ngModel)]="el.props.actionMethod" (ngModelChange)="refreshElements()" appendTo="body" size="small"
+                              [ariaLabel]="'APP.STUDIO.METHOD' | translate" placeholder="POST"/>
+                    <input pInputText [(ngModel)]="el.props.actionEndpoint" (ngModelChange)="refreshElements()" placeholder="/control/protection"
+                           class="min-w-0 font-mono text-xs" [attr.aria-label]="'APP.STUDIO.TARGET' | translate"/>
+                  </div>
+                  <div class="studio-field-group">
+                    <label class="studio-label">{{ 'APP.STUDIO.BODY' | translate }}</label>
+                    <textarea pTextarea [ngModel]="rawPayloadJson()" (ngModelChange)="onPayloadJsonChange($event)" rows="4" class="studio-code" spellcheck="false"></textarea>
+                    @if (el.type === 'TOGGLE') {
+                      <span class="studio-help">{{ 'APP.STUDIO.TOGGLE_HINT' | translate }}</span>
+                    }
+                  </div>
+                  <label class="flex items-center gap-2 text-xs"><p-checkbox [binary]="true" [(ngModel)]="el.props.confirm" (ngModelChange)="refreshElements()"/>{{ 'APP.STUDIO.CONFIRM_ACTION' | translate }}</label>
+                </div>
+              }
+            }
+
+            <!-- ===== Data ===== -->
+            @case ('data') {
+              @if (el.type === 'DIVIDER' || el.type === 'ICON' || el.type === 'IMAGE' || el.type === 'BUTTON' || el.type === 'LINK') {
+                <p class="m-0 text-xs text-color-secondary">{{ 'APP.STUDIO.NO_BINDING_NEEDED' | translate }}</p>
+              }
+              <div class="studio-field-group">
+                <label class="studio-label">{{ (listTypes.includes(el.type) || el.type === 'CHART' ? 'APP.STUDIO.BINDING_LIST' : 'APP.STUDIO.BINDING') | translate }}</label>
+                <app-path-picker [(value)]="el.props.bindPath" (valueChange)="refreshElements()" [fields]="fields()"
+                                 [kinds]="listTypes.includes(el.type) ? ['array', 'object'] : null" placeholder="data.value"
+                                 [ariaLabel]="'APP.STUDIO.BINDING' | translate"/>
+                @if (selectedValue() !== null) {
+                  <span class="studio-live-value" data-testid="selected-value"><i class="pi pi-eye"></i>{{ selectedValue() }}</span>
+                }
+                <span class="studio-help">{{ 'APP.STUDIO.BINDING_HINT' | translate }}</span>
+              </div>
+
+              @if (singleValueTypes.includes(el.type) || el.type === 'CHART') {
+                <div class="studio-box flex flex-col gap-2">
+                  <span class="studio-label">{{ 'APP.STUDIO.FORMAT_TITLE' | translate }}</span>
+                  <p-select [options]="options(formats, 'APP.STUDIO.FORMAT')" optionLabel="label" optionValue="value" [ngModel]="el.props.format?.format ?? 'auto'"
+                            (ngModelChange)="ensure(el, 'format').format = $event; refreshElements()" appendTo="body" size="small" class="w-full"
+                            [ariaLabel]="'APP.STUDIO.FORMAT_TITLE' | translate"/>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="studio-field-group">
+                      <label class="studio-label">{{ 'APP.STUDIO.DECIMALS' | translate }}</label>
+                      <p-inputNumber [ngModel]="el.props.format?.decimals" (ngModelChange)="ensure(el, 'format').decimals = $event ?? undefined; refreshElements()"
+                                     [min]="0" [max]="6" [showButtons]="true" size="small" [fluid]="true"/>
+                    </div>
+                    <div class="studio-field-group">
+                      <label class="studio-label">{{ 'APP.STUDIO.SCALE' | translate }}</label>
+                      <p-inputNumber [ngModel]="el.props.format?.scale" (ngModelChange)="ensure(el, 'format').scale = $event ?? undefined; refreshElements()"
+                                     [minFractionDigits]="0" [maxFractionDigits]="6" size="small" [fluid]="true" placeholder="1"/>
+                    </div>
+                    <div class="studio-field-group">
+                      <label class="studio-label">{{ 'APP.STUDIO.PREFIX' | translate }}</label>
+                      <input pInputText [ngModel]="el.props.format?.prefix" (ngModelChange)="ensure(el, 'format').prefix = $event; refreshElements()" class="w-full text-xs" placeholder="v"/>
+                    </div>
+                    <div class="studio-field-group">
+                      <label class="studio-label">{{ 'APP.STUDIO.UNIT' | translate }}</label>
+                      <input pInputText [(ngModel)]="el.props.unit" (ngModelChange)="refreshElements()" placeholder="ms, °C" class="w-full text-xs"/>
+                    </div>
+                  </div>
+                  <div class="studio-field-group">
+                    <label class="studio-label">{{ 'APP.STUDIO.FALLBACK' | translate }}</label>
+                    <input pInputText [ngModel]="el.props.format?.fallback" (ngModelChange)="ensure(el, 'format').fallback = $event; refreshElements()" class="w-full text-xs" placeholder="—"/>
+                  </div>
+                </div>
+              }
+
+              @if (el.type === 'GAUGE' || el.type === 'PROGRESS') {
+                <div class="studio-box flex flex-col gap-2">
+                  <span class="studio-label">{{ 'APP.STUDIO.RANGE' | translate }}</span>
+                  <div class="grid grid-cols-2 gap-2">
+                    <p-inputNumber [(ngModel)]="el.props.min" (ngModelChange)="refreshElements()" size="small" [fluid]="true" placeholder="0"
+                                   [maxFractionDigits]="4" [ariaLabel]="'APP.STUDIO.MIN' | translate"/>
+                    <p-inputNumber [(ngModel)]="el.props.max" (ngModelChange)="refreshElements()" size="small" [fluid]="true" placeholder="100"
+                                   [maxFractionDigits]="4" [ariaLabel]="'APP.STUDIO.MAX' | translate"/>
+                  </div>
+                  <label class="studio-label">{{ 'APP.STUDIO.MAX_PATH' | translate }}</label>
+                  <app-path-picker [(value)]="el.props.maxPath" (valueChange)="refreshElements()" [fields]="fields()" placeholder="memory.total"/>
+                  <span class="studio-help">{{ 'APP.STUDIO.RANGE_HINT' | translate }}</span>
+                </div>
+              }
+
+              @if (listTypes.includes(el.type) || el.type === 'CHART') {
+                <div class="studio-box flex flex-col gap-2">
+                  <span class="studio-label">{{ 'APP.STUDIO.ITEM_FIELDS' | translate }}</span>
+                  @if (el.type !== 'TABLE') {
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.ITEM_LABEL' | translate }}</label>
+                    <app-path-picker [(value)]="el.props.itemLabelPath" (valueChange)="refreshElements()" [fields]="itemFields()" placeholder="name" [indent]="false"/>
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.ITEM_VALUE' | translate }}</label>
+                    <app-path-picker [(value)]="el.props.itemValuePath" (valueChange)="refreshElements()" [fields]="itemFields()" placeholder="value" [indent]="false"/>
+                  }
+                  @if (el.type === 'LIST' || el.type === 'STATUS_GRID') {
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.ITEM_STATUS' | translate }}</label>
+                    <app-path-picker [(value)]="el.props.itemStatusPath" (valueChange)="refreshElements()" [fields]="itemFields()" placeholder="status" [indent]="false"/>
+                  }
+                  @if (el.type === 'LIST') {
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.ITEM_ICON' | translate }}</label>
+                    <app-path-picker [(value)]="el.props.itemIconPath" (valueChange)="refreshElements()" [fields]="itemFields()" placeholder="icon" [indent]="false"/>
+                  }
+                  @if (el.type === 'LIST' || el.type === 'DONUT') {
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.ITEM_FORMAT' | translate }}</label>
+                    <div class="grid grid-cols-[1fr_5rem] gap-2">
+                      <p-select [options]="options(formats, 'APP.STUDIO.FORMAT')" optionLabel="label" optionValue="value" [ngModel]="el.props.itemFormat?.format ?? 'auto'"
+                                (ngModelChange)="ensure(el, 'itemFormat').format = $event; refreshElements()" appendTo="body" size="small"/>
+                      <input pInputText [(ngModel)]="el.props.unit" (ngModelChange)="refreshElements()" class="text-xs" [placeholder]="'APP.STUDIO.UNIT' | translate"/>
+                    </div>
+                  }
+                  @if (el.type === 'TABLE') {
+                    <div class="flex flex-col gap-2">
+                      @for (col of el.props.columns ?? []; track col.id; let first = $first; let last = $last) {
+                        <div class="studio-column">
+                          <div class="flex items-center gap-1">
+                            <input pInputText [(ngModel)]="col.header" (ngModelChange)="refreshElements()" class="min-w-0 flex-1 text-xs"
+                                   [placeholder]="'APP.STUDIO.COLUMN_HEADER' | translate"/>
+                            <button type="button" class="studio-mini-btn" (click)="moveColumn(el, col, -1)" [disabled]="first"><i class="pi pi-arrow-up"></i></button>
+                            <button type="button" class="studio-mini-btn" (click)="moveColumn(el, col, 1)" [disabled]="last"><i class="pi pi-arrow-down"></i></button>
+                            <button type="button" class="studio-mini-btn text-red-600" (click)="removeColumn(el, col)" [attr.aria-label]="'APP.COMMON.DELETE' | translate"><i class="pi pi-trash"></i></button>
+                          </div>
+                          <app-path-picker [(value)]="col.path" (valueChange)="refreshElements()" [fields]="itemFields()" placeholder="name" [indent]="false"/>
+                          <div class="grid grid-cols-[1fr_4rem] gap-1">
+                            <p-select [options]="options(formats, 'APP.STUDIO.FORMAT')" optionLabel="label" optionValue="value" [ngModel]="col.format ?? 'auto'"
+                                      (ngModelChange)="col.format = $event; refreshElements()" appendTo="body" size="small"/>
+                            <input pInputText [(ngModel)]="col.unit" (ngModelChange)="refreshElements()" class="text-xs" [placeholder]="'APP.STUDIO.UNIT' | translate"/>
+                          </div>
+                          <label class="flex items-center gap-2 text-[11px]"><p-checkbox [binary]="true" [(ngModel)]="col.status" (ngModelChange)="refreshElements()"/>{{ 'APP.STUDIO.COLUMN_STATUS' | translate }}</label>
+                        </div>
+                      }
+                      <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-plus" [label]="'APP.STUDIO.ADD_COLUMN' | translate" (onClick)="addColumn(el)"/>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (el.type === 'STATUS_DOT' || el.type === 'LIST' || el.type === 'STATUS_GRID' || el.type === 'TABLE' || el.type === 'TOGGLE') {
+                <div class="studio-box flex flex-col gap-2">
+                  <span class="studio-label">{{ 'APP.STUDIO.STATUS_WORDS' | translate }}</span>
+                  <input pInputText [(ngModel)]="el.props.okValues" (ngModelChange)="refreshElements()" class="w-full text-xs"
+                         [placeholder]="'APP.STUDIO.OK_VALUES' | translate" [attr.aria-label]="'APP.STUDIO.OK_VALUES' | translate"/>
+                  <input pInputText [(ngModel)]="el.props.warnValues" (ngModelChange)="refreshElements()" class="w-full text-xs"
+                         [placeholder]="'APP.STUDIO.WARN_VALUES' | translate" [attr.aria-label]="'APP.STUDIO.WARN_VALUES' | translate"/>
+                  <span class="studio-help">{{ 'APP.STUDIO.STATUS_WORDS_HINT' | translate }}</span>
+                </div>
+              }
+
+              @if (el.type !== 'DIVIDER' && el.type !== 'ICON' && el.type !== 'IMAGE' && el.type !== 'BUTTON' && el.type !== 'LINK' && el.type !== 'TEXT') {
+                <details class="studio-box" [open]="!!el.props.query">
+                  <summary class="cursor-pointer text-xs font-semibold text-color">{{ 'APP.STUDIO.LIST_QUERY' | translate }}</summary>
+                  <p class="mt-1 mb-2 text-[11px] text-color-secondary">{{ 'APP.STUDIO.LIST_QUERY_HINT' | translate }}</p>
+                  <div class="flex flex-col gap-2">
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.FILTER' | translate }}</label>
+                    <app-path-picker [value]="el.props.query?.filter?.path" (valueChange)="ensureFilter(el).path = $event; refreshElements()" [fields]="itemFields()" placeholder="state" [indent]="false"/>
+                    <div class="grid grid-cols-2 gap-1">
+                      <p-select [options]="options(operators, 'APP.STUDIO.OP')" optionLabel="label" optionValue="value" [ngModel]="el.props.query?.filter?.op"
+                                (ngModelChange)="ensureFilter(el).op = $event; refreshElements()" appendTo="body" size="small" [showClear]="true"
+                                [placeholder]="'APP.STUDIO.NO_FILTER' | translate"/>
+                      <input pInputText [ngModel]="el.props.query?.filter?.value" (ngModelChange)="ensureFilter(el).value = $event; refreshElements()"
+                             class="min-w-0 text-xs" placeholder="running" [disabled]="!needsValue(el.props.query?.filter?.op)"/>
+                    </div>
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.SORT' | translate }}</label>
+                    <div class="grid grid-cols-[1fr_6rem] gap-1">
+                      <app-path-picker [value]="el.props.query?.sortBy" (valueChange)="ensure(el, 'query').sortBy = $event; refreshElements()" [fields]="itemFields()" placeholder="cpu" [indent]="false"/>
+                      <p-select [options]="options(['asc', 'desc'], 'APP.STUDIO.SORT_DIR')" optionLabel="label" optionValue="value" [ngModel]="el.props.query?.sortDir ?? 'asc'"
+                                (ngModelChange)="ensure(el, 'query').sortDir = $event; refreshElements()" appendTo="body" size="small"/>
+                    </div>
+                    <label class="studio-sublabel">{{ 'APP.STUDIO.LIMIT' | translate }}</label>
+                    <p-inputNumber [ngModel]="el.props.query?.limit" (ngModelChange)="ensure(el, 'query').limit = $event ?? undefined; refreshElements()"
+                                   [min]="0" [max]="500" [showButtons]="true" size="small" [fluid]="true"/>
+                    @if (!listTypes.includes(el.type) && el.type !== 'CHART') {
+                      <label class="studio-sublabel">{{ 'APP.STUDIO.AGGREGATE' | translate }}</label>
+                      <div class="grid grid-cols-2 gap-1">
+                        <p-select [options]="options(aggregates, 'APP.STUDIO.AGG')" optionLabel="label" optionValue="value" [ngModel]="el.props.query?.aggregate ?? 'none'"
+                                  (ngModelChange)="ensure(el, 'query').aggregate = $event; refreshElements()" appendTo="body" size="small"/>
+                        <app-path-picker [value]="el.props.query?.aggregatePath" (valueChange)="ensure(el, 'query').aggregatePath = $event; refreshElements()"
+                                         [fields]="itemFields()" placeholder="cpu" [indent]="false"/>
+                      </div>
+                    }
+                  </div>
+                </details>
+              }
+            }
+
+            <!-- ===== Style ===== -->
+            @case ('style') {
+              <div>
+                <label class="studio-label mb-2 block">{{ 'APP.STUDIO.COLOR_THEMES' | translate }}</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  @for (swatch of colorSwatches; track swatch.name) {
+                    <button type="button" (click)="applyColorSwatch(swatch)" class="studio-swatch"
+                            [style.background-color]="swatch.bg === 'transparent' ? 'transparent' : swatch.bg" [style.color]="swatch.text">
+                      <span class="h-3 w-3 shrink-0 rounded-full" [style.background-color]="swatch.accent"></span>
+                      <span class="truncate">{{ themeName(swatch.name) }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="flex flex-col gap-2.5 border-t border-gray-200 pt-3">
+                @for (color of [['backgroundColor', 'APP.STUDIO.BACKGROUND'], ['accentColor', 'APP.STUDIO.ACCENT'], ['textColor', 'APP.STUDIO.TEXT_COLOR'], ['borderColor', 'APP.STUDIO.BORDER_COLOR']]; track color[0]) {
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs text-color-secondary">{{ color[1] | translate }}</label>
+                    <div class="flex items-center gap-2">
+                      <p-colorpicker [(ngModel)]="$any(el.style)[color[0]]" (ngModelChange)="refreshElements()" appendTo="body"/>
+                      <input pInputText [(ngModel)]="$any(el.style)[color[0]]" (ngModelChange)="refreshElements()" class="w-24 font-mono text-xs"/>
+                    </div>
+                  </div>
+                }
+              </div>
+              <div class="grid grid-cols-2 gap-2 border-t border-gray-200 pt-3">
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.FONT_SIZE' | translate }}</label>
+                  <input pInputText [(ngModel)]="el.style.fontSize" (ngModelChange)="refreshElements()" placeholder="14px" class="w-full text-xs"/>
+                </div>
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.FONT_WEIGHT' | translate }}</label>
+                  <p-select [options]="fontWeights" [(ngModel)]="el.style.fontWeight" (ngModelChange)="refreshElements()" appendTo="body" size="small" placeholder="600"/>
+                </div>
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.ICON_SIZE' | translate }}</label>
+                  <input pInputText [(ngModel)]="el.style.iconSize" (ngModelChange)="refreshElements()" placeholder="16px" class="w-full text-xs"/>
+                </div>
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.ALIGN' | translate }}</label>
+                  <p-select [options]="options(textAligns, 'APP.STUDIO.ALIGN_OPT')" optionLabel="label" optionValue="value" [(ngModel)]="el.style.textAlign"
+                            (ngModelChange)="refreshElements()" appendTo="body" size="small"/>
+                </div>
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.BORDER_STYLE' | translate }}</label>
+                  <p-select [options]="options(borderStyles, 'APP.STUDIO.BORDER_OPT')" optionLabel="label" optionValue="value" [(ngModel)]="el.style.borderStyle"
+                            (ngModelChange)="refreshElements()" appendTo="body" size="small"/>
+                </div>
+                <div class="studio-field-group">
+                  <label class="studio-label">{{ 'APP.STUDIO.RADIUS' | translate }}</label>
+                  <input pInputText [(ngModel)]="el.style.borderRadius" (ngModelChange)="refreshElements()" placeholder="10px" class="w-full text-xs"/>
+                </div>
+                <div class="studio-field-group col-span-2">
+                  <label class="studio-label">{{ 'APP.STUDIO.OPACITY' | translate }} ({{ el.style.opacity ?? 100 }}%)</label>
+                  <input type="range" min="10" max="100" step="5" [(ngModel)]="el.style.opacity" (ngModelChange)="refreshElements()" class="w-full accent-[var(--p-primary-color)]"/>
+                </div>
+              </div>
+              <div class="studio-box flex flex-col gap-2">
+                <span class="flex items-center gap-1.5 text-xs font-bold text-color"><i class="pi pi-sparkles text-primary"></i>{{ 'APP.STUDIO.ANIMATIONS' | translate }}</span>
+                <label class="studio-sublabel">{{ 'APP.STUDIO.BLOCK_ANIMATION' | translate }}</label>
+                <p-select [options]="options(animationOptions, 'APP.STUDIO.ANIM')" optionLabel="label" optionValue="value" [(ngModel)]="el.style.animation"
+                          (ngModelChange)="refreshElements()" appendTo="body" size="small"/>
+                <label class="studio-sublabel">{{ 'APP.STUDIO.ICON_ANIMATION' | translate }}</label>
+                <p-select [options]="options(animationOptions, 'APP.STUDIO.ANIM')" optionLabel="label" optionValue="value" [(ngModel)]="el.style.iconAnimation"
+                          (ngModelChange)="refreshElements()" appendTo="body" size="small"/>
+              </div>
+            }
+
+            <!-- ===== States ===== -->
+            @case ('states') {
+              <p class="m-0 text-xs leading-relaxed text-color-secondary">{{ 'APP.STUDIO.STATES_HINT' | translate }}</p>
+              @for (rule of el.rules ?? []; track rule.id; let first = $first; let last = $last) {
+                <div class="studio-rule" [class.studio-rule--on]="ruleMatches(el, rule)" data-testid="element-rule">
+                  <div class="flex items-center gap-1">
+                    <span class="studio-rule__dot" [title]="(ruleMatches(el, rule) ? 'APP.STUDIO.RULE_ON' : 'APP.STUDIO.RULE_OFF') | translate"></span>
+                    <input pInputText [(ngModel)]="rule.name" (ngModelChange)="refreshElements()" class="min-w-0 flex-1 text-xs font-semibold"/>
+                    <button type="button" class="studio-mini-btn" (click)="moveRule(el, rule, -1)" [disabled]="first"><i class="pi pi-arrow-up"></i></button>
+                    <button type="button" class="studio-mini-btn" (click)="moveRule(el, rule, 1)" [disabled]="last"><i class="pi pi-arrow-down"></i></button>
+                    <button type="button" class="studio-mini-btn text-red-600" (click)="removeRule(el, rule)" [attr.aria-label]="'APP.COMMON.DELETE' | translate"><i class="pi pi-trash"></i></button>
+                  </div>
+                  <span class="studio-sublabel">{{ 'APP.STUDIO.WHEN' | translate }}</span>
+                  <app-path-picker [(value)]="rule.when.path" (valueChange)="refreshElements()" [fields]="fields()"
+                                   [placeholder]="el.props.bindPath || ('APP.STUDIO.OWN_VALUE' | translate)"/>
+                  <div class="grid gap-1" [class.grid-cols-2]="rule.when.op !== 'between'" [class.grid-cols-3]="rule.when.op === 'between'">
+                    <p-select [options]="options(operators, 'APP.STUDIO.OP')" optionLabel="label" optionValue="value" [(ngModel)]="rule.when.op"
+                              (ngModelChange)="refreshElements()" appendTo="body" size="small"/>
+                    @if (needsValue(rule.when.op)) {
+                      <input pInputText [(ngModel)]="rule.when.value" (ngModelChange)="refreshElements()" class="min-w-0 text-xs" placeholder="80"/>
+                    }
+                    @if (rule.when.op === 'between') {
+                      <input pInputText [(ngModel)]="rule.when.value2" (ngModelChange)="refreshElements()" class="min-w-0 text-xs" placeholder="100"/>
+                    }
+                  </div>
+                  <span class="studio-sublabel">{{ 'APP.STUDIO.THEN' | translate }}</span>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    @for (color of [['backgroundColor', 'APP.STUDIO.BACKGROUND'], ['accentColor', 'APP.STUDIO.ACCENT'], ['textColor', 'APP.STUDIO.TEXT_COLOR'], ['borderColor', 'APP.STUDIO.BORDER_COLOR']]; track color[0]) {
+                      <label class="studio-rule__color" [class.studio-rule__color--unset]="!$any(rule.style)?.[color[0]]">
+                        <p-colorpicker [(ngModel)]="$any(ruleStyle(rule))[color[0]]" (ngModelChange)="refreshElements()" appendTo="body"/>
+                        <span class="truncate">{{ color[1] | translate }}</span>
+                        @if ($any(rule.style)?.[color[0]]) {
+                          <button type="button" class="studio-mini-btn" (click)="$any(rule.style)[color[0]] = undefined; refreshElements()"><i class="pi pi-times"></i></button>
+                        }
+                      </label>
+                    }
+                  </div>
+                  <input pInputText [(ngModel)]="rule[textTypes.includes(el.type) ? 'text' : 'label']" (ngModelChange)="refreshElements()" class="w-full text-xs"
+                         [placeholder]="'APP.STUDIO.RULE_TEXT' | translate"/>
+                  <div class="flex items-center justify-between gap-2">
+                    <select class="studio-native-select" [(ngModel)]="rule.icon" (ngModelChange)="refreshElements()" [attr.aria-label]="'APP.STUDIO.ICON' | translate">
+                      <option [ngValue]="undefined">{{ 'APP.STUDIO.RULE_SAME_ICON' | translate }}</option>
+                      @for (icon of ['check-circle', 'times-circle', 'exclamation-triangle', 'exclamation-circle', 'info-circle', 'bolt', 'power-off', 'clock', 'ban', 'heart-fill']; track icon) {
+                        <option [ngValue]="'pi pi-' + icon">{{ icon }}</option>
+                      }
+                    </select>
+                    <label class="flex items-center gap-1.5 text-xs"><p-checkbox [binary]="true" [(ngModel)]="rule.hide" (ngModelChange)="refreshElements()"/>{{ 'APP.STUDIO.RULE_HIDE' | translate }}</label>
+                  </div>
+                </div>
+              }
+              <p-button size="small" icon="pi pi-plus" [label]="'APP.STUDIO.ADD_STATE' | translate" (onClick)="addRule(el)" data-testid="add-rule"/>
+            }
+          }
+        </div>
+      } @else {
+        <!-- ===== Nothing selected: the whole widget ===== -->
+        <div class="studio-inspector-head">
+          <i class="pi pi-th-large text-primary"></i>
+          <span class="text-sm font-bold text-color">{{ 'APP.STUDIO.TAB_TILE' | translate }}</span>
+        </div>
+        <div class="studio-scroll flex flex-col gap-4" data-tour="studio-widget">
+          <div class="studio-box flex flex-col gap-2">
+            <span class="studio-label">{{ 'APP.STUDIO.TILE_SIZE' | translate }}</span>
+            <div class="grid grid-cols-2 gap-2">
+              <p-inputNumber [ngModel]="macroWidth()" (ngModelChange)="macroWidth.set($event)" [min]="1" [max]="12" [showButtons]="true" size="small" [fluid]="true"
+                             [prefix]="('APP.STUDIO.WIDTH_SHORT' | translate) + ' '" [ariaLabel]="'APP.STUDIO.WIDTH' | translate"/>
+              <p-inputNumber [ngModel]="macroHeight()" (ngModelChange)="macroHeight.set($event)" [min]="1" [max]="12" [showButtons]="true" size="small" [fluid]="true"
+                             [prefix]="('APP.STUDIO.HEIGHT_SHORT' | translate) + ' '" [ariaLabel]="'APP.STUDIO.HEIGHT' | translate"/>
+            </div>
+            <span class="studio-label">{{ 'APP.STUDIO.MICRO_GRID' | translate }}</span>
+            <div class="grid grid-cols-2 gap-2">
+              <p-inputNumber [ngModel]="microColumns()" (ngModelChange)="microColumns.set($event)" [min]="1" [max]="24" [showButtons]="true" size="small" [fluid]="true"
+                             [ariaLabel]="'APP.STUDIO.COLUMNS' | translate" [suffix]="' ' + ('APP.STUDIO.COLUMNS' | translate)"/>
+              <p-inputNumber [ngModel]="microRows()" (ngModelChange)="microRows.set($event)" [min]="1" [max]="24" [showButtons]="true" size="small" [fluid]="true"
+                             [ariaLabel]="'APP.STUDIO.ROWS' | translate" [suffix]="' ' + ('APP.STUDIO.ROWS' | translate)"/>
+            </div>
+          </div>
+
+          <label class="studio-box flex cursor-pointer items-start gap-2">
+            <p-checkbox [binary]="true" [ngModel]="followAppTheme()" (ngModelChange)="followAppTheme.set($event)" inputId="follow-app-theme"/>
             <span class="flex flex-col gap-0.5">
-              <span class="text-xs font-semibold text-slate-700">{{ 'APP.STUDIO.FOLLOW_THEME' | translate }}</span>
-              <span class="text-[11px] leading-snug text-slate-500">{{ 'APP.STUDIO.FOLLOW_THEME_HINT' | translate }}</span>
+              <span class="text-xs font-semibold text-color">{{ 'APP.STUDIO.FOLLOW_THEME' | translate }}</span>
+              <span class="text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.FOLLOW_THEME_HINT' | translate }}</span>
             </span>
           </label>
+
           <div>
-            <label class="text-xs font-semibold text-slate-600 block mb-2">{{ 'APP.STUDIO.CONTAINER_THEMES' | translate }}</label>
-            <div class="grid grid-cols-2 gap-2">
+            <label class="studio-label mb-2 block">{{ 'APP.STUDIO.CONTAINER_THEMES' | translate }}</label>
+            <div class="grid grid-cols-2 gap-1.5">
               @for (ct of containerThemes; track ct.name) {
-                <button type="button" (click)="applyContainerTheme(ct.style)"
-                        class="p-2 rounded-lg border border-slate-200 hover:border-blue-400 text-xs font-medium text-left cursor-pointer transition flex items-center gap-2">
-                  <span class="w-4 h-4 rounded-full border shrink-0"
-                        [style.background]="ct.style.backgroundGradient || ct.style.backgroundColor"></span>
-                  <span class="truncate">{{ ct.name }}</span>
+                <button type="button" (click)="applyContainerTheme(ct.style)" class="studio-swatch">
+                  <span class="h-4 w-4 shrink-0 rounded-full border border-gray-300" [style.background]="ct.style.backgroundGradient || ct.style.backgroundColor"></span>
+                  <span class="truncate">{{ themeName(ct.name) }}</span>
                 </button>
               }
             </div>
           </div>
-
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BACKGROUND_COLOR' | translate }}</label>
-            <div class="flex items-center gap-2">
-              <p-colorpicker [(ngModel)]="containerStyle().backgroundColor"
-                             (ngModelChange)="containerStyle().backgroundGradient = ''; updateContainerStyle()"
-                             appendTo="body"></p-colorpicker>
-              <input pInputText [(ngModel)]="containerStyle().backgroundColor" (ngModelChange)="updateContainerStyle()"
-                     class="w-24 text-xs font-mono"/>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BORDER_COLOR' | translate }}</label>
-            <div class="flex items-center gap-2">
-              <p-colorpicker [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()"
-                             appendTo="body"></p-colorpicker>
-              <input pInputText [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()"
-                     class="w-24 text-xs font-mono"/>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div class="flex flex-col gap-1">
-              <label class="text-xs text-slate-600">{{ 'APP.STUDIO.GAP' | translate }}</label>
-              <p-inputNumber [(ngModel)]="containerStyle().gridGap" (ngModelChange)="updateContainerStyle()" [min]="0"
-                             [max]="24" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="text-xs text-slate-600">{{ 'APP.STUDIO.PADDING' | translate }}</label>
-              <p-inputNumber [(ngModel)]="containerStyle().padding" (ngModelChange)="updateContainerStyle()" [min]="0"
-                             [max]="32" [showButtons]="true" [fluid]="true" class="w-full"></p-inputNumber>
-            </div>
-          </div>
-        </div>
-      } @else if (selectedElement(); as el) {
-
-        @if (rightTab() === 'data') {
-          <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
-            @if (el.type === 'TEXT' || el.type === 'BADGE' || el.type === 'DIVIDER' || el.type === 'ICON' || el.type === 'TERMINAL') {
-              <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.TEXT' | translate }}</label>
-                <input pInputText [(ngModel)]="el.props.text" (ngModelChange)="refreshElements()"
-                       class="w-full text-sm"/>
-              </div>
-            }
-            @if (el.type !== 'TEXT' && el.type !== 'BADGE' && el.type !== 'DIVIDER' && el.type !== 'ICON') {
-              <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.LABEL' | translate }}</label>
-                <input pInputText [(ngModel)]="el.props.label" (ngModelChange)="refreshElements()"
-                       class="w-full text-sm"/>
-              </div>
-            }
-
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.ICON' | translate }}</label>
-              <p-select [options]="iconOptions" [(ngModel)]="el.props.icon" (ngModelChange)="refreshElements()"
-                        optionLabel="label" optionValue="value" class="w-full text-sm" appendTo="body"></p-select>
-            </div>
-
-            @if (el.type === 'METRIC' || el.type === 'STATUS_DOT' || el.type === 'PROGRESS' || el.type === 'GAUGE' || el.type === 'KEY_VALUE' || el.type === 'SPARKBAR' || el.type === 'TOGGLE' || el.type === 'TERMINAL') {
-              <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.BINDING' | translate }}</label>
-                <input pInputText [(ngModel)]="el.props.bindPath" (ngModelChange)="refreshElements()"
-                       placeholder="$.num_dns_queries" class="w-full text-sm font-mono"/>
-              </div>
-            }
-
-            @if (el.type === 'METRIC' || el.type === 'PROGRESS' || el.type === 'GAUGE' || el.type === 'KEY_VALUE' || el.type === 'SPARKBAR') {
-              <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-slate-600">{{ 'APP.STUDIO.UNIT' | translate }}</label>
-                <input pInputText [(ngModel)]="el.props.unit" (ngModelChange)="refreshElements()"
-                       placeholder="%, ms, GB" class="w-full text-sm"/>
-              </div>
-            }
-
-            @if (el.type === 'BUTTON' || el.type === 'TOGGLE') {
-              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col gap-3">
-                <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <i class="pi pi-bolt text-blue-600"></i> HTTP Action Trigger
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-xs text-slate-600">{{ 'APP.STUDIO.METHOD' | translate }}</label>
-                  <p-select [options]="httpMethods" [(ngModel)]="el.props.actionMethod"
-                            (ngModelChange)="refreshElements()"
-                            optionLabel="label" optionValue="value" class="w-full text-sm" appendTo="body"></p-select>
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-xs text-slate-600">{{ 'APP.STUDIO.TARGET' | translate }}</label>
-                  <input pInputText [(ngModel)]="el.props.actionEndpoint" (ngModelChange)="refreshElements()"
-                         placeholder="/control/protection" class="w-full text-sm font-mono"/>
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BODY' | translate }}</label>
-                  <textarea [ngModel]="rawPayloadJson()" (ngModelChange)="onPayloadJsonChange($event)"
-                            rows="4"
-                            class="w-full p-2 border border-slate-300 rounded-lg font-mono text-xs bg-white"></textarea>
-                </div>
-              </div>
-            }
-          </div>
-        }
-
-        @if (rightTab() === 'style') {
-          <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
-            <div>
-              <label class="text-xs font-semibold text-slate-600 block mb-2">{{ 'APP.STUDIO.COLOR_THEMES' | translate }}</label>
-              <div class="grid grid-cols-2 gap-1.5">
-                @for (swatch of colorSwatches; track swatch.name) {
-                  <button type="button" (click)="applyColorSwatch(swatch)"
-                          class="p-1.5 rounded-lg border border-slate-200 hover:border-blue-400 flex items-center gap-2 text-xs font-medium cursor-pointer transition"
-                          [style.background-color]="swatch.bg === 'transparent' ? '#f8fafc' : swatch.bg"
-                          [style.color]="swatch.text">
-                    <span class="w-3 h-3 rounded-full shrink-0" [style.background-color]="swatch.accent"></span>
-                    <span class="truncate">{{ swatch.name }}</span>
-                  </button>
-                }
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-2.5 pt-2 border-t border-slate-100">
-              <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BACKGROUND' | translate }}</label>
-                <div class="flex items-center gap-2">
-                  <p-colorpicker [(ngModel)]="el.style.backgroundColor" (ngModelChange)="refreshElements()"
-                                 appendTo="body"></p-colorpicker>
-                  <input pInputText [(ngModel)]="el.style.backgroundColor" (ngModelChange)="refreshElements()"
-                         class="w-24 text-xs font-mono"/>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ACCENT' | translate }}</label>
-                <div class="flex items-center gap-2">
-                  <p-colorpicker [(ngModel)]="el.style.accentColor" (ngModelChange)="refreshElements()"
-                                 appendTo="body"></p-colorpicker>
-                  <input pInputText [(ngModel)]="el.style.accentColor" (ngModelChange)="refreshElements()"
-                         class="w-24 text-xs font-mono"/>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.TEXT_COLOR' | translate }}</label>
-                <div class="flex items-center gap-2">
-                  <p-colorpicker [(ngModel)]="el.style.textColor" (ngModelChange)="refreshElements()"
-                                 appendTo="body"></p-colorpicker>
-                  <input pInputText [(ngModel)]="el.style.textColor" (ngModelChange)="refreshElements()"
-                         class="w-24 text-xs font-mono"/>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BORDER_COLOR' | translate }}</label>
-                <div class="flex items-center gap-2">
-                  <p-colorpicker [(ngModel)]="el.style.borderColor" (ngModelChange)="refreshElements()"
-                                 appendTo="body"></p-colorpicker>
-                  <input pInputText [(ngModel)]="el.style.borderColor" (ngModelChange)="refreshElements()"
-                         class="w-24 text-xs font-mono"/>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.FONT_SIZE' | translate }}</label>
-                <input pInputText [(ngModel)]="el.style.fontSize" (ngModelChange)="refreshElements()" placeholder="16px"
-                       class="w-full text-sm"/>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ICON_SIZE' | translate }}</label>
-                <input pInputText [(ngModel)]="el.style.iconSize" (ngModelChange)="refreshElements()" placeholder="20px"
-                       class="w-full text-sm"/>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BORDER_STYLE' | translate }}</label>
-                <p-select [options]="borderStyles" [(ngModel)]="el.style.borderStyle"
-                          (ngModelChange)="refreshElements()"
-                          optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.RADIUS' | translate }}</label>
-                <input pInputText [(ngModel)]="el.style.borderRadius" (ngModelChange)="refreshElements()"
-                       placeholder="10px" class="w-full text-sm"/>
-              </div>
-            </div>
-          </div>
-        }
-
-        @if (rightTab() === 'fx') {
-          <div class="p-4 overflow-y-auto flex-1 flex flex-col gap-4">
-            <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 flex flex-col gap-3">
-              <div class="text-xs font-bold text-blue-800 flex items-center gap-1.5">
-                <i class="pi pi-sparkles"></i> Live Animations
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.BLOCK_ANIMATION' | translate }}</label>
-                <p-select [options]="animationOptions" [(ngModel)]="el.style.animation"
-                          (ngModelChange)="refreshElements()"
-                          optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-xs text-slate-600">{{ 'APP.STUDIO.ICON_ANIMATION' | translate }}</label>
-                <p-select [options]="animationOptions" [(ngModel)]="el.style.iconAnimation"
-                          (ngModelChange)="refreshElements()"
-                          optionLabel="label" optionValue="value" class="w-full text-xs" appendTo="body"></p-select>
-              </div>
-            </div>
-
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-col items-center gap-2">
-              <span class="text-[11px] font-bold uppercase text-slate-500">{{ 'APP.STUDIO.POSITION_PAD' | translate }}</span>
-              <button type="button" (click)="nudgeSelected(0, -1)"
-                      class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
-                <i class="pi pi-arrow-up text-xs"></i></button>
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs text-color-secondary">{{ 'APP.STUDIO.BACKGROUND_COLOR' | translate }}</label>
               <div class="flex items-center gap-2">
-                <button type="button" (click)="nudgeSelected(-1, 0)"
-                        class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
-                  <i class="pi pi-arrow-left text-xs"></i></button>
-                <div
-                  class="w-14 h-9 rounded-lg bg-slate-200/70 flex items-center justify-center font-mono text-xs font-bold">{{ el.position.x }}
-                  ,{{ el.position.y }}
-                </div>
-                <button type="button" (click)="nudgeSelected(1, 0)"
-                        class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
-                  <i class="pi pi-arrow-right text-xs"></i></button>
+                <p-colorpicker [(ngModel)]="containerStyle().backgroundColor" (ngModelChange)="containerStyle().backgroundGradient = ''; updateContainerStyle()" appendTo="body"/>
+                <input pInputText [(ngModel)]="containerStyle().backgroundColor" (ngModelChange)="updateContainerStyle()" class="w-24 font-mono text-xs"/>
               </div>
-              <button type="button" (click)="nudgeSelected(0, 1)"
-                      class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:border-blue-500 cursor-pointer">
-                <i class="pi pi-arrow-down text-xs"></i></button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs text-color-secondary">{{ 'APP.STUDIO.BORDER_COLOR' | translate }}</label>
+              <div class="flex items-center gap-2">
+                <p-colorpicker [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()" appendTo="body"/>
+                <input pInputText [(ngModel)]="containerStyle().borderColor" (ngModelChange)="updateContainerStyle()" class="w-24 font-mono text-xs"/>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="studio-field-group">
+                <label class="studio-label">{{ 'APP.STUDIO.GAP' | translate }}</label>
+                <p-inputNumber [(ngModel)]="containerStyle().gridGap" (ngModelChange)="updateContainerStyle()" [min]="0" [max]="24" [showButtons]="true" size="small" [fluid]="true"/>
+              </div>
+              <div class="studio-field-group">
+                <label class="studio-label">{{ 'APP.STUDIO.PADDING' | translate }}</label>
+                <p-inputNumber [(ngModel)]="containerStyle().padding" (ngModelChange)="updateContainerStyle()" [min]="0" [max]="32" [showButtons]="true" size="small" [fluid]="true"/>
+              </div>
             </div>
           </div>
-        }
 
-      } @else {
-        <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
-            <i class="pi pi-sliders-h text-xl"></i>
+          <!-- Widget states -->
+          <div class="flex flex-col gap-2" data-tour="studio-widget-states">
+            <span class="flex items-center gap-1.5 text-xs font-bold text-color"><i class="pi pi-flag text-primary"></i>{{ 'APP.STUDIO.WIDGET_STATES' | translate }}</span>
+            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.WIDGET_STATES_HINT' | translate }}</p>
+            @for (st of widgetStates(); track st.id; let first = $first; let last = $last) {
+              <div class="studio-rule" [class.studio-rule--on]="activeState()?.id === st.id" data-testid="widget-state">
+                <div class="flex items-center gap-1">
+                  <span class="studio-rule__dot"></span>
+                  <input pInputText [(ngModel)]="st.name" (ngModelChange)="refreshWidgetStates()" class="min-w-0 flex-1 text-xs font-semibold"/>
+                  <button type="button" class="studio-mini-btn" (click)="moveWidgetState(st, -1)" [disabled]="first"><i class="pi pi-arrow-up"></i></button>
+                  <button type="button" class="studio-mini-btn" (click)="moveWidgetState(st, 1)" [disabled]="last"><i class="pi pi-arrow-down"></i></button>
+                  <button type="button" class="studio-mini-btn text-red-600" (click)="removeWidgetState(st)" [attr.aria-label]="'APP.COMMON.DELETE' | translate"><i class="pi pi-trash"></i></button>
+                </div>
+                <span class="studio-sublabel">{{ 'APP.STUDIO.WHEN' | translate }}</span>
+                <app-path-picker [(value)]="st.when.path" (valueChange)="refreshWidgetStates()" [fields]="fields()" placeholder="status"/>
+                <div class="grid gap-1" [class.grid-cols-2]="st.when.op !== 'between'" [class.grid-cols-3]="st.when.op === 'between'">
+                  <p-select [options]="options(operators, 'APP.STUDIO.OP')" optionLabel="label" optionValue="value" [(ngModel)]="st.when.op"
+                            (ngModelChange)="refreshWidgetStates()" appendTo="body" size="small"/>
+                  @if (needsValue(st.when.op)) {
+                    <input pInputText [(ngModel)]="st.when.value" (ngModelChange)="refreshWidgetStates()" class="min-w-0 text-xs"/>
+                  }
+                  @if (st.when.op === 'between') {
+                    <input pInputText [(ngModel)]="st.when.value2" (ngModelChange)="refreshWidgetStates()" class="min-w-0 text-xs"/>
+                  }
+                </div>
+                <span class="studio-sublabel">{{ 'APP.STUDIO.THEN' | translate }}</span>
+                <div class="grid grid-cols-2 gap-1">
+                  <p-select [options]="options(tones, 'APP.STUDIO.TONE')" optionLabel="label" optionValue="value" [(ngModel)]="st.tone"
+                            (ngModelChange)="refreshWidgetStates()" appendTo="body" size="small"/>
+                  <label class="flex items-center gap-1.5 text-xs"><p-checkbox [binary]="true" [(ngModel)]="st.pulse" (ngModelChange)="refreshWidgetStates()"/>{{ 'APP.STUDIO.PULSE' | translate }}</label>
+                </div>
+                <input pInputText [(ngModel)]="st.banner" (ngModelChange)="refreshWidgetStates()" class="w-full text-xs" [placeholder]="'APP.STUDIO.BANNER' | translate"/>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <label class="studio-rule__color" [class.studio-rule__color--unset]="!st.backgroundColor"><p-colorpicker [(ngModel)]="st.backgroundColor" (ngModelChange)="refreshWidgetStates()" appendTo="body"/><span class="truncate">{{ 'APP.STUDIO.BACKGROUND' | translate }}</span></label>
+                  <label class="studio-rule__color" [class.studio-rule__color--unset]="!st.borderColor"><p-colorpicker [(ngModel)]="st.borderColor" (ngModelChange)="refreshWidgetStates()" appendTo="body"/><span class="truncate">{{ 'APP.STUDIO.BORDER_COLOR' | translate }}</span></label>
+                </div>
+              </div>
+            }
+            <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-plus" [label]="'APP.STUDIO.ADD_WIDGET_STATE' | translate"
+                      (onClick)="addWidgetState()" data-testid="add-widget-state"/>
           </div>
-          <div class="font-semibold text-sm text-slate-600">{{ 'APP.STUDIO.NONE_SELECTED' | translate }}</div>
-          <p class="text-xs leading-relaxed">{{ 'APP.STUDIO.NONE_SELECTED_HINT' | translate }}</p>
+
+          <!-- Messages -->
+          <div class="studio-box flex flex-col gap-2">
+            <span class="flex items-center gap-1.5 text-xs font-bold text-color"><i class="pi pi-comment text-primary"></i>{{ 'APP.STUDIO.MESSAGES' | translate }}</span>
+            <input pInputText [ngModel]="messages().loading" (ngModelChange)="updateMessages({loading: $event})" class="w-full text-xs" [placeholder]="'APP.STUDIO.MSG_LOADING' | translate"/>
+            <input pInputText [ngModel]="messages().error" (ngModelChange)="updateMessages({error: $event})" class="w-full text-xs" [placeholder]="'APP.STUDIO.MSG_ERROR' | translate"/>
+            <input pInputText [ngModel]="messages().empty" (ngModelChange)="updateMessages({empty: $event})" class="w-full text-xs" [placeholder]="'APP.STUDIO.MSG_EMPTY' | translate"/>
+            <label class="flex items-center gap-2 text-xs"><p-checkbox [binary]="true" [ngModel]="messages().keepLastOnError !== false"
+                   (ngModelChange)="updateMessages({keepLastOnError: $event})"/>{{ 'APP.STUDIO.KEEP_LAST' | translate }}</label>
+          </div>
         </div>
       }
     </aside>
-
+    }
   </div>
 
-  <!-- ================= 1:1 PŁYWAJĄCY DUCH ELEMENTU (Dokładnie ten sam szablon #elementVisual!) ================= -->
+  <!-- ================= Ghosts under the pointer ================= -->
   @if (activeGhostElement(); as ghostElem) {
-    <div
-      class="fixed pointer-events-none z-50 drag-ghost-physics flex items-center justify-center p-1.5 overflow-hidden ring-2 ring-blue-500"
-      [ngStyle]="getVisualBoxStyle(ghostElem)"
-      [style.left.px]="pointerPos().x - dragOffset().x"
-      [style.top.px]="pointerPos().y - dragOffset().y"
-      [style.width.px]="dragPixelSize().w"
-      [style.height.px]="dragPixelSize().h">
-      <ng-container *ngTemplateOutlet="elementVisual; context: { elem: shown(ghostElem) }"></ng-container>
+    <div class="studio-ghost drag-ghost-physics" [style.left.px]="pointerPos().x - dragOffset().x" [style.top.px]="pointerPos().y - dragOffset().y"
+         [style.width.px]="dragPixelSize().w" [style.height.px]="dragPixelSize().h">
+      <app-custom-element [element]="ghostElem" [data]="sampleData()" [followTheme]="followAppTheme()" [design]="true" [history]="historyOf(ghostElem)"/>
     </div>
   }
-
-  <!-- ================= PŁYWAJĄCY DUCH WIELOPAKU (BUNDLE GHOST) ================= -->
   @if (draggingBundle(); as ghostBundle) {
-    <div
-      class="fixed pointer-events-none z-50 drag-ghost-physics bg-white/95 rounded-xl p-2 border-2 border-blue-600 shadow-2xl"
-      [ngStyle]="getBundleMiniGridStyle(ghostBundle)"
-      [style.left.px]="pointerPos().x - dragOffset().x"
-      [style.top.px]="pointerPos().y - dragOffset().y"
-      [style.width.px]="dragPixelSize().w"
-      [style.height.px]="dragPixelSize().h">
+    <div class="studio-ghost studio-ghost--pack drag-ghost-physics" [ngStyle]="getBundleMiniGridStyle(ghostBundle)"
+         [style.left.px]="pointerPos().x - dragOffset().x" [style.top.px]="pointerPos().y - dragOffset().y"
+         [style.width.px]="dragPixelSize().w" [style.height.px]="dragPixelSize().h">
       @for (sub of ghostBundle.items; track $index) {
-        <div [ngStyle]="getBundleSubItemStyle(sub)"
-             class="flex items-center justify-center gap-1 px-1 overflow-hidden text-[10px] font-bold">
-          @if (sub.props.icon) {
-            <i [class]="sub.props.icon + ' text-[10px]'"
-               [style.color]="sub.style.accentColor || sub.style.textColor"></i>
-          }
-          <span class="truncate">{{ sub.props.label || sub.props.text || sub.type }}</span>
+        <div [ngStyle]="getBundleSubItemStyle(sub)" class="flex items-center justify-center gap-1 overflow-hidden px-1 text-[10px] font-bold">
+          <span class="truncate">{{ sampleText(sub.props.label || sub.props.text) || typeName(sub.type) }}</span>
         </div>
       }
     </div>
   }
-
-  <!-- ======================================================================================== -->
-  <!-- WSPÓLNY SZABLON WIZUALNY 1:1 (Używany w Palecie, w locie Drag Ghost oraz na Płótnie!)     -->
-  <!-- ======================================================================================== -->
-  <ng-template #elementVisual let-elem="elem">
-    @switch (elem.type) {
-      @case ('TEXT') {
-        <div class="flex items-center gap-2 w-full px-1 pointer-events-none"
-             [class.justify-start]="elem.style.textAlign === 'left'"
-             [class.justify-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
-             [class.justify-end]="elem.style.textAlign === 'right'">
-          @if (elem.props.icon) {
-            <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-               [style.color]="elem.style.accentColor || elem.style.textColor"
-               [style.font-size]="elem.style.iconSize || '15px'"></i>
-          }
-          <span [style.font-size]="elem.style.fontSize" [style.font-weight]="elem.style.fontWeight" class="truncate">
-            {{ elem.props.text }}
-          </span>
-        </div>
-      }
-      @case ('METRIC') {
-        <div class="flex flex-col justify-center w-full h-full px-1.5 pointer-events-none"
-             [class.items-start]="elem.style.textAlign === 'left'"
-             [class.items-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
-             [class.items-end]="elem.style.textAlign === 'right'">
-          <div class="flex items-center gap-1.5 text-[10px] uppercase tracking-wider opacity-75 font-bold truncate">
-            @if (elem.props.icon) {
-              <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-                 [style.color]="elem.style.accentColor"
-                 [style.font-size]="elem.style.iconSize || '12px'"></i>
-            }
-            <span>{{ elem.props.label }}</span>
-          </div>
-          <div class="flex items-baseline gap-1 mt-0.5">
-            <span [style.font-size]="elem.style.fontSize" [style.font-weight]="elem.style.fontWeight"
-                  class="leading-none">1,420</span>
-            <span class="text-xs font-semibold opacity-75">{{ elem.props.unit }}</span>
-          </div>
-        </div>
-      }
-      @case ('GAUGE') {
-        <div class="flex flex-col items-center justify-center w-full h-full p-0.5 pointer-events-none">
-          <div class="relative w-10 h-10 flex items-center justify-center">
-            <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
-              <path class="text-slate-200" stroke-width="3.8" stroke="currentColor" fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-              <path [attr.stroke]="elem.style.accentColor || '#3b82f6'" stroke-width="3.8" stroke-linecap="round"
-                    fill="none" stroke-dasharray="68, 100"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-            </svg>
-            <span class="absolute text-[9px] font-extrabold">68{{ elem.props.unit || '%' }}</span>
-          </div>
-          @if (elem.props.label) {
-            <span class="text-[9px] font-bold uppercase opacity-75 mt-0.5 truncate">{{ elem.props.label }}</span>
-          }
-        </div>
-      }
-      @case ('PROGRESS') {
-        <div class="flex flex-col justify-center w-full h-full px-1.5 gap-1 pointer-events-none">
-          <div class="flex justify-between items-center text-[11px] font-semibold">
-            <span class="truncate flex items-center gap-1">
-              @if (elem.props.icon) {
-                <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-                   [style.color]="elem.style.accentColor"></i>
-              }
-              {{ elem.props.label }}
-            </span>
-            <span class="font-mono text-[10px]">68{{ elem.props.unit || '%' }}</span>
-          </div>
-          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-            <div class="h-full w-2/3 rounded-full" [style.background-color]="elem.style.accentColor || '#10b981'"></div>
-          </div>
-        </div>
-      }
-      @case ('SPARKBAR') {
-        <div class="flex items-end justify-between w-full h-full px-2 py-1 gap-2 pointer-events-none">
-          <div class="flex flex-col justify-center h-full">
-            <span class="text-[9px] uppercase font-bold opacity-70 truncate">{{ elem.props.label }}</span>
-            <span [style.font-size]="elem.style.fontSize || '14px'" class="font-extrabold">342 <small
-              class="text-[9px]">{{ elem.props.unit }}</small></span>
-          </div>
-          <div class="flex items-end gap-1 h-4/5">
-            @for (h of [35, 65, 45, 85, 55, 95, 70]; track $index) {
-              <div class="w-1.5 rounded-t" [style.height.%]="h"
-                   [style.background-color]="elem.style.accentColor || '#6366f1'"
-                   [style.opacity]="$index === 5 ? 1 : 0.45"></div>
-            }
-          </div>
-        </div>
-      }
-      @case ('KEY_VALUE') {
-        <div class="flex items-center justify-between w-full px-2 text-xs pointer-events-none">
-          <span class="flex items-center gap-1.5 opacity-75 font-medium truncate">
-            @if (elem.props.icon) {
-              <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-                 [style.color]="elem.style.accentColor"></i>
-            }
-            {{ elem.props.label }}
-          </span>
-          <span class="font-mono font-bold truncate ml-2">v0.107.52 {{ elem.props.unit }}</span>
-        </div>
-      }
-      @case ('STATUS_DOT') {
-        <div class="flex items-center gap-2 px-2 w-full pointer-events-none"
-             [class.justify-start]="elem.style.textAlign === 'left'"
-             [class.justify-center]="!elem.style.textAlign || elem.style.textAlign === 'center'"
-             [class.justify-end]="elem.style.textAlign === 'right'">
-          <span class="h-2.5 w-2.5 rounded-full shrink-0 animate-pulse"
-                [style.background-color]="elem.style.accentColor || '#10b981'"></span>
-          <span [style.font-size]="elem.style.fontSize" [style.font-weight]="elem.style.fontWeight" class="truncate">
-            {{ elem.props.label }}
-          </span>
-        </div>
-      }
-      @case ('TOGGLE') {
-        <div class="flex items-center justify-between w-full h-full px-2 pointer-events-none">
-          <div class="flex items-center gap-1.5 truncate">
-            @if (elem.props.icon) {
-              <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-                 [style.color]="elem.style.accentColor"></i>
-            }
-            <span [style.font-size]="elem.style.fontSize || '12px'"
-                  class="font-semibold truncate">{{ elem.props.label }}</span>
-          </div>
-          <div class="w-8 h-4 rounded-full p-0.5 flex items-center justify-end shrink-0"
-               [style.background-color]="elem.style.accentColor || '#10b981'">
-            <div class="w-3 h-3 rounded-full bg-white shadow"></div>
-          </div>
-        </div>
-      }
-      @case ('ICON') {
-        <div class="flex flex-col items-center justify-center w-full h-full gap-0.5 pointer-events-none">
-          <i [class]="(elem.props.icon || 'pi pi-star-fill') + ' ' + getAnimationClass(elem.style.iconAnimation)"
-             [style.font-size]="elem.style.iconSize || '22px'"
-             [style.color]="elem.style.accentColor || '#2563eb'"></i>
-          @if (elem.props.text) {
-            <span class="text-[9px] font-bold truncate">{{ elem.props.text }}</span>
-          }
-        </div>
-      }
-      @case ('BADGE') {
-        <div class="flex items-center justify-center gap-1.5 px-2 w-full pointer-events-none">
-          @if (elem.props.icon) {
-            <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-               [style.color]="elem.style.accentColor"
-               [style.font-size]="elem.style.iconSize || '11px'"></i>
-          }
-          <span [style.font-size]="elem.style.fontSize || '10px'" [style.font-weight]="elem.style.fontWeight || '700'"
-                class="uppercase tracking-wider truncate">
-            {{ elem.props.text }}
-          </span>
-        </div>
-      }
-      @case ('DIVIDER') {
-        <div class="flex items-center w-full gap-2 px-1 pointer-events-none">
-          <div class="flex-1 h-[1px]" [style.background-color]="elem.style.accentColor || '#cbd5e1'"></div>
-          @if (elem.props.text) {
-            <span [style.font-size]="elem.style.fontSize || '9px'"
-                  class="uppercase tracking-widest font-bold opacity-75">{{ elem.props.text }}</span>
-            <div class="flex-1 h-[1px]" [style.background-color]="elem.style.accentColor || '#cbd5e1'"></div>
-          }
-        </div>
-      }
-      @case ('TERMINAL') {
-        <div
-          class="flex flex-col justify-center w-full h-full px-2 py-0.5 font-mono text-left overflow-hidden pointer-events-none">
-          <div class="flex items-center gap-1.5 text-[9px] opacity-70 truncate">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>{{ elem.props.label || 'root@homelab:~#' }}</span>
-          </div>
-          <div [style.font-size]="elem.style.fontSize || '11px'" class="truncate font-bold">
-            > {{ elem.props.text || '192.168.1.100:53 [OK]' }}
-          </div>
-        </div>
-      }
-      @case ('BUTTON') {
-        <div
-          [style.background-color]="elem.style.backgroundColor && elem.style.backgroundColor !== 'transparent' ? elem.style.backgroundColor : (elem.style.accentColor || '#2563eb')"
-          [style.color]="elem.style.textColor || '#ffffff'"
-          [style.font-size]="elem.style.fontSize || '12px'"
-          [style.font-weight]="elem.style.fontWeight || '600'"
-          class="w-full h-full flex items-center justify-center gap-1.5 px-2 py-1 pointer-events-none">
-          @if (elem.props.icon) {
-            <i [class]="elem.props.icon + ' ' + getAnimationClass(elem.style.iconAnimation)"
-               [style.font-size]="elem.style.iconSize || '13px'"></i>
-          }
-          <span class="truncate">{{ elem.props.label }}</span>
-        </div>
-      }
-    }
-  </ng-template>
-
 </div>

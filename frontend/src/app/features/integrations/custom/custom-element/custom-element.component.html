@@ -1,0 +1,344 @@
+@let e = el();
+@switch (e.type) {
+
+  @case ('TEXT') {
+    <div class="cw-row" [ngClass]="'cw-align-' + (e.style.textAlign || 'center')">
+      @if (e.props.icon) {
+        <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor || e.style.textColor"
+           [style.font-size]="e.style.iconSize || '15px'"></i>
+      }
+      <span class="cw-truncate" [style.font-size]="e.style.fontSize || '14px'" [style.font-weight]="e.style.fontWeight || '600'">{{ fill(e.props.text) }}</span>
+    </div>
+  }
+
+  @case ('METRIC') {
+    <div class="cw-stack" [ngClass]="'cw-align-' + (e.style.textAlign || 'center')">
+      <div class="cw-caption">
+        @if (e.props.icon) {
+          <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor" [style.font-size]="e.style.iconSize || '12px'"></i>
+        }
+        <span class="cw-truncate">{{ fill(e.props.label) }}</span>
+      </div>
+      <span class="cw-value cw-truncate" [style.font-size]="e.style.fontSize || '22px'" [style.font-weight]="e.style.fontWeight || '700'">{{ text() }}</span>
+    </div>
+  }
+
+  @case ('STAT_TREND') {
+    <div class="cw-stack" [ngClass]="'cw-align-' + (e.style.textAlign || 'left')">
+      <div class="cw-caption">
+        @if (e.props.icon) {
+          <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor" [style.font-size]="e.style.iconSize || '12px'"></i>
+        }
+        <span class="cw-truncate">{{ fill(e.props.label) }}</span>
+      </div>
+      <span class="cw-value cw-truncate" [style.font-size]="e.style.fontSize || '22px'" [style.font-weight]="e.style.fontWeight || '700'">{{ text() }}</span>
+      @if (trend(); as t) {
+        <span class="cw-trend" [class.cw-trend--up]="t.up" [class.cw-trend--down]="!t.up && !t.flat">
+          <i class="pi" [class.pi-arrow-up-right]="t.up" [class.pi-arrow-down-right]="!t.up && !t.flat" [class.pi-minus]="t.flat"></i>
+          {{ t.text }} ({{ t.pct }})
+        </span>
+      } @else {
+        <span class="cw-trend">—</span>
+      }
+      @if (series().length > 1) {
+        <svg class="cw-trend-spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+          <path [attr.d]="linePath()" fill="none" [attr.stroke]="e.style.accentColor || '#3b82f6'" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+        </svg>
+      }
+    </div>
+  }
+
+  @case ('GAUGE') {
+    <div class="cw-gauge">
+      <div class="cw-gauge-ring">
+        <svg viewBox="0 0 36 36" class="-rotate-90">
+          <circle cx="18" cy="18" r="15.9155" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="3.6"/>
+          <circle cx="18" cy="18" r="15.9155" fill="none" [attr.stroke]="e.style.accentColor || '#3b82f6'" stroke-width="3.6"
+                  stroke-linecap="round" [attr.stroke-dasharray]="percent() + ' 100'" pathLength="100" class="cw-gauge-arc"/>
+        </svg>
+        <span class="cw-gauge-text">{{ percentText() }}</span>
+      </div>
+      @if (e.props.label) {
+        <span class="cw-caption cw-truncate">{{ fill(e.props.label) }}</span>
+      }
+    </div>
+  }
+
+  @case ('PROGRESS') {
+    <div class="cw-stack cw-align-left cw-gap-1">
+      <div class="cw-row cw-between cw-small">
+        <span class="cw-row cw-truncate">
+          @if (e.props.icon) {
+            <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor"></i>
+          }
+          <span class="cw-truncate">{{ fill(e.props.label) }}</span>
+        </span>
+        <span class="cw-mono">{{ percentText() }}</span>
+      </div>
+      <div class="cw-track"><div class="cw-fill" [style.width.%]="percent()" [style.background-color]="e.style.accentColor || '#10b981'"></div></div>
+    </div>
+  }
+
+  @case ('SPARKBAR') {
+    <div class="cw-row cw-between cw-fill-box">
+      <div class="cw-stack cw-align-left">
+        <span class="cw-caption cw-truncate">{{ fill(e.props.label) }}</span>
+        <span class="cw-value" [style.font-size]="e.style.fontSize || '16px'">{{ text() }}</span>
+      </div>
+      <div class="cw-minibars">
+        @for (b of bars().slice(-10); track $index; let last = $last) {
+          <div [style.height.%]="b.height" [style.background-color]="e.style.accentColor || '#6366f1'" [style.opacity]="last ? 1 : .45"></div>
+        }
+      </div>
+    </div>
+  }
+
+  @case ('KEY_VALUE') {
+    <div class="cw-row cw-between cw-fill-box cw-small" [style.font-size]="e.style.fontSize">
+      <span class="cw-row cw-truncate cw-muted">
+        @if (e.props.icon) {
+          <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor"></i>
+        }
+        <span class="cw-truncate">{{ fill(e.props.label) }}</span>
+      </span>
+      <span class="cw-mono cw-strong cw-truncate">{{ text() }}</span>
+    </div>
+  }
+
+  @case ('STATUS_DOT') {
+    <div class="cw-row" [ngClass]="'cw-align-' + (e.style.textAlign || 'center')">
+      <span class="cw-dot" [style.--cw-dot]="toneColor(tone())" [class.cw-dot--live]="tone() === 'ok'"></span>
+      <span class="cw-truncate" [style.font-size]="e.style.fontSize || '12px'" [style.font-weight]="e.style.fontWeight || '700'">{{ fill(e.props.label) }}</span>
+    </div>
+  }
+
+  @case ('TOGGLE') {
+    <button type="button" class="cw-row cw-between cw-fill-box cw-plain" (click)="flip($event)" [disabled]="busy()"
+            role="switch" [attr.aria-checked]="isOn()">
+      <span class="cw-row cw-truncate">
+        @if (busy()) {
+          <i class="pi pi-spin pi-spinner"></i>
+        } @else if (e.props.icon) {
+          <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor"></i>
+        }
+        <span class="cw-truncate" [style.font-size]="e.style.fontSize || '13px'" style="font-weight:600">{{ fill(e.props.label) }}</span>
+      </span>
+      <span class="cw-switch" [class.cw-switch--on]="isOn()" [style.--cw-on]="e.style.accentColor || '#10b981'"><span></span></span>
+    </button>
+  }
+
+  @case ('ICON') {
+    <div class="cw-stack cw-align-center">
+      <i [class]="(e.props.icon || 'pi pi-star-fill') + ' ' + iconAnim()" [style.font-size]="e.style.iconSize || '26px'"
+         [style.color]="e.style.accentColor || '#2563eb'"></i>
+      @if (e.props.text) {
+        <span class="cw-caption cw-truncate">{{ fill(e.props.text) }}</span>
+      }
+    </div>
+  }
+
+  @case ('BADGE') {
+    <div class="cw-row cw-align-center">
+      @if (e.props.icon) {
+        <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor" [style.font-size]="e.style.iconSize || '11px'"></i>
+      }
+      <span class="cw-truncate cw-upper" [style.font-size]="e.style.fontSize || '11px'" [style.font-weight]="e.style.fontWeight || '700'">{{ fill(e.props.text) }}</span>
+    </div>
+  }
+
+  @case ('DIVIDER') {
+    <div class="cw-row cw-fill-box">
+      <div class="cw-rule" [style.background-color]="e.style.accentColor || 'currentColor'"></div>
+      @if (e.props.text) {
+        <span class="cw-upper cw-muted" [style.font-size]="e.style.fontSize || '10px'" style="font-weight:700;letter-spacing:.12em">{{ fill(e.props.text) }}</span>
+        <div class="cw-rule" [style.background-color]="e.style.accentColor || 'currentColor'"></div>
+      }
+    </div>
+  }
+
+  @case ('BUTTON') {
+    <button type="button" class="cw-button" (click)="run($event)" [disabled]="busy()"
+            [style.background-color]="e.style.backgroundColor && e.style.backgroundColor !== 'transparent' ? e.style.backgroundColor : (e.style.accentColor || '#2563eb')"
+            [style.color]="e.style.textColor || '#ffffff'" [style.font-size]="e.style.fontSize || '13px'"
+            [style.font-weight]="e.style.fontWeight || '600'" [style.border-radius]="e.style.borderRadius || '8px'"
+            [style.border]="e.style.borderStyle === 'none' ? 'none' : (e.style.borderWidth || '1px') + ' ' + (e.style.borderStyle || 'solid') + ' ' + (e.style.borderColor || 'transparent')">
+      @if (busy()) {
+        <i class="pi pi-spin pi-spinner"></i>
+      } @else if (e.props.icon) {
+        <i [class]="e.props.icon + ' ' + iconAnim()" [style.font-size]="e.style.iconSize || '14px'"></i>
+      }
+      <span class="cw-truncate">{{ fill(e.props.label) || 'Action' }}</span>
+    </button>
+  }
+
+  @case ('LINK') {
+    <a class="cw-row cw-align-center cw-fill-box cw-link" [attr.href]="url() || null" (click)="openLink($event)"
+       [attr.target]="e.props.openInNewTab ? '_blank' : null" rel="noopener noreferrer"
+       [style.font-size]="e.style.fontSize || '12px'" [style.font-weight]="e.style.fontWeight || '600'">
+      @if (e.props.icon) {
+        <i [class]="e.props.icon + ' ' + iconAnim()" [style.color]="e.style.accentColor"></i>
+      }
+      <span class="cw-truncate">{{ fill(e.props.label) || url() }}</span>
+    </a>
+  }
+
+  @case ('IMAGE') {
+    @if (url()) {
+      <img [src]="url()" alt="" class="cw-image" [style.object-fit]="e.props.imageFit || 'contain'" draggable="false">
+    } @else {
+      <i class="pi pi-image cw-muted" style="font-size:22px"></i>
+    }
+  }
+
+  @case ('TERMINAL') {
+    <div class="cw-stack cw-align-left cw-mono cw-terminal">
+      <span class="cw-small cw-muted cw-row"><span class="cw-dot" style="--cw-dot:#34d399"></span>{{ fill(e.props.label) || 'root@homelab:~#' }}</span>
+      <span class="cw-truncate cw-strong" [style.font-size]="e.style.fontSize || '11px'">&gt; {{ e.props.bindPath ? text() : (fill(e.props.text) || 'READY') }}</span>
+    </div>
+  }
+
+  @case ('ALERT') {
+    <div class="cw-row cw-align-left cw-fill-box cw-alert" [style.--cw-tone]="e.style.accentColor || toneColor(e.props.tone || 'warn')">
+      <i [class]="(e.props.icon || 'pi pi-exclamation-triangle') + ' ' + iconAnim()" [style.color]="e.style.accentColor || toneColor(e.props.tone || 'warn')"
+         [style.font-size]="e.style.iconSize || '15px'"></i>
+      <span class="cw-truncate" [style.font-size]="e.style.fontSize || '12px'" [style.font-weight]="e.style.fontWeight || '700'">{{ fill(e.props.text) }}</span>
+    </div>
+  }
+
+  @case ('LIST') {
+    <div class="cw-panel">
+      @if (e.props.label) {
+        <div class="cw-caption cw-panel-title">
+          @if (e.props.icon) {
+            <i [class]="e.props.icon" [style.color]="e.style.accentColor"></i>
+          }
+          <span class="cw-truncate">{{ fill(e.props.label) }}</span>
+          <span class="cw-count">{{ rows().length }}</span>
+        </div>
+      }
+      <ul class="cw-list" [style.font-size]="e.style.fontSize || '12px'">
+        @for (row of rows(); track $index) {
+          <li>
+            @if (row.tone) {
+              <span class="cw-dot" [style.--cw-dot]="toneColor(row.tone)"></span>
+            }
+            @if (row.icon) {
+              <i [class]="row.icon.includes('pi-') ? row.icon : 'pi pi-' + row.icon" [style.color]="e.style.accentColor"></i>
+            }
+            <span class="cw-truncate cw-grow">{{ row.label }}</span>
+            @if (row.value) {
+              <span class="cw-mono cw-strong">{{ row.value }}</span>
+            }
+          </li>
+        } @empty {
+          <li class="cw-muted cw-empty">∅</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @case ('TABLE') {
+    <div class="cw-panel">
+      @if (e.props.label) {
+        <div class="cw-caption cw-panel-title"><span class="cw-truncate">{{ fill(e.props.label) }}</span></div>
+      }
+      <div class="cw-table-wrap">
+        <table class="cw-table" [style.font-size]="e.style.fontSize || '12px'">
+          <thead>
+            <tr>
+              @for (col of e.props.columns ?? []; track col.id) {
+                <th [style.color]="e.style.accentColor">{{ col.header }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track $index) {
+              <tr>
+                @for (col of e.props.columns ?? []; track col.id) {
+                  <td>
+                    @if (col.status) {
+                      <span class="cw-dot" [style.--cw-dot]="toneColor(cellTone(item, col))" [pTooltip]="cell(item, col)"></span>
+                    } @else {
+                      {{ cell(item, col) }}
+                    }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr><td [attr.colspan]="(e.props.columns ?? []).length || 1" class="cw-muted cw-empty">∅</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @case ('STATUS_GRID') {
+    <div class="cw-panel">
+      @if (e.props.label) {
+        <div class="cw-caption cw-panel-title"><span class="cw-truncate">{{ fill(e.props.label) }}</span></div>
+      }
+      <div class="cw-grid-cells">
+        @for (row of rows(); track $index) {
+          <span class="cw-cell" [style.background-color]="toneColor(row.tone)" [pTooltip]="row.label + (row.value ? ': ' + row.value : '')"
+                tooltipPosition="top" [attr.aria-label]="row.label"></span>
+        } @empty {
+          <span class="cw-muted cw-empty">∅</span>
+        }
+      </div>
+    </div>
+  }
+
+  @case ('CHART') {
+    <div class="cw-panel">
+      <div class="cw-row cw-between cw-panel-title">
+        <span class="cw-caption cw-truncate">{{ fill(e.props.label) }}</span>
+        @if (e.props.chartKind !== 'bar') {
+          <span class="cw-mono cw-strong" [style.color]="e.style.accentColor">{{ lastValue() }}</span>
+        }
+      </div>
+      @if (e.props.chartKind === 'bar') {
+        <div class="cw-bars">
+          @for (b of bars(); track $index) {
+            <div class="cw-bar" [pTooltip]="b.label + ': ' + b.value" tooltipPosition="top">
+              <div [style.height.%]="b.height" [style.background-color]="e.style.accentColor || '#10b981'"></div>
+              @if (b.label) {
+                <span class="cw-truncate">{{ b.label }}</span>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <svg class="cw-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+          @if (e.props.chartKind === 'area') {
+            <path [attr.d]="areaPath()" [attr.fill]="e.style.accentColor || '#3b82f6'" fill-opacity=".18" stroke="none"/>
+          }
+          <path [attr.d]="linePath()" fill="none" [attr.stroke]="e.style.accentColor || '#3b82f6'" stroke-width="2"
+                stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+      }
+    </div>
+  }
+
+  @case ('DONUT') {
+    <div class="cw-donut">
+      <div class="cw-donut-ring">
+        <svg viewBox="0 0 36 36" class="-rotate-90">
+          <circle cx="18" cy="18" r="15.9155" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="5"/>
+          @for (s of donut(); track $index) {
+            <circle cx="18" cy="18" r="15.9155" fill="none" [attr.stroke]="s.color" stroke-width="5"
+                    [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset"/>
+          }
+        </svg>
+        @if (e.props.label) {
+          <span class="cw-donut-label cw-truncate">{{ fill(e.props.label) }}</span>
+        }
+      </div>
+      <ul class="cw-legend" [style.font-size]="e.style.fontSize || '11px'">
+        @for (s of donut(); track $index) {
+          <li><span class="cw-swatch" [style.background-color]="s.color"></span><span class="cw-truncate cw-grow">{{ s.label }}</span><span class="cw-mono">{{ s.value }}</span></li>
+        }
+      </ul>
+    </div>
+  }
+}

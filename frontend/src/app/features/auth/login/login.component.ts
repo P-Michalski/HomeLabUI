@@ -1,3 +1,4 @@
+import {BrandLogoComponent} from '../../../shared/components/brand-logo/brand-logo.component';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -24,7 +25,7 @@ type LoginStep = 'LOGIN' | 'MFA' | 'FORGOT_PASSWORD';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
+  imports: [BrandLogoComponent, 
     CommonModule,
     ReactiveFormsModule,
     CardModule,

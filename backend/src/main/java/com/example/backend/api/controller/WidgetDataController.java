@@ -105,6 +105,19 @@ public class WidgetDataController {
         return ResponseEntity.ok(getAdapter(preview).getWidgetData(preview, integration));
     }
 
+    /**
+     * What a GET to one of the integration's paths answers, for Widget Studio: it shows the fields of the answer so the
+     * user can pick which one each element displays. Asks the integration's own server only (see CustomProxyService),
+     * with the same right a custom widget on that integration would need. Nothing is saved.
+     */
+    @GetMapping("/custom/sample")
+    public ResponseEntity<?> sampleCustomData(@RequestParam UUID integrationId, @RequestParam String endpoint) {
+        integrationSecurityService.verifyCanRead(getCurrentUser(), integrationId);
+        Integration integration = integrationRepository.findById(integrationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Integration with ID " + integrationId + " not found"));
+        return ResponseEntity.ok(universalProxyService.fetchWidgetData(integration, endpoint));
+    }
+
     @GetMapping("/{widgetId}/options")
     public ResponseEntity<List<WidgetOptionDto>> getWidgetOptions(@PathVariable UUID widgetId) {
         DashboardWidget widget = getOwnedWidget(widgetId);

@@ -18,6 +18,14 @@ export interface TourStep {
   lab: {pose: LabPose; shape: LabBadge; mirror?: boolean};
 }
 
+export type TourKind = 'app' | 'studio';
+
+/** Where each tour's texts are: `<prefix>.<step id>.TITLE` and `.TEXT`. */
+export const TOUR_PREFIX: Record<TourKind, string> = {app: 'APP.TOUR', studio: 'APP.STUDIO.TOUR'};
+
+/** Remembers on this device that the Widget Studio tour was seen, so it opens by itself only once. */
+const STUDIO_SEEN_KEY = 'hl.tour.studio.seen';
+
 /**
  * The first-login tour. The steps point at parts of the app shell and the dashboard; a step whose element is not
  * on the page (another page, a hidden button) is shown in the middle instead of being skipped, so the story stays
@@ -36,6 +44,20 @@ export const TOUR_STEPS: TourStep[] = [
   {id: 'DONE', lab: {pose: 'party', shape: 'house'}},
 ];
 
+/** The Widget Studio tour: the palette, the data, the canvas, the inspector, states and saving. */
+export const STUDIO_TOUR_STEPS: TourStep[] = [
+  {id: 'WELCOME', lab: {pose: 'happy', shape: 'flask'}},
+  {id: 'INTEGRATION', target: 'studio-integration', lab: {pose: 'curious', shape: 'circle'}},
+  {id: 'DATA', target: 'studio-data-tab', lab: {pose: 'thinking', shape: 'flask', mirror: true}},
+  {id: 'PALETTE', target: 'studio-palette', lab: {pose: 'tongue', shape: 'house'}},
+  {id: 'CANVAS', target: 'studio-canvas', lab: {pose: 'wink', shape: 'circle', mirror: true}},
+  {id: 'INSPECTOR', target: 'studio-inspector', lab: {pose: 'listening', shape: 'flask'}},
+  {id: 'STATES', target: 'studio-inspector', lab: {pose: 'alert', shape: 'shield'}},
+  {id: 'PREVIEW', target: 'studio-preview', lab: {pose: 'proud', shape: 'circle'}},
+  {id: 'SAVE', target: 'studio-save', lab: {pose: 'smile', shape: 'house', mirror: true}},
+  {id: 'DONE', lab: {pose: 'party', shape: 'flask'}},
+];
+
 @Injectable({providedIn: 'root'})
 export class TourService {
   private http = inject(HttpClient);
@@ -45,7 +67,11 @@ export class TourService {
   readonly index = signal<number | null>(null);
   /** One step shown on its own, to answer a question (the dog's help), rather than the whole tour. */
   readonly single = signal(false);
+  /** Which tour is shown: the app's first-login tour or the Widget Studio's. */
+  readonly kind = signal<TourKind>('app');
+  readonly prefix = computed(() => TOUR_PREFIX[this.kind()]);
   readonly steps = computed(() => {
+    if (this.kind() === 'studio') return STUDIO_TOUR_STEPS;
     const admin = this.auth.currentUser()?.role === 'ADMIN';
     return TOUR_STEPS.filter(step => !step.adminOnly || admin);
   });
@@ -63,12 +89,32 @@ export class TourService {
   }
 
   start() {
+    this.kind.set('app');
     this.single.set(false);
     this.index.set(0);
   }
 
+  /** Opens the Widget Studio tour. */
+  startStudio() {
+    this.kind.set('studio');
+    this.single.set(false);
+    this.index.set(0);
+  }
+
+  /** Opens the Widget Studio tour the first time the studio is opened on this device. */
+  startStudioIfNew() {
+    if (this.active()) return;
+    try {
+      if (localStorage.getItem(STUDIO_SEEN_KEY)) return;
+    } catch {
+      return;
+    }
+    this.startStudio();
+  }
+
   /** Shows one step on its own; it closes with "Got it" and does not count as finishing the tour. */
   explain(id: string) {
+    this.kind.set('app');
     const index = this.steps().findIndex(step => step.id === id);
     if (index < 0) return;
     this.single.set(true);
@@ -99,6 +145,15 @@ export class TourService {
       return;
     }
     this.index.set(null);
+    if (this.kind() === 'studio') {
+      try {
+        localStorage.setItem(STUDIO_SEEN_KEY, '1');
+      } catch {
+        // Private mode: the tour simply opens again next time.
+      }
+      this.kind.set('app');
+      return;
+    }
     const user = this.auth.currentUser();
     if (!user || user.onboardingCompleted) return;
     this.auth.currentUser.set({...user, onboardingCompleted: true});
@@ -109,5 +164,6 @@ export class TourService {
   private close() {
     this.index.set(null);
     this.single.set(false);
+    this.kind.set('app');
   }
 }

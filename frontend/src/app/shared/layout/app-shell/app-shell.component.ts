@@ -18,6 +18,7 @@ import {NAV_SECTIONS, NavItem} from './nav-sections';
 import {CommandPaletteComponent} from '../../components/command-palette/command-palette.component';
 import {CommandPaletteTriggerComponent} from '../../components/command-palette/command-palette-trigger.component';
 import {VersionService} from '../../../core/services/version.service';
+import {BrandLogoComponent} from '../../components/brand-logo/brand-logo.component';
 
 /**
  * The frame around every signed-in page: a side navigation with the dashboards and the other pages, which folds to
@@ -27,7 +28,7 @@ import {VersionService} from '../../../core/services/version.service';
   selector: 'app-shell',
   standalone: true,
   imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent, TourComponent, CommandPaletteComponent,
-    CommandPaletteTriggerComponent, CheckInAssistantComponent],
+    CommandPaletteTriggerComponent, CheckInAssistantComponent, BrandLogoComponent],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })

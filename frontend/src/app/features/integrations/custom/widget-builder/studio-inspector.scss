@@ -1,0 +1,181 @@
+// Widget Studio: the inspector on the right and the ghosts while dragging.
+// ---------- Inspector ----------
+.studio-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid rgb(var(--hl-gray-200));
+  flex-shrink: 0;
+}
+
+.studio-icon-choice {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--hl-radius-md, 0.6rem);
+  border: 1px solid rgb(var(--hl-gray-300));
+  font-size: 0.75rem;
+  text-align: left;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+  }
+}
+
+.studio-live-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.7rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  color: var(--p-primary-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--hl-gray-200));
+  background: rgb(var(--hl-card));
+}
+
+.studio-swatch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--hl-gray-200));
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: left;
+  transition: transform 0.1s, border-color 0.15s;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+    transform: translateY(-1px);
+  }
+}
+
+.studio-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border-radius: var(--hl-radius-md, 0.6rem);
+  border: 1px solid rgb(var(--hl-gray-200));
+  background: rgb(var(--hl-gray-50));
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &--on {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+
+    .studio-rule__dot {
+      background: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+    }
+  }
+}
+
+.studio-rule__dot {
+  flex-shrink: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: rgb(var(--hl-gray-300));
+}
+
+.studio-rule__color {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.65rem;
+  color: var(--p-text-muted-color);
+}
+
+.studio-rule__color--unset ::ng-deep .p-colorpicker-preview {
+  // Not set yet: an empty, dashed swatch instead of the picker's red default.
+  background: transparent !important;
+  border: 1.5px dashed rgb(var(--hl-gray-300)) !important;
+}
+
+.studio-native-select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgb(var(--hl-gray-300));
+  background: rgb(var(--hl-card));
+  color: var(--p-text-color);
+  font-size: 0.7rem;
+}
+
+// ---------- Dragging ----------
+.studio-ghost {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  pointer-events: none;
+  border-radius: 0.6rem;
+  opacity: 0.95;
+
+  > app-custom-element {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &--pack {
+    padding: 4px;
+    background: rgb(var(--hl-card));
+    border: 2px solid var(--p-primary-color);
+  }
+}
+
+.drag-ghost-physics {
+  transform: scale(1.04) rotate(-1.5deg);
+  box-shadow: 0 25px 35px -5px rgba(15, 23, 42, 0.25), 0 10px 15px -6px color-mix(in srgb, var(--p-primary-color) 25%, transparent);
+  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.element-pop-in {
+  animation: popIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .element-pop-in,
+  .studio-tile--pulse,
+  .studio-empty i,
+  .studio-toast {
+    animation: none;
+  }
+}

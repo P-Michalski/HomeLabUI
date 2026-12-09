@@ -59,4 +59,26 @@ describe('TourService', () => {
     tour.finish();
     http.expectNone(request => request.url.endsWith('/users/me/onboarding'));
   });
+
+  it('runs the Widget Studio tour once per device without touching the account', () => {
+    localStorage.removeItem('hl.tour.studio.seen');
+    currentUser.set(user('USER', false));
+    tour.startStudioIfNew();
+    expect(tour.kind()).toBe('studio');
+    expect(tour.prefix()).toBe('APP.STUDIO.TOUR');
+    expect(tour.step()?.id).toBe('WELCOME');
+    for (let i = 0; i < tour.steps().length; i++) tour.next();
+
+    expect(tour.active()).toBe(false);
+    expect(tour.kind()).toBe('app');
+    expect(currentUser()?.onboardingCompleted).toBe(false);
+    http.expectNone(request => request.url.endsWith('/users/me/onboarding'));
+
+    tour.startStudioIfNew();
+    expect(tour.active()).toBe(false);
+    tour.startStudio();
+    expect(tour.active()).toBe(true);
+    tour.finish();
+    localStorage.removeItem('hl.tour.studio.seen');
+  });
 });

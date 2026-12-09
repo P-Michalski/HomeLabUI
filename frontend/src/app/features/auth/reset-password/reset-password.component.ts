@@ -1,3 +1,4 @@
+import {BrandLogoComponent} from '../../../shared/components/brand-logo/brand-logo.component';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators} from '@angular/forms';
 import {CommonModule} from '@angular/common';
@@ -13,7 +14,7 @@ import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [
+  imports: [BrandLogoComponent, 
     CommonModule,
     ReactiveFormsModule,
     RouterModule,

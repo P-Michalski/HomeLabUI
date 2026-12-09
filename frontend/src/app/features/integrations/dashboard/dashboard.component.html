@@ -60,14 +60,12 @@
         <span class="live-chip__dot" aria-hidden="true"></span>
         <span class="live-chip__label">{{ (live.connected() ? 'APP.LIVE.ON' : 'APP.LIVE.OFF') | translate }}</span>
       </span>
-      <span class="toolbar-group">
-        <app-problems-bar (openBoard)="selectDashboard($event)"></app-problems-bar>
-        @if (!editMode()) {
-          <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
-                    [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
-                    (onClick)="enterKiosk()"></p-button>
-        }
-      </span>
+      <!-- Problems and notifications live in the navigation (Problem log, Notifications), not in this bar. -->
+      @if (!editMode()) {
+        <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
+                  [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
+                  (onClick)="enterKiosk()"></p-button>
+      }
       <span class="toolbar-divider" aria-hidden="true"></span>
       @if (editMode()) {
         <p-button [label]="'APP.DASHBOARD.ADD_WIDGET' | translate" [ariaLabel]="'APP.DASHBOARD.ADD_WIDGET' | translate" icon="pi pi-plus"
