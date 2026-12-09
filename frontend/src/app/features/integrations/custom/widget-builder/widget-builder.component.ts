@@ -30,6 +30,7 @@ import {
   DEFAULT_CONTAINER_STYLE,
   ELEMENT_THEME_SWATCHES,
   ElementStateRule,
+  ItemAction,
   PresetCategory,
   presetToPreviewElement,
   StatusTone,
@@ -45,17 +46,22 @@ import {
 } from '../../../../core/models/integrations/custom-widget.model';
 import {themedContainer, themedElementStyle} from '../../../../core/models/integrations/custom-widget-theme';
 import {
-  activeWidgetState,
   applyElementRules,
-  arrayFields,
   DataField,
   evaluateCondition,
   formatValue,
   interpolate,
-  listFields,
   listItemFields,
   resolveValue
 } from '../../../../core/models/integrations/custom-widget-data';
+import {activeSourceState, widgetSources} from '../../../../core/models/integrations/custom-widget-sources';
+import {WidgetDesignRequest, WidgetDesignService} from '../../../../core/services/integrations/widget-design.service';
+import {PreparedAction, prepareAction, prepareToggle} from '../custom-widget/custom-widget.component';
+import {StudioDataStore} from './studio-data.store';
+import {StudioSourcesComponent} from './studio-sources.component';
+import {StudioActionEditorComponent} from './studio-action-editor.component';
+import {downloadDesign, OpenedDesign, StudioLibraryComponent} from './studio-library.component';
+import {StudioConsoleComponent} from './studio-console.component';
 import {widgetLocale} from '../../../../core/i18n/widget-text';
 import {CustomElementComponent} from '../custom-element/custom-element.component';
 import {CustomWidgetHistory, widgetFrameStyle} from '../custom-widget/custom-widget-view';
@@ -63,7 +69,9 @@ import {PathPickerComponent} from './path-picker.component';
 import {IconPickerComponent} from '../../../../shared/components/icon-picker/icon-picker.component';
 import {studioDemoData} from './studio-demo-data';
 import {
+  ACTION_TYPES,
   CATEGORY_KEYS,
+  CONTROL_TYPES,
   DesignHistory,
   elementForField,
   LIST_TYPES,
@@ -74,7 +82,7 @@ import {
 import {TourService} from '../../../../core/services/tour.service';
 
 type ResizeDirection = 'e' | 's' | 'se' | 'w' | 'n';
-type LeftTab = 'presets' | 'bundles' | 'data' | 'layers';
+type LeftTab = 'presets' | 'bundles' | 'data' | 'layers' | 'library';
 type RightTab = 'content' | 'data' | 'style' | 'states';
 type PreviewMode = 'data' | 'loading' | 'error' | 'empty';
 
@@ -86,11 +94,29 @@ export interface PresetViewItem {
 /** Pixels of one dashboard tile on the studio's canvas. */
 const TILE_W = 135;
 const TILE_H = 115;
+/** Where the studio keeps the design being made, so a closed tab or a crash loses nothing. */
+const AUTOSAVE_KEY = 'hl.studio.autosave';
+
+interface Autosave {
+  at: number;
+  widgetId: string | null;
+  designId: string | null;
+  name: string;
+  size: {w: number; h: number};
+  settings: CustomWidgetSettings;
+}
+
+/** Whether a value reads as "on", for a toggle tested from the inspector. */
+function isOn(value: unknown): boolean {
+  return value === true || ['true', 'on', '1', 'yes', 'enabled', 'running', 'active', 'up'].includes(String(value).toLowerCase());
+}
 
 /**
- * Widget Studio: builds a dashboard widget out of elements on a fine grid, each showing a value from the integration's
- * GET answer. Fields are picked from a real sample of that answer (or the example data), values are formatted, lists
- * are filtered and counted, and states change an element or the whole widget depending on the data.
+ * Widget Studio: builds a dashboard widget out of elements on a fine grid, each showing a value from one of the
+ * widget's requests (its data sources, GET or POST, each with operations on its answer). Fields are picked from a real
+ * sample of the answer (or the example data), values are formatted, lists are filtered and counted, and states change
+ * an element or the whole widget depending on the data. Buttons, controls and list rows send requests back; the test
+ * mode sends everything for real and logs it. Designs are kept as drafts, shared with other users and exported as files.
  */
 @Component({
   selector: 'app-widget-builder',
@@ -98,8 +124,10 @@ const TILE_H = 115;
   imports: [
     TranslatePipe, CommonModule, FormsModule, ButtonModule, InputTextModule, InputNumberModule, SelectModule,
     ColorPickerModule, PopoverModule, TooltipModule, CheckboxModule, TextareaModule, CustomElementComponent,
-    PathPickerComponent, IconPickerComponent
+    PathPickerComponent, IconPickerComponent, StudioSourcesComponent, StudioActionEditorComponent, StudioLibraryComponent,
+    StudioConsoleComponent
   ],
+  providers: [StudioDataStore],
   templateUrl: './widget-builder.component.html',
   styleUrls: ['./widget-builder.component.scss', './studio-canvas.scss', './studio-inspector.scss']
 })
@@ -111,6 +139,9 @@ export class WidgetBuilderComponent implements OnInit {
   private dataService = inject(WidgetDataService);
   private i18n = inject(TranslateService);
   private tour = inject(TourService);
+  private designs = inject(WidgetDesignService);
+  private destroyRef = inject(DestroyRef);
+  readonly store = inject(StudioDataStore);
 
   canvasRef = viewChild<ElementRef<HTMLDivElement>>('canvasGrid');
   canvasAreaRef = viewChild<ElementRef<HTMLElement>>('canvasArea');
@@ -133,12 +164,12 @@ export class WidgetBuilderComponent implements OnInit {
   colorSwatches = ELEMENT_THEME_SWATCHES;
   containerThemes = CONTAINER_THEMES;
   categoryKeys = CATEGORY_KEYS;
-  presetCategories: PresetCategory[] = ['Metrics', 'Lists & Tables', 'Charts', 'Status & Badges', 'Buttons', 'Decor & Text'];
+  presetCategories: PresetCategory[] = ['Metrics', 'Lists & Tables', 'Charts', 'Status & Badges', 'Buttons', 'Controls', 'Decor & Text'];
   formats: ValueFormat[] = ['auto', 'number', 'percent', 'bytes', 'bitrate', 'duration', 'relative', 'datetime', 'date', 'time', 'boolean', 'text', 'uppercase', 'lowercase'];
   operators: ConditionOperator[] = ['eq', 'neq', 'in', 'gt', 'gte', 'lt', 'lte', 'between', 'contains', 'not_contains', 'starts_with', 'matches', 'empty', 'not_empty', 'truthy', 'falsy'];
   aggregates: Aggregate[] = ['none', 'count', 'sum', 'avg', 'min', 'max', 'first', 'last', 'join'];
   tones: StatusTone[] = ['ok', 'warn', 'bad', 'info'];
-  httpMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
+  inputTypes = ['text', 'number', 'password', 'email', 'url'];
   borderStyles = ['solid', 'dashed', 'none'];
   textAligns = ['left', 'center', 'right'];
   fontWeights = ['400', '500', '600', '700', '800'];
@@ -147,9 +178,12 @@ export class WidgetBuilderComponent implements OnInit {
   readonly singleValueTypes = SINGLE_VALUE_TYPES;
   readonly listTypes = LIST_TYPES;
   readonly textTypes = TEXT_TYPES;
+  readonly actionTypes = ACTION_TYPES;
+  readonly controlTypes = CONTROL_TYPES;
   /** Shown literally next to the hints; translations cannot hold double braces. */
   readonly placeholderExample = '{{cpu_usage|percent:1}}';
   readonly urlExample = 'https://{{hostname}}:8080';
+  readonly optionsExample = 'Eco=eco, Balanced=balanced, Max=max';
 
   // --- Panels -----------------------------------------------------------------------------------------------------
   activePresetCategory = signal<PresetCategory | 'ALL'>('ALL');
@@ -178,22 +212,20 @@ export class WidgetBuilderComponent implements OnInit {
 
   // --- Integration and data ---------------------------------------------------------------------------------------
   integrations = signal<IntegrationResponse[]>([]);
-  selectedIntegrationId = signal<string>('');
-  dataSourceEndpoint = signal<string>('/');
+  readonly selectedIntegrationId = this.store.integrationId;
   refreshIntervalSec = signal<number>(15);
-  /** The answer the canvas shows: the example data, a fetched sample or one the user pasted. */
-  sampleData = signal<unknown>(studioDemoData());
-  sampleSource = signal<'demo' | 'live' | 'manual'>('demo');
-  sampleLoading = signal(false);
-  sampleError = signal<string | null>(null);
+  /** The active source's data (after its operations): what the field list and the palette previews show. */
+  readonly sampleData = this.store.activeData;
+  readonly sampleSource = this.store.activeKind;
+  readonly sampleLoading = computed(() => !!this.store.status()[this.store.activeId()]?.loading);
+  readonly sampleError = computed(() => this.store.errors()[this.store.activeId()] ?? null);
   sampleJson = signal('');
   sampleJsonError = signal(false);
   fieldQuery = signal('');
   private readonly previewHistory = new CustomWidgetHistory();
   readonly historyVersion = signal(0);
 
-  readonly fields = computed<DataField[]>(() => listFields(this.sampleData()));
-  readonly arrays = computed<DataField[]>(() => arrayFields(this.sampleData()));
+  readonly fields = this.store.activeFields;
   readonly filteredFields = computed(() => {
     const words = this.fieldQuery().toLowerCase().split(/\s+/).filter(Boolean);
     return this.fields().filter(f => words.every(w => f.path.toLowerCase().includes(w) || f.preview.toLowerCase().includes(w)));
@@ -221,24 +253,40 @@ export class WidgetBuilderComponent implements OnInit {
     return this.elements().find(e => e.id === id) || null;
   });
 
+  /** The data of the selected element's source, and its fields. */
+  readonly selectedData = computed(() => {
+    const el = this.selectedElement();
+    return el ? this.store.dataOf(el.props.sourceId) : undefined;
+  });
+  readonly elementFields = computed<DataField[]>(() => {
+    const el = this.selectedElement();
+    return el ? this.store.fieldsOf(el.props.sourceId) : [];
+  });
+
   readonly itemFields = computed<DataField[]>(() => {
     const el = this.selectedElement();
-    return el ? listItemFields(this.sampleData(), el.props.bindPath) : [];
+    return el ? listItemFields(this.selectedData(), el.props.bindPath) : [];
+  });
+
+  /** Fields of a select's list of options. */
+  readonly optionFields = computed<DataField[]>(() => {
+    const el = this.selectedElement();
+    return el?.props.optionsPath ? listItemFields(this.selectedData(), el.props.optionsPath) : [];
   });
 
   /** What the selected element shows now, formatted, for the inspector. */
   readonly selectedValue = computed(() => {
     const el = this.selectedElement();
     if (!el?.props.bindPath) return null;
-    const value = resolveValue(this.sampleData(), el.props.bindPath, el.props.query);
+    const value = resolveValue(this.selectedData(), el.props.bindPath, el.props.query);
     if (Array.isArray(value)) return `[${value.length}]`;
     return formatValue(value, {...el.props.format, unit: el.props.unit, locale: widgetLocale(), fallback: '∅'});
   });
 
-  readonly activeState = computed(() => this.previewMode() === 'data' ? activeWidgetState(this.widgetStates(), this.sampleData()) : null);
+  readonly activeState = computed(() => this.previewMode() === 'data' ? activeSourceState(this.widgetStates(), this.store.data(), this.store.sources()) : null);
   readonly stateBanner = computed(() => {
     const state = this.activeState();
-    return state?.banner ? interpolate(state.banner, this.sampleData(), widgetLocale()) : '';
+    return state?.banner ? interpolate(state.banner, this.store.dataOf(state.sourceId), widgetLocale()) : '';
   });
 
   gridCells = computed(() => Array.from({length: this.microColumns() * this.microRows()}));
@@ -265,7 +313,6 @@ export class WidgetBuilderComponent implements OnInit {
 
   toastMessage = signal<string | null>(null);
   isSaving = signal<boolean>(false);
-  rawPayloadJson = signal<string>('{\n  "enabled": true\n}');
   designJson = signal('');
   designJsonError = signal(false);
 
@@ -278,8 +325,26 @@ export class WidgetBuilderComponent implements OnInit {
   private readonly snapshot = computed(() => JSON.stringify({
     elements: this.elements(), containerStyle: this.containerStyle(), microColumns: this.microColumns(), microRows: this.microRows(),
     macroWidth: this.macroWidth(), macroHeight: this.macroHeight(), followAppTheme: this.followAppTheme(),
-    widgetStates: this.widgetStates(), messages: this.messages()
+    widgetStates: this.widgetStates(), messages: this.messages(), sources: this.store.sources(), refreshIntervalSec: this.refreshIntervalSec()
   }));
+
+  // --- Test mode --------------------------------------------------------------------------------------------------
+  /** In test mode the canvas works like the dashboard: sources are read for real on a timer and actions are sent. */
+  readonly testMode = signal(false);
+  readonly consoleOpen = signal(false);
+  readonly busyElementId = signal<string | null>(null);
+  private testTimer: ReturnType<typeof setInterval> | null = null;
+
+  // --- Drafts and the library -------------------------------------------------------------------------------------
+  /** The library design open in the studio, when the user may save over it. */
+  readonly designId = signal<string | null>(null);
+  readonly designShared = signal(false);
+  readonly designDescription = signal('');
+  readonly libraryVersion = signal(0);
+  readonly savingDraft = signal(false);
+  /** An autosaved design found on opening, offered back to the user. */
+  readonly recovery = signal<Autosave | null>(null);
+  private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   formattedSchemaJson = computed(() => JSON.stringify(this.buildSettings(), null, 2));
 
@@ -298,17 +363,34 @@ export class WidgetBuilderComponent implements OnInit {
     // Charts of one value and trends get a made-up history in the studio, so they have a line to show.
     effect(() => {
       const elements = this.elements();
-      const data = this.sampleData();
+      this.store.data();
       untracked(() => {
-        this.previewHistory.seed(elements, data);
+        for (const element of elements) this.previewHistory.seed([element], this.store.dataOf(element.props.sourceId));
         this.historyVersion.update(v => v + 1);
       });
+    });
+    // The sample editor shows the active source's sample.
+    effect(() => {
+      const raw = this.store.raw()[this.store.activeId()];
+      untracked(() => {
+        this.sampleJson.set(JSON.stringify(raw ?? null, null, 2));
+        this.sampleJsonError.set(false);
+      });
+    });
+    effect(() => {
+      this.snapshot();
+      this.widgetName();
+      untracked(() => this.scheduleAutosave());
+    });
+    this.destroyRef.onDestroy(() => {
+      this.stopTestMode();
+      if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
     });
   }
 
   /** Follows the canvas area's width, so the tile shrinks to fit when the panels leave little room. */
   private watchCanvasArea() {
-    const destroyRef = inject(DestroyRef);
+    const destroyRef = this.destroyRef;
     afterNextRender(() => {
       const area = this.canvasAreaRef()?.nativeElement;
       if (!area || typeof ResizeObserver === 'undefined') return;
@@ -321,6 +403,7 @@ export class WidgetBuilderComponent implements OnInit {
   ngOnInit() {
     const preselectedIntegrationId = this.route.snapshot.queryParamMap.get('integrationId');
     const widgetId = this.route.snapshot.queryParamMap.get('widgetId');
+    this.offerAutosave(widgetId);
     if (widgetId) this.loadWidgetForEditing(widgetId);
     this.integrationService.getAllowedIntegrations().subscribe(list => {
       this.integrations.set(list);
@@ -331,7 +414,6 @@ export class WidgetBuilderComponent implements OnInit {
         this.selectedIntegrationId.set(list[0].id);
       }
     });
-    this.sampleJson.set(JSON.stringify(this.sampleData(), null, 2));
     // The studio's own tutorial opens on the first visit.
     setTimeout(() => this.tour.startStudioIfNew(), 900);
   }
@@ -456,6 +538,8 @@ export class WidgetBuilderComponent implements OnInit {
   startCanvasElementDrag(event: PointerEvent, elem: CustomElementConfig) {
     if (event.button !== 0) return;
     event.stopPropagation();
+    // In test mode the elements are used, not moved.
+    if (this.testMode()) return;
     this.selectElement(elem.id);
     if (elem.locked) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -480,7 +564,7 @@ export class WidgetBuilderComponent implements OnInit {
   }
 
   startMacroResize(event: PointerEvent, dir: 'e' | 's' | 'se') {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.testMode()) return;
     event.stopPropagation();
     event.preventDefault();
     this.resizingMacroDir.set(dir);
@@ -713,6 +797,7 @@ export class WidgetBuilderComponent implements OnInit {
   /** Adds an element that suits the field picked in the field explorer. */
   addFromField(field: DataField) {
     const {w, h, ...element} = elementForField(field, this.sampleData());
+    if (this.store.multiple()) element.props.sourceId = this.store.activeId();
     if (this.addElement(element, w, h)) this.rightTab.set('data');
   }
 
@@ -721,6 +806,7 @@ export class WidgetBuilderComponent implements OnInit {
     const el = this.selectedElement();
     if (!el) return;
     el.props.bindPath = field.path;
+    if (this.store.multiple()) el.props.sourceId = this.store.activeId();
     this.refreshElements();
     this.showToast(this.i18n.instant('APP.STUDIO.BOUND', {path: field.path}));
   }
@@ -805,8 +891,6 @@ export class WidgetBuilderComponent implements OnInit {
 
   selectElement(id: string) {
     this.selectedElementId.set(id);
-    const el = this.elements().find(e => e.id === id);
-    if (el && (el.type === 'BUTTON' || el.type === 'TOGGLE')) this.rawPayloadJson.set(JSON.stringify(el.props.payload || {}, null, 2));
   }
 
   deselect() {
@@ -832,18 +916,6 @@ export class WidgetBuilderComponent implements OnInit {
   refreshElements() {
     const id = this.selectedElementId();
     this.elements.update(els => els.map(e => e.id === id ? {...e, props: {...e.props}, style: {...e.style}} : e));
-  }
-
-  onPayloadJsonChange(val: string) {
-    this.rawPayloadJson.set(val);
-    const el = this.selectedElement();
-    if (!el) return;
-    try {
-      el.props.payload = JSON.parse(val);
-      this.refreshElements();
-    } catch {
-      // Waiting for the JSON to be complete.
-    }
   }
 
   // --- Inspector helpers ------------------------------------------------------------------------------------------
@@ -934,11 +1006,30 @@ export class WidgetBuilderComponent implements OnInit {
 
   /** Whether a state of the selected element holds for the data on the canvas. */
   ruleMatches(el: CustomElementConfig, rule: ElementStateRule): boolean {
-    return this.previewMode() === 'data' && !!rule.when?.op && evaluateCondition(this.sampleData(), rule.when, el.props.bindPath);
+    return this.previewMode() === 'data' && !!rule.when?.op && evaluateCondition(this.dataFor(el), rule.when, el.props.bindPath);
   }
 
   ruleCount(el: CustomElementConfig): number {
-    return applyElementRules(el, this.sampleData()).matched.length;
+    return applyElementRules(el, this.dataFor(el)).matched.length;
+  }
+
+  /** The data an element reads: its own source's, after that source's operations. */
+  dataFor(el: CustomElementConfig): unknown {
+    return this.store.dataOf(el.props.sourceId);
+  }
+
+  /** In test mode, the error of the element's source when its request failed. */
+  errorFor(el: CustomElementConfig): string | null {
+    return this.testMode() ? this.store.errorOf(el.props.sourceId) : null;
+  }
+
+  sourceName(sourceId: string | undefined): string {
+    const id = this.store.idOf(sourceId);
+    return this.store.nameOf(this.store.sources().find(source => source.id === id));
+  }
+
+  sourceOptions() {
+    return this.store.sources().map(source => ({value: source.id, label: this.store.nameOf(source)}));
   }
 
   // --- Widget states and messages ---------------------------------------------------------------------------------
@@ -949,7 +1040,8 @@ export class WidgetBuilderComponent implements OnInit {
       name: this.i18n.instant('APP.STUDIO.STATE_N', {n: states.length + 1}),
       tone: 'bad',
       when: {path: this.fields().find(f => /status|state|running/i.test(f.path))?.path ?? '', op: 'falsy'},
-      banner: ''
+      banner: '',
+      ...(this.store.multiple() ? {sourceId: this.store.activeId()} : {})
     }]);
   }
 
@@ -979,48 +1071,147 @@ export class WidgetBuilderComponent implements OnInit {
 
   // --- Sample data ------------------------------------------------------------------------------------------------
 
+  /** Sends the active source's request and keeps the answer as its sample. */
   fetchSample() {
-    const integrationId = this.selectedIntegrationId();
-    if (!integrationId) {
+    void this.testSource(this.store.activeId());
+  }
+
+  async testSource(id: string) {
+    if (!this.selectedIntegrationId()) {
       this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
       return;
     }
-    const endpoint = this.dataSourceEndpoint().trim() || '/';
-    this.sampleLoading.set(true);
-    this.sampleError.set(null);
-    this.dataService.sampleCustomData<unknown>(integrationId, endpoint).subscribe({
-      next: data => {
-        this.setSample(data, 'live');
-        this.sampleLoading.set(false);
-        this.showToast(this.i18n.instant('APP.STUDIO.SAMPLE_LOADED', {count: this.fields().length}));
-      },
-      error: err => {
-        this.sampleLoading.set(false);
-        this.sampleError.set(err?.error?.message || err?.message || this.i18n.instant('APP.STUDIO.SAMPLE_FAILED'));
-      }
-    });
+    this.store.activeId.set(id);
+    const result = await this.store.testSource(id);
+    if (!result) return;
+    if (result.ok) {
+      this.previewHistory.clear();
+      this.historyVersion.update(v => v + 1);
+      this.showToast(this.i18n.instant('APP.STUDIO.SAMPLE_LOADED', {count: this.store.fieldsOf(id).length}));
+    } else {
+      this.showToast(this.i18n.instant('APP.STUDIO.SOURCE_FAILED', {status: result.status || '—'}));
+    }
   }
 
   useDemoData() {
-    this.setSample(studioDemoData(), 'demo');
-    this.sampleError.set(null);
+    this.store.setSample(this.store.activeId(), studioDemoData(), 'demo');
+    this.previewHistory.clear();
   }
 
   applySampleJson() {
     try {
-      this.setSample(JSON.parse(this.sampleJson()), 'manual');
+      this.store.setSample(this.store.activeId(), JSON.parse(this.sampleJson()), 'manual');
+      this.previewHistory.clear();
       this.sampleJsonError.set(false);
     } catch {
       this.sampleJsonError.set(true);
     }
   }
 
-  private setSample(data: unknown, source: 'demo' | 'live' | 'manual') {
-    this.previewHistory.clear();
-    this.sampleData.set(data);
-    this.sampleSource.set(source);
-    this.sampleJson.set(JSON.stringify(data, null, 2));
-    this.sampleJsonError.set(false);
+  addSource() {
+    if (!this.store.add()) this.showToast(this.i18n.instant('APP.STUDIO.MAX_SOURCES'));
+  }
+
+  removeSource(id: string) {
+    const users = this.elements().filter(el => el.props.sourceId === id).length;
+    if (users && !window.confirm(this.i18n.instant('APP.STUDIO.REMOVE_SOURCE_CONFIRM', {count: users}))) return;
+    this.store.remove(id);
+    // Elements of the removed source read the main one again.
+    this.elements.update(list => list.map(el => el.props.sourceId === id ? {...el, props: {...el.props, sourceId: undefined}} : el));
+    this.widgetStates.update(states => states.map(st => st.sourceId === id ? {...st, sourceId: undefined} : st));
+  }
+
+  // --- Test mode --------------------------------------------------------------------------------------------------
+
+  toggleTestMode() {
+    if (this.testMode()) {
+      this.stopTestMode();
+      return;
+    }
+    if (!this.selectedIntegrationId()) {
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
+      return;
+    }
+    this.testMode.set(true);
+    this.consoleOpen.set(true);
+    this.previewMode.set('data');
+    this.refreshTest();
+    this.testTimer = setInterval(() => this.refreshTest(), Math.max(5, this.refreshIntervalSec() || 15) * 1000);
+  }
+
+  stopTestMode() {
+    if (this.testTimer) clearInterval(this.testTimer);
+    this.testTimer = null;
+    this.testMode.set(false);
+  }
+
+  /** Reads every source again, unless a read is still going. */
+  refreshTest() {
+    if (!this.store.testing()) void this.store.testAll();
+  }
+
+  onTestAction(el: CustomElementConfig) {
+    void this.runTest(el, prepareAction(el, this.dataFor(el)));
+  }
+
+  onTestToggle(event: {element: CustomElementConfig; on: boolean}) {
+    void this.runTest(event.element, prepareToggle(event.element, this.dataFor(event.element), event.on));
+  }
+
+  onTestSend(event: {element: CustomElementConfig; value: unknown}) {
+    void this.runTest(event.element, prepareAction(event.element, this.dataFor(event.element), {value: event.value}));
+  }
+
+  onTestItemAction(event: {element: CustomElementConfig; action: ItemAction; item: unknown}) {
+    void this.runTest(event.element, prepareAction(event.element, this.dataFor(event.element), {item: event.item, itemAction: event.action}));
+  }
+
+  /**
+   * The inspector's test of an action: an element's own action with the value it shows now, or a row action with the
+   * first row of the list.
+   */
+  testElementAction(el: CustomElementConfig, event: {itemAction?: ItemAction}) {
+    const data = this.dataFor(el);
+    if (event.itemAction) {
+      const list = resolveValue(data, el.props.bindPath, el.props.query);
+      const item = Array.isArray(list) ? list[0] : undefined;
+      if (item === undefined) {
+        this.showToast(this.i18n.instant('APP.STUDIO.NO_ROWS'));
+        return;
+      }
+      void this.runTest(el, prepareAction(el, data, {item, itemAction: event.itemAction}));
+      return;
+    }
+    const value = el.props.bindPath ? resolveValue(data, el.props.bindPath) : undefined;
+    if (el.type === 'TOGGLE') {
+      void this.runTest(el, prepareToggle(el, data, !isOn(value)));
+      return;
+    }
+    void this.runTest(el, prepareAction(el, data, this.controlTypes.includes(el.type) ? {value} : {}));
+  }
+
+  /** Sends an action for real, after asking when it changes something, and logs it. */
+  private async runTest(el: CustomElementConfig, action: PreparedAction | null) {
+    if (!action?.endpoint) {
+      this.showToast(this.i18n.instant('APP.STUDIO.NO_ACTION_ENDPOINT'));
+      return;
+    }
+    if (!this.selectedIntegrationId()) {
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
+      return;
+    }
+    if ((action.method !== 'GET' || action.confirm)
+      && !window.confirm(this.i18n.instant('APP.STUDIO.CONFIRM_TEST', {method: action.method, endpoint: action.endpoint}))) return;
+    this.busyElementId.set(el.id);
+    const result = await this.store.send('action', action.label, action.method, action.endpoint, action.payload);
+    this.busyElementId.set(null);
+    this.consoleOpen.set(true);
+    if (result.ok) {
+      this.showToast(action.successText || this.i18n.instant('APP.STUDIO.ACTION_DONE', {name: action.label}));
+      if (action.refreshAfter && this.testMode()) this.refreshTest();
+    } else {
+      this.showToast(this.i18n.instant('APP.STUDIO.ACTION_FAILED', {name: action.label}) + (result.error ? `: ${result.error}` : ''));
+    }
   }
 
   historyOf(element: CustomElementConfig): number[] {
@@ -1060,6 +1251,8 @@ export class WidgetBuilderComponent implements OnInit {
     this.followAppTheme.set(s.followAppTheme);
     this.widgetStates.set(s.widgetStates);
     this.messages.set(s.messages);
+    if (s.sources) this.store.setSources(s.sources);
+    if (s.refreshIntervalSec) this.refreshIntervalSec.set(s.refreshIntervalSec);
     if (this.selectedElementId() && !s.elements.some((e: CustomElementConfig) => e.id === this.selectedElementId())) this.selectedElementId.set(null);
     this.canUndo.set(this.history.canUndo);
     this.canRedo.set(this.history.canRedo);
@@ -1092,10 +1285,8 @@ export class WidgetBuilderComponent implements OnInit {
 
   private applySettings(settings: Partial<CustomWidgetSettings>) {
     if (settings.name) this.widgetName.set(settings.name);
-    if (settings.dataSource) {
-      this.dataSourceEndpoint.set(settings.dataSource.endpoint);
-      this.refreshIntervalSec.set(settings.dataSource.refreshIntervalSec ?? this.refreshIntervalSec());
-    }
+    this.store.setSources(widgetSources(settings));
+    if (settings.dataSource?.refreshIntervalSec) this.refreshIntervalSec.set(settings.dataSource.refreshIntervalSec);
     if (settings.microGrid) {
       this.microColumns.set(settings.microGrid.columns);
       this.microRows.set(settings.microGrid.rows);
@@ -1173,7 +1364,7 @@ export class WidgetBuilderComponent implements OnInit {
     return {'grid-column': `${cell.x + 1} / span ${cell.w}`, 'grid-row': `${cell.y + 1} / span ${cell.h}`};
   }
 
-  private showToast(msg: string) {
+  showToast(msg: string) {
     this.toastMessage.set(msg);
     setTimeout(() => {
       if (this.toastMessage() === msg) this.toastMessage.set(null);
@@ -1211,9 +1402,11 @@ export class WidgetBuilderComponent implements OnInit {
   }
 
   buildSettings(): CustomWidgetSettings {
+    const sources = this.store.sources();
     return {
       name: this.widgetName(),
-      dataSource: {endpoint: this.dataSourceEndpoint(), refreshIntervalSec: this.refreshIntervalSec()},
+      dataSource: {endpoint: sources[0]?.endpoint || '/', refreshIntervalSec: this.refreshIntervalSec()},
+      dataSources: structuredClone(sources),
       microGrid: {columns: this.microColumns(), rows: this.microRows()},
       containerStyle: this.containerStyle(),
       followAppTheme: this.followAppTheme(),
@@ -1235,6 +1428,7 @@ export class WidgetBuilderComponent implements OnInit {
     const done = {
       next: () => {
         this.isSaving.set(false);
+        this.clearAutosave();
         this.goBack();
       },
       error: (err: unknown) => {
@@ -1264,5 +1458,120 @@ export class WidgetBuilderComponent implements OnInit {
 
   goBack() {
     this.router.navigate(['/dashboard']);
+  }
+
+  // --- Drafts, the library and files ------------------------------------------------------------------------------
+
+  private designRequest(): WidgetDesignRequest {
+    return {
+      name: this.widgetName().trim() || this.i18n.instant('APP.STUDIO.DEFAULT_NAME'),
+      description: this.designDescription().trim() || null,
+      shared: this.designShared(),
+      width: this.macroWidth(),
+      height: this.macroHeight(),
+      settings: this.buildSettings()
+    };
+  }
+
+  /** Saves the design to the library: over the open draft, or as a new one. */
+  saveDraft() {
+    const request = this.designRequest();
+    const id = this.designId();
+    this.savingDraft.set(true);
+    (id ? this.designs.update(id, request) : this.designs.create(request)).subscribe({
+      next: design => {
+        this.savingDraft.set(false);
+        this.designId.set(design.id);
+        this.libraryVersion.update(v => v + 1);
+        this.clearAutosave();
+        this.showToast(this.i18n.instant('APP.STUDIO.DRAFT_SAVED', {name: design.name}));
+      },
+      error: err => {
+        this.savingDraft.set(false);
+        this.showToast(this.i18n.instant('APP.STUDIO.DRAFT_FAILED') + (err?.error?.message ? `: ${err.error.message}` : ''));
+      }
+    });
+  }
+
+  /** Saves the design as a new draft, leaving the open one as it was. */
+  saveDraftAsNew() {
+    this.designId.set(null);
+    this.saveDraft();
+  }
+
+  downloadCurrent() {
+    const request = this.designRequest();
+    downloadDesign({name: request.name, description: request.description, size: {w: request.width, h: request.height}, settings: request.settings});
+  }
+
+  /** Opens a design from the library or a file; the widget being edited (if any) stays the one that is saved. */
+  openDesign(design: OpenedDesign) {
+    if (this.elements().length && !window.confirm(this.i18n.instant('APP.STUDIO.REPLACE_DESIGN_CONFIRM', {name: design.name}))) return;
+    this.stopTestMode();
+    this.applySettings(design.settings);
+    this.widgetName.set(design.name);
+    this.macroWidth.set(Math.max(1, Math.min(12, design.size.w || 4)));
+    this.macroHeight.set(Math.max(1, Math.min(12, design.size.h || 4)));
+    this.designId.set(design.id);
+    this.designShared.set(design.id ? design.shared : false);
+    this.designDescription.set(design.description ?? '');
+    this.history.reset(this.snapshot());
+    this.canUndo.set(false);
+    this.canRedo.set(false);
+    this.showToast(this.i18n.instant('APP.STUDIO.DESIGN_OPENED', {name: design.name}));
+  }
+
+  private scheduleAutosave() {
+    if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+    // Nothing to keep yet, or a kept design is still offered back: leave the store alone.
+    if (!this.elements().length || this.recovery()) return;
+    this.autosaveTimer = setTimeout(() => {
+      const save: Autosave = {
+        at: Date.now(), widgetId: this.editing()?.id ?? null, designId: this.designId(), name: this.widgetName(),
+        size: {w: this.macroWidth(), h: this.macroHeight()}, settings: this.buildSettings()
+      };
+      try {
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(save));
+      } catch {
+        // Storage full or off: the autosave is a convenience.
+      }
+    }, 1000);
+  }
+
+  /** Offers back what was autosaved, when it was made for the same widget (or a new one). */
+  private offerAutosave(widgetId: string | null) {
+    try {
+      const save = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null') as Autosave | null;
+      if (save?.settings?.elements?.length && (save.widgetId ?? null) === (widgetId ?? null)) this.recovery.set(save);
+    } catch {
+      this.clearAutosave();
+    }
+  }
+
+  restoreAutosave() {
+    const save = this.recovery();
+    if (!save) return;
+    this.recovery.set(null);
+    this.applySettings(save.settings);
+    this.widgetName.set(save.name);
+    this.macroWidth.set(save.size.w);
+    this.macroHeight.set(save.size.h);
+    this.designId.set(save.designId);
+    this.showToast(this.i18n.instant('APP.STUDIO.RESTORED'));
+  }
+
+  discardAutosave() {
+    this.recovery.set(null);
+    this.clearAutosave();
+    this.scheduleAutosave();
+  }
+
+  private clearAutosave() {
+    if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+    try {
+      localStorage.removeItem(AUTOSAVE_KEY);
+    } catch {
+      // Nothing to clear.
+    }
   }
 }

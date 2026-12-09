@@ -26,33 +26,6 @@
   }
 }
 
-.studio-live-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.4rem;
-  font-size: 0.7rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
-  color: var(--p-primary-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.studio-column {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgb(var(--hl-gray-200));
-  background: rgb(var(--hl-card));
-}
-
 .studio-swatch {
   display: flex;
   align-items: center;
@@ -69,61 +42,6 @@
     border-color: var(--p-primary-color);
     transform: translateY(-1px);
   }
-}
-
-.studio-rule {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.6rem;
-  border-radius: var(--hl-radius-md, 0.6rem);
-  border: 1px solid rgb(var(--hl-gray-200));
-  background: rgb(var(--hl-gray-50));
-  transition: border-color 0.2s, box-shadow 0.2s;
-
-  &--on {
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-
-    .studio-rule__dot {
-      background: #f59e0b;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
-    }
-  }
-}
-
-.studio-rule__dot {
-  flex-shrink: 0;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: rgb(var(--hl-gray-300));
-}
-
-.studio-rule__color {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  font-size: 0.65rem;
-  color: var(--p-text-muted-color);
-}
-
-.studio-rule__color--unset ::ng-deep .p-colorpicker-preview {
-  // Not set yet: an empty, dashed swatch instead of the picker's red default.
-  background: transparent !important;
-  border: 1.5px dashed rgb(var(--hl-gray-300)) !important;
-}
-
-.studio-native-select {
-  flex: 1;
-  min-width: 0;
-  padding: 0.3rem 0.4rem;
-  border-radius: 0.4rem;
-  border: 1px solid rgb(var(--hl-gray-300));
-  background: rgb(var(--hl-card));
-  color: var(--p-text-color);
-  font-size: 0.7rem;
 }
 
 // ---------- Dragging ----------

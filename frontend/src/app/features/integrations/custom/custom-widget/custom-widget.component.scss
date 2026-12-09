@@ -87,3 +87,45 @@
 @media (prefers-reduced-motion: reduce) {
   .cw-frame--pulse .cw-grid { animation: none; }
 }
+
+// The result of an action, for a moment at the bottom of the tile.
+.cw-note {
+  position: absolute;
+  inset: auto 0.4rem 0.4rem 0.4rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.55rem;
+  background: #059669;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  animation: cwNoteIn 0.18s ease-out;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &--bad {
+    background: #dc2626;
+
+    span {
+      white-space: normal;
+    }
+  }
+}
+
+@keyframes cwNoteIn {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-note {
+    animation: none;
+  }
+}

@@ -8,7 +8,9 @@ import java.time.Duration;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
 import com.example.backend.domain.audit.AuditAction;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
+import com.example.backend.application.service.integrations.core.CustomDataSource;
 import com.example.backend.application.service.integrations.core.CustomProxyService;
+import com.example.backend.application.service.integrations.core.CustomRequestResult;
 import com.example.backend.domain.integrations.integration.Integration;
 import com.example.backend.domain.integrations.integration.IntegrationRepository;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
@@ -80,6 +82,7 @@ public class WidgetDataController {
 
         // Sprawdzenie uprawnień do odczytu z tej integracji
         integrationSecurityService.verifyCanRead(currentUser, widget.getIntegration().getId());
+        verifyCanSendSources(currentUser, widget);
 
         return ResponseEntity.ok(fetcher.data(widget, fresh ? Duration.ZERO : SHARED_FOR));
     }
@@ -116,6 +119,44 @@ public class WidgetDataController {
         Integration integration = integrationRepository.findById(integrationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Integration with ID " + integrationId + " not found"));
         return ResponseEntity.ok(universalProxyService.fetchWidgetData(integration, endpoint));
+    }
+
+    /**
+     * One request of Widget Studio's test: a data source or an action, run as it would run on the dashboard, answered
+     * with the status, the time, the answer and the error, whatever happens. Reading (GET) needs the right to read the
+     * integration; anything else changes the service and needs the right to run actions, and is written to the audit log.
+     */
+    @PostMapping("/custom/test")
+    public ResponseEntity<CustomRequestResult> testCustomRequest(@RequestBody CustomTestRequest request) {
+        User currentUser = getCurrentUser();
+        if (request.integrationId() == null) {
+            throw new IllegalArgumentException("Choose an integration first.");
+        }
+        String method = request.method() == null ? "GET" : request.method().trim().toUpperCase(java.util.Locale.ROOT);
+        boolean reads = "GET".equals(method);
+        integrationSecurityService.verifyCanRead(currentUser, request.integrationId());
+        if (!reads) {
+            integrationSecurityService.verifyCanExecute(currentUser, request.integrationId());
+        }
+        Integration integration = integrationRepository.findById(request.integrationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Integration with ID " + request.integrationId() + " not found"));
+        CustomRequestResult result = universalProxyService.request(integration, method, request.endpoint(), request.body());
+        if (!reads) {
+            auditService.record(AuditAction.WIDGET_ACTION, result.ok(), integration.getName(),
+                    "studio test " + method + " " + request.endpoint() + (result.ok() ? "" : " | " + result.error()));
+            liveHub.afterAction(integration.getId());
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    /** A widget whose data sources send POST requests changes the service on every refresh: that needs the execute right. */
+    private void verifyCanSendSources(User user, DashboardWidget widget) {
+        if (widget.getType() == WidgetType.CUSTOM && CustomDataSource.anyWrites(widget.getSettings())) {
+            integrationSecurityService.verifyCanExecute(user, widget.getIntegration().getId());
+        }
+    }
+
+    public record CustomTestRequest(UUID integrationId, String method, String endpoint, Object body) {
     }
 
     @GetMapping("/{widgetId}/options")

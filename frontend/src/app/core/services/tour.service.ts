@@ -54,6 +54,7 @@ export const STUDIO_TOUR_STEPS: TourStep[] = [
   {id: 'INSPECTOR', target: 'studio-inspector', lab: {pose: 'listening', shape: 'flask'}},
   {id: 'STATES', target: 'studio-inspector', lab: {pose: 'alert', shape: 'shield'}},
   {id: 'PREVIEW', target: 'studio-preview', lab: {pose: 'proud', shape: 'circle'}},
+  {id: 'TEST', target: 'studio-test', lab: {pose: 'curious', shape: 'flask-tilt'}},
   {id: 'SAVE', target: 'studio-save', lab: {pose: 'smile', shape: 'house', mirror: true}},
   {id: 'DONE', lab: {pose: 'party', shape: 'flask-tilt'}},
 ];

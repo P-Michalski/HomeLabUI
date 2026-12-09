@@ -22,6 +22,14 @@ export function studioDemoData(now = Date.now()): Record<string, unknown> {
     dns_addresses: '192.168.1.10:53',
     last_backup: new Date(now - 5 * 3600_000).toISOString(),
     backup_age_hours: 5,
+    fan_speed: 60,
+    profile: 'balanced',
+    target_temp: 21.5,
+    backups: [
+      {id: 'b-1204', name: 'Daily – 4 Dec 02:00'},
+      {id: 'b-1203', name: 'Daily – 3 Dec 02:00'},
+      {id: 'b-1130', name: 'Weekly – 30 Nov'}
+    ],
     traffic: [12.4, 18.1, 15.3, 22.8, 30.2, 27.5, 24.1, 35.6, 41.2, 38.4, 33.9, 45.1],
     services: [
       {name: 'Jellyfin', status: 'online', latency: 24},

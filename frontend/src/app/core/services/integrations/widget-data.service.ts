@@ -3,6 +3,18 @@ import {HttpClient, HttpParams} from '@angular/common/http';
 import {environment} from '../../../../environments/environment';
 import {Observable, Subject, tap} from 'rxjs';
 
+/** What one request of Widget Studio's test answered: never an HTTP error, the reason is in `error`. */
+export interface CustomRequestResult {
+  ok: boolean;
+  /** 0 when the server was not reached. */
+  status: number;
+  durationMs: number;
+  data: unknown;
+  error: string | null;
+  contentType: string | null;
+  truncated: boolean;
+}
+
 export interface WidgetOption {
   value: string;
   label: string;
@@ -35,6 +47,14 @@ export class WidgetDataService {
   sampleCustomData<T>(integrationId: string, endpoint: string): Observable<T> {
     const params = new HttpParams().set('integrationId', integrationId).set('endpoint', endpoint);
     return this.http.get<T>(`${this.apiUrl}/custom/sample`, {params});
+  }
+
+  /**
+   * One request of Widget Studio's test, run on the integration's server as the dashboard would: a data source or an
+   * action. Anything but GET needs the right to run actions and is written to the audit log.
+   */
+  testCustomRequest(integrationId: string, method: string, endpoint: string, body?: unknown): Observable<CustomRequestResult> {
+    return this.http.post<CustomRequestResult>(`${this.apiUrl}/custom/test`, {integrationId, method, endpoint, body: body ?? null});
   }
 
   getWidgetOptions(widgetId: string): Observable<WidgetOption[]> {

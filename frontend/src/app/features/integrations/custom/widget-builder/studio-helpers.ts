@@ -9,6 +9,7 @@ import {DataField, fieldKind, listItemFields, resolvePath, toDate} from '../../.
 /** Translation keys of the palette's categories. */
 export const CATEGORY_KEYS: Record<PresetCategory, string> = {
   'Buttons': 'BUTTONS',
+  'Controls': 'CONTROLS',
   'Metrics': 'METRICS',
   'Status & Badges': 'STATUS',
   'Decor & Text': 'DECOR',
@@ -18,11 +19,16 @@ export const CATEGORY_KEYS: Record<PresetCategory, string> = {
 
 export const ELEMENT_TYPES: CustomElementType[] = [
   'TEXT', 'METRIC', 'STAT_TREND', 'KEY_VALUE', 'GAUGE', 'PROGRESS', 'SPARKBAR', 'STATUS_DOT', 'BADGE', 'ALERT',
-  'LIST', 'TABLE', 'STATUS_GRID', 'CHART', 'DONUT', 'BUTTON', 'TOGGLE', 'LINK', 'ICON', 'IMAGE', 'DIVIDER', 'TERMINAL'
+  'LIST', 'TABLE', 'STATUS_GRID', 'CHART', 'DONUT', 'BUTTON', 'TOGGLE', 'INPUT', 'SELECT', 'SLIDER', 'LINK', 'ICON', 'IMAGE', 'DIVIDER', 'TERMINAL'
 ];
 
+/** Elements that run an action when used. */
+export const ACTION_TYPES: CustomElementType[] = ['BUTTON', 'TOGGLE', 'INPUT', 'SELECT', 'SLIDER'];
+/** Controls: they send the value the user picks as {{value}}. */
+export const CONTROL_TYPES: CustomElementType[] = ['INPUT', 'SELECT', 'SLIDER'];
+
 /** Elements that show one value at their path (and so can count, sum... a list). */
-export const SINGLE_VALUE_TYPES: CustomElementType[] = ['METRIC', 'STAT_TREND', 'KEY_VALUE', 'GAUGE', 'PROGRESS', 'SPARKBAR', 'STATUS_DOT', 'TERMINAL', 'TOGGLE'];
+export const SINGLE_VALUE_TYPES: CustomElementType[] = ['METRIC', 'STAT_TREND', 'KEY_VALUE', 'GAUGE', 'PROGRESS', 'SPARKBAR', 'STATUS_DOT', 'TERMINAL', 'TOGGLE', 'SLIDER', 'SELECT', 'INPUT'];
 /** Elements that show the elements of a list. */
 export const LIST_TYPES: CustomElementType[] = ['LIST', 'TABLE', 'STATUS_GRID', 'DONUT'];
 /** Elements whose main text is `text` (the others use `label`). */

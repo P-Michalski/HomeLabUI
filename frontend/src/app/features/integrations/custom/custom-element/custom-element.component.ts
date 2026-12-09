@@ -1,7 +1,8 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
-import {NgClass} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core';
+import {NgClass, NgTemplateOutlet} from '@angular/common';
 import {TooltipModule} from 'primeng/tooltip';
-import {CustomElementConfig, StatusTone, TableColumn} from '../../../../core/models/integrations/custom-widget.model';
+import {CustomElementConfig, ItemAction, StatusTone, TableColumn} from '../../../../core/models/integrations/custom-widget.model';
+import {parseOptions} from '../../../../core/models/integrations/custom-widget-sources';
 import {
   applyElementRules,
   chartSeries,
@@ -14,12 +15,15 @@ import {
   resolveValue,
   sparkPath,
   statusTone,
+  testCondition,
   TONE_COLORS
 } from '../../../../core/models/integrations/custom-widget-data';
 import {themedElement} from '../../../../core/models/integrations/custom-widget-theme';
 import {widgetLocale} from '../../../../core/i18n/widget-text';
 
 interface ListRow {
+  /** The list element the row shows, for its actions. */
+  item: unknown;
   label: string;
   value: string;
   tone: StatusTone | null;
@@ -45,9 +49,9 @@ const SERIES = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'
 @Component({
   selector: 'app-custom-element',
   standalone: true,
-  imports: [NgClass, TooltipModule],
+  imports: [NgClass, NgTemplateOutlet, TooltipModule],
   templateUrl: './custom-element.component.html',
-  styleUrl: './custom-element.component.scss',
+  styleUrls: ['./custom-element.component.scss', './custom-element-controls.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[style]': 'boxStyle()',
@@ -64,9 +68,15 @@ export class CustomElementComponent {
   /** The studio: no clicks run actions, and hidden elements stay visible but faded. */
   design = input(false);
   busy = input(false);
+  /** Why the element's data source failed, shown as a mark in its corner. */
+  sourceError = input<string | null>(null);
 
   action = output<CustomElementConfig>();
   toggle = output<{element: CustomElementConfig; on: boolean}>();
+  /** A control sent the value the user picked. */
+  send = output<{element: CustomElementConfig; value: unknown}>();
+  /** A button on a row of a list or table. */
+  itemAction = output<{element: CustomElementConfig; action: ItemAction; item: unknown}>();
 
   readonly locale = computed(() => widgetLocale());
 
@@ -151,6 +161,7 @@ export class CustomElementComponent {
     const el = this.el();
     const p = el.props;
     return this.items().map(item => ({
+      item,
       label: formatValue(itemField(item, p.itemLabelPath), {fallback: ''}),
       value: p.itemValuePath !== undefined && p.itemValuePath !== null && p.itemValuePath !== ''
         ? formatValue(itemField(item, p.itemValuePath), {...p.itemFormat, unit: p.unit, locale: this.locale()})
@@ -159,6 +170,73 @@ export class CustomElementComponent {
       icon: p.itemIconPath ? String(itemField(item, p.itemIconPath) ?? '') || null : null
     }));
   });
+
+  /** The row buttons that apply to this row. */
+  actionsFor(item: unknown): ItemAction[] {
+    const actions = this.el().props.itemActions ?? [];
+    return actions.filter(action => !action.when?.op
+      || testCondition(action.when.path ? itemField(item, action.when.path) : item, action.when));
+  }
+
+  readonly hasItemActions = computed(() => !!this.el().props.itemActions?.length);
+
+  runItem(event: Event, action: ItemAction, item: unknown) {
+    event.stopPropagation();
+    if (this.design() || this.busy()) return;
+    this.itemAction.emit({element: this.element(), action, item});
+  }
+
+  // --- Controls ---------------------------------------------------------------------------------------------------
+
+  /** What the user typed or moved to, before it is sent; null shows the value from the data. */
+  readonly draft = signal<string | null>(null);
+
+  readonly controlValue = computed(() => {
+    const draft = this.draft();
+    if (draft !== null) return draft;
+    const value = this.value();
+    return value === null || value === undefined || typeof value === 'object' ? '' : String(value);
+  });
+
+  readonly selectOptions = computed(() => {
+    const p = this.el().props;
+    if (p.optionsPath) {
+      return resolveItems(this.data(), p.optionsPath).map(item => {
+        const value = itemField(item, p.itemValuePath || p.itemLabelPath);
+        const label = itemField(item, p.itemLabelPath || p.itemValuePath);
+        return {value: value === null || value === undefined ? '' : String(value), label: formatValue(label, {fallback: ''})};
+      });
+    }
+    return parseOptions(p.options);
+  });
+
+  readonly sliderNumber = computed(() => {
+    const n = numeric(this.controlValue());
+    return n === null ? (this.el().props.min ?? 0) : n;
+  });
+
+  readonly sliderText = computed(() => {
+    const el = this.el();
+    return formatValue(this.sliderNumber(), {...el.props.format, unit: el.props.unit, locale: this.locale()});
+  });
+
+  typed(value: string) {
+    this.draft.set(value);
+  }
+
+  /** Sends the control's value with its action; numbers go as numbers. */
+  submit(event?: Event, value?: string) {
+    event?.preventDefault();
+    event?.stopPropagation();
+    if (this.design() || this.busy()) return;
+    const raw = value ?? this.controlValue();
+    if (value !== undefined) this.draft.set(value);
+    const el = this.el();
+    const numberLike = el.type === 'SLIDER' || el.props.inputType === 'number';
+    const n = numeric(raw);
+    this.send.emit({element: this.element(), value: numberLike && n !== null ? n : raw});
+    if (el.type === 'INPUT' && el.props.inputType === 'password') this.draft.set('');
+  }
 
   cell(item: unknown, column: TableColumn): string {
     return formatValue(itemField(item, column.path), {format: column.format, unit: column.unit, locale: this.locale(), fallback: '—'});

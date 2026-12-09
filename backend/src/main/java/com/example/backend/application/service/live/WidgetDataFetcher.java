@@ -1,5 +1,6 @@
 package com.example.backend.application.service.live;
 
+import com.example.backend.application.service.integrations.core.CustomDataSource;
 import com.example.backend.application.service.integrations.core.CustomProxyService;
 import com.example.backend.application.service.integrations.core.IntegrationAdapter;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
@@ -131,13 +132,15 @@ public class WidgetDataFetcher {
     private Object fetchFromService(DashboardWidget widget) {
         if (widget.getType() == WidgetType.CUSTOM) {
             Map<String, Object> settings = widget.getSettings();
-            if (settings == null || !settings.containsKey("dataSource")) {
+            List<CustomDataSource> sources = CustomDataSource.of(settings);
+            if (sources.isEmpty()) {
                 throw new IllegalArgumentException("Universal widget is missing dataSource configuration in settings.");
             }
-            @SuppressWarnings("unchecked")
-            Map<String, Object> dataSource = (Map<String, Object>) settings.get("dataSource");
-            String endpoint = (String) dataSource.getOrDefault("endpoint", "/");
-            return customProxy.fetchWidgetData(widget.getIntegration(), endpoint);
+            // A widget that lists its sources gets every answer at once; an older one its single answer as it was.
+            if (CustomDataSource.listed(settings)) {
+                return customProxy.fetchSources(widget.getIntegration(), sources);
+            }
+            return customProxy.fetchSource(widget.getIntegration(), sources.get(0));
         }
         return adapterFor(widget).getWidgetData(widget, widget.getIntegration());
     }

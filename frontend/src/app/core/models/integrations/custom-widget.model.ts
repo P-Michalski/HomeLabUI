@@ -21,11 +21,69 @@ export type CustomElementType =
   | 'STAT_TREND'
   | 'IMAGE'
   | 'LINK'
-  | 'ALERT';
+  | 'ALERT'
+  // Controls that send a value the user picks with their action.
+  | 'INPUT'
+  | 'SELECT'
+  | 'SLIDER';
 
 export type ElementAnimationType = 'none' | 'pulse' | 'bounce' | 'spin' | 'float' | 'glow' | 'shake' | 'blink';
 
-export type PresetCategory = 'Buttons' | 'Metrics' | 'Status & Badges' | 'Decor & Text' | 'Lists & Tables' | 'Charts';
+export type PresetCategory = 'Buttons' | 'Controls' | 'Metrics' | 'Status & Badges' | 'Decor & Text' | 'Lists & Tables' | 'Charts';
+
+/** Methods a data source may read with: GET, or POST for APIs that take the question in the body (search, GraphQL). */
+export type DataMethod = 'GET' | 'POST';
+/** Methods of actions (buttons, toggles, controls and list actions). */
+export type ActionMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** What can be done to an answer before the elements read it; see applyDataSteps. */
+export type DataStepKind = 'pick' | 'filter' | 'sort' | 'limit' | 'compute' | 'entries' | 'group' | 'flatten';
+
+export interface DataStep {
+  id: string;
+  kind: DataStepKind;
+  /** pick: the part of the answer to keep; sort and group: the field to sort or group by. */
+  path?: string;
+  /** filter: which elements of the list stay. */
+  condition?: DataCondition;
+  dir?: 'asc' | 'desc';
+  /** limit: how many elements stay. */
+  limit?: number;
+  /** compute: the new field's name, and its expression (see custom-widget-expr.ts), such as `used / total * 100`. */
+  target?: string;
+  expression?: string;
+  /** group: besides the count, the sum of this field per group. */
+  sumPath?: string;
+}
+
+/**
+ * One request a widget reads data from. A widget may have several; every element picks one (the first when it names
+ * none). Paths stay on the integration's own server.
+ */
+export interface WidgetDataSource {
+  id: string;
+  name: string;
+  endpoint: string;
+  method?: DataMethod;
+  /** The JSON body of a POST. */
+  body?: unknown;
+  /** Operations on the answer, in order, before the elements read it. */
+  steps?: DataStep[];
+}
+
+/** A button on every row of a list or table: its address and body may name the row's fields, like `/vms/{{id}}/start`. */
+export interface ItemAction {
+  id: string;
+  label: string;
+  icon?: string;
+  endpoint: string;
+  method: ActionMethod;
+  payload?: Record<string, any>;
+  confirm?: boolean;
+  tone?: StatusTone;
+  /** Only rows for which this holds get the button (the path is inside the row). */
+  when?: DataCondition;
+}
 
 /** How a value is written: as it comes, or as a number, percentage, size, speed, duration, date... */
 export type ValueFormat =
@@ -77,6 +135,8 @@ export type StatusTone = 'ok' | 'warn' | 'bad' | 'unknown' | 'info';
 export interface WidgetStateRule {
   id: string;
   name: string;
+  /** The data source the condition reads; the first one when empty. */
+  sourceId?: string;
   when: DataCondition;
   tone: StatusTone;
   /** Colours of the widget while in this state; empty keeps the normal ones. */
@@ -173,12 +233,28 @@ export interface CustomElementConfig {
     imageFit?: 'contain' | 'cover';
     // Alerts.
     tone?: StatusTone;
-    // Actions.
+    /** Which of the widget's data sources the element reads; the first one when empty or unknown. */
+    sourceId?: string;
+    // Actions. The address and the body may hold {{path}} placeholders; controls add {{value}}, lists the row's fields.
     actionEndpoint?: string;
-    actionMethod?: 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+    actionMethod?: ActionMethod;
     payload?: Record<string, any>;
     /** Ask before running the action. */
     confirm?: boolean;
+    /** After the action: read the data again (default) or leave it. */
+    refreshAfter?: boolean;
+    /** Shown for a moment when the action worked; may hold placeholders. */
+    successText?: string;
+    /** Buttons on every row of a list or table. */
+    itemActions?: ItemAction[];
+    // Controls (INPUT, SELECT, SLIDER): the value the user picks is {{value}} in the action's address and body.
+    inputType?: 'text' | 'number' | 'password';
+    placeholder?: string;
+    /** SELECT: fixed choices, comma-separated ("low, medium, high" or "Low=1, High=2"). */
+    options?: string;
+    /** SELECT: or the choices from a list in the data, with itemLabelPath / itemValuePath. */
+    optionsPath?: string;
+    step?: number;
   };
   style: CustomElementStyle;
   /** States: other colours, texts, icon or hidden, depending on the data. */
@@ -209,10 +285,13 @@ export interface WidgetMessages {
 
 export interface CustomWidgetSettings {
   name?: string;
+  /** The refresh interval, and the first source's address for widgets made before there were several sources. */
   dataSource?: {
     endpoint: string;
     refreshIntervalSec?: number;
   };
+  /** Every request the widget reads; the first is the main one. Missing: only dataSource.endpoint, with GET. */
+  dataSources?: WidgetDataSource[];
   microGrid: { columns: number; rows: number };
   containerStyle?: WidgetContainerStyle;
   /** Swap the design's neutral colours for the app theme's; see custom-widget-theme.ts. Missing means true. */
@@ -1163,6 +1242,133 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
     defaultProps: {url: 'brand/logo-mark.png', imageFit: 'contain'},
     defaultStyle: {backgroundColor: 'transparent', borderColor: 'transparent', borderStyle: 'none', borderRadius: '8px'}
   },
+  // --- CONTROLS AND LISTS WITH ACTIONS ---
+  {
+    id: 'control_slider',
+    category: 'Controls',
+    name: 'Slider',
+    type: 'SLIDER',
+    defaultW: 12,
+    defaultH: 3,
+    defaultProps: {
+      label: 'Fan speed', bindPath: 'fan_speed', min: 0, max: 100, step: 5, unit: '%',
+      actionEndpoint: '/fan', actionMethod: 'PUT', payload: {speed: '{{value}}'}, successText: 'Fan set to {{value}}%'
+    },
+    defaultStyle: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+  },
+  {
+    id: 'control_select',
+    category: 'Controls',
+    name: 'Choice',
+    type: 'SELECT',
+    defaultW: 12,
+    defaultH: 3,
+    defaultProps: {
+      label: 'Power profile', bindPath: 'profile', options: 'Quiet=quiet, Balanced=balanced, Performance=performance',
+      actionEndpoint: '/profile', actionMethod: 'POST', payload: {profile: '{{value}}'}
+    },
+    defaultStyle: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+  },
+  {
+    id: 'control_select_data',
+    category: 'Controls',
+    name: 'Choice from the data',
+    type: 'SELECT',
+    defaultW: 12,
+    defaultH: 3,
+    defaultProps: {
+      label: 'Restore backup', optionsPath: 'backups', itemLabelPath: 'name', itemValuePath: 'id', placeholder: 'Pick a backup',
+      actionEndpoint: '/backups/{{value}}/restore', actionMethod: 'POST', confirm: true
+    },
+    defaultStyle: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+  },
+  {
+    id: 'control_input',
+    category: 'Controls',
+    name: 'Text field',
+    type: 'INPUT',
+    defaultW: 12,
+    defaultH: 3,
+    defaultProps: {
+      text: 'Send a message', placeholder: 'Type and press Enter', icon: 'pi pi-send', inputType: 'text',
+      actionEndpoint: '/notify', actionMethod: 'POST', payload: {message: '{{value}}'}, successText: 'Sent'
+    },
+    defaultStyle: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+  },
+  {
+    id: 'control_number',
+    category: 'Controls',
+    name: 'Number field',
+    type: 'INPUT',
+    defaultW: 12,
+    defaultH: 3,
+    defaultProps: {
+      text: 'Target temperature', bindPath: 'target_temp', inputType: 'number', step: 0.5, label: 'Set', icon: 'pi pi-check',
+      actionEndpoint: '/thermostat', actionMethod: 'PATCH', payload: {target: '{{value}}'}
+    },
+    defaultStyle: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+  },
+  {
+    id: 'btn_get',
+    category: 'Buttons',
+    name: 'GET button',
+    type: 'BUTTON',
+    defaultW: 6,
+    defaultH: 3,
+    defaultProps: {label: 'Start scan', icon: 'pi pi-search', actionEndpoint: '/scan', actionMethod: 'GET', successText: 'Scan started'},
+    defaultStyle: {
+      backgroundColor: '#0f766e', accentColor: '#0f766e', textColor: '#ffffff', borderStyle: 'none',
+      fontSize: '13px', iconSize: '14px', fontWeight: '600', borderRadius: '10px'
+    }
+  },
+  {
+    id: 'list_actions',
+    category: 'Lists & Tables',
+    name: 'List with actions',
+    type: 'LIST',
+    defaultW: 12,
+    defaultH: 6,
+    defaultProps: {
+      label: 'Containers', bindPath: 'containers', itemLabelPath: 'name', itemStatusPath: 'state', icon: 'pi pi-box',
+      query: {limit: 5},
+      itemActions: [
+        {id: 'a_start', label: 'Start {{name}}', icon: 'pi pi-play', endpoint: '/containers/{{name}}/start', method: 'POST', tone: 'ok',
+          when: {path: 'state', op: 'neq', value: 'running'}},
+        {id: 'a_restart', label: 'Restart {{name}}', icon: 'pi pi-refresh', endpoint: '/containers/{{name}}/restart', method: 'POST', tone: 'warn',
+          confirm: true, when: {path: 'state', op: 'eq', value: 'running'}},
+        {id: 'a_stop', label: 'Stop {{name}}', icon: 'pi pi-stop', endpoint: '/containers/{{name}}/stop', method: 'POST', tone: 'bad',
+          confirm: true, when: {path: 'state', op: 'eq', value: 'running'}}
+      ]
+    },
+    defaultStyle: {
+      backgroundColor: '#f8fafc', textColor: '#1e293b', accentColor: '#6366f1', borderColor: '#e2e8f0',
+      borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px'
+    }
+  },
+  {
+    id: 'table_actions',
+    category: 'Lists & Tables',
+    name: 'Table with actions',
+    type: 'TABLE',
+    defaultW: 12,
+    defaultH: 6,
+    defaultProps: {
+      label: 'Disks', bindPath: 'disks',
+      columns: [
+        {id: 'c_name', header: 'Disk', path: 'name'},
+        {id: 'c_used', header: 'Used', path: 'used_percent', format: 'percent'},
+        {id: 'c_health', header: 'Health', path: 'health', status: true}
+      ],
+      itemActions: [
+        {id: 'a_smart', label: 'SMART test on {{name}}', icon: 'pi pi-heart', endpoint: '/disks/{{name}}/smart', method: 'POST', tone: 'info'},
+        {id: 'a_spin', label: 'Spin down {{name}}', icon: 'pi pi-moon', endpoint: '/disks/{{name}}/standby', method: 'PUT', tone: 'warn', confirm: true}
+      ]
+    },
+    defaultStyle: {
+      backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#0ea5e9', borderColor: '#e2e8f0',
+      borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px'
+    }
+  },
 ];
 
 // ============================================================================
@@ -1631,6 +1837,67 @@ export const WIDGET_BUNDLES: WidgetBundlePreset[] = [
           fontWeight: '600',
           borderRadius: '10px'
         }
+      }
+    ]
+  },
+  {
+    id: 'bundle_controls',
+    name: 'Device controls',
+    description: 'A slider, a choice and a text field that send what you pick to the device.',
+    badge: '12x10',
+    footprint: {w: 12, h: 10},
+    items: [
+      {
+        type: 'TEXT', relX: 0, relY: 0, w: 12, h: 2,
+        props: {text: '{{hostname}} controls', icon: 'pi pi-sliders-h'},
+        style: {backgroundColor: 'transparent', textColor: '#0f172a', accentColor: '#2563eb', borderStyle: 'none', fontSize: '15px', fontWeight: '800', textAlign: 'left'}
+      },
+      {
+        type: 'SLIDER', relX: 0, relY: 2, w: 12, h: 3,
+        props: {label: 'Fan speed', bindPath: 'fan_speed', min: 0, max: 100, step: 5, unit: '%', actionEndpoint: '/fan', actionMethod: 'PUT', payload: {speed: '{{value}}'}},
+        style: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+      },
+      {
+        type: 'SELECT', relX: 0, relY: 5, w: 12, h: 3,
+        props: {label: 'Power profile', bindPath: 'profile', options: 'Quiet=quiet, Balanced=balanced, Performance=performance', actionEndpoint: '/profile', actionMethod: 'POST', payload: {profile: '{{value}}'}},
+        style: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+      },
+      {
+        type: 'INPUT', relX: 0, relY: 8, w: 12, h: 2,
+        props: {placeholder: 'Message to the screen', icon: 'pi pi-send', actionEndpoint: '/notify', actionMethod: 'POST', payload: {message: '{{value}}'}},
+        style: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px', textAlign: 'left'}
+      }
+    ]
+  },
+  {
+    id: 'bundle_container_manager',
+    name: 'Container manager',
+    description: 'Every container with start, restart and stop buttons that fit its state.',
+    badge: '12x9',
+    footprint: {w: 12, h: 9},
+    items: [
+      {
+        type: 'TEXT', relX: 0, relY: 0, w: 8, h: 2,
+        props: {text: 'Containers', icon: 'pi pi-box'},
+        style: {backgroundColor: 'transparent', textColor: '#0f172a', accentColor: '#6366f1', borderStyle: 'none', fontSize: '15px', fontWeight: '800', textAlign: 'left'}
+      },
+      {
+        type: 'BADGE', relX: 8, relY: 0, w: 4, h: 2,
+        props: {text: '{{containers.length}}', bindPath: 'containers', icon: 'pi pi-box'},
+        style: {backgroundColor: '#eef2ff', textColor: '#3730a3', accentColor: '#6366f1', borderColor: '#c7d2fe', borderWidth: '1px', borderStyle: 'solid', fontSize: '10px', fontWeight: '800', borderRadius: '999px'}
+      },
+      {
+        type: 'LIST', relX: 0, relY: 2, w: 12, h: 7,
+        props: {
+          bindPath: 'containers', itemLabelPath: 'name', itemValuePath: 'cpu', itemStatusPath: 'state', itemFormat: {format: 'percent', decimals: 1},
+          query: {sortBy: 'cpu', sortDir: 'desc', limit: 6},
+          itemActions: [
+            {id: 'a_start', label: 'Start {{name}}', icon: 'pi pi-play', endpoint: '/containers/{{name}}/start', method: 'POST', tone: 'ok', when: {path: 'state', op: 'neq', value: 'running'}},
+            {id: 'a_restart', label: 'Restart {{name}}', icon: 'pi pi-refresh', endpoint: '/containers/{{name}}/restart', method: 'POST', tone: 'warn', confirm: true, when: {path: 'state', op: 'eq', value: 'running'}},
+            {id: 'a_stop', label: 'Stop {{name}}', icon: 'pi pi-stop', endpoint: '/containers/{{name}}/stop', method: 'POST', tone: 'bad', confirm: true, when: {path: 'state', op: 'eq', value: 'running'}}
+          ]
+        },
+        style: {backgroundColor: '#f8fafc', textColor: '#1e293b', accentColor: '#6366f1', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px'}
       }
     ]
   }

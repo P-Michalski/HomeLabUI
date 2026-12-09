@@ -171,6 +171,68 @@
     </button>
   }
 
+  @case ('INPUT') {
+    <form class="cw-control cw-input" (submit)="submit($event)">
+      @if (e.props.text) {
+        <span class="cw-caption cw-truncate">{{ fill(e.props.text) }}</span>
+      }
+      <div class="cw-row cw-control-row">
+        <input class="cw-field" [type]="e.props.inputType || 'text'" [value]="controlValue()" (input)="typed($any($event.target).value)"
+               [placeholder]="fill(e.props.placeholder)" [attr.aria-label]="fill(e.props.text) || fill(e.props.placeholder) || 'value'"
+               [style.font-size]="e.style.fontSize || '12px'" (click)="$event.stopPropagation()" (pointerdown)="design() ? null : $event.stopPropagation()"
+               [readonly]="design()" [step]="e.props.step ?? 'any'">
+        <button type="submit" class="cw-send" [disabled]="busy()" [style.background-color]="e.style.accentColor || '#2563eb'"
+                [attr.aria-label]="fill(e.props.label) || 'send'">
+          @if (busy()) {
+            <i class="pi pi-spin pi-spinner"></i>
+          } @else {
+            <i [class]="e.props.icon || 'pi pi-send'"></i>
+          }
+          @if (e.props.label) {
+            <span class="cw-truncate">{{ fill(e.props.label) }}</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+
+  @case ('SELECT') {
+    <label class="cw-control cw-select">
+      @if (e.props.label) {
+        <span class="cw-caption cw-truncate">{{ fill(e.props.label) }}</span>
+      }
+      <span class="cw-row cw-control-row">
+        <select class="cw-field" [disabled]="busy()" (change)="submit(undefined, $any($event.target).value)" (click)="$event.stopPropagation()"
+                (pointerdown)="design() ? null : $event.stopPropagation()" [style.font-size]="e.style.fontSize || '12px'"
+                [style.pointer-events]="design() ? 'none' : null">
+          @if (!controlValue()) {
+            <option value="" disabled selected>{{ fill(e.props.placeholder) || '—' }}</option>
+          }
+          @for (option of selectOptions(); track $index) {
+            <option [value]="option.value" [selected]="option.value === controlValue()">{{ option.label }}</option>
+          }
+        </select>
+        @if (busy()) {
+          <i class="pi pi-spin pi-spinner cw-muted"></i>
+        }
+      </span>
+    </label>
+  }
+
+  @case ('SLIDER') {
+    <label class="cw-control cw-slider">
+      <span class="cw-row cw-between">
+        <span class="cw-caption cw-truncate">{{ fill(e.props.label) }}</span>
+        <span class="cw-mono cw-strong" [style.color]="e.style.accentColor">{{ sliderText() }}</span>
+      </span>
+      <input type="range" class="cw-range" [min]="e.props.min ?? 0" [max]="e.props.max ?? 100" [step]="e.props.step ?? 1"
+             [value]="sliderNumber()" [disabled]="busy()" [style.accent-color]="e.style.accentColor || '#2563eb'"
+             (input)="typed($any($event.target).value)" (change)="submit(undefined, $any($event.target).value)"
+             (click)="$event.stopPropagation()" (pointerdown)="design() ? null : $event.stopPropagation()"
+             [style.pointer-events]="design() ? 'none' : null" [attr.aria-label]="fill(e.props.label) || 'value'">
+    </label>
+  }
+
   @case ('LINK') {
     <a class="cw-row cw-align-center cw-fill-box cw-link" [attr.href]="url() || null" (click)="openLink($event)"
        [attr.target]="e.props.openInNewTab ? '_blank' : null" rel="noopener noreferrer"
@@ -229,6 +291,9 @@
             @if (row.value) {
               <span class="cw-mono cw-strong">{{ row.value }}</span>
             }
+            @if (hasItemActions()) {
+              <ng-container *ngTemplateOutlet="rowActions; context: {$implicit: row.item}"/>
+            }
           </li>
         } @empty {
           <li class="cw-muted cw-empty">∅</li>
@@ -249,6 +314,9 @@
               @for (col of e.props.columns ?? []; track col.id) {
                 <th [style.color]="e.style.accentColor">{{ col.header }}</th>
               }
+              @if (hasItemActions()) {
+                <th class="cw-actions-head"></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -262,6 +330,9 @@
                       {{ cell(item, col) }}
                     }
                   </td>
+                }
+                @if (hasItemActions()) {
+                  <td class="cw-actions-cell"><ng-container *ngTemplateOutlet="rowActions; context: {$implicit: item}"/></td>
                 }
               </tr>
             } @empty {
@@ -341,4 +412,22 @@
       </ul>
     </div>
   }
+}
+
+<ng-template #rowActions let-item>
+  <span class="cw-row-actions">
+    @for (act of actionsFor(item); track act.id) {
+      <button type="button" class="cw-row-action" [class]="'cw-row-action cw-tone-' + (act.tone || 'info')" (click)="runItem($event, act, item)"
+              (pointerdown)="design() ? null : $event.stopPropagation()" [disabled]="busy()" [pTooltip]="fill(act.label)" tooltipPosition="top"
+              [attr.aria-label]="fill(act.label)">
+        <i [class]="act.icon || 'pi pi-play'"></i>
+      </button>
+    }
+  </span>
+</ng-template>
+
+@if (sourceError()) {
+  <span class="cw-source-error" [pTooltip]="sourceError() ?? undefined" tooltipPosition="top" role="img" [attr.aria-label]="sourceError()">
+    <i class="pi pi-exclamation-triangle"></i>
+  </span>
 }

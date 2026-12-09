@@ -26,7 +26,7 @@ flowchart LR
     browser[Angular 21 single-page app<br/>PrimeNG, Tailwind, ngx-translate]
     proxy[Reverse proxy<br/>Caddy: / and /api]
     api[Spring Boot 4 API<br/>Java 17]
-    db[(PostgreSQL<br/>Flyway migrations V1-V31)]
+    db[(PostgreSQL<br/>Flyway migrations V1-V32)]
     browser -- "HTTPS: REST + Server-Sent Events (/api/live)" --> proxy
     proxy --> api
     api -- JDBC / JPA --> db

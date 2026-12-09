@@ -26,37 +26,6 @@
   gap: 0.5rem;
 }
 
-.studio-segment {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem;
-  border-radius: 999px;
-  background: rgb(var(--hl-card));
-  border: 1px solid rgb(var(--hl-gray-200));
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-
-  button {
-    padding: 0.25rem 0.7rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--p-text-muted-color);
-
-    &:hover {
-      color: var(--p-text-color);
-    }
-  }
-
-  .studio-segment--on {
-    background: var(--p-primary-color);
-    color: var(--p-primary-contrast-color);
-
-    &:hover {
-      color: var(--p-primary-contrast-color);
-    }
-  }
-}
-
 .studio-state-chip {
   display: inline-flex;
   align-items: center;

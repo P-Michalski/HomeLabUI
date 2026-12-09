@@ -4,9 +4,11 @@ import com.example.backend.application.dto.problems.ProblemDtos.ProblemResponse;
 import com.example.backend.application.service.ProblemLogService;
 import com.example.backend.application.service.RefreshTokenService;
 import com.example.backend.application.service.integrations.IntegrationSecurityService;
+import com.example.backend.application.service.integrations.core.CustomDataSource;
 import com.example.backend.application.service.problems.IntegrationWatcher;
 import com.example.backend.domain.integrations.widget.DashboardWidget;
 import com.example.backend.domain.integrations.widget.DashboardWidgetRepository;
+import com.example.backend.domain.integrations.widget.WidgetType;
 import com.example.backend.domain.user.User;
 import com.example.backend.infrastructure.exception.ApiErrorResponse;
 import com.example.backend.infrastructure.exception.GlobalExceptionHandler;
@@ -161,6 +163,10 @@ public class LiveHub {
             if (!widget.getUserId().equals(user.getId())) continue;
             try {
                 security.verifyCanRead(user, widget.getIntegration().getId());
+                // Widgets whose sources send POST requests need the right to run actions (see WidgetDataController).
+                if (widget.getType() == WidgetType.CUSTOM && CustomDataSource.anyWrites(widget.getSettings())) {
+                    security.verifyCanExecute(user, widget.getIntegration().getId());
+                }
             } catch (RuntimeException e) {
                 continue;
             }
