@@ -7,7 +7,7 @@ import {LabBadge, labArt, LabPose} from './lab-art';
   selector: 'app-lab-icon',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<svg viewBox="-10 -30 120 130" aria-hidden="true" class="block h-full w-full overflow-visible" [innerHTML]="art()"></svg>`,
+  template: `<svg viewBox="-8 -12 116 112" aria-hidden="true" class="block h-full w-full overflow-visible" [innerHTML]="art()"></svg>`,
   styles: `:host { display: inline-block; }`,
 })
 export class LabIconComponent {

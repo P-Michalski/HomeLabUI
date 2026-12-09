@@ -37,7 +37,7 @@ export const TOUR_STEPS: TourStep[] = [
   {id: 'ADD_WIDGET', target: 'add-widget', lab: {pose: 'wink', shape: 'circle', mirror: true}},
   {id: 'INTEGRATIONS', target: 'integrations', inSidebar: true, adminText: true, lab: {pose: 'proud', shape: 'flask'}},
   {id: 'MONITORING', target: 'monitoring', inSidebar: true, lab: {pose: 'alert', shape: 'shield'}},
-  {id: 'AUTOMATION', target: 'automation', inSidebar: true, lab: {pose: 'thinking', shape: 'flask', mirror: true}},
+  {id: 'AUTOMATION', target: 'automation', inSidebar: true, lab: {pose: 'thinking', shape: 'flask-tilt'}},
   {id: 'USERS', target: 'users', inSidebar: true, adminOnly: true, lab: {pose: 'smile', shape: 'house'}},
   {id: 'SETTINGS', target: 'system', inSidebar: true, lab: {pose: 'listening', shape: 'circle', mirror: true}},
   {id: 'ACCOUNT', target: 'account', inSidebar: true, lab: {pose: 'tag', shape: 'shield'}},
@@ -48,14 +48,14 @@ export const TOUR_STEPS: TourStep[] = [
 export const STUDIO_TOUR_STEPS: TourStep[] = [
   {id: 'WELCOME', lab: {pose: 'happy', shape: 'flask'}},
   {id: 'INTEGRATION', target: 'studio-integration', lab: {pose: 'curious', shape: 'circle'}},
-  {id: 'DATA', target: 'studio-data-tab', lab: {pose: 'thinking', shape: 'flask', mirror: true}},
+  {id: 'DATA', target: 'studio-data-tab', lab: {pose: 'thinking', shape: 'flask-tilt'}},
   {id: 'PALETTE', target: 'studio-palette', lab: {pose: 'tongue', shape: 'house'}},
   {id: 'CANVAS', target: 'studio-canvas', lab: {pose: 'wink', shape: 'circle', mirror: true}},
   {id: 'INSPECTOR', target: 'studio-inspector', lab: {pose: 'listening', shape: 'flask'}},
   {id: 'STATES', target: 'studio-inspector', lab: {pose: 'alert', shape: 'shield'}},
   {id: 'PREVIEW', target: 'studio-preview', lab: {pose: 'proud', shape: 'circle'}},
   {id: 'SAVE', target: 'studio-save', lab: {pose: 'smile', shape: 'house', mirror: true}},
-  {id: 'DONE', lab: {pose: 'party', shape: 'flask'}},
+  {id: 'DONE', lab: {pose: 'party', shape: 'flask-tilt'}},
 ];
 
 @Injectable({providedIn: 'root'})
