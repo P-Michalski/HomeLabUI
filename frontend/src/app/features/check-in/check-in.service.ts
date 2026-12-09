@@ -8,6 +8,32 @@ import {BOWL_RATES, defaultPlacement, defaultRoom, FLOORS, RoomConfig, WALLS} fr
 import {sanitizeRoom} from './dog/room-config';
 import {findToy, isRewardToy} from './dog/toys';
 import {findAccessory, GearSlot} from './dog/accessories';
+import type {DogActor} from './dog/dog-actor';
+import type {DogView} from './dog/dog-rig';
+import type {EffectLayer} from './dog/effects';
+import type {Vec} from './dog/geometry';
+
+/**
+ * The dog from the bottom bar, lent to a check-in widget for a while (to fetch a toy thrown out of the widget),
+ * so there is always only the one dog. The widget moves it in screen pixels and gives it back once it is home.
+ */
+export interface LentDog {
+  actor: DogActor;
+  rig: DogView;
+  effects: EffectLayer;
+  /** Where the bar's stage is on the screen: the dog's own point plus this is its point on the screen. */
+  origin: Vec;
+  /** Its spot on the bar, in screen pixels. */
+  home(): Vec;
+  /** The dog is back on the bar (at its point on the screen now). */
+  giveBack(): void;
+}
+
+/** The bottom bar's dog, as the bar offers it to the widgets. */
+export interface BarDog {
+  /** Lends the dog out, or null when it cannot be (not on the screen, busy helping). */
+  lend(): LentDog | null;
+}
 
 export interface AchievementState extends Achievement {
   unlocked: boolean;
@@ -94,12 +120,23 @@ export class CheckInStore {
   readonly widgetInView = signal(false);
   /** The widget is on one of the user's dashboards, so the dog may walk the whole app. */
   readonly onDashboard = computed(() => (this.status()?.onDashboard ?? false) || this.widgetsMounted() > 0);
+  /**
+   * Keeps the dog where it is while it is busy (out fetching, celebrating) whatever the scrolling says, so it never
+   * shows in the widget and on the bar at once.
+   */
+  readonly pinned = signal<'widget' | 'bar' | null>(null);
   /** The dog is on the bottom bar right now. */
   readonly onBar = computed(() => {
+    const pinned = this.pinned();
+    if (pinned) return pinned === 'bar';
     if (!this.status() || !this.onDashboard()) return false;
     const mode = this.mode();
     return mode === 'bar' || (mode === 'mixed' && !this.widgetInView());
   });
+  /** The check-in widget the dog lives in, when more than one is on the screen. */
+  readonly dogHome = signal<object | null>(null);
+  /** The bar's dog while the bar is shown (see the assistant). */
+  barDog: BarDog | null = null;
   /** Counts check-ins made here, so the dog on the bar can celebrate too. */
   readonly cheers = signal(0);
   private loading = false;

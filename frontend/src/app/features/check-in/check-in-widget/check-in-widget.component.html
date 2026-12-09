@@ -77,10 +77,10 @@
       } @else {
         <div class="ci-hint ci-edit-hint">{{ 'APP.CHECK_IN.ROOM.HINT' | translate }}</div>
       }
-    } @else if (onBar()) {
-      <div class="ci-away">{{ 'APP.CHECK_IN.ON_BAR' | translate: {name: companion().name} }}</div>
     } @else if (away()) {
       <div class="ci-away">{{ 'APP.CHECK_IN.AWAY' | translate: {name: companion().name, toy: toyInSentence(currentToy())} }}</div>
+    } @else if (onBar()) {
+      <div class="ci-away">{{ 'APP.CHECK_IN.ON_BAR' | translate: {name: companion().name} }}</div>
     } @else if (hint() && caught() === null) {
       <div class="ci-hint">{{ 'APP.CHECK_IN.HINT' | translate }}</div>
     }

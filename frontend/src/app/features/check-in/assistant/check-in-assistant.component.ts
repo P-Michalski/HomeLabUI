@@ -1,13 +1,13 @@
 import {Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, signal, untracked, viewChild} from '@angular/core';
 import {Router} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {CheckInStore} from '../check-in.service';
+import {BarDog, CheckInStore, LentDog} from '../check-in.service';
 import {CompanionConfig, resolveDog} from '../dog/companion';
 import {DogRig, DogView} from '../dog/dog-rig';
 import {findStyle} from '../dog/styles';
 import {Action, celebrate, CLICK_REACTIONS, DogActor, happyHop, pet, sit, sitPose} from '../dog/dog-actor';
 import {EffectLayer} from '../dog/effects';
-import {clamp} from '../dog/geometry';
+import {clamp, Vec} from '../dog/geometry';
 import {TourService} from '../../../core/services/tour.service';
 import {LayoutService} from '../../../core/services/layout.service';
 import {LabIconComponent} from '../../../shared/components/lab-icon/lab-icon.component';
@@ -59,6 +59,7 @@ export class CheckInAssistantComponent {
   private actor?: DogActor;
   private builtFor = '';
   private shadow?: SVGEllipseElement;
+  private fx?: SVGGElement;
   private readonly effects = new EffectLayer(() => this.i18n.instant('APP.CHECK_IN.BARK'));
   private frame = 0;
   private last = 0;
@@ -71,6 +72,9 @@ export class CheckInAssistantComponent {
   /** What the dog is busy with for the help: waiting for a question, or showing an answer. */
   private helping: 'waiting' | 'guiding' | null = null;
   private lastCheers = -1;
+  /** The dog is out of the bar, lent to a widget (fetching a toy): the widget moves and draws it meanwhile. */
+  private lent = false;
+  private readonly barDog: BarDog = {lend: () => this.lend()};
 
   constructor() {
     effect(() => {
@@ -82,7 +86,7 @@ export class CheckInAssistantComponent {
     effect(() => {
       const cheers = this.store.cheers();
       untracked(() => {
-        if (this.lastCheers >= 0 && cheers > this.lastCheers && this.actor && this.shown() && !this.helping) {
+        if (this.lastCheers >= 0 && cheers > this.lastCheers && this.actor && this.shown() && !this.helping && !this.lent) {
           this.actor.play(celebrate(), happyHop(2), sit(3));
         }
         this.lastCheers = cheers;
@@ -100,6 +104,7 @@ export class CheckInAssistantComponent {
     };
     document.addEventListener('visibilitychange', onVisibility);
     inject(DestroyRef).onDestroy(() => {
+      if (this.store.barDog === this.barDog) this.store.barDog = null;
       cancelAnimationFrame(this.frame);
       document.removeEventListener('visibilitychange', onVisibility);
     });
@@ -109,6 +114,9 @@ export class CheckInAssistantComponent {
   /* ------------------------------------------------------------------ the dog ----------------------------------- */
 
   private update(shown: boolean, config: CompanionConfig) {
+    this.store.barDog = shown ? this.barDog : (this.store.barDog === this.barDog ? null : this.store.barDog);
+    // Out with a widget: it comes back as it is, and is redrawn here (if need be) once back.
+    if (this.lent) return;
     if (!shown) {
       this.closeHelp();
       cancelAnimationFrame(this.frame);
@@ -118,7 +126,7 @@ export class CheckInAssistantComponent {
     // The stage is drawn by the template once shown; build on the next frame.
     this.measure();
     requestAnimationFrame(() => {
-      if (!this.shown()) return;
+      if (!this.shown() || this.lent) return;
       if (JSON.stringify(config) !== this.builtFor || !this.actor || !this.rig?.root.isConnected) this.build(config);
       this.start();
     });
@@ -137,6 +145,7 @@ export class CheckInAssistantComponent {
     const fx = document.createElementNS(SVG_NS, 'g') as SVGGElement;
     svg.replaceChildren(svg.querySelector('defs') ?? this.defs(), shadow, rig.root, fx);
     this.shadow = shadow;
+    this.fx = fx;
     this.rig = rig;
     const actor = new DogActor(rig, this.effects);
     actor.scale = clamp(0.7 * spec.shape.size, 0.42, 0.86);
@@ -179,13 +188,64 @@ export class CheckInAssistantComponent {
     this.measure();
   }
 
+  /* ------------------------------------------------------------------ lending the dog to a widget --------------- */
+
+  private lend(): LentDog | null {
+    const actor = this.actor, rig = this.rig, svg = this.stageRef()?.nativeElement;
+    if (this.lent || !actor || !rig || !svg || !rig.root.isConnected || !this.shown() || this.helping || this.panel()) return null;
+    this.cancelHold();
+    this.lent = true;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    if (this.shadow) this.shadow.style.display = 'none';
+    const homeX = actor.x;
+    const origin = (): Vec => {
+      const rect = svg.getBoundingClientRect();
+      return [rect.left, rect.top];
+    };
+    const [ox, oy] = origin();
+    return {
+      actor, rig, effects: this.effects, origin: [ox, oy],
+      home: () => {
+        const [left, top] = origin();
+        return [left + homeX, top + GROUND];
+      },
+      giveBack: () => this.takeBack(actor, rig, origin()),
+    };
+  }
+
+  /** The dog is home from a widget's errand: back onto the bar, where it is on the screen now. */
+  private takeBack(actor: DogActor, rig: DogView, [left]: Vec) {
+    if (!this.lent) return;
+    this.lent = false;
+    const svg = this.stageRef()?.nativeElement;
+    const fx = this.fx;
+    if (!svg || !this.shown() || this.actor !== actor || !fx || fx.parentNode !== svg) {
+      // The bar went away meanwhile: drawn afresh when it is back.
+      rig.root.remove();
+      this.effects.clear();
+      this.actor = undefined;
+      this.rig = undefined;
+      this.builtFor = '';
+      this.update(this.shown(), this.store.companionView());
+      return;
+    }
+    svg.insertBefore(rig.root, fx);
+    this.effects.attach(fx);
+    if (this.shadow) this.shadow.style.display = '';
+    actor.placeAt(clamp(actor.x - left, 6, this.width - 6), GROUND);
+    actor.bounds = {left: 6, right: this.width - 6, ground: GROUND, confine: true};
+    this.update(this.shown(), this.store.companionView());
+    this.start();
+  }
+
   private start() {
-    if (this.frame || !this.actor || document.hidden) return;
+    if (this.frame || !this.actor || document.hidden || this.lent) return;
     this.last = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
-      if (!this.shown() || document.hidden || !this.actor || !this.rig) {
+      if (!this.shown() || document.hidden || !this.actor || !this.rig || this.lent) {
         this.frame = 0;
         return;
       }
@@ -214,7 +274,7 @@ export class CheckInAssistantComponent {
   /* ------------------------------------------------------------------ holding the dog ---------------------------- */
 
   pointerDown(event: PointerEvent) {
-    if (!(event.target as Element).closest('.dog') || !this.actor) return;
+    if (!(event.target as Element).closest('.dog') || !this.actor || this.lent) return;
     event.preventDefault();
     if (this.helping === 'waiting') return;
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
@@ -265,7 +325,7 @@ export class CheckInAssistantComponent {
 
   private openHelp() {
     const actor = this.actor;
-    if (!actor) return;
+    if (!actor || this.lent) return;
     this.helping = 'waiting';
     actor.play(waitForCommand());
     const x = this.left + actor.x;
@@ -306,7 +366,7 @@ export class CheckInAssistantComponent {
   async ask(id: string) {
     this.panel.set(null);
     const actor = this.actor;
-    if (!actor) return;
+    if (!actor || this.lent) return;
     if (id === 'TOUR') {
       this.helping = 'guiding';
       actor.faceViewer = false;
