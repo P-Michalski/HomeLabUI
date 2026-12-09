@@ -1,9 +1,14 @@
-# Build context of backend/Dockerfile, which is the repository root (it also builds agent/).
+# Build context of the Dockerfile, which is the repository root (agent, backend and frontend in one image).
 .git
+.github
 **/node_modules
-frontend
+frontend/dist
+frontend/.angular
+frontend/coverage
+**/__screenshots__
 backend/target
 backend/.env
 docs
 deploy
+tools
 *.log

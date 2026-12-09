@@ -21,8 +21,8 @@ Spis treści:
 
 HomeLabUI ma być projektem open source, który każdy może łatwo i bezpiecznie zainstalować u siebie. CI/CD ma więc:
 
-- **pilnować jakości** – każdy pull request przechodzi testy agenta (Go), backendu (z prawdziwą bazą PostgreSQL), testy i produkcyjny build frontendu, budowę obrazów Dockera i test całego stosu (start po HTTPS + logowanie);
-- **automatycznie budować i publikować obrazy** `homelabui-backend` (z programami agentów) i `homelabui-web` (Caddy z aplikacją) w GitHub Container Registry (ghcr.io) – dla `amd64` i `arm64` (np. Raspberry Pi);
+- **pilnować jakości** – każdy pull request przechodzi testy agenta (Go), backendu (z prawdziwą bazą PostgreSQL), testy i produkcyjny build frontendu, budowę obrazu Dockera i test całego stosu (start po HTTPS + logowanie);
+- **automatycznie budować i publikować jeden obraz** `homelabui` (aplikacja Angular, backend z programami agentów i Caddy) w GitHub Container Registry (ghcr.io) – dla `amd64` i `arm64` (np. Raspberry Pi);
 - **tworzyć wydania (releases)** z tagów `vX.Y.Z` – z programami agentów, `install.sh`, `proxmox-lxc.sh`, `compose.yaml`, przykładowym `.env` i sumami `SHA256SUMS`;
 - **dbać o bezpieczeństwo łańcucha dostaw** – minimalne uprawnienia tokenu, atestacja pochodzenia obrazów (provenance), SBOM, skan podatności, automatyczne aktualizacje zależności;
 - **nie wymagać żadnych sekretów** – wszystko działa na wbudowanym `GITHUB_TOKEN`.
@@ -35,7 +35,7 @@ Projekt nie wdraża się sam na jeden „produkcyjny” serwer – to użytkowni
  pull request ──▶ CI ─┬─ Agent (Go)                         ─┐
                       ├─ Backend (Maven + PostgreSQL)        │
                       ├─ Frontend (testy + build)            ├─▶ wymagane do scalenia (branch protection)
-                      └─ Docker stack (obrazy + test stosu) ─┘
+                      └─ Docker stack (obraz + test stosu) ─┘
 
  push na main ──▶ CI (jak wyżej)
               └─▶ Images ─▶ obrazy :edge i :sha-abc1234 w ghcr.io  (wersja rozwojowa)
@@ -50,7 +50,7 @@ Projekt nie wdraża się sam na jeden „produkcyjny” serwer – to użytkowni
 | Plik | Kiedy działa | Co robi |
 |---|---|---|
 | `.github/workflows/ci.yml` | PR, push na `main`, ręcznie | testy, buildy, test stosu; niczego nie publikuje |
-| `.github/workflows/images.yml` | push na `main`, tag `v*`, ręcznie | buduje i publikuje obrazy (amd64 + arm64), atestacja, SBOM, skan |
+| `.github/workflows/images.yml` | push na `main`, tag `v*`, ręcznie | buduje i publikuje obraz (amd64 + arm64), atestacja, SBOM, skan |
 | `.github/workflows/release.yml` | tag `vX.Y.Z` | ponownie uruchamia testy i tworzy GitHub Release z plikami |
 | `.github/release.yml` | przy tworzeniu wydania | grupuje scalone PR-y w notatkach wydania według etykiet |
 | `.github/dependabot.yml` | co tydzień | PR-y z aktualizacjami zależności |
@@ -62,7 +62,7 @@ Projekt nie wdraża się sam na jeden „produkcyjny” serwer – to użytkowni
 - **Step** – pojedyncze polecenie (`run:`) albo gotowa akcja (`uses: actions/checkout@v4`).
 - **`GITHUB_TOKEN`** – token tworzony automatycznie dla każdego uruchomienia. Jego uprawnienia ustawia się sekcją `permissions:` – zasada: **domyślnie tylko `contents: read`, więcej tylko tam, gdzie trzeba**.
 - **Services** – kontenery uruchamiane obok joba (u nas PostgreSQL do testów).
-- **Matrix** – ten sam job dla kilku wartości (u nas: `backend` i `frontend`).
+- **Matrix** – ten sam job dla kilku wartości (np. kilku wersji Javy albo kilku obrazów).
 - **Cache** – `setup-java`/`setup-node` (`cache: maven`/`npm`) i cache warstw Dockera (`type=gha`) przyspieszają kolejne uruchomienia.
 
 Wyniki są w zakładce **Actions** repozytorium. Każdy krok ma pełne logi.
@@ -167,9 +167,9 @@ Agent to osobny program w Go (`agent/`), wbudowywany w obraz backendu. Job uruch
 
 Ten job sprawdza to, czego użytkownik faktycznie użyje:
 
-1. `bash -n` i `shellcheck` na `deploy/install.sh`, `deploy/proxmox-lxc.sh` i `frontend/docker-entrypoint.sh`;
+1. `bash -n` i `shellcheck` na `deploy/install.sh`, `deploy/proxmox-lxc.sh` i `docker/entrypoint.sh`;
 2. tworzy `deploy/.env` z `deploy/.env.example` z losowymi sekretami i sprawdza `docker compose config`;
-3. `docker compose build` – buduje oba obrazy dokładnie tak, jak `deploy/compose.yaml` z `--build`;
+3. `docker compose build` – buduje obraz aplikacji dokładnie tak, jak `deploy/compose.yaml` z `--build`;
 4. **uruchamia cały stos** (Caddy z HTTPS), czeka, aż `https://localhost/api/auth/features` odpowie, loguje się domyślnym administratorem i sprawdza, że przed ustawieniem własnych danych API odpowiada `403`, a certyfikat główny Caddy jest dostępny.
 
 Dzięki temu PR, który np. psuje Caddyfile, migrację bazy albo instalator, nie przejdzie, nawet jeśli testy jednostkowe są zielone.
@@ -210,20 +210,14 @@ Job publikujący dostaje więcej uprawnień **tylko dla siebie**:
 ### 5.2. Budowa wieloarchitekturowa i tagi
 
 ```yaml
-    strategy:
-      matrix:
-        include:
-          - name: backend          # kontekst to katalog główny: obraz zawiera też agenta z agent/
-            context: .
-            file: backend/Dockerfile
-          - name: web
-            context: frontend
-            file: frontend/Dockerfile
+env:
+  IMAGE_NAME: homelabui    # nazwa paczki w ghcr.io – zmiana tylko tutaj
+...
     steps:
       - uses: actions/checkout@v4
       - name: Image name                       # nazwy obrazów muszą być małymi literami
         id: name
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homelabui-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v3      # obrazy arm64
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -247,8 +241,8 @@ Job publikujący dostaje więcej uprawnień **tylko dla siebie**:
       - uses: docker/build-push-action@v6
         id: build
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: .
+          file: Dockerfile
           platforms: linux/amd64,linux/arm64
           build-args: |
             AGENT_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
@@ -258,8 +252,8 @@ Job publikujący dostaje więcej uprawnień **tylko dla siebie**:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          cache-from: type=gha,scope=${{ env.IMAGE_NAME }}
+          cache-to: type=gha,mode=max,scope=${{ env.IMAGE_NAME }}
 ```
 
 `metadata-action` zamienia ref na tagi obrazu:
@@ -272,7 +266,7 @@ Job publikujący dostaje więcej uprawnień **tylko dla siebie**:
 
 `APP_VERSION` trafia do aplikacji (numer w menu bocznym i porównanie z najnowszym wydaniem), a `AGENT_VERSION` do agentów, którym strona *Agenci* proponuje aktualizację.
 
-Etapy kompilacji w Dockerfile’ach mają `FROM --platform=$BUILDPLATFORM`. Agent jest kompilowany krzyżowo, a jar i paczka frontendu są takie same dla każdej platformy, więc emulacja QEMU dotyczy tylko końcowych, lekkich warstw. Bez tego budowa arm64 trwałaby kilkakrotnie dłużej.
+Etapy kompilacji w `Dockerfile` mają `FROM --platform=$BUILDPLATFORM`. Agent jest kompilowany krzyżowo, a jar i paczka frontendu są takie same dla każdej platformy, więc emulacja QEMU dotyczy tylko końcowych, lekkich warstw. Bez tego budowa arm64 trwałaby kilkakrotnie dłużej.
 
 ### 5.3. Atestacja i skan podatności
 
@@ -293,7 +287,7 @@ Etapy kompilacji w Dockerfile’ach mają `FROM --platform=$BUILDPLATFORM`. Agen
 Każdy może sprawdzić, że obraz pochodzi z tego repozytorium:
 
 ```bash
-gh attestation verify oci://ghcr.io/p-michalski/homelabui-backend:latest --owner P-Michalski
+gh attestation verify oci://ghcr.io/p-michalski/homelabui:latest --owner P-Michalski
 ```
 
 ### 5.4. Release – GitHub Release z plikami
@@ -320,7 +314,7 @@ Jednorazowo, w ustawieniach GitHub:
    - *Workflow permissions*: **„Read repository contents and packages permissions”** (workflowy same proszą o więcej przez `permissions:`);
    - *Fork pull request workflows*: zostaw wymaganie zatwierdzenia dla nowych kontrybutorów.
 2. **Publiczne repozytorium:** *Settings → General → Danger Zone → Change visibility*. Instalacja jednym poleceniem pobiera `install.sh` z `raw.githubusercontent.com`, co wymaga publicznego repozytorium.
-3. **Publiczne obrazy:** po pierwszym uruchomieniu *Images* w profilu właściciela pojawią się paczki `homelabui-backend` i `homelabui-web` (*Your profile → Packages*). Dla każdej: *Package settings → Change visibility → Public*. Bez tego `docker compose pull` u użytkowników zakończy się błędem `unauthorized`. Sprawdź też, że w *Manage Actions access* repozytorium ma rolę *Write* (ustawia się samo, bo obraz ma etykietę `org.opencontainers.image.source`).
+3. **Publiczne obrazy:** po pierwszym uruchomieniu *Images* w profilu właściciela pojawi się paczka `homelabui` (*Your profile → Packages*). W niej: *Package settings → Change visibility → Public*. Bez tego `docker compose pull` u użytkowników zakończy się błędem `unauthorized`. Sprawdź też, że w *Manage Actions access* repozytorium ma rolę *Write* (ustawia się samo, bo obraz ma etykietę `org.opencontainers.image.source`).
 4. **Ochrona gałęzi `main`:** *Settings → Rules → Rulesets → New branch ruleset* (lub *Branches → Add classic branch protection rule*):
    - target: `main`;
    - *Require a pull request before merging* (min. 1 zatwierdzenie, jeśli pracujecie w kilka osób);
@@ -336,7 +330,7 @@ Plik `.github/dependabot.yml` co tydzień otwiera PR-y z aktualizacjami:
 |---|---|---|
 | `maven` | `/backend` | Spring Boot, biblioteki Javy |
 | `npm` | `/frontend` | Angular (zgrupowany), PrimeNG (zgrupowany), reszta |
-| `docker` | `/backend`, `/frontend` | obrazy bazowe w Dockerfile (Go, Maven/Temurin, Node, Caddy) |
+| `docker` | `/` | obrazy bazowe w `Dockerfile` (Go, Maven/Temurin, Node, Caddy) |
 | `docker-compose` | `/deploy` | `postgres:17-alpine` w `deploy/compose.yaml` |
 | `gomod` | `/agent` | moduły Go agenta |
 | `github-actions` | `/` | wersje akcji w workflowach |
@@ -364,7 +358,7 @@ git push origin v1.0.0
 ```
 
    Wydania nie twórz ręcznie w przeglądarce – zrobi to workflow *Release* (`gh release create` nie nadpisze istniejącego wydania).
-4. W zakładce *Actions* obserwuj *Release* (testy + wydanie) i *Images* (obrazy dla dwóch architektur, ok. 10–20 minut).
+4. W zakładce *Actions* obserwuj *Release* (testy + wydanie) i *Images* (obraz dla dwóch architektur, ok. 10–20 minut).
 5. Sprawdź wydanie w *Releases* i obrazy w *Packages*.
 6. Użytkownicy aktualizują się, uruchamiając ponownie instalator (przenosi `HOMELABUI_VERSION` na nowe wydanie), a administratorzy widzą w aplikacji powiadomienie o nowej wersji.
 

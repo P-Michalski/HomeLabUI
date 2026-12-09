@@ -2,7 +2,7 @@
 
 ## Quick install
 
-HomeLabUI runs as three containers: PostgreSQL, the backend, and Caddy, which serves the app over HTTPS and forwards the API to the backend. `deploy/compose.yaml` describes them; two scripts set them up. **The full guide (in Polish) is [installation.md](installation.md)**: every option, HTTPS modes, updates, backups, secrets and troubleshooting.
+HomeLabUI runs as two containers: PostgreSQL and the app. The app is one image (the `Dockerfile` in the repository root) with the web app, the backend with the agent programs, and Caddy, which serves the app over HTTPS and forwards the API to the backend in the same container. `deploy/compose.yaml` describes them; two scripts set them up. **The full guide (in Polish) is [installation.md](installation.md)**: every option, HTTPS modes, updates, backups, secrets and troubleshooting.
 
 **On Proxmox VE**, in the shell of a node. This creates an unprivileged Debian 13 container (2 cores, 2 GB RAM, 10 GB disk, DHCP) with Docker inside and installs the app there:
 
@@ -24,16 +24,16 @@ The installer installs Docker when it is missing, writes `/opt/homelabui/.env` w
 | `HOMELABUI_TLS` | `internal` | `internal` uses Caddy's own certificate authority. An e-mail address gets a Let's Encrypt certificate instead, for a public domain. `off` serves plain HTTP on port 80 for your own reverse proxy that does HTTPS. |
 | `HOMELABUI_TRUSTED_PROXIES` | – | With `off`: the address of that reverse proxy, whose `X-Forwarded-*` headers are believed. |
 | `HOMELABUI_REF` | the newest release | The branch or tag to install. |
-| `HOMELABUI_SOURCE` | `0` | `1` builds the images from the source code on the host instead of downloading them. |
+| `HOMELABUI_SOURCE` | `0` | `1` builds the image from the source code on the host instead of downloading them. |
 | `HOMELABUI_DIR` | `/opt/homelabui` | The installation folder. |
 
 **First sign-in.** Every installation starts with the same administrator: login `Admin`, password `Zaq12wsxcde3!` (e-mail `admin@homelabui.local`). The first sign-in must replace the login, e-mail and password; until then the server answers every other request of that account with 403 `CREDENTIALS_CHANGE_REQUIRED`.
 
-**With Docker Compose by hand:** copy `deploy/compose.yaml` and `deploy/.env.example` as `.env`, fill in the secrets (the file says how to generate them) and the addresses, then run `docker compose up -d`. From a checkout of the repository, `docker compose up -d --build` in `deploy/` builds the images instead.
+**With Docker Compose by hand:** copy `deploy/compose.yaml` and `deploy/.env.example` as `.env`, fill in the secrets (the file says how to generate them) and the addresses, then run `docker compose up -d`. From a checkout of the repository, `docker compose up -d --build` in `deploy/` builds the image instead.
 
 ### Images
 
-GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/homelabui-backend` and `ghcr.io/p-michalski/homelabui-web` for amd64 and arm64: `edge` from `main`, and `1.2.3`, `1.2`, `1` and `latest` from a `v1.2.3` tag. Set `HOMELABUI_VERSION` in `.env` to stay on a release.
+GitHub Actions (`.github/workflows/images.yml`) builds `ghcr.io/p-michalski/homelabui` for amd64 and arm64: `edge` from `main`, and `1.2.3`, `1.2`, `1` and `latest` from a `v1.2.3` tag. Set `HOMELABUI_VERSION` in `.env` to stay on a release, and `HOMELABUI_IMAGE` to run an image from another registry or your own build.
 
 ### Certificate and passkeys
 
@@ -44,7 +44,7 @@ The same trusted certificate is what phones need to install HomeLabUI as an app 
 ### Changing settings, logs and backups
 
 - Settings: edit `/opt/homelabui/.env`, then run `docker compose up -d` in `/opt/homelabui`.
-- Logs: `docker compose logs -f backend`.
+- Logs: `docker compose logs -f app`.
 - `ENCRYPTION_KEY` in `.env` decrypts the stored passwords of integrations. Keep a copy of `.env` outside the host.
 - A database backup: `docker compose exec -T db pg_dump -U homelabui -d homelabdb -Fc > homelabui.dump`. The configuration backup on the **Backup** page moves boards and integrations between instances.
 
@@ -55,7 +55,7 @@ The frontend calls the API at `/api` on its own address. In development, `ng ser
 - `/` serves the built frontend (`frontend/dist/frontend/browser`), falling back to `index.html` for app routes.
 - `/api/` goes to the backend.
 
-Example for nginx (the Docker image does the same with Caddy, see `frontend/Caddyfile`):
+Example for nginx (the Docker image does the same with Caddy, see `docker/Caddyfile`):
 
 ```nginx
 server {

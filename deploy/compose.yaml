@@ -1,8 +1,8 @@
-# HomeLabUI on one host: database, backend, and Caddy serving the app over HTTPS.
+# HomeLabUI on one host: the database and the app (web app, API and Caddy serving it over HTTPS, in one image).
 # Settings and secrets are in .env next to this file (deploy/install.sh writes it; see .env.example).
 #
-#   docker compose up -d            uses the published images
-#   docker compose up -d --build    builds them from this checkout instead
+#   docker compose up -d            uses the published image
+#   docker compose up -d --build    builds the app image from this checkout instead
 name: homelabui
 
 x-logging: &logging
@@ -29,11 +29,12 @@ services:
       retries: 10
     logging: *logging
 
-  backend:
-    image: ${HOMELABUI_IMAGE_PREFIX:-ghcr.io/p-michalski/homelabui}-backend:${HOMELABUI_VERSION:-latest}
+  app:
+    # One image with everything: the web app, the API with the agent programs, and Caddy (HTTPS).
+    # HOMELABUI_IMAGE swaps it for your own build or registry.
+    image: ${HOMELABUI_IMAGE:-ghcr.io/p-michalski/homelabui}:${HOMELABUI_VERSION:-latest}
     build:
       context: ${HOMELABUI_SRC:-..}
-      dockerfile: backend/Dockerfile
       args:
         AGENT_VERSION: ${HOMELABUI_AGENT_VERSION:-dev}
         APP_VERSION: ${HOMELABUI_APP_VERSION:-dev}
@@ -53,27 +54,13 @@ services:
       # Automations "at 07:00" run in this time zone.
       TZ: ${TZ:-UTC}
       HOMELAB_AUTOMATIONS_ZONE: ${TZ:-UTC}
-      # Agents get Caddy's root certificate from here, so they can trust HomeLabUI's own certificate.
-      AGENT_CA: ${AGENT_CA-http://web:8081/ca.crt}
-    # The backend is reached only through Caddy; no port is published.
-    expose:
-      - "8080"
-    logging: *logging
-
-  web:
-    image: ${HOMELABUI_IMAGE_PREFIX:-ghcr.io/p-michalski/homelabui}-web:${HOMELABUI_VERSION:-latest}
-    build: ${HOMELABUI_SRC:-..}/frontend
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-    environment:
       HOMELABUI_SITE: ${HOMELABUI_SITE:-localhost}
       # internal (Caddy's own authority), an e-mail address (Let's Encrypt), or off (HTTP behind your own proxy)
       HOMELABUI_TLS: ${HOMELABUI_TLS:-internal}
       HOMELABUI_DEFAULT_SNI: ${HOMELABUI_DEFAULT_SNI:-localhost}
       # Your own reverse proxy in front (with HOMELABUI_TLS=off): addresses or networks, comma-separated.
       HOMELABUI_TRUSTED_PROXIES: ${HOMELABUI_TRUSTED_PROXIES:-}
+    # Only Caddy's ports are published; the API listens inside the container.
     ports:
       - "${HOMELABUI_BIND:-0.0.0.0}:${HOMELABUI_HTTP_PORT:-80}:80"
       - "${HOMELABUI_BIND:-0.0.0.0}:${HOMELABUI_HTTPS_PORT:-443}:443"
