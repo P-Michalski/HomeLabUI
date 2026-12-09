@@ -6,7 +6,7 @@ import {ButtonModule} from 'primeng/button';
 import {UserProfileComponent} from '../user-profile/user-profile.component';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {PopoverModule} from 'primeng/popover';
-import {AvatarModule} from 'primeng/avatar';
+import {UserAvatarComponent} from '../user-avatar/user-avatar.component';
 import {DividerModule} from 'primeng/divider';
 import {HapticsService} from '../../../core/services/haptics.service';
 import {HapticDirective} from '../../directives/haptic.directive';
@@ -22,7 +22,7 @@ import {PwaService} from '../../../core/services/pwa/pwa.service';
     PopoverModule,
     DialogModule,
     ButtonModule,
-    AvatarModule,
+    UserAvatarComponent,
     DividerModule,
     UserProfileComponent,
     HapticDirective
@@ -56,7 +56,6 @@ export class UserMenuComponent {
   });
 
   settingsVisible = signal(false);
-  activeTab = signal<'PROFILE' | 'SECURITY'>('PROFILE');
   isMenuOpen = signal(false);
 
   toggleMenu(event: Event, popover: any) {
@@ -74,11 +73,6 @@ export class UserMenuComponent {
     this.isMenuOpen.set(false);
     popover.hide();
     this.router.navigate(['/options']);
-  }
-
-  openSecurityPage() {
-    this.settingsVisible.set(false);
-    this.router.navigate(['/security']);
   }
 
   private tour = inject(TourService);

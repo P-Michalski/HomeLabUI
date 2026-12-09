@@ -1,6 +1,7 @@
 export default {
   BTN_PASSKEY: "Sign in with a passkey",
   ERR_PASSKEY: "That passkey did not work. Use another one or sign in with your password.",
+  BTN_SECURITY_KEY: "Sign in with a security key (YubiKey)",
   HEADER: 'Sign in',
   LOGIN_LABEL: 'Login',
   PASSWORD_LABEL: 'Password',

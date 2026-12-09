@@ -116,7 +116,7 @@ public class UserService {
                                      String description, String locale) {
         if (firstName != null) user.setFirstName(firstName);
         if (lastName != null) user.setLastName(lastName);
-        if (avatarUrl != null) user.setAvatarUrl(avatarUrl);
+        if (avatarUrl != null) user.setAvatarUrl(avatarUrl.isBlank() ? null : avatarUrl.trim());
         if (description != null) user.setDescription(description);
         if (locale != null) user.setLocale(locale);
     }

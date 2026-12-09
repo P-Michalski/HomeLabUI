@@ -1,6 +1,7 @@
 export default {
   BTN_PASSKEY: "Iniciar sessão com uma chave de acesso",
   ERR_PASSKEY: "Essa chave de acesso não funcionou. Use outra ou inicie sessão com a palavra-passe.",
+  BTN_SECURITY_KEY: "Iniciar sessão com uma chave de segurança (YubiKey)",
   HEADER: "Iniciar sessão",
   LOGIN_LABEL: "Utilizador",
   PASSWORD_LABEL: "Palavra-passe",

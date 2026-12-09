@@ -39,7 +39,7 @@ Images are published for `amd64` and `arm64` with build provenance attestations:
 ## Accounts and e-mail
 
 - Accounts are created only by an administrator (**Users** page) or with a one-time invitation link an administrator makes. There is no open sign-up.
-- Sign-in: login and password, optional two-step login (TOTP) or passkeys.
+- Sign-in: login and password, optional two-step login (TOTP), passkeys or a hardware security key such as a YubiKey.
 - An administrator configures the SMTP server in the app (**Notifications > E-mail server**). Without it, the app shows set-up and reset links for the administrator to pass on.
 
 ## Documentation

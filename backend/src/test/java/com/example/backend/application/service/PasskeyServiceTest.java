@@ -128,6 +128,23 @@ class PasskeyServiceTest {
     }
 
     @Test
+    void asksForAHardwareSecurityKeyAndRemembersItIsOne() {
+        CreationOptions options = service.registrationOptions(ada, true);
+
+        assertEquals("cross-platform", options.authenticatorSelection().authenticatorAttachment());
+        assertEquals("required", options.authenticatorSelection().residentKey());
+        assertEquals(List.of("security-key"), options.hints());
+
+        PasskeyInfo added = service.register(ada, "YubiKey", create(options));
+        assertTrue(added.securityKey());
+        assertTrue(stored.get(0).isSecurityKey());
+        // An ordinary passkey is not marked as a security key and does not restrict the authenticator.
+        CreationOptions plain = service.registrationOptions(ada);
+        assertEquals(null, plain.authenticatorSelection().authenticatorAttachment());
+        assertEquals(List.of(), plain.hints());
+    }
+
+    @Test
     void signsInTheOwnerAndCountsSignatures() {
         addPasskey("Laptop");
         LoginOptions options = service.loginOptions();

@@ -1,6 +1,7 @@
 export default {
   BTN_PASSKEY: "Mit einem Passkey anmelden",
   ERR_PASSKEY: "Dieser Passkey hat nicht funktioniert. Verwende einen anderen oder melde dich mit deinem Passwort an.",
+  BTN_SECURITY_KEY: "Mit Sicherheitsschlüssel anmelden (YubiKey)",
   HEADER: "Anmelden",
   LOGIN_LABEL: "Login",
   PASSWORD_LABEL: "Passwort",

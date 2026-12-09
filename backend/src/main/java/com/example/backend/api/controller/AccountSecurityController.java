@@ -73,10 +73,10 @@ public class AccountSecurityController {
         return passkeyService.list(currentUser().getId());
     }
 
-    /** Starts adding a passkey: the options for navigator.credentials.create. */
+    /** Starts adding a passkey or a security key (YubiKey): the options for navigator.credentials.create. */
     @PostMapping("/passkeys/options")
-    public PasskeyDtos.CreationOptions passkeyOptions() {
-        return passkeyService.registrationOptions(currentUser());
+    public PasskeyDtos.CreationOptions passkeyOptions(@RequestBody(required = false) PasskeyDtos.OptionsRequest request) {
+        return passkeyService.registrationOptions(currentUser(), request != null && Boolean.TRUE.equals(request.securityKey()));
     }
 
     @PostMapping("/passkeys")

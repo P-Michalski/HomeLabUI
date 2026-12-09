@@ -56,6 +56,7 @@ export class LoginComponent implements OnInit {
   /** Passkeys need a browser that supports them and a secure address (HTTPS or localhost). */
   public passkeySupported = this.passkeys.supported();
   public passkeyLoading = signal(false);
+  public securityKeyLoading = signal(false);
 
   public currentStep = signal<LoginStep>('LOGIN');
   public isLoading = signal(false);
@@ -150,17 +151,19 @@ export class LoginComponent implements OnInit {
     this.router.navigate([user?.credentialsChangeRequired ? '/setup-account' : user?.twoStepSetupRequired ? '/security' : '/dashboard']);
   }
 
-  public signInWithPasskey() {
-    this.passkeyLoading.set(true);
+  /** Signs in with a passkey, or with securityKey with a hardware key such as a YubiKey. */
+  public signInWithPasskey(securityKey = false) {
+    const loading = securityKey ? this.securityKeyLoading : this.passkeyLoading;
+    loading.set(true);
     this.errorMessage.set(null);
-    this.passkeys.signIn().subscribe({
+    this.passkeys.signIn(securityKey).subscribe({
       next: () => {
-        this.passkeyLoading.set(false);
+        loading.set(false);
         this.haptics.success();
         this.afterSignIn();
       },
       error: error => {
-        this.passkeyLoading.set(false);
+        loading.set(false);
         if (passkeyCancelled(error)) return;
         this.haptics.error();
         this.errorMessage.set(error?.status === 429 ? 'COMMON.ERRORS.GENERIC_ERROR' : 'AUTH.LOGIN.ERR_PASSKEY');

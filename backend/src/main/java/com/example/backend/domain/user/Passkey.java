@@ -49,6 +49,10 @@ public class Passkey {
     @Column(name = "backup_state")
     private Boolean backupState;
 
+    /** Added as a hardware security key (a YubiKey or similar on USB or NFC). */
+    @Column(name = "security_key", nullable = false)
+    private boolean securityKey;
+
     @Column(nullable = false, length = 60)
     private String name;
 

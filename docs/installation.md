@@ -49,7 +49,7 @@ Najważniejsze cechy:
 - **Każda instalacja ma własne sekrety**: hasło do bazy, klucz podpisu tokenów i klucz szyfrowania. Generuje je instalator. Ten sam plik `.env` zasila kontener bazy i backend, więc baza od razu powstaje z wygenerowanym hasłem.
 - **Pierwszy administrator jest taki sam wszędzie** (`Admin` / `Zaq12wsxcde3!`). Przy pierwszym logowaniu aplikacja wymusza ustawienie własnego loginu, e-maila i hasła – do tego czasu konto nie może nic innego.
 - **Konta zakłada wyłącznie administrator** (strona *Użytkownicy*) albo osoba z jednorazowym linkiem zaproszenia od administratora. Samodzielnej rejestracji nie ma.
-- **Logowanie** odbywa się loginem i hasłem (+ opcjonalnie kod z aplikacji TOTP) albo kluczem dostępu (passkey). Logowania przez GitHub i Google nie ma.
+- **Logowanie** odbywa się loginem i hasłem (+ opcjonalnie kod z aplikacji TOTP) albo kluczem dostępu (passkey), także sprzętowym kluczem bezpieczeństwa, np. YubiKey (dodawanym na stronie **Bezpieczeństwo**). Logowania przez GitHub i Google nie ma.
 - **Serwer poczty ustawia się w aplikacji**, a nie w zmiennych środowiskowych ([rozdział 9](#9-serwer-poczty-smtp)).
 
 ## 2. Wymagania

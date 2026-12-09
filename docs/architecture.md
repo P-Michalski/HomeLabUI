@@ -175,7 +175,7 @@ sequenceDiagram
 
 Sign-in with GitHub or Google was removed: every account signs in with its login and password (plus two-step login) or a passkey. The built-in administrator created on the first start (login `Admin`) must replace its documented credentials at the first sign-in; until then the JWT filter answers every other request with 403 `CREDENTIALS_CHANGE_REQUIRED`.
 
-A passkey sign-in skips the password and the code: `POST /api/auth/passkey/options` returns a one-time challenge, the browser has the authenticator sign it after checking the user (fingerprint, face or PIN), and `POST /api/auth/passkey/login` checks the signature, origin, relying party, user verification and signature counter (`PasskeyService`, webauthn4j) before opening a session the same way.
+A passkey sign-in skips the password and the code: `POST /api/auth/passkey/options` returns a one-time challenge, the browser has the authenticator sign it after checking the user (fingerprint, face or PIN), and `POST /api/auth/passkey/login` checks the signature, origin, relying party, user verification and signature counter (`PasskeyService`, webauthn4j) before opening a session the same way. A hardware security key (YubiKey) is a passkey registered with `authenticatorAttachment: cross-platform` and the `security-key` hint (`POST /api/users/me/passkeys/options` with `{"securityKey": true}`); it is stored with `security_key = true` and signs in through the same endpoints.
 
 ## 4. Data model (main tables)
 

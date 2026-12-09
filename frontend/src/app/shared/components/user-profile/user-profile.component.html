@@ -1,5 +1,41 @@
 <h2 class="text-xl font-bold mb-4">{{ 'APP.PROFILE.HEADING' | translate }}</h2>
 <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="flex flex-col gap-4">
+  <!-- The account's picture: one of the app's icons, or the initials. Saved with "Save changes". -->
+  <fieldset class="avatar-field m-0 flex flex-col gap-3 border-0 p-0">
+    <legend class="mb-2 p-0 text-sm font-semibold">{{ 'APP.PROFILE.AVATAR' | translate }}</legend>
+    <div class="flex items-center gap-3">
+      <app-user-avatar [avatarUrl]="avatarUrl()" [initials]="initials()" [size]="4" data-testid="avatar-current"></app-user-avatar>
+      <div class="min-w-0 flex-1 text-sm text-color-secondary">
+        {{ 'APP.PROFILE.AVATAR_HINT' | translate }}
+        @if (avatarChanged()) {
+          <span class="mt-1 block font-semibold text-primary">{{ 'APP.PROFILE.AVATAR_UNSAVED' | translate }}</span>
+        }
+      </div>
+    </div>
+    @for (group of avatarGroups; track group.id) {
+      <div class="flex flex-col gap-1.5">
+        <span class="text-xs font-semibold uppercase tracking-wide text-color-secondary">{{ 'APP.PROFILE.AVATAR_GROUPS.' + group.id | translate }}</span>
+        <div class="avatar-grid" role="radiogroup" [attr.aria-label]="'APP.PROFILE.AVATAR_GROUPS.' + group.id | translate"
+             [attr.data-testid]="'avatar-group-' + group.id">
+          @if (group.id === 'other') {
+            <button type="button" role="radio" class="avatar-option" [class.avatar-option--active]="!avatarUrl()"
+                    [attr.aria-checked]="!avatarUrl()" [title]="'APP.PROFILE.AVATAR_INITIALS' | translate"
+                    [attr.aria-label]="'APP.PROFILE.AVATAR_INITIALS' | translate" (click)="pickAvatar(null)">
+              <app-user-avatar [initials]="initials()" [size]="2.6"></app-user-avatar>
+            </button>
+          }
+          @for (preset of group.presets; track preset.url) {
+            <button type="button" role="radio" class="avatar-option" [class.avatar-option--active]="avatarUrl() === preset.url"
+                    [attr.aria-checked]="avatarUrl() === preset.url" [title]="preset.name" [attr.aria-label]="preset.name"
+                    (click)="pickAvatar(preset.url)">
+              <app-user-avatar [avatarUrl]="preset.url" [size]="2.6"></app-user-avatar>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </fieldset>
+
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div class="flex flex-col gap-2">
       <label for="firstName" class="font-semibold text-sm">{{ 'APP.PROFILE.FIRST_NAME' | translate }}</label>

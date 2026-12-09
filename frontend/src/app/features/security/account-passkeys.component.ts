@@ -1,4 +1,4 @@
-import {Component, computed, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, inject, input, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ButtonModule} from 'primeng/button';
@@ -10,20 +10,24 @@ import {LanguageService} from '../../core/services/language.service';
 import {localeFor} from '../../core/i18n/widget-text';
 import {describeUserAgent} from '../../core/services/security/account-security.service';
 
-/** The passkeys of the signed-in account: adding one, renaming and removing them. */
+/**
+ * The passkeys of the signed-in account: adding one, renaming and removing them. With securityKeys it shows only
+ * hardware security keys (YubiKey and the like) and adds new ones as such; without, every other passkey.
+ */
 @Component({
   selector: 'app-account-passkeys',
   standalone: true,
   imports: [TranslatePipe, ButtonModule, InputTextModule, FormsModule],
   template: `
-    <section class="rounded-lg border border-gray-200 bg-white p-4 md:p-6" aria-labelledby="passkeys-heading">
+    <section [class]="embedded() ? '' : 'rounded-lg border border-gray-200 bg-white p-4 md:p-6'" [attr.aria-labelledby]="headingId()"
+             [attr.data-testid]="securityKeys() ? 'security-keys-section' : 'passkeys-section'">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0 flex-1">
-          <h2 id="passkeys-heading" class="m-0 text-xl font-bold">{{ 'APP.SECURITY.PASSKEYS_HEADING' | translate }}</h2>
-          <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.SECURITY.PASSKEYS_INTRO' | translate }}</p>
+          <h2 [id]="headingId()" class="m-0 text-xl font-bold">{{ text('HEADING') | translate }}</h2>
+          <p class="m-0 mt-1 text-sm text-color-secondary">{{ text('INTRO') | translate }}</p>
         </div>
         @if (supported && !adding()) {
-          <p-button [label]="'APP.SECURITY.PASSKEY_ADD' | translate" icon="pi pi-plus" size="small" (onClick)="startAdding()"/>
+          <p-button [label]="text('ADD') | translate" [icon]="securityKeys() ? 'pi pi-lock' : 'pi pi-plus'" size="small" (onClick)="startAdding()"/>
         }
       </div>
 
@@ -32,20 +36,27 @@ import {describeUserAgent} from '../../core/services/security/account-security.s
       }
 
       @if (adding()) {
+        @if (securityKeys()) {
+          <ol class="m-0 mb-3 flex flex-col gap-1 rounded-lg border border-blue-200 bg-blue-50 py-3 pl-8 pr-3 text-sm text-blue-900">
+            <li>{{ 'APP.SECURITY.KEY_STEP_NAME' | translate }}</li>
+            <li>{{ 'APP.SECURITY.KEY_STEP_INSERT' | translate }}</li>
+            <li>{{ 'APP.SECURITY.KEY_STEP_PIN' | translate }}</li>
+          </ol>
+        }
         <form class="mb-3 flex flex-wrap items-end gap-2 rounded-lg border border-surface-200 p-3" (ngSubmit)="add()">
           <label class="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
             {{ 'APP.SECURITY.PASSKEY_NAME' | translate }}
             <input pInputText name="name" [(ngModel)]="newName" maxlength="60" required class="w-full"/>
           </label>
           <p-button [label]="'APP.COMMON.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="adding.set(false)"/>
-          <p-button type="submit" [label]="'APP.SECURITY.PASSKEY_CREATE' | translate" icon="pi pi-key" [disabled]="!newName.trim()" [loading]="busy() === 'add'"/>
+          <p-button type="submit" [label]="text('CREATE') | translate" icon="pi pi-key" [disabled]="!newName.trim()" [loading]="busy() === 'add'"/>
         </form>
       }
 
-      <ul class="m-0 flex list-none flex-col divide-y divide-gray-100 p-0" data-testid="passkeys">
-        @for (passkey of passkeys(); track passkey.id) {
+      <ul class="m-0 flex list-none flex-col divide-y divide-gray-100 p-0" [attr.data-testid]="securityKeys() ? 'security-keys' : 'passkeys'">
+        @for (passkey of shown(); track passkey.id) {
           <li class="flex flex-wrap items-center gap-3 py-3">
-            <i class="pi pi-key text-xl text-gray-500" aria-hidden="true"></i>
+            <i class="pi text-xl text-gray-500" [class]="securityKeys() ? 'pi-lock' : 'pi-key'" aria-hidden="true"></i>
             <div class="min-w-0 flex-1">
               @if (renaming() === passkey.id) {
                 <form class="flex flex-wrap items-center gap-2" (ngSubmit)="rename(passkey)">
@@ -57,6 +68,9 @@ import {describeUserAgent} from '../../core/services/security/account-security.s
               } @else {
                 <div class="flex flex-wrap items-center gap-2 font-semibold">
                   {{ passkey.name }}
+                  @for (transport of keyTransports(passkey); track transport) {
+                    <span class="rounded bg-surface-100 px-2 py-0.5 text-xs font-semibold uppercase text-color-secondary">{{ transport }}</span>
+                  }
                   @if (passkey.synced) {
                     <span class="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">{{ 'APP.SECURITY.PASSKEY_SYNCED' | translate }}</span>
                   }
@@ -75,7 +89,7 @@ import {describeUserAgent} from '../../core/services/security/account-security.s
             }
           </li>
         } @empty {
-          <li class="py-3 text-sm text-color-secondary">{{ 'APP.SECURITY.NO_PASSKEYS' | translate }}</li>
+          <li class="py-3 text-sm text-color-secondary">{{ text('NONE') | translate }}</li>
         }
       </ul>
       @if (error()) {
@@ -85,6 +99,11 @@ import {describeUserAgent} from '../../core/services/security/account-security.s
   `,
 })
 export class AccountPasskeysComponent implements OnInit {
+  /** Hardware security keys (YubiKey) instead of the other passkeys. */
+  securityKeys = input(false);
+  /** Inside another card, without a frame of its own. */
+  embedded = input(false);
+
   private service = inject(PasskeyService);
   private auth = inject(AuthService);
   private messages = inject(MessageService);
@@ -93,6 +112,8 @@ export class AccountPasskeysComponent implements OnInit {
 
   supported = this.service.supported();
   passkeys = signal<PasskeyInfo[]>([]);
+  shown = computed(() => this.passkeys().filter(passkey => !!passkey.securityKey === this.securityKeys()));
+  headingId = computed(() => this.securityKeys() ? 'security-keys-heading' : 'passkeys-heading');
   adding = signal(false);
   renaming = signal<string | null>(null);
   busy = signal<string | null>(null);
@@ -113,6 +134,18 @@ export class AccountPasskeysComponent implements OnInit {
     return this.translate.instant(key, params);
   }
 
+  /** The translation key of a text, which differs for security keys. */
+  text(part: 'HEADING' | 'INTRO' | 'ADD' | 'CREATE' | 'NONE' | 'ADDED_TOAST' | 'EXISTS'): string {
+    const passkeyKeys = {HEADING: 'PASSKEYS_HEADING', INTRO: 'PASSKEYS_INTRO', ADD: 'PASSKEY_ADD', CREATE: 'PASSKEY_CREATE',
+      NONE: 'NO_PASSKEYS', ADDED_TOAST: 'PASSKEY_ADDED_TOAST', EXISTS: 'PASSKEY_EXISTS'};
+    return `APP.SECURITY.${this.securityKeys() ? 'KEYS_' + part : passkeyKeys[part]}`;
+  }
+
+  /** How a security key connects, such as USB or NFC. */
+  keyTransports(passkey: PasskeyInfo): string[] {
+    return this.securityKeys() ? passkey.transports.filter(transport => ['usb', 'nfc', 'ble'].includes(transport)) : [];
+  }
+
   day(iso: string): string {
     return new Date(iso).toLocaleDateString(this.locale(), {day: 'numeric', month: 'short', year: 'numeric'});
   }
@@ -120,7 +153,9 @@ export class AccountPasskeysComponent implements OnInit {
   /** Suggests the device's name, such as "Chrome · Windows", which the person can change. */
   startAdding() {
     const {browser, system} = describeUserAgent(navigator.userAgent);
-    this.newName = (system ? `${browser} · ${system}` : browser).slice(0, 60);
+    this.newName = this.securityKeys()
+      ? `YubiKey ${this.shown().length + 1}`
+      : (system ? `${browser} · ${system}` : browser).slice(0, 60);
     this.error.set(null);
     this.adding.set(true);
   }
@@ -129,11 +164,11 @@ export class AccountPasskeysComponent implements OnInit {
     if (!this.newName.trim()) return;
     this.busy.set('add');
     this.error.set(null);
-    this.service.add(this.newName.trim()).subscribe({
+    this.service.add(this.newName.trim(), this.securityKeys()).subscribe({
       next: () => {
         this.busy.set(null);
         this.adding.set(false);
-        this.messages.add({severity: 'success', summary: this.t('APP.SECURITY.PASSKEY_ADDED_TOAST')});
+        this.messages.add({severity: 'success', summary: this.t(this.text('ADDED_TOAST'))});
         this.load();
         this.auth.fetchCurrentUser().subscribe();
       },
@@ -141,7 +176,7 @@ export class AccountPasskeysComponent implements OnInit {
         this.busy.set(null);
         if (passkeyCancelled(error)) return;
         this.error.set(error?.error?.message ?? (error instanceof DOMException && error.name === 'InvalidStateError'
-          ? this.t('APP.SECURITY.PASSKEY_EXISTS') : this.t('APP.SECURITY.PASSKEY_FAILED')));
+          ? this.t(this.text('EXISTS')) : this.t('APP.SECURITY.PASSKEY_FAILED')));
       }
     });
   }

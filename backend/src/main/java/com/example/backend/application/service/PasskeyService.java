@@ -60,7 +60,8 @@ public class PasskeyService {
     private static final List<COSEAlgorithmIdentifier> ALGORITHMS = List.of(
             COSEAlgorithmIdentifier.ES256, COSEAlgorithmIdentifier.EdDSA, COSEAlgorithmIdentifier.RS256);
 
-    private record Pending(byte[] challenge, UUID userId, Instant expiresAt) {
+    /** A challenge waiting for its answer; securityKey when it is for adding a hardware security key. */
+    private record Pending(byte[] challenge, UUID userId, Instant expiresAt, boolean securityKey) {
     }
 
     private final PasskeyRepository passkeys;
@@ -110,10 +111,19 @@ public class PasskeyService {
     // Adding a passkey
 
     public CreationOptions registrationOptions(User user) {
+        return registrationOptions(user, false);
+    }
+
+    /**
+     * The options for adding a passkey. With securityKey the browser asks for a roaming authenticator, such as a
+     * YubiKey on USB or NFC, instead of the device's own (Windows Hello, Touch ID) or a password manager. The key
+     * keeps the credential on itself and is unlocked with its PIN, so it signs in on its own, like any passkey.
+     */
+    public CreationOptions registrationOptions(User user, boolean securityKey) {
         if (passkeys.countByUserId(user.getId()) >= MAX_PASSKEYS) {
             throw new IllegalStateException("An account can have at most " + MAX_PASSKEYS + " passkeys.");
         }
-        byte[] challenge = newChallenge("register:" + user.getId(), user.getId());
+        byte[] challenge = newChallenge("register:" + user.getId(), user.getId(), securityKey);
         List<CredentialDescriptor> existing = passkeys.findByUserIdOrderByCreatedAtAsc(user.getId()).stream()
                 .map(passkey -> new CredentialDescriptor("public-key", passkey.getCredentialId(), transports(passkey)))
                 .toList();
@@ -121,7 +131,9 @@ public class PasskeyService {
         return new CreationOptions(B64.encodeToString(challenge), new RelyingParty(rpId, rpName),
                 new UserEntity(B64.encodeToString(userHandle(user.getId())), user.getUsername(), displayName.isBlank() ? user.getUsername() : displayName),
                 ALGORITHMS.stream().map(alg -> new CredentialParameter("public-key", alg.getValue())).toList(),
-                TIMEOUT_MILLIS, "none", new AuthenticatorSelection("required", true, "required"), existing);
+                TIMEOUT_MILLIS, "none",
+                new AuthenticatorSelection("required", true, "required", securityKey ? "cross-platform" : null), existing,
+                securityKey ? List.of("security-key") : List.of());
     }
 
     @Transactional
@@ -152,6 +164,7 @@ public class PasskeyService {
                 .signCount(authenticatorData.getSignCount())
                 .transports(transports.stream().map(AuthenticatorTransport::getValue).sorted().collect(Collectors.joining(",")))
                 .uvInitialized(authenticatorData.isFlagUV())
+                .securityKey(pending.securityKey())
                 .backupEligible(authenticatorData.isFlagBE())
                 .backupState(authenticatorData.isFlagBS())
                 .name(name.trim())
@@ -165,7 +178,7 @@ public class PasskeyService {
 
     public LoginOptions loginOptions() {
         String challengeId = B64.encodeToString(randomBytes(18));
-        byte[] challenge = newChallenge("login:" + challengeId, null);
+        byte[] challenge = newChallenge("login:" + challengeId, null, false);
         return new LoginOptions(challengeId, new RequestOptions(B64.encodeToString(challenge), rpId, TIMEOUT_MILLIS, "required"));
     }
 
@@ -247,11 +260,11 @@ public class PasskeyService {
         return ServerProperty.builder().origins(origins).rpId(rpId).challenge(new DefaultChallenge(challenge)).build();
     }
 
-    private byte[] newChallenge(String key, UUID userId) {
+    private byte[] newChallenge(String key, UUID userId, boolean securityKey) {
         Instant now = clock.instant();
         challenges.values().removeIf(pending -> pending.expiresAt().isBefore(now));
         byte[] challenge = randomBytes(32);
-        challenges.put(key, new Pending(challenge, userId, now.plus(CHALLENGE_LIFETIME)));
+        challenges.put(key, new Pending(challenge, userId, now.plus(CHALLENGE_LIFETIME), securityKey));
         return challenge;
     }
 
@@ -282,7 +295,7 @@ public class PasskeyService {
 
     private static PasskeyInfo info(Passkey passkey) {
         return new PasskeyInfo(passkey.getId(), passkey.getName(), passkey.getCreatedAt(), passkey.getLastUsedAt(),
-                passkey.getBackupState(), transports(passkey));
+                passkey.getBackupState(), transports(passkey), passkey.isSecurityKey());
     }
 
     private static String joinNonBlank(String... parts) {

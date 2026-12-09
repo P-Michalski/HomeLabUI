@@ -8,7 +8,7 @@ import {AccountSessionsComponent} from './account-sessions.component';
 import {AccountPasskeysComponent} from './account-passkeys.component';
 import {AuthService} from '../../core/services/auth/auth.service';
 
-/** Everything about keeping the account safe: password, two-step login, signed-in devices and recent events. */
+/** Everything about keeping the account safe: password, two-step login, security keys, passkeys, signed-in devices and recent events. */
 @Component({
   selector: 'app-security-page',
   standalone: true,
@@ -37,6 +37,9 @@ import {AuthService} from '../../core/services/auth/auth.service';
         }
         <section class="rounded-lg border border-gray-200 bg-white p-4 md:p-6">
           <app-user-security></app-user-security>
+          <hr class="my-8 border-surface-200 dark:border-surface-700"/>
+          <!-- Hardware security keys (YubiKey) next to the password: they sign in on their own, with the key's PIN. -->
+          <app-account-passkeys [securityKeys]="true" [embedded]="true"></app-account-passkeys>
         </section>
         <app-account-passkeys></app-account-passkeys>
         <app-account-sessions></app-account-sessions>

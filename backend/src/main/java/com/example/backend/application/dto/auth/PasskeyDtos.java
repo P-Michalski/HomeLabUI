@@ -29,13 +29,15 @@ public final class PasskeyDtos {
     public record CredentialDescriptor(String type, String id, List<String> transports) {
     }
 
-    public record AuthenticatorSelection(String residentKey, boolean requireResidentKey, String userVerification) {
+    /** authenticatorAttachment is "cross-platform" for a hardware security key, null for any authenticator. */
+    public record AuthenticatorSelection(String residentKey, boolean requireResidentKey, String userVerification,
+                                         String authenticatorAttachment) {
     }
 
     /** PublicKeyCredentialCreationOptions for adding a passkey. */
     public record CreationOptions(String challenge, RelyingParty rp, UserEntity user, List<CredentialParameter> pubKeyCredParams,
                                   long timeout, String attestation, AuthenticatorSelection authenticatorSelection,
-                                  List<CredentialDescriptor> excludeCredentials) {
+                                  List<CredentialDescriptor> excludeCredentials, List<String> hints) {
     }
 
     /** PublicKeyCredentialRequestOptions for signing in. No allowed credentials: the browser offers every passkey for the site. */
@@ -59,9 +61,14 @@ public final class PasskeyDtos {
     /**
      * A passkey as its owner sees it.
      *
-     * @param synced whether the passkey is backed up (for example in a password manager or a cloud keychain)
+     * @param synced      whether the passkey is backed up (for example in a password manager or a cloud keychain)
+     * @param securityKey whether it lives on a hardware security key, such as a YubiKey
      */
     public record PasskeyInfo(UUID id, String name, ZonedDateTime createdAt, ZonedDateTime lastUsedAt, Boolean synced,
-                              List<String> transports) {
+                              List<String> transports, boolean securityKey) {
+    }
+
+    /** What to add: a passkey of any kind, or one on a hardware security key. */
+    public record OptionsRequest(Boolean securityKey) {
     }
 }

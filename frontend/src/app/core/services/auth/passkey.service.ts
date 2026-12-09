@@ -13,6 +13,8 @@ export interface PasskeyInfo {
   /** Backed up, for example in a password manager or a cloud keychain. */
   synced: boolean | null;
   transports: string[];
+  /** On a hardware security key, such as a YubiKey. */
+  securityKey?: boolean;
 }
 
 /** The server's options: WebAuthn JSON with binary values as Base64URL. */
@@ -23,8 +25,10 @@ interface CreationOptionsJson {
   pubKeyCredParams: {type: 'public-key'; alg: number}[];
   timeout: number;
   attestation: AttestationConveyancePreference;
-  authenticatorSelection: AuthenticatorSelectionCriteria;
+  authenticatorSelection: AuthenticatorSelectionCriteria & {authenticatorAttachment?: AuthenticatorAttachment | null};
   excludeCredentials: {type: 'public-key'; id: string; transports: string[]}[];
+  /** "security-key" asks the browser to go straight to a USB or NFC key. */
+  hints?: string[];
 }
 
 interface LoginOptionsJson {
@@ -85,7 +89,12 @@ export class PasskeyService {
     return typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials && window.isSecureContext;
   }
 
-  signIn(): Observable<AuthResponse> {
+  /**
+   * Signs in with any passkey the browser offers. With securityKey the browser goes straight to asking for a
+   * hardware key (a YubiKey on USB or NFC) instead of showing the device's own passkeys first; browsers that do
+   * not know the hint show their usual prompt, which also offers a security key.
+   */
+  signIn(securityKey = false): Observable<AuthResponse> {
     return this.http.post<LoginOptionsJson>(`${this.authUrl}/options`, {}).pipe(
       switchMap(options => from(navigator.credentials.get({
         publicKey: {
@@ -93,7 +102,8 @@ export class PasskeyService {
           rpId: options.publicKey.rpId,
           timeout: options.publicKey.timeout,
           userVerification: options.publicKey.userVerification,
-        },
+          ...(securityKey ? {hints: ['security-key']} : {}),
+        } as PublicKeyCredentialRequestOptions,
       }) as Promise<PublicKeyCredential>).pipe(map(credential => ({options, credential})))),
       switchMap(({options, credential}) => this.http.post<AuthResponse>(`${this.authUrl}/login`,
         {challengeId: options.challengeId, credential: credentialToJson(credential)}, {withCredentials: true})),
@@ -108,8 +118,9 @@ export class PasskeyService {
     return this.http.get<PasskeyInfo[]>(this.mineUrl);
   }
 
-  add(name: string): Observable<PasskeyInfo> {
-    return this.http.post<CreationOptionsJson>(`${this.mineUrl}/options`, {}).pipe(
+  /** Adds a passkey, or with securityKey one on a hardware security key such as a YubiKey. */
+  add(name: string, securityKey = false): Observable<PasskeyInfo> {
+    return this.http.post<CreationOptionsJson>(`${this.mineUrl}/options`, {securityKey}).pipe(
       switchMap(options => from(navigator.credentials.create({
         publicKey: {
           challenge: fromBase64Url(options.challenge),
@@ -118,11 +129,12 @@ export class PasskeyService {
           pubKeyCredParams: options.pubKeyCredParams,
           timeout: options.timeout,
           attestation: options.attestation,
-          authenticatorSelection: options.authenticatorSelection,
+          authenticatorSelection: selection(options.authenticatorSelection),
           excludeCredentials: options.excludeCredentials.map(existing => ({
             type: existing.type, id: fromBase64Url(existing.id), transports: existing.transports as AuthenticatorTransport[],
           })),
-        },
+          ...(options.hints?.length ? {hints: options.hints} : {}),
+        } as PublicKeyCredentialCreationOptions,
       }) as Promise<PublicKeyCredential>)),
       switchMap(credential => this.http.post<PasskeyInfo>(this.mineUrl, {name, credential: credentialToJson(credential)})),
     );
@@ -135,6 +147,12 @@ export class PasskeyService {
   remove(id: string): Observable<void> {
     return this.http.delete<void>(`${this.mineUrl}/${id}`);
   }
+}
+
+/** The authenticator selection without an empty attachment, which the browser would reject as an unknown value. */
+function selection(criteria: CreationOptionsJson['authenticatorSelection']): AuthenticatorSelectionCriteria {
+  const {authenticatorAttachment, ...rest} = criteria;
+  return authenticatorAttachment ? {...rest, authenticatorAttachment} : rest;
 }
 
 /** True when the person closed the browser's passkey prompt or it timed out: nothing to report as an error. */

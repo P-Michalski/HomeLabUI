@@ -74,6 +74,9 @@
 
           <p-button [label]="('AUTH.LOGIN.BTN_PASSKEY' | translate)" icon="pi pi-key" [outlined]="true" haptic="selection"
                     [loading]="passkeyLoading()" styleClass="w-full" (onClick)="signInWithPasskey()"></p-button>
+          <p-button [label]="('AUTH.LOGIN.BTN_SECURITY_KEY' | translate)" icon="pi pi-lock" [outlined]="true" severity="secondary"
+                    haptic="selection" data-testid="login-security-key" [loading]="securityKeyLoading()" styleClass="w-full"
+                    (onClick)="signInWithPasskey(true)"></p-button>
         }
 
         @if (pwa.showInstall()) {
