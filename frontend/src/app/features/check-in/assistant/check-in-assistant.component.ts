@@ -1,5 +1,7 @@
 import {Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, signal, untracked, viewChild} from '@angular/core';
-import {Router} from '@angular/router';
+import {NavigationEnd, Router} from '@angular/router';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {filter, map} from 'rxjs';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {CheckInStore} from '../check-in.service';
 import {CompanionConfig, resolveDog} from '../dog/companion';
@@ -8,7 +10,7 @@ import {findStyle} from '../dog/styles';
 import {Action, celebrate, CLICK_REACTIONS, DogActor, happyHop, pet, sit, sitPose} from '../dog/dog-actor';
 import {EffectLayer} from '../dog/effects';
 import {clamp} from '../dog/geometry';
-import {TourService} from '../../../core/services/tour.service';
+import {STUDIO_HELP_STEPS, STUDIO_TOUR_STEPS, TourKind, TourService} from '../../../core/services/tour.service';
 import {LayoutService} from '../../../core/services/layout.service';
 import {LabIconComponent} from '../../../shared/components/lab-icon/lab-icon.component';
 
@@ -50,10 +52,19 @@ export class CheckInAssistantComponent {
   readonly hold = signal<{x: number; y: number; progress: number} | null>(null);
   /** Where the help opens (above the dog), while the dog waits for a question. */
   readonly panel = signal<{left: number; bottom: number} | null>(null);
+  private readonly url = toSignal(
+    this.router.events.pipe(filter(event => event instanceof NavigationEnd), map(event => event.urlAfterRedirects)),
+    {initialValue: this.router.url});
+  /** In Widget Studio the dog answers questions about the studio, from the studio's tutorial. */
+  readonly inStudio = computed(() => this.url().startsWith('/widget-builder'));
+  private readonly helpKind = computed<TourKind>(() => this.inStudio() ? 'studio' : 'app');
   readonly questions = computed(() => {
+    if (this.inStudio()) return STUDIO_HELP_STEPS;
     const ids = new Set(this.tour.steps().map(step => step.id));
     return HELP_STEPS.filter(id => ids.has(id));
   });
+  /** Where the questions' texts are: the app's help or the studio's. */
+  readonly questionPrefix = computed(() => this.inStudio() ? 'APP.STUDIO.HELP.Q.' : 'APP.CHECK_IN.ASSISTANT.Q.');
 
   private rig?: DogView;
   private actor?: DogActor;
@@ -307,14 +318,17 @@ export class CheckInAssistantComponent {
     this.panel.set(null);
     const actor = this.actor;
     if (!actor) return;
+    const kind = this.helpKind();
     if (id === 'TOUR') {
       this.helping = 'guiding';
       actor.faceViewer = false;
       actor.play(waitForCommand());
-      this.tour.start();
+      if (kind === 'studio') this.tour.startStudio();
+      else this.tour.start();
       return;
     }
-    const step = this.tour.steps().find(s => s.id === id);
+    const steps = kind === 'studio' ? STUDIO_TOUR_STEPS : this.tour.steps();
+    const step = steps.find(s => s.id === id);
     if (!step) return;
     this.helping = 'guiding';
     // Adding a widget is explained on a board.
@@ -325,7 +339,7 @@ export class CheckInAssistantComponent {
     const [lo, hi] = actor.walkRange();
     const x = rect && rect.width ? clamp(rect.left + rect.width / 2 - this.left, lo, hi) : actor.x;
     actor.faceViewer = false;
-    actor.play(runTo(x, () => this.tour.explain(id)), waitForCommand());
+    actor.play(runTo(x, () => this.tour.explain(id, kind)), waitForCommand());
   }
 }
 

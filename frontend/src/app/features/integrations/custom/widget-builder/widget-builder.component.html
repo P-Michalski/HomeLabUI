@@ -93,7 +93,7 @@
       <div class="studio-tabs studio-tabs--compact" role="tablist">
         @for (tab of [['presets', 'pi-box', 'APP.STUDIO.BLOCKS'], ['bundles', 'pi-clone', 'APP.STUDIO.PACKS'], ['data', 'pi-database', 'APP.STUDIO.TAB_SOURCE'], ['layers', 'pi-bars', 'APP.STUDIO.LAYERS'], ['library', 'pi-bookmark', 'APP.STUDIO.LIBRARY']]; track tab[0]) {
           <button type="button" role="tab" class="studio-tab" [class.studio-tab--on]="leftTab() === tab[0]" [attr.aria-selected]="leftTab() === tab[0]"
-                  (click)="leftTab.set($any(tab[0]))" [attr.data-tour]="tab[0] === 'data' ? 'studio-data-tab' : null" [attr.data-testid]="'left-tab-' + tab[0]"
+                  (click)="leftTab.set($any(tab[0]))" [attr.data-tour]="tab[0] === 'data' ? 'studio-data-tab' : tab[0] === 'library' ? 'studio-library-tab' : null" [attr.data-testid]="'left-tab-' + tab[0]"
                   [pTooltip]="tab[2] | translate" tooltipPosition="bottom" [attr.aria-label]="tab[2] | translate">
             <i class="pi {{ tab[1] }}"></i><span class="studio-tab__text">{{ tab[2] | translate }}</span>
             @if (tab[0] === 'layers') {

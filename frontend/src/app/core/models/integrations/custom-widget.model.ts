@@ -443,10 +443,10 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
       payload: {enabled: true}
     },
     defaultStyle: {
-      backgroundColor: '#2563eb',
-      accentColor: '#2563eb',
-      textColor: '#ffffff',
-      borderColor: '#1d4ed8',
+      backgroundColor: 'var(--p-primary-color)',
+      accentColor: 'var(--p-primary-color)',
+      textColor: 'var(--p-primary-contrast-color)',
+      borderColor: 'transparent',
       borderWidth: '1px',
       borderStyle: 'solid',
       fontSize: '13px',
@@ -472,10 +472,10 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
       payload: {}
     },
     defaultStyle: {
-      backgroundColor: '#e11d48',
+      backgroundColor: '#fff1f2',
       accentColor: '#e11d48',
-      textColor: '#ffffff',
-      borderColor: '#be123c',
+      textColor: '#e11d48',
+      borderColor: '#fecdd3',
       borderWidth: '1px',
       borderStyle: 'solid',
       fontSize: '13px',
@@ -501,10 +501,10 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
       payload: {whitelist: false}
     },
     defaultStyle: {
-      backgroundColor: '#059669',
+      backgroundColor: '#ecfdf5',
       accentColor: '#059669',
-      textColor: '#ffffff',
-      borderColor: '#047857',
+      textColor: '#047857',
+      borderColor: '#a7f3d0',
       borderWidth: '1px',
       borderStyle: 'solid',
       fontSize: '13px',
@@ -530,10 +530,10 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
       payload: {}
     },
     defaultStyle: {
-      backgroundColor: '#f8fafc',
-      accentColor: '#f8fafc',
+      backgroundColor: '#ffffff',
+      accentColor: '#64748b',
       textColor: '#334155',
-      borderColor: '#cbd5e1',
+      borderColor: '#e2e8f0',
       borderWidth: '1px',
       borderStyle: 'solid',
       fontSize: '12px',
@@ -547,7 +547,7 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
   {
     id: 'btn_cyber_dark',
     category: 'Buttons',
-    name: 'Cyber Neon Button',
+    name: 'Violet Button',
     type: 'BUTTON',
     defaultW: 4,
     defaultH: 3,
@@ -559,10 +559,10 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
       payload: {}
     },
     defaultStyle: {
-      backgroundColor: '#0f172a',
-      accentColor: '#0f172a',
-      textColor: '#38bdf8',
-      borderColor: '#0284c7',
+      backgroundColor: '#f5f3ff',
+      accentColor: '#8b5cf6',
+      textColor: '#7c3aed',
+      borderColor: '#ddd6fe',
       borderWidth: '1px',
       borderStyle: 'solid',
       fontSize: '12px',
@@ -653,16 +653,16 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
   {
     id: 'metric_kpi_dark',
     category: 'Metrics',
-    name: 'Dark Telemetry KPI',
+    name: 'Sky KPI Card',
     type: 'METRIC',
     defaultW: 6,
     defaultH: 4,
     defaultProps: {label: 'Avg Latency', bindPath: '$.avg_processing_time', unit: 'ms', icon: 'pi pi-bolt'},
     defaultStyle: {
-      backgroundColor: '#0f172a',
-      textColor: '#f8fafc',
-      accentColor: '#38bdf8',
-      borderColor: '#334155',
+      backgroundColor: '#f0f9ff',
+      textColor: '#0c4a6e',
+      accentColor: '#0ea5e9',
+      borderColor: '#bae6fd',
       borderWidth: '1px',
       borderStyle: 'solid',
       fontSize: '22px',
@@ -1317,7 +1317,7 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
     defaultH: 3,
     defaultProps: {label: 'Start scan', icon: 'pi pi-search', actionEndpoint: '/scan', actionMethod: 'GET', successText: 'Scan started'},
     defaultStyle: {
-      backgroundColor: '#0f766e', accentColor: '#0f766e', textColor: '#ffffff', borderStyle: 'none',
+      backgroundColor: '#f0fdfa', accentColor: '#0d9488', textColor: '#0f766e', borderColor: '#99f6e4', borderWidth: '1px', borderStyle: 'solid',
       fontSize: '13px', iconSize: '14px', fontWeight: '600', borderRadius: '10px'
     }
   },
@@ -1367,6 +1367,125 @@ export const WIDGET_PRESETS: WidgetPreset[] = [
     defaultStyle: {
       backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#0ea5e9', borderColor: '#e2e8f0',
       borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px'
+    }
+  },
+  // --- MORE BLOCKS IN THE SOFT STYLE OF THE APP ---
+  {
+    id: 'metric_temperature',
+    category: 'Metrics',
+    name: 'Temperature with states',
+    type: 'METRIC',
+    defaultW: 6,
+    defaultH: 3,
+    defaultProps: {label: 'Temperature', bindPath: 'temperature', unit: '°C', icon: 'pi pi-sun', format: {format: 'number', decimals: 0}},
+    defaultStyle: {
+      backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#10b981', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '22px', fontWeight: '800', borderRadius: '10px', textAlign: 'left'
+    },
+    defaultRules: [
+      {id: 'r_temp_hot', name: 'Hot', when: {op: 'gte', value: '60'}, style: {backgroundColor: '#fff1f2', textColor: '#9f1239', accentColor: '#e11d48', borderColor: '#fecdd3'}},
+      {id: 'r_temp_warm', name: 'Warm', when: {op: 'gte', value: '45'}, style: {backgroundColor: '#fffbeb', textColor: '#92400e', accentColor: '#f59e0b', borderColor: '#fde68a'}}
+    ]
+  },
+  {
+    id: 'progress_used_total',
+    category: 'Metrics',
+    name: 'Bar of used / total',
+    type: 'PROGRESS',
+    defaultW: 12,
+    defaultH: 2,
+    defaultProps: {label: 'Memory', bindPath: 'memory.used', maxPath: 'memory.total', icon: 'pi pi-microchip'},
+    defaultStyle: {
+      backgroundColor: '#ffffff', textColor: '#334155', accentColor: '#6366f1', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '12px', fontWeight: '600', borderRadius: '10px'
+    },
+    defaultRules: [{id: 'r_used_high', name: 'Above 90%', when: {path: 'memory.used', op: 'gt', value: '14400000000'}, style: {accentColor: '#e11d48'}}]
+  },
+  {
+    id: 'metric_problems',
+    category: 'Lists & Tables',
+    name: 'Count of problems',
+    type: 'METRIC',
+    defaultW: 6,
+    defaultH: 3,
+    defaultProps: {
+      label: 'Need attention', bindPath: 'services', icon: 'pi pi-exclamation-circle',
+      query: {filter: {path: 'status', op: 'neq', value: 'online'}, aggregate: 'count'}
+    },
+    defaultStyle: {
+      backgroundColor: '#fff1f2', textColor: '#9f1239', accentColor: '#e11d48', borderColor: '#fecdd3', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '22px', fontWeight: '800', borderRadius: '10px', textAlign: 'left'
+    }
+  },
+  {
+    id: 'grid_services',
+    category: 'Status & Badges',
+    name: 'Service status tiles',
+    type: 'STATUS_GRID',
+    defaultW: 12,
+    defaultH: 3,
+    defaultProps: {label: 'Services', bindPath: 'services', itemLabelPath: 'name', itemStatusPath: 'status'},
+    defaultStyle: {
+      backgroundColor: '#ffffff', textColor: '#334155', accentColor: '#10b981', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '11px', borderRadius: '10px'
+    }
+  },
+  {
+    id: 'badge_version',
+    category: 'Status & Badges',
+    name: 'Version tag',
+    type: 'BADGE',
+    defaultW: 4,
+    defaultH: 2,
+    defaultProps: {text: '{{version}}', bindPath: 'version', icon: 'pi pi-tag'},
+    defaultStyle: {
+      backgroundColor: '#f1f5f9', textColor: '#334155', accentColor: '#64748b', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '11px', iconSize: '10px', fontWeight: '700', borderRadius: '999px'
+    }
+  },
+  {
+    id: 'chart_bars_disks',
+    category: 'Charts',
+    name: 'Bars from a list of items',
+    type: 'CHART',
+    defaultW: 12,
+    defaultH: 4,
+    defaultProps: {
+      label: 'Disk usage', bindPath: 'disks', chartKind: 'bar', itemLabelPath: 'name', itemValuePath: 'used_percent',
+      format: {format: 'percent'}, query: {sortBy: 'used_percent', sortDir: 'desc'}
+    },
+    defaultStyle: {
+      backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#0ea5e9', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '11px', borderRadius: '10px'
+    }
+  },
+  {
+    id: 'btn_delete_confirm',
+    category: 'Buttons',
+    name: 'Delete with a question',
+    type: 'BUTTON',
+    defaultW: 6,
+    defaultH: 3,
+    defaultProps: {
+      label: 'Delete old logs', icon: 'pi pi-trash', actionEndpoint: '/logs?older_than=30d', actionMethod: 'DELETE', confirm: true,
+      successText: 'Old logs deleted'
+    },
+    defaultStyle: {
+      backgroundColor: '#ffffff', accentColor: '#e11d48', textColor: '#e11d48', borderColor: '#fecdd3', borderWidth: '1px', borderStyle: 'solid',
+      fontSize: '13px', iconSize: '14px', fontWeight: '600', borderRadius: '10px'
+    }
+  },
+  {
+    id: 'section_label',
+    category: 'Decor & Text',
+    name: 'Section heading',
+    type: 'TEXT',
+    defaultW: 12,
+    defaultH: 2,
+    defaultProps: {text: 'STORAGE', icon: 'pi pi-database'},
+    defaultStyle: {
+      backgroundColor: 'transparent', textColor: '#64748b', accentColor: '#64748b', borderColor: 'transparent', borderStyle: 'none',
+      fontSize: '11px', iconSize: '11px', fontWeight: '800', textAlign: 'left'
     }
   },
 ];
@@ -1601,10 +1720,10 @@ export const WIDGET_BUNDLES: WidgetBundlePreset[] = [
           payload: {}
         },
         style: {
-          backgroundColor: '#2563eb',
-          accentColor: '#2563eb',
-          textColor: '#ffffff',
-          borderColor: '#1d4ed8',
+          backgroundColor: 'var(--p-primary-color)',
+          accentColor: 'var(--p-primary-color)',
+          textColor: 'var(--p-primary-contrast-color)',
+          borderColor: 'transparent',
           borderWidth: '1px',
           borderStyle: 'solid',
           fontSize: '12px',
@@ -1623,10 +1742,10 @@ export const WIDGET_BUNDLES: WidgetBundlePreset[] = [
           payload: {}
         },
         style: {
-          backgroundColor: '#e11d48',
+          backgroundColor: '#fff1f2',
           accentColor: '#e11d48',
-          textColor: '#ffffff',
-          borderColor: '#be123c',
+          textColor: '#e11d48',
+          borderColor: '#fecdd3',
           borderWidth: '1px',
           borderStyle: 'solid',
           fontSize: '11px',
@@ -1826,10 +1945,10 @@ export const WIDGET_BUNDLES: WidgetBundlePreset[] = [
           payload: {}
         },
         style: {
-          backgroundColor: '#2563eb',
-          accentColor: '#2563eb',
-          textColor: '#ffffff',
-          borderColor: '#1d4ed8',
+          backgroundColor: 'var(--p-primary-color)',
+          accentColor: 'var(--p-primary-color)',
+          textColor: 'var(--p-primary-contrast-color)',
+          borderColor: 'transparent',
           borderWidth: '1px',
           borderStyle: 'solid',
           fontSize: '12px',
@@ -1837,6 +1956,43 @@ export const WIDGET_BUNDLES: WidgetBundlePreset[] = [
           fontWeight: '600',
           borderRadius: '10px'
         }
+      }
+    ]
+  },
+  {
+    id: 'bundle_service_health',
+    name: 'Service health',
+    description: 'A tile for every service, how many need attention and the slowest ones.',
+    badge: '12x10',
+    footprint: {w: 12, h: 10},
+    items: [
+      {
+        type: 'TEXT', relX: 0, relY: 0, w: 8, h: 2,
+        props: {text: 'Services', icon: 'pi pi-sitemap'},
+        style: {backgroundColor: 'transparent', textColor: '#0f172a', accentColor: '#2563eb', borderStyle: 'none', fontSize: '15px', fontWeight: '800', textAlign: 'left'}
+      },
+      {
+        type: 'BADGE', relX: 8, relY: 0, w: 4, h: 2,
+        props: {text: '{{services.length}} total', bindPath: 'services'},
+        style: {backgroundColor: '#f1f5f9', textColor: '#334155', accentColor: '#64748b', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '10px', fontWeight: '800', borderRadius: '999px'}
+      },
+      {
+        type: 'STATUS_GRID', relX: 0, relY: 2, w: 8, h: 3,
+        props: {bindPath: 'services', itemLabelPath: 'name', itemStatusPath: 'status'},
+        style: {backgroundColor: 'transparent', textColor: '#334155', borderStyle: 'none', fontSize: '11px'}
+      },
+      {
+        type: 'METRIC', relX: 8, relY: 2, w: 4, h: 3,
+        props: {label: 'Attention', bindPath: 'services', icon: 'pi pi-exclamation-circle', query: {filter: {path: 'status', op: 'neq', value: 'online'}, aggregate: 'count'}},
+        style: {backgroundColor: '#fff1f2', textColor: '#9f1239', accentColor: '#e11d48', borderColor: '#fecdd3', borderWidth: '1px', borderStyle: 'solid', fontSize: '20px', fontWeight: '800', borderRadius: '10px', textAlign: 'left'}
+      },
+      {
+        type: 'LIST', relX: 0, relY: 5, w: 12, h: 5,
+        props: {
+          label: 'Slowest', bindPath: 'services', itemLabelPath: 'name', itemValuePath: 'latency', itemStatusPath: 'status', unit: 'ms',
+          itemFormat: {format: 'number', decimals: 0}, query: {sortBy: 'latency', sortDir: 'desc', limit: 4}
+        },
+        style: {backgroundColor: '#ffffff', textColor: '#1e293b', accentColor: '#2563eb', borderColor: '#e2e8f0', borderWidth: '1px', borderStyle: 'solid', fontSize: '12px', borderRadius: '10px'}
       }
     ]
   },

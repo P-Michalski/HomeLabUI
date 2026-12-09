@@ -730,6 +730,23 @@ export default {
     HAS_STATES: "A des états",
     HEIGHT: "Hauteur (1-12)",
     HEIGHT_SHORT: "H",
+    HELP: {
+      Q: {
+        ACTIONS: "Comment faire marcher les boutons et les contrôles ?",
+        CANVAS: "Comment déplacer et redimensionner les éléments ?",
+        DATA: "Comment lire et transformer les données ?",
+        INSPECTOR: "Où modifier un élément ?",
+        INTEGRATION: "D'où le widget tire-t-il ses données ?",
+        LIBRARY: "Comment marchent les brouillons, le partage et l'import ?",
+        PALETTE: "Comment ajouter des blocs et des packs ?",
+        PREVIEW: "À quoi ressemblent le chargement et les erreurs ?",
+        SAVE: "Comment mettre le widget sur un tableau de bord ?",
+        STATES: "Comment colorer selon la valeur ?",
+        TEST: "Comment tester le widget ?"
+      },
+      SUBTITLE: "Pose-moi une question sur le studio de widgets, je te montre.",
+      TOUR: "Montre-moi toute la visite du studio"
+    },
     HISTORY_HINT: "Retient les dernières valeurs d'un nombre et les trace. 0 trace plutôt la liste de la réponse.",
     HISTORY_SIZE: "Valeurs retenues",
     ICON: "Icône",
@@ -869,6 +886,10 @@ export default {
         DESC: "Jauges, historique CPU et disponibilité ; tout le widget devient rouge quand le serveur est down.",
         NAME: "Santé du serveur avec états"
       },
+      bundle_service_health: {
+        DESC: "Une tuile par service, combien demandent de l'attention et les plus lents.",
+        NAME: "Santé des services"
+      },
       bundle_storage: {
         DESC: "Un anneau de ce qui occupe l'espace et un tableau des disques avec points de santé.",
         NAME: "Vue du stockage"
@@ -891,13 +912,16 @@ export default {
     PRESET: {
       alert_threshold: "Alerte au-delà d'un seuil",
       badge_state: "Badge coloré selon l'état",
-      btn_cyber_dark: "Bouton néon",
+      badge_version: "Étiquette de version",
+      btn_cyber_dark: "Bouton violet",
       btn_danger_reboot: "Bouton danger (redémarrage)",
+      btn_delete_confirm: "Suppression avec question",
       btn_emerald_sync: "Bouton de synchro",
       btn_get: "Requête GET",
       btn_ghost_outline: "Bouton contour",
       btn_primary_post: "Bouton d'action",
       chart_bars: "Histogramme",
+      chart_bars_disks: "Barres d'une liste",
       chart_history: "Historique d'une valeur",
       chart_line: "Courbe d'une liste",
       control_input: "Champ texte",
@@ -913,6 +937,7 @@ export default {
       donut_storage: "Anneau de parts",
       gauge_memory: "Jauge utilisé / total",
       grid_containers: "Grille d'états",
+      grid_services: "Tuiles d'état des services",
       image: "Image",
       link_open: "Lien vers une page",
       list_actions: "Liste avec actions",
@@ -923,12 +948,16 @@ export default {
       metric_gauge_ring: "Jauge ronde",
       metric_key_value: "Ligne clé / valeur",
       metric_kpi_blue: "Carte chiffrée",
-      metric_kpi_dark: "Carte chiffrée sombre",
+      metric_kpi_dark: "Carte chiffre bleu ciel",
       metric_kpi_rose: "Carte chiffrée d'alerte",
       metric_last_update: "Temps écoulé",
+      metric_problems: "Nombre de problèmes",
       metric_progress_bar: "Barre de progression",
       metric_sparkbar: "Mini-histogramme",
+      metric_temperature: "Température avec états",
       metric_uptime: "Disponibilité",
+      progress_used_total: "Barre utilisé / total",
+      section_label: "Titre de section",
       stat_trend: "Valeur avec tendance",
       status_badge_prod: "Badge",
       status_badge_warn: "Étiquette d'alerte",
@@ -1088,28 +1117,36 @@ export default {
     },
     TONE_LABEL: "Tonalité",
     TOUR: {
+      ACTIONS: {
+        TEXT: "Boutons, curseurs, listes de choix et champs de saisie envoient une requête : GET, POST, PUT, PATCH ou DELETE, avec un chemin et un corps JSON. Listes et tableaux peuvent avoir des boutons sur chaque ligne, qui utilisent ses champs. Demander avant l'envoi protège les actions risquées, comme un redémarrage.",
+        TITLE: "Boutons, contrôles et actions de ligne"
+      },
       CANVAS: {
         TEXT: "Voici le widget à sa taille sur le tableau de bord. Déplacez les éléments en les glissant, redimensionnez-les par leurs poignées et la tuile par ses bords. Les flèches déplacent l'élément sélectionné ; Ctrl+Z annule.",
         TITLE: "La tuile"
       },
       DATA: {
-        TEXT: "Dans Données, ajoutez une ou plusieurs sources (GET ou POST), envoyez-les et façonnez les réponses avec des opérations. Chaque champ est listé : + ajoute un élément adapté, le lien met un champ dans l'élément choisi.",
-        TITLE: "Voyez ce que répond le service"
+        TEXT: "Dans Données, ajoute une ou plusieurs sources (GET ou POST) et envoie-les pour voir la réponse. Les opérations choisissent, filtrent, trient, comptent et calculent des champs. Chaque champ est listé : + ajoute un élément adapté, le lien met le champ dans l'élément sélectionné.",
+        TITLE: "Sources et opérations"
       },
       DONE: {
         TEXT: "Rouvrez ce tutoriel à tout moment avec le point d'interrogation de la barre d'outils.",
         TITLE: "Bonne création !"
       },
       INSPECTOR: {
-        TEXT: "Contenu contient le libellé et l'icône, Données le champ, son format et les filtres de liste, Style les couleurs et animations. Sans sélection, vous réglez toute la tuile.",
+        TEXT: "Contenu porte le libellé et l'icône, Données la source, le champ et son format, Style les couleurs et les animations. Chaque élément peut lire sa propre source. Sans sélection, tu règles toute la tuile.",
         TITLE: "Réglages de l'élément sélectionné"
       },
       INTEGRATION: {
         TEXT: "Choisissez l'intégration que lit le widget. Son adresse et ses clés restent sur le serveur ; le widget ne donne qu'un chemin.",
         TITLE: "Commencez par une intégration"
       },
+      LIBRARY: {
+        TEXT: "Enregistrer le brouillon garde le design sur le serveur sans toucher au tableau de bord. Dans la Bibliothèque, tu ouvres tes brouillons, les partages avec les autres, ouvres ceux qui sont partagés et importes un fichier de design. Si la page se ferme, le studio propose de récupérer le travail non enregistré.",
+        TITLE: "Bibliothèque : brouillons et partage"
+      },
       PALETTE: {
-        TEXT: "Glissez des blocs sur la tuile : chiffres, jauges, listes, tableaux, graphiques, états, boutons et plus. Les packs posent toute une mise en page d'un coup.",
+        TEXT: "Fais glisser des blocs sur la tuile : nombres, jauges, listes, tableaux, graphiques, statuts, boutons, curseurs, listes de choix et champs de saisie. Les packs déposent d'un coup toute une mise en page prête.",
         TITLE: "Blocs et packs"
       },
       PREVIEW: {
@@ -1117,7 +1154,7 @@ export default {
         TITLE: "Prévisualisez chaque cas"
       },
       SAVE: {
-        TEXT: "Enregistrer place le widget sur votre tableau de bord actif. Vous y revenez plus tard par le menu du widget. Le bouton code montre la conception en JSON à copier ou partager.",
+        TEXT: "Enregistrer place le widget sur ton tableau de bord actif. Tu pourras y revenir par le menu du widget. Le bouton de code montre le design en JSON à copier ou exporter.",
         TITLE: "Enregistrer"
       },
       STATES: {
@@ -1125,12 +1162,12 @@ export default {
         TITLE: "États"
       },
       TEST: {
-        TEXT: "Tester lit toutes les sources pour de vrai et vous laisse cliquer boutons, contrôles et actions de ligne. Chaque requête arrive dans le journal avec son statut, sa durée et son erreur.",
-        TITLE: "Testez pour de vrai"
+        TEXT: "Le test lit chaque source pour de vrai et te laisse cliquer sur les boutons, contrôles et actions de ligne. Chaque requête arrive dans le journal en bas avec son statut, sa durée et son erreur.",
+        TITLE: "Teste pour de vrai"
       },
       WELCOME: {
-        TEXT: "Ici, vous créez votre propre widget à partir de tout service qui répond à une requête GET en JSON. Je vous fais visiter, cela prend une minute.",
-        TITLE: "Bienvenue dans le Widget Studio"
+        TEXT: "Ici, tu construis ton propre widget à partir de tout service qui répond en JSON : lis-le en GET ou en POST et renvoie-lui des commandes. Je te fais visiter, ça prend une minute.",
+        TITLE: "Bienvenue dans le studio de widgets"
       }
     },
     TUTORIAL: "Tutoriel",
@@ -2308,7 +2345,6 @@ export default {
     COLLAPSE: "Replier le menu",
     EXPAND: "Déplier le menu",
     OPEN_MENU: "Ouvrir le menu",
-    OPEN_MENU_PROBLEMS: "Ouvrir le menu ({{count}} problèmes)",
     CLOSE_MENU: "Fermer le menu"
   },
   PWA: {

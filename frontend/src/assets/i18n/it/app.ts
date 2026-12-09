@@ -730,6 +730,23 @@ export default {
     HAS_STATES: "Ha stati",
     HEIGHT: "Altezza (1-12)",
     HEIGHT_SHORT: "A",
+    HELP: {
+      Q: {
+        ACTIONS: "Come faccio funzionare pulsanti e controlli?",
+        CANVAS: "Come sposto e ridimensiono gli elementi?",
+        DATA: "Come leggo e trasformo i dati?",
+        INSPECTOR: "Dove modifico un elemento?",
+        INTEGRATION: "Da dove prende i dati il widget?",
+        LIBRARY: "Come funzionano bozze, condivisione e importazione?",
+        PALETTE: "Come aggiungo blocchi e pacchetti?",
+        PREVIEW: "Come appaiono caricamento ed errori?",
+        SAVE: "Come metto il widget su una dashboard?",
+        STATES: "Come coloro in base al valore?",
+        TEST: "Come provo il widget?"
+      },
+      SUBTITLE: "Chiedimi dello studio dei widget e ti mostro.",
+      TOUR: "Mostrami tutto il tour dello studio"
+    },
     HISTORY_HINT: "Ricorda gli ultimi valori di un numero e li disegna. 0 disegna invece la lista della risposta.",
     HISTORY_SIZE: "Valori da ricordare",
     ICON: "Icona",
@@ -869,6 +886,10 @@ export default {
         DESC: "Indicatori, storico CPU e tempo di attività; l'intero widget diventa rosso quando il server è giù.",
         NAME: "Salute del server con stati"
       },
+      bundle_service_health: {
+        DESC: "Un riquadro per ogni servizio, quanti richiedono attenzione e i più lenti.",
+        NAME: "Salute dei servizi"
+      },
       bundle_storage: {
         DESC: "Un anello di ciò che occupa spazio e una tabella dei dischi con punti di salute.",
         NAME: "Panoramica dello spazio"
@@ -891,13 +912,16 @@ export default {
     PRESET: {
       alert_threshold: "Avviso oltre un limite",
       badge_state: "Badge colorato per stato",
-      btn_cyber_dark: "Pulsante neon",
+      badge_version: "Etichetta di versione",
+      btn_cyber_dark: "Pulsante viola",
       btn_danger_reboot: "Pulsante di pericolo (riavvio)",
+      btn_delete_confirm: "Elimina con domanda",
       btn_emerald_sync: "Pulsante di sincronizzazione",
       btn_get: "Richiesta GET",
       btn_ghost_outline: "Pulsante con contorno",
       btn_primary_post: "Pulsante d'azione",
       chart_bars: "Grafico a barre",
+      chart_bars_disks: "Barre da una lista",
       chart_history: "Storico di un valore",
       chart_line: "Grafico a linee da una lista",
       control_input: "Campo di testo",
@@ -913,6 +937,7 @@ export default {
       donut_storage: "Anello delle quote",
       gauge_memory: "Indicatore usato / totale",
       grid_containers: "Griglia di stati",
+      grid_services: "Riquadri di stato dei servizi",
       image: "Immagine",
       link_open: "Collegamento a una pagina",
       list_actions: "Lista con azioni",
@@ -923,12 +948,16 @@ export default {
       metric_gauge_ring: "Indicatore circolare",
       metric_key_value: "Riga chiave / valore",
       metric_kpi_blue: "Scheda numerica",
-      metric_kpi_dark: "Scheda numerica scura",
+      metric_kpi_dark: "Scheda numerica azzurra",
       metric_kpi_rose: "Scheda numerica d'allarme",
       metric_last_update: "Tempo trascorso",
+      metric_problems: "Numero di problemi",
       metric_progress_bar: "Barra di avanzamento",
       metric_sparkbar: "Mini grafico a barre",
+      metric_temperature: "Temperatura con stati",
       metric_uptime: "Tempo di attività",
+      progress_used_total: "Barra usato / totale",
+      section_label: "Titolo di sezione",
       stat_trend: "Valore con tendenza",
       status_badge_prod: "Badge",
       status_badge_warn: "Etichetta di avviso",
@@ -1088,28 +1117,36 @@ export default {
     },
     TONE_LABEL: "Tono",
     TOUR: {
+      ACTIONS: {
+        TEXT: "Pulsanti, cursori, selettori e campi di testo inviano una richiesta: GET, POST, PUT, PATCH o DELETE, con un percorso e un corpo JSON. Liste e tabelle possono avere pulsanti su ogni riga che usano i suoi campi. Chiedi prima di inviare protegge le azioni rischiose, come un riavvio.",
+        TITLE: "Pulsanti, controlli e azioni di riga"
+      },
       CANVAS: {
         TEXT: "Questo è il widget nella sua dimensione sulla dashboard. Sposta gli elementi trascinandoli, ridimensionali con le maniglie e il riquadro con i bordi. Le frecce spostano l'elemento selezionato; Ctrl+Z annulla.",
         TITLE: "Il riquadro"
       },
       DATA: {
-        TEXT: "In Dati aggiungi una o più sorgenti (GET o POST), inviale e modella le risposte con le operazioni. Ogni campo è elencato: + aggiunge un elemento adatto, il collegamento mette un campo in quello scelto.",
-        TITLE: "Guarda cosa risponde il servizio"
+        TEXT: "In Dati aggiungi una o più sorgenti (GET o POST) e inviale per vedere la risposta. Le operazioni scelgono, filtrano, ordinano, contano e calcolano campi. Ogni campo è in elenco: + aggiunge un elemento adatto, il collegamento mette il campo in quello selezionato.",
+        TITLE: "Sorgenti e operazioni"
       },
       DONE: {
         TEXT: "Puoi riaprire questo tutorial con il punto interrogativo nella barra degli strumenti.",
         TITLE: "Buona costruzione!"
       },
       INSPECTOR: {
-        TEXT: "Contenuto ha etichetta e icona, Dati il campo, il formato e i filtri delle liste, Stile i colori e le animazioni. Senza selezione imposti l'intero riquadro.",
+        TEXT: "Contenuto ha l'etichetta e l'icona, Dati la sorgente, il campo e il formato, Stile i colori e le animazioni. Ogni elemento può leggere la propria sorgente. Senza selezione imposti tutto il riquadro.",
         TITLE: "Impostazioni dell'elemento selezionato"
       },
       INTEGRATION: {
         TEXT: "Scegli l'integrazione da cui legge il widget. Indirizzo e chiavi restano sul server; il widget indica solo un percorso.",
         TITLE: "Inizia da un'integrazione"
       },
+      LIBRARY: {
+        TEXT: "Salva bozza conserva il design sul server senza toccare la dashboard. Nella Libreria apri le tue bozze, le condividi con gli altri, apri quelle condivise e importi un file di design. Se la pagina si chiude, lo studio propone di recuperare il lavoro non salvato.",
+        TITLE: "Libreria: bozze e condivisione"
+      },
       PALETTE: {
-        TEXT: "Trascina i blocchi sul riquadro: numeri, indicatori, liste, tabelle, grafici, stati, pulsanti e altro. I pacchetti posano un intero layout pronto in un colpo.",
+        TEXT: "Trascina i blocchi sul riquadro: numeri, indicatori, liste, tabelle, grafici, stati, pulsanti, cursori, selettori e campi di testo. I pacchetti inseriscono in un colpo un intero layout pronto.",
         TITLE: "Blocchi e pacchetti"
       },
       PREVIEW: {
@@ -1117,7 +1154,7 @@ export default {
         TITLE: "Anteprima di ogni caso"
       },
       SAVE: {
-        TEXT: "Salva mette il widget sulla tua dashboard attiva. Puoi tornarci in seguito dal menu del widget. Il pulsante codice mostra il progetto come JSON da copiare o condividere.",
+        TEXT: "Salva mette il widget sulla dashboard attiva. Puoi tornarci più tardi dal menu del widget. Il pulsante del codice mostra il design in JSON da copiare o esportare.",
         TITLE: "Salva"
       },
       STATES: {
@@ -1125,12 +1162,12 @@ export default {
         TITLE: "Stati"
       },
       TEST: {
-        TEXT: "Prova legge davvero tutte le sorgenti e ti lascia usare pulsanti, controlli e azioni di riga. Ogni richiesta finisce nel registro con stato, tempo ed errore.",
+        TEXT: "Il test legge davvero ogni sorgente e ti lascia cliccare pulsanti, controlli e azioni di riga. Ogni richiesta finisce nel registro in basso con stato, tempo ed errore.",
         TITLE: "Provalo davvero"
       },
       WELCOME: {
-        TEXT: "Qui crei il tuo widget da qualsiasi servizio che risponde a una richiesta GET con JSON. Ti mostro tutto, ci vuole un minuto.",
-        TITLE: "Benvenuto nel Widget Studio"
+        TEXT: "Qui costruisci il tuo widget da qualsiasi servizio che risponde in JSON: leggilo con GET o POST e rimandagli dei comandi. Ti faccio fare un giro, ci vuole un minuto.",
+        TITLE: "Benvenuto nello studio dei widget"
       }
     },
     TUTORIAL: "Tutorial",
@@ -2308,7 +2345,6 @@ export default {
     COLLAPSE: "Comprimi il menu",
     EXPAND: "Espandi il menu",
     OPEN_MENU: "Apri il menu",
-    OPEN_MENU_PROBLEMS: "Apri il menu ({{count}} problemi)",
     CLOSE_MENU: "Chiudi il menu"
   },
   PWA: {

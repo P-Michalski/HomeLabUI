@@ -692,6 +692,23 @@ export default {
     HAS_STATES: "Ma stany",
     HEIGHT: "Wysokość (1-12)",
     HEIGHT_SHORT: "W",
+    HELP: {
+      Q: {
+        ACTIONS: "Jak sprawić, żeby przyciski i kontrolki działały?",
+        CANVAS: "Jak przesuwać elementy i zmieniać ich rozmiar?",
+        DATA: "Jak czytać i przekształcać dane?",
+        INSPECTOR: "Gdzie zmienić ustawienia elementu?",
+        INTEGRATION: "Skąd widżet bierze dane?",
+        LIBRARY: "Jak działają szkice, udostępnianie i import?",
+        PALETTE: "Jak dodać bloki i pakiety?",
+        PREVIEW: "Jak wygląda ładowanie i błąd?",
+        SAVE: "Jak dodać widżet na pulpit?",
+        STATES: "Jak kolorować elementy zależnie od wartości?",
+        TEST: "Jak przetestować widżet?"
+      },
+      SUBTITLE: "Zapytaj mnie o kreator widżetów, a pokażę.",
+      TOUR: "Pokaż cały samouczek kreatora"
+    },
     HISTORY_HINT: "Zapamiętuje ostatnie wartości pojedynczej liczby i je rysuje. 0 rysuje zamiast tego listę z odpowiedzi.",
     HISTORY_SIZE: "Ile wartości pamiętać",
     ICON: "Ikona",
@@ -831,6 +848,10 @@ export default {
         DESC: "Wskaźniki, historia CPU i czas działania; cały widżet robi się czerwony, gdy serwer nie działa.",
         NAME: "Kondycja serwera ze stanami"
       },
+      bundle_service_health: {
+        DESC: "Kafelek dla każdej usługi, liczba wymagających uwagi i te najwolniejsze.",
+        NAME: "Kondycja usług"
+      },
       bundle_storage: {
         DESC: "Pierścień tego, co zajmuje miejsce, i tabela dysków z kropkami kondycji.",
         NAME: "Przegląd miejsca na dyskach"
@@ -853,13 +874,16 @@ export default {
     PRESET: {
       alert_threshold: "Alert powyżej progu",
       badge_state: "Etykieta kolorowana stanem",
-      btn_cyber_dark: "Przycisk neonowy",
+      badge_version: "Etykieta wersji",
+      btn_cyber_dark: "Fioletowy przycisk",
       btn_danger_reboot: "Przycisk niebezpieczny (restart)",
+      btn_delete_confirm: "Usuwanie z pytaniem",
       btn_emerald_sync: "Przycisk synchronizacji",
       btn_get: "Żądanie GET",
       btn_ghost_outline: "Przycisk z obrysem",
       btn_primary_post: "Przycisk akcji",
       chart_bars: "Wykres słupkowy",
+      chart_bars_disks: "Słupki z listy",
       chart_history: "Historia jednej wartości",
       chart_line: "Wykres liniowy z listy",
       control_input: "Pole tekstowe",
@@ -875,6 +899,7 @@ export default {
       donut_storage: "Pierścień udziałów",
       gauge_memory: "Wskaźnik użyte / całość",
       grid_containers: "Siatka stanów",
+      grid_services: "Kafelki stanu usług",
       image: "Obrazek",
       link_open: "Łącze do strony",
       list_actions: "Lista z akcjami",
@@ -885,12 +910,16 @@ export default {
       metric_gauge_ring: "Okrągły wskaźnik",
       metric_key_value: "Wiersz klucz / wartość",
       metric_kpi_blue: "Karta z liczbą",
-      metric_kpi_dark: "Ciemna karta z liczbą",
+      metric_kpi_dark: "Błękitna karta z liczbą",
       metric_kpi_rose: "Karta z liczbą alarmową",
       metric_last_update: "Czas od zdarzenia",
+      metric_problems: "Liczba problemów",
       metric_progress_bar: "Pasek postępu",
       metric_sparkbar: "Miniwykres słupkowy",
+      metric_temperature: "Temperatura ze stanami",
       metric_uptime: "Czas działania",
+      progress_used_total: "Pasek zajęte / całość",
+      section_label: "Nagłówek sekcji",
       stat_trend: "Wartość z trendem",
       status_badge_prod: "Etykieta",
       status_badge_warn: "Etykieta ostrzeżenia",
@@ -1050,28 +1079,36 @@ export default {
     },
     TONE_LABEL: "Wydźwięk",
     TOUR: {
+      ACTIONS: {
+        TEXT: "Przyciski, suwaki, listy wyboru i pola tekstowe wysyłają żądanie: GET, POST, PUT, PATCH lub DELETE, ze ścieżką i treścią JSON. Listy i tabele mogą mieć przyciski w każdym wierszu, które używają pól tego wiersza. Pytanie przed wysłaniem chroni ryzykowne akcje, jak restart.",
+        TITLE: "Przyciski, kontrolki i akcje wierszy"
+      },
       CANVAS: {
         TEXT: "Tak widżet wygląda w rozmiarze z pulpitu. Przesuwaj elementy przeciągając, zmieniaj ich rozmiar uchwytami, a kafelka krawędziami. Strzałki przesuwają zaznaczony element, Ctrl+Z cofa.",
         TITLE: "Kafelek"
       },
       DATA: {
-        TEXT: "W zakładce Dane dodaj jedno lub więcej źródeł (GET albo POST), wyślij je i przekształć odpowiedzi operacjami. Każde pole jest na liście: + dodaje pasujący element, łańcuch wstawia pole do zaznaczonego.",
-        TITLE: "Zobacz, co odpowiada usługa"
+        TEXT: "W zakładce Dane dodaj jedno lub więcej źródeł (GET albo POST) i wyślij je, by zobaczyć odpowiedź. Operacje wybierają, filtrują, sortują, liczą i wyliczają pola. Każde pole jest na liście: + dodaje pasujący element, łańcuch wstawia pole do zaznaczonego.",
+        TITLE: "Źródła i operacje"
       },
       DONE: {
         TEXT: "Ten samouczek otworzysz ponownie znakiem zapytania na pasku narzędzi.",
         TITLE: "Miłego budowania!"
       },
       INSPECTOR: {
-        TEXT: "Treść to etykieta i ikona, Dane to pole, jego format i filtry list, Styl to kolory i animacje. Gdy nic nie jest zaznaczone, ustawiasz cały kafelek.",
+        TEXT: "Treść to etykieta i ikona, Dane to źródło, pole i jego format, Styl to kolory i animacje. Każdy element może czytać z własnego źródła. Gdy nic nie jest zaznaczone, ustawiasz cały kafelek.",
         TITLE: "Ustawienia zaznaczonego elementu"
       },
       INTEGRATION: {
         TEXT: "Wybierz integrację, z której widżet czyta dane. Jej adres i klucze zostają na serwerze; widżet podaje tylko ścieżkę.",
         TITLE: "Zacznij od integracji"
       },
+      LIBRARY: {
+        TEXT: "Zapisz szkic trzyma projekt na serwerze, nie ruszając pulpitu. W Bibliotece otworzysz swoje szkice, udostępnisz je innym, otworzysz udostępnione i zaimportujesz plik projektu. Gdy strona się zamknie, kreator zaproponuje przywrócenie niezapisanej pracy.",
+        TITLE: "Biblioteka: szkice i udostępnianie"
+      },
       PALETTE: {
-        TEXT: "Przeciągaj bloki na kafelek: liczby, wskaźniki, listy, tabele, wykresy, stany, przyciski i więcej. Pakiety wstawiają od razu cały gotowy układ.",
+        TEXT: "Przeciągaj bloki na kafelek: liczby, wskaźniki, listy, tabele, wykresy, stany, przyciski, suwaki, listy wyboru i pola tekstowe. Pakiety wstawiają od razu cały gotowy układ.",
         TITLE: "Bloki i pakiety"
       },
       PREVIEW: {
@@ -1079,7 +1116,7 @@ export default {
         TITLE: "Podejrzyj każdy przypadek"
       },
       SAVE: {
-        TEXT: "Zapis umieszcza widżet na aktywnym pulpicie. Wrócisz do niego później przez menu widżetu. Przycisk z kodem pokazuje projekt jako JSON do skopiowania lub udostępnienia.",
+        TEXT: "Zapis umieszcza widżet na aktywnym pulpicie. Wrócisz do niego później przez menu widżetu. Przycisk z kodem pokazuje projekt jako JSON do skopiowania lub eksportu.",
         TITLE: "Zapisz"
       },
       STATES: {
@@ -1087,11 +1124,11 @@ export default {
         TITLE: "Stany"
       },
       TEST: {
-        TEXT: "Test czyta wszystkie źródła naprawdę i pozwala klikać przyciski, kontrolki i akcje wierszy. Każde żądanie trafia do dziennika ze statusem, czasem i błędem.",
+        TEXT: "Test czyta wszystkie źródła naprawdę i pozwala klikać przyciski, kontrolki i akcje wierszy. Każde żądanie trafia do dziennika na dole ze statusem, czasem i błędem.",
         TITLE: "Przetestuj naprawdę"
       },
       WELCOME: {
-        TEXT: "Tu zbudujesz własny widżet z dowolnej usługi, która na zapytanie GET odpowiada JSON-em. Oprowadzę Cię, to zajmie minutę.",
+        TEXT: "Tu zbudujesz własny widżet z dowolnej usługi, która odpowiada JSON-em: czytaj ją przez GET lub POST i wysyłaj z powrotem polecenia. Oprowadzę Cię, to zajmie minutę.",
         TITLE: "Witaj w kreatorze widżetów"
       }
     },
@@ -2270,7 +2307,6 @@ export default {
     COLLAPSE: "Zwiń menu",
     EXPAND: "Rozwiń menu",
     OPEN_MENU: "Otwórz menu",
-    OPEN_MENU_PROBLEMS: "Otwórz menu (problemy: {{count}})",
     CLOSE_MENU: "Zamknij menu"
   },
   PWA: {

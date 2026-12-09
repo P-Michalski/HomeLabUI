@@ -17,10 +17,10 @@
 @if (panel(); as at) {
   <section #panel class="as-panel" role="dialog" aria-labelledby="as-title" [style.left.px]="at.left" [style.bottom.px]="at.bottom">
     <header class="as-head">
-      <app-lab-icon class="as-lab" pose="listening" shape="circle"/>
+      <app-lab-icon class="as-lab" pose="listening" [shape]="inStudio() ? 'flask' : 'circle'"/>
       <div class="min-w-0 flex-1">
         <h2 id="as-title" class="as-title">{{ 'APP.CHECK_IN.ASSISTANT.TITLE' | translate: {name: name()} }}</h2>
-        <p class="as-sub">{{ 'APP.CHECK_IN.ASSISTANT.SUBTITLE' | translate }}</p>
+        <p class="as-sub">{{ (inStudio() ? 'APP.STUDIO.HELP.SUBTITLE' : 'APP.CHECK_IN.ASSISTANT.SUBTITLE') | translate }}</p>
       </div>
       <button type="button" class="as-close" (click)="closeHelp()" [attr.aria-label]="'APP.CHECK_IN.ASSISTANT.CLOSE' | translate">
         <i class="pi pi-times"></i>
@@ -29,11 +29,11 @@
     <ul class="as-list">
       @for (id of questions(); track id) {
         <li><button type="button" class="as-question" (click)="ask(id)">
-          <i class="pi pi-question-circle"></i><span>{{ 'APP.CHECK_IN.ASSISTANT.Q.' + id | translate }}</span>
+          <i class="pi pi-question-circle"></i><span>{{ questionPrefix() + id | translate }}</span>
         </button></li>
       }
       <li><button type="button" class="as-question as-question--tour" (click)="ask('TOUR')">
-        <i class="pi pi-compass"></i><span>{{ 'APP.CHECK_IN.ASSISTANT.Q.TOUR' | translate }}</span>
+        <i class="pi pi-compass"></i><span>{{ (inStudio() ? 'APP.STUDIO.HELP.TOUR' : 'APP.CHECK_IN.ASSISTANT.Q.TOUR') | translate }}</span>
       </button></li>
     </ul>
   </section>

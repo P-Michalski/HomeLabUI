@@ -8,6 +8,7 @@ import {TooltipModule} from 'primeng/tooltip';
 import {PopoverModule} from 'primeng/popover';
 import {LayoutService} from '../../../core/services/layout.service';
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
+import {ProblemsBarComponent} from '../../components/problems-bar/problems-bar.component';
 import {ProblemsService} from '../../../core/services/problems/problems.service';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {LanguageService} from '../../../core/services/language.service';
@@ -28,7 +29,7 @@ import {BrandLogoComponent} from '../../components/brand-logo/brand-logo.compone
   selector: 'app-shell',
   standalone: true,
   imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent, TourComponent, CommandPaletteComponent,
-    CommandPaletteTriggerComponent, CheckInAssistantComponent, BrandLogoComponent],
+    CommandPaletteTriggerComponent, CheckInAssistantComponent, BrandLogoComponent, ProblemsBarComponent],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })

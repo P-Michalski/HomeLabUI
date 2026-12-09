@@ -138,25 +138,6 @@
   }
 }
 
-.menu-button {
-  position: relative;
-}
-
-.menu-dot {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
-  height: 0.55rem;
-  width: 0.55rem;
-  border: 2px solid rgb(var(--hl-card));
-  border-radius: 999px;
-  background-color: rgb(245 158 11);
-}
-
-.menu-dot--bad {
-  background-color: rgb(239 68 68);
-}
-
 .sidebar-nav {
   display: flex;
   min-height: 0;

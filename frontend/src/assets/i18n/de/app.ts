@@ -730,6 +730,23 @@ export default {
     HAS_STATES: "Hat Zustände",
     HEIGHT: "Höhe (1-12)",
     HEIGHT_SHORT: "H",
+    HELP: {
+      Q: {
+        ACTIONS: "Wie bringe ich Schaltflächen und Regler zum Laufen?",
+        CANVAS: "Wie verschiebe und skaliere ich Elemente?",
+        DATA: "Wie lese und forme ich Daten?",
+        INSPECTOR: "Wo ändere ich ein Element?",
+        INTEGRATION: "Woher bekommt das Widget seine Daten?",
+        LIBRARY: "Wie funktionieren Entwürfe, Teilen und Import?",
+        PALETTE: "Wie füge ich Blöcke und Pakete hinzu?",
+        PREVIEW: "Wie sehen Laden und Fehler aus?",
+        SAVE: "Wie kommt das Widget aufs Dashboard?",
+        STATES: "Wie färbe ich Elemente nach ihrem Wert?",
+        TEST: "Wie teste ich das Widget?"
+      },
+      SUBTITLE: "Frag mich zum Widget-Studio, ich zeige es dir.",
+      TOUR: "Zeig mir die ganze Studio-Tour"
+    },
     HISTORY_HINT: "Merkt sich die letzten Werte einer einzelnen Zahl und zeichnet sie. 0 zeichnet stattdessen die Liste aus der Antwort.",
     HISTORY_SIZE: "Gemerkte Werte",
     ICON: "Symbol",
@@ -869,6 +886,10 @@ export default {
         DESC: "Anzeigen, CPU-Verlauf und Laufzeit; das ganze Widget wird rot, wenn der Server down ist.",
         NAME: "Serverzustand mit Zuständen"
       },
+      bundle_service_health: {
+        DESC: "Eine Kachel pro Dienst, wie viele Aufmerksamkeit brauchen und die langsamsten.",
+        NAME: "Zustand der Dienste"
+      },
       bundle_storage: {
         DESC: "Ein Ring dessen, was Platz belegt, und eine Datenträgertabelle mit Zustandspunkten.",
         NAME: "Speicherübersicht"
@@ -891,13 +912,16 @@ export default {
     PRESET: {
       alert_threshold: "Warnung über einer Grenze",
       badge_state: "Abzeichen nach Zustand gefärbt",
-      btn_cyber_dark: "Neon-Schaltfläche",
+      badge_version: "Versionsetikett",
+      btn_cyber_dark: "Violette Schaltfläche",
       btn_danger_reboot: "Gefahrenschaltfläche (Neustart)",
+      btn_delete_confirm: "Löschen mit Rückfrage",
       btn_emerald_sync: "Sync-Schaltfläche",
       btn_get: "GET-Anfrage",
       btn_ghost_outline: "Umriss-Schaltfläche",
       btn_primary_post: "Aktionsschaltfläche",
       chart_bars: "Balkendiagramm",
+      chart_bars_disks: "Balken aus einer Liste",
       chart_history: "Verlauf eines Werts",
       chart_line: "Liniendiagramm aus einer Liste",
       control_input: "Textfeld",
@@ -913,6 +937,7 @@ export default {
       donut_storage: "Ring der Anteile",
       gauge_memory: "Anzeige belegt / gesamt",
       grid_containers: "Statusraster",
+      grid_services: "Statuskacheln der Dienste",
       image: "Bild",
       link_open: "Link zu einer Seite",
       list_actions: "Liste mit Aktionen",
@@ -923,12 +948,16 @@ export default {
       metric_gauge_ring: "Rundanzeige",
       metric_key_value: "Schlüssel-/Wertzeile",
       metric_kpi_blue: "Zahlenkarte",
-      metric_kpi_dark: "Dunkle Zahlenkarte",
+      metric_kpi_dark: "Himmelblaue Zahlenkarte",
       metric_kpi_rose: "Warn-Zahlenkarte",
       metric_last_update: "Zeit seit",
+      metric_problems: "Anzahl der Probleme",
       metric_progress_bar: "Fortschrittsbalken",
       metric_sparkbar: "Mini-Balkendiagramm",
+      metric_temperature: "Temperatur mit Zuständen",
       metric_uptime: "Laufzeit",
+      progress_used_total: "Balken belegt / gesamt",
+      section_label: "Abschnittsüberschrift",
       stat_trend: "Wert mit Trend",
       status_badge_prod: "Abzeichen",
       status_badge_warn: "Warnmarke",
@@ -1088,36 +1117,44 @@ export default {
     },
     TONE_LABEL: "Tonalität",
     TOUR: {
+      ACTIONS: {
+        TEXT: "Schaltflächen, Schieberegler, Auswahllisten und Eingabefelder senden eine Anfrage: GET, POST, PUT, PATCH oder DELETE, mit Pfad und JSON-Inhalt. Listen und Tabellen können in jeder Zeile Schaltflächen haben, die die Felder der Zeile nutzen. Vor dem Senden fragen schützt riskante Aktionen wie einen Neustart.",
+        TITLE: "Schaltflächen, Regler und Zeilenaktionen"
+      },
       CANVAS: {
         TEXT: "So groß ist das Widget auf dem Dashboard. Verschiebe Elemente durch Ziehen, ändere ihre Größe an den Griffen und die Kachel an ihren Rändern. Pfeiltasten bewegen das ausgewählte Element, Strg+Z macht rückgängig.",
         TITLE: "Die Kachel"
       },
       DATA: {
-        TEXT: "Füge unter Daten eine oder mehrere Quellen hinzu (GET oder POST), sende sie und forme die Antworten mit Operationen. Jedes Feld wird aufgelistet: + fügt ein passendes Element hinzu, der Link setzt ein Feld ins gewählte.",
-        TITLE: "Sieh, was der Dienst antwortet"
+        TEXT: "Füge unter Daten eine oder mehrere Quellen (GET oder POST) hinzu und sende sie, um die Antwort zu sehen. Operationen wählen, filtern, sortieren, zählen und berechnen Felder. Jedes Feld steht in der Liste: + fügt ein passendes Element hinzu, die Kette setzt das Feld ins ausgewählte.",
+        TITLE: "Quellen und Operationen"
       },
       DONE: {
         TEXT: "Diese Anleitung öffnest du jederzeit wieder mit dem Fragezeichen in der Werkzeugleiste.",
         TITLE: "Viel Spaß beim Bauen!"
       },
       INSPECTOR: {
-        TEXT: "Inhalt enthält Beschriftung und Symbol, Daten das Feld, sein Format und Listenfilter, Stil Farben und Animationen. Ist nichts ausgewählt, stellst du die ganze Kachel ein.",
+        TEXT: "Inhalt enthält Beschriftung und Symbol, Daten die Quelle, das Feld und sein Format, Stil die Farben und Animationen. Jedes Element kann aus seiner eigenen Quelle lesen. Ist nichts ausgewählt, richtest du die ganze Kachel ein.",
         TITLE: "Einstellungen des ausgewählten Elements"
       },
       INTEGRATION: {
         TEXT: "Wähle die Integration, aus der das Widget liest. Adresse und Schlüssel bleiben auf dem Server; das Widget nennt nur einen Pfad.",
         TITLE: "Beginne mit einer Integration"
       },
+      LIBRARY: {
+        TEXT: "Entwurf speichern legt das Design auf dem Server ab, ohne das Dashboard zu ändern. In der Bibliothek öffnest du deine Entwürfe, teilst sie mit anderen, öffnest geteilte und importierst eine Designdatei. Schließt sich die Seite, bietet das Studio an, die ungespeicherte Arbeit zurückzuholen.",
+        TITLE: "Bibliothek: Entwürfe und Teilen"
+      },
       PALETTE: {
-        TEXT: "Ziehe Bausteine auf die Kachel: Zahlen, Anzeigen, Listen, Tabellen, Diagramme, Status, Schaltflächen und mehr. Pakete setzen ein ganzes fertiges Layout auf einmal.",
-        TITLE: "Bausteine und Pakete"
+        TEXT: "Zieh Blöcke auf die Kachel: Zahlen, Anzeigen, Listen, Tabellen, Diagramme, Status, Schaltflächen, Schieberegler, Auswahllisten und Eingabefelder. Pakete setzen auf einmal ein ganzes fertiges Layout.",
+        TITLE: "Blöcke und Pakete"
       },
       PREVIEW: {
         TEXT: "Prüfe, wie das Widget beim Laden, nach einem Fehler und bei leerer Antwort aussieht, und schreibe eigene Meldungen dafür.",
         TITLE: "Jeden Fall ansehen"
       },
       SAVE: {
-        TEXT: "Speichern setzt das Widget auf dein aktives Dashboard. Später kommst du über das Menü des Widgets zurück. Die Code-Schaltfläche zeigt den Entwurf als JSON zum Kopieren oder Teilen.",
+        TEXT: "Speichern legt das Widget auf dein aktives Dashboard. Über das Menü des Widgets kommst du später zurück. Die Code-Schaltfläche zeigt das Design als JSON zum Kopieren oder Exportieren.",
         TITLE: "Speichern"
       },
       STATES: {
@@ -1125,11 +1162,11 @@ export default {
         TITLE: "Zustände"
       },
       TEST: {
-        TEXT: "Testen liest alle Quellen wirklich und lässt dich Schaltflächen, Steuerelemente und Zeilenaktionen nutzen. Jede Anfrage landet mit Status, Zeit und Fehler im Protokoll.",
-        TITLE: "Wirklich testen"
+        TEXT: "Test liest jede Quelle wirklich und lässt dich Schaltflächen, Regler und Zeilenaktionen anklicken. Jede Anfrage landet unten im Protokoll mit Status, Zeit und Fehler.",
+        TITLE: "Echt testen"
       },
       WELCOME: {
-        TEXT: "Hier baust du ein eigenes Widget aus jedem Dienst, der auf eine GET-Anfrage mit JSON antwortet. Ich zeige dir alles, es dauert eine Minute.",
+        TEXT: "Hier baust du dein eigenes Widget aus jedem Dienst, der mit JSON antwortet: lies ihn per GET oder POST und schick Befehle zurück. Ich zeige dir alles, das dauert eine Minute.",
         TITLE: "Willkommen im Widget-Studio"
       }
     },
@@ -2308,7 +2345,6 @@ export default {
     COLLAPSE: "Menü einklappen",
     EXPAND: "Menü ausklappen",
     OPEN_MENU: "Menü öffnen",
-    OPEN_MENU_PROBLEMS: "Menü öffnen ({{count}} Probleme)",
     CLOSE_MENU: "Menü schließen"
   },
   PWA: {

@@ -730,6 +730,23 @@ export default {
     HAS_STATES: "Tem estados",
     HEIGHT: "Altura (1-12)",
     HEIGHT_SHORT: "Al",
+    HELP: {
+      Q: {
+        ACTIONS: "Como faço botões e controles funcionarem?",
+        CANVAS: "Como movo e redimensiono os elementos?",
+        DATA: "Como leio e transformo os dados?",
+        INSPECTOR: "Onde altero um elemento?",
+        INTEGRATION: "De onde o widget tira os dados?",
+        LIBRARY: "Como funcionam rascunhos, compartilhamento e importação?",
+        PALETTE: "Como adiciono blocos e pacotes?",
+        PREVIEW: "Como ficam o carregamento e os erros?",
+        SAVE: "Como coloco o widget num painel?",
+        STATES: "Como colorir pelo valor?",
+        TEST: "Como testo o widget?"
+      },
+      SUBTITLE: "Pergunte-me sobre o estúdio de widgets e eu mostro.",
+      TOUR: "Mostre-me todo o tour do estúdio"
+    },
     HISTORY_HINT: "Guarda os últimos valores de um número e desenha-os. 0 desenha antes a lista da resposta.",
     HISTORY_SIZE: "Valores a guardar",
     ICON: "Ícone",
@@ -869,6 +886,10 @@ export default {
         DESC: "Medidores, histórico de CPU e tempo ativo; todo o widget fica vermelho quando o servidor está em baixo.",
         NAME: "Saúde do servidor com estados"
       },
+      bundle_service_health: {
+        DESC: "Um bloco para cada serviço, quantos precisam de atenção e os mais lentos.",
+        NAME: "Saúde dos serviços"
+      },
       bundle_storage: {
         DESC: "Um anel do que ocupa espaço e uma tabela de discos com pontos de saúde.",
         NAME: "Visão geral do armazenamento"
@@ -891,13 +912,16 @@ export default {
     PRESET: {
       alert_threshold: "Alerta acima de um limite",
       badge_state: "Distintivo colorido pelo estado",
-      btn_cyber_dark: "Botão néon",
+      badge_version: "Etiqueta de versão",
+      btn_cyber_dark: "Botão violeta",
       btn_danger_reboot: "Botão de perigo (reinício)",
+      btn_delete_confirm: "Excluir com pergunta",
       btn_emerald_sync: "Botão de sincronização",
       btn_get: "Pedido GET",
       btn_ghost_outline: "Botão com contorno",
       btn_primary_post: "Botão de ação",
       chart_bars: "Gráfico de barras",
+      chart_bars_disks: "Barras de uma lista",
       chart_history: "Histórico de um valor",
       chart_line: "Gráfico de linhas de uma lista",
       control_input: "Campo de texto",
@@ -913,6 +937,7 @@ export default {
       donut_storage: "Anel de proporções",
       gauge_memory: "Medidor usado / total",
       grid_containers: "Grelha de estados",
+      grid_services: "Blocos de status dos serviços",
       image: "Imagem",
       link_open: "Ligação para uma página",
       list_actions: "Lista com ações",
@@ -923,12 +948,16 @@ export default {
       metric_gauge_ring: "Medidor circular",
       metric_key_value: "Linha chave / valor",
       metric_kpi_blue: "Cartão numérico",
-      metric_kpi_dark: "Cartão numérico escuro",
+      metric_kpi_dark: "Cartão numérico celeste",
       metric_kpi_rose: "Cartão numérico de alerta",
       metric_last_update: "Tempo desde",
+      metric_problems: "Número de problemas",
       metric_progress_bar: "Barra de progresso",
       metric_sparkbar: "Minigráfico de barras",
+      metric_temperature: "Temperatura com estados",
       metric_uptime: "Tempo ativo",
+      progress_used_total: "Barra usado / total",
+      section_label: "Título de seção",
       stat_trend: "Valor com tendência",
       status_badge_prod: "Distintivo",
       status_badge_warn: "Etiqueta de aviso",
@@ -1088,28 +1117,36 @@ export default {
     },
     TONE_LABEL: "Tom",
     TOUR: {
+      ACTIONS: {
+        TEXT: "Botões, controles deslizantes, seletores e campos de texto enviam uma requisição: GET, POST, PUT, PATCH ou DELETE, com um caminho e um corpo JSON. Listas e tabelas podem ter botões em cada linha que usam os campos dela. Perguntar antes de enviar protege ações arriscadas, como reiniciar.",
+        TITLE: "Botões, controles e ações de linha"
+      },
       CANVAS: {
         TEXT: "Este é o widget no seu tamanho no painel. Mova elementos arrastando-os, redimensione-os pelas pegas e o mosaico pelas margens. As setas movem o elemento selecionado; Ctrl+Z anula.",
         TITLE: "O mosaico"
       },
       DATA: {
-        TEXT: "Em Dados, adicione uma ou mais fontes (GET ou POST), envie-as e molde as respostas com operações. Cada campo é listado: + adiciona um elemento adequado, a ligação põe um campo no escolhido.",
-        TITLE: "Veja o que o serviço responde"
+        TEXT: "Em Dados, adicione uma ou mais fontes (GET ou POST) e envie-as para ver a resposta. As operações escolhem, filtram, ordenam, contam e calculam campos. Cada campo está na lista: + adiciona um elemento adequado, o elo coloca o campo no selecionado.",
+        TITLE: "Fontes e operações"
       },
       DONE: {
         TEXT: "Pode abrir novamente este tutorial com o ponto de interrogação da barra de ferramentas.",
         TITLE: "Boas construções!"
       },
       INSPECTOR: {
-        TEXT: "Conteúdo tem a etiqueta e o ícone, Dados o campo, o formato e os filtros de lista, Estilo as cores e animações. Sem seleção, define todo o mosaico.",
-        TITLE: "Definições do elemento selecionado"
+        TEXT: "Conteúdo tem o rótulo e o ícone, Dados a fonte, o campo e seu formato, Estilo as cores e animações. Cada elemento pode ler sua própria fonte. Sem nada selecionado, você configura o bloco inteiro.",
+        TITLE: "Configurações do elemento selecionado"
       },
       INTEGRATION: {
         TEXT: "Escolha a integração de onde o widget lê. O endereço e as chaves ficam no servidor; o widget só indica um caminho.",
         TITLE: "Comece por uma integração"
       },
+      LIBRARY: {
+        TEXT: "Salvar rascunho guarda o design no servidor sem mexer no painel. Na Biblioteca você abre seus rascunhos, compartilha com outros, abre os compartilhados e importa um arquivo de design. Se a página fechar, o estúdio oferece recuperar o trabalho não salvo.",
+        TITLE: "Biblioteca: rascunhos e compartilhamento"
+      },
       PALETTE: {
-        TEXT: "Arraste blocos para o mosaico: números, medidores, listas, tabelas, gráficos, estados, botões e mais. Os pacotes colocam um layout completo de uma vez.",
+        TEXT: "Arraste blocos para o bloco do painel: números, medidores, listas, tabelas, gráficos, status, botões, controles deslizantes, seletores e campos de texto. Os pacotes colocam de uma vez todo um layout pronto.",
         TITLE: "Blocos e pacotes"
       },
       PREVIEW: {
@@ -1117,20 +1154,20 @@ export default {
         TITLE: "Pré-visualize cada caso"
       },
       SAVE: {
-        TEXT: "Guardar coloca o widget no seu painel ativo. Pode voltar a ele mais tarde pelo menu do widget. O botão de código mostra o design como JSON para copiar ou partilhar.",
-        TITLE: "Guardar"
+        TEXT: "Salvar coloca o widget no seu painel ativo. Você pode voltar a ele depois pelo menu do widget. O botão de código mostra o design como JSON para copiar ou exportar.",
+        TITLE: "Salvar"
       },
       STATES: {
         TEXT: "Os estados reagem aos dados: ponha um valor a vermelho acima de 80, oculte um alerta enquanto tudo corre bem, ou pinte todo o mosaico com uma faixa quando um serviço cai.",
         TITLE: "Estados"
       },
       TEST: {
-        TEXT: "Testar lê todas as fontes a sério e deixa-o usar botões, controlos e ações de linha. Cada pedido vai para o registo com estado, tempo e erro.",
-        TITLE: "Teste a sério"
+        TEXT: "O teste lê cada fonte de verdade e deixa você clicar em botões, controles e ações de linha. Cada requisição vai para o registro embaixo com status, tempo e erro.",
+        TITLE: "Teste de verdade"
       },
       WELCOME: {
-        TEXT: "Aqui cria o seu próprio widget a partir de qualquer serviço que responda a um pedido GET com JSON. Eu mostro-lhe tudo, demora um minuto.",
-        TITLE: "Bem-vindo ao Widget Studio"
+        TEXT: "Aqui você cria seu próprio widget a partir de qualquer serviço que responda em JSON: leia com GET ou POST e envie comandos de volta. Vou mostrar tudo, leva um minuto.",
+        TITLE: "Bem-vindo ao estúdio de widgets"
       }
     },
     TUTORIAL: "Tutorial",
@@ -2308,7 +2345,6 @@ export default {
     COLLAPSE: "Recolher o menu",
     EXPAND: "Expandir o menu",
     OPEN_MENU: "Abrir o menu",
-    OPEN_MENU_PROBLEMS: "Abrir menu ({{count}} problemas)",
     CLOSE_MENU: "Fechar o menu"
   },
   PWA: {

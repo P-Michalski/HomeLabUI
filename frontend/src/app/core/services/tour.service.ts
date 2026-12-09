@@ -44,7 +44,7 @@ export const TOUR_STEPS: TourStep[] = [
   {id: 'DONE', lab: {pose: 'party', shape: 'house'}},
 ];
 
-/** The Widget Studio tour: the palette, the data, the canvas, the inspector, states and saving. */
+/** The Widget Studio tour: data sources, blocks, the canvas, the inspector, actions, states, testing, the library and saving. */
 export const STUDIO_TOUR_STEPS: TourStep[] = [
   {id: 'WELCOME', lab: {pose: 'happy', shape: 'flask'}},
   {id: 'INTEGRATION', target: 'studio-integration', lab: {pose: 'curious', shape: 'circle'}},
@@ -52,12 +52,17 @@ export const STUDIO_TOUR_STEPS: TourStep[] = [
   {id: 'PALETTE', target: 'studio-palette', lab: {pose: 'tongue', shape: 'house'}},
   {id: 'CANVAS', target: 'studio-canvas', lab: {pose: 'wink', shape: 'circle', mirror: true}},
   {id: 'INSPECTOR', target: 'studio-inspector', lab: {pose: 'listening', shape: 'flask'}},
+  {id: 'ACTIONS', target: 'studio-inspector', lab: {pose: 'wink', shape: 'shield', mirror: true}},
   {id: 'STATES', target: 'studio-inspector', lab: {pose: 'alert', shape: 'shield'}},
   {id: 'PREVIEW', target: 'studio-preview', lab: {pose: 'proud', shape: 'circle'}},
   {id: 'TEST', target: 'studio-test', lab: {pose: 'curious', shape: 'flask-tilt'}},
+  {id: 'LIBRARY', target: 'studio-library-tab', lab: {pose: 'tongue', shape: 'flask'}},
   {id: 'SAVE', target: 'studio-save', lab: {pose: 'smile', shape: 'house', mirror: true}},
   {id: 'DONE', lab: {pose: 'party', shape: 'flask-tilt'}},
 ];
+
+/** The Widget Studio steps the dog answers questions about while the studio is open (`APP.STUDIO.HELP.Q.<id>`). */
+export const STUDIO_HELP_STEPS = ['INTEGRATION', 'DATA', 'PALETTE', 'CANVAS', 'INSPECTOR', 'ACTIONS', 'STATES', 'PREVIEW', 'TEST', 'LIBRARY', 'SAVE'];
 
 @Injectable({providedIn: 'root'})
 export class TourService {
@@ -113,9 +118,9 @@ export class TourService {
     this.startStudio();
   }
 
-  /** Shows one step on its own; it closes with "Got it" and does not count as finishing the tour. */
-  explain(id: string) {
-    this.kind.set('app');
+  /** Shows one step of a tour on its own; it closes with "Got it" and does not count as finishing the tour. */
+  explain(id: string, kind: TourKind = 'app') {
+    this.kind.set(kind);
     const index = this.steps().findIndex(step => step.id === id);
     if (index < 0) return;
     this.single.set(true);

@@ -692,6 +692,23 @@ export default {
     HAS_STATES: "Has states",
     HEIGHT: "Height (1-12)",
     HEIGHT_SHORT: "H",
+    HELP: {
+      Q: {
+        ACTIONS: "How do I make buttons and controls work?",
+        CANVAS: "How do I move and resize things?",
+        DATA: "How do I read and shape data?",
+        INSPECTOR: "Where do I change an element?",
+        INTEGRATION: "Where does the widget get its data?",
+        LIBRARY: "How do drafts, sharing and import work?",
+        PALETTE: "How do I add blocks and packs?",
+        PREVIEW: "How do loading and errors look?",
+        SAVE: "How do I put the widget on a board?",
+        STATES: "How do I colour things by their value?",
+        TEST: "How do I test the widget?"
+      },
+      SUBTITLE: "Ask me about Widget Studio and I'll show you.",
+      TOUR: "Show me the whole studio tour"
+    },
     HISTORY_HINT: "Remembers the last values of a single number and draws them. 0 draws the list from the answer instead.",
     HISTORY_SIZE: "Values to remember",
     ICON: "Icon",
@@ -831,6 +848,10 @@ export default {
         DESC: "Gauges, a CPU history and uptime; the whole widget turns red when the server is down.",
         NAME: "Server health with states"
       },
+      bundle_service_health: {
+        DESC: "A tile for every service, how many need attention and the slowest ones.",
+        NAME: "Service health"
+      },
       bundle_storage: {
         DESC: "A donut of what takes the space and a disk table with health dots.",
         NAME: "Storage overview"
@@ -853,13 +874,16 @@ export default {
     PRESET: {
       alert_threshold: "Alert above a limit",
       badge_state: "Badge coloured by state",
-      btn_cyber_dark: "Neon button",
+      badge_version: "Version tag",
+      btn_cyber_dark: "Violet button",
       btn_danger_reboot: "Danger button (reboot)",
+      btn_delete_confirm: "Delete with a question",
       btn_emerald_sync: "Sync button",
       btn_get: "GET request",
       btn_ghost_outline: "Outline button",
       btn_primary_post: "Action button",
       chart_bars: "Bar chart",
+      chart_bars_disks: "Bars from a list",
       chart_history: "History of one value",
       chart_line: "Line chart from a list",
       control_input: "Text field",
@@ -875,6 +899,7 @@ export default {
       donut_storage: "Donut of shares",
       gauge_memory: "Gauge of used / total",
       grid_containers: "Status grid",
+      grid_services: "Service status tiles",
       image: "Image",
       link_open: "Link to a page",
       list_actions: "List with actions",
@@ -885,12 +910,16 @@ export default {
       metric_gauge_ring: "Round gauge",
       metric_key_value: "Key / value row",
       metric_kpi_blue: "Number card",
-      metric_kpi_dark: "Dark number card",
+      metric_kpi_dark: "Sky number card",
       metric_kpi_rose: "Alert number card",
       metric_last_update: "Time since",
+      metric_problems: "Count of problems",
       metric_progress_bar: "Progress bar",
       metric_sparkbar: "Mini bar chart",
+      metric_temperature: "Temperature with states",
       metric_uptime: "Uptime",
+      progress_used_total: "Bar of used / total",
+      section_label: "Section heading",
       stat_trend: "Value with trend",
       status_badge_prod: "Badge",
       status_badge_warn: "Warning tag",
@@ -1050,28 +1079,36 @@ export default {
     },
     TONE_LABEL: "Tone",
     TOUR: {
+      ACTIONS: {
+        TEXT: "Buttons, sliders, pickers and inputs send a request: GET, POST, PUT, PATCH or DELETE, with a path and a JSON body. Lists and tables can get buttons on every row that use the row's fields. Ask before sending protects risky ones, like a restart.",
+        TITLE: "Buttons, controls and row actions"
+      },
       CANVAS: {
         TEXT: "This is the widget at its dashboard size. Move elements by dragging, resize them by their handles, and the tile by its edges. Arrow keys move the selected element; Ctrl+Z undoes.",
         TITLE: "The tile"
       },
       DATA: {
-        TEXT: "In Data, add one or more sources (GET or POST), send them and shape the answers with operations. Every field is listed: + adds a fitting element, the link puts a field in the selected one.",
-        TITLE: "See what the service answers"
+        TEXT: "In Data, add one or more sources (GET or POST) and send them to see the answer. Operations pick, filter, sort, count and compute fields. Every field is listed: + adds a fitting element, the link puts a field in the selected one.",
+        TITLE: "Sources and operations"
       },
       DONE: {
         TEXT: "You can open this tutorial again with the question mark in the toolbar.",
         TITLE: "Have fun building!"
       },
       INSPECTOR: {
-        TEXT: "Content holds the label and icon, Data the field, its format and list filters, Style the colours and animations. With nothing selected you set up the whole tile.",
+        TEXT: "Content holds the label and icon, Data the source, the field and its format, Style the colours and animations. Each element can read its own source. With nothing selected you set up the whole tile.",
         TITLE: "Settings of the selected element"
       },
       INTEGRATION: {
         TEXT: "Pick the integration the widget reads from. Its address and keys stay on the server; the widget only asks for a path.",
         TITLE: "Start with an integration"
       },
+      LIBRARY: {
+        TEXT: "Save draft keeps the design on the server without touching the dashboard. In the Library you open your drafts, share them with other users, open shared ones and import a design file. If the page closes, the studio offers to bring back your unsaved work.",
+        TITLE: "Library: drafts and sharing"
+      },
       PALETTE: {
-        TEXT: "Drag blocks onto the tile: numbers, gauges, lists, tables, charts, statuses, buttons and more. Packs drop a whole ready-made layout at once.",
+        TEXT: "Drag blocks onto the tile: numbers, gauges, lists, tables, charts, statuses, buttons, sliders, pickers and inputs. Packs drop a whole ready-made layout at once.",
         TITLE: "Blocks and packs"
       },
       PREVIEW: {
@@ -1079,7 +1116,7 @@ export default {
         TITLE: "Preview every case"
       },
       SAVE: {
-        TEXT: "Save puts the widget on your active dashboard. You can come back to it later through the widget's menu. The code button shows the design as JSON to copy or share.",
+        TEXT: "Save puts the widget on your active dashboard. You can come back to it later through the widget's menu. The code button shows the design as JSON to copy or export.",
         TITLE: "Save"
       },
       STATES: {
@@ -1087,11 +1124,11 @@ export default {
         TITLE: "States"
       },
       TEST: {
-        TEXT: "Test reads every source for real and lets you click the buttons, controls and row actions. Each request lands in the log with its status, time and error.",
+        TEXT: "Test reads every source for real and lets you click the buttons, controls and row actions. Each request lands in the log at the bottom with its status, time and error.",
         TITLE: "Test it for real"
       },
       WELCOME: {
-        TEXT: "Here you build your own widget from any service that answers a GET request with JSON. Let me show you around: it takes a minute.",
+        TEXT: "Here you build your own widget from any service that answers with JSON: read it with GET or POST and send commands back. Let me show you around: it takes a minute.",
         TITLE: "Welcome to Widget Studio"
       }
     },
@@ -2270,7 +2307,6 @@ export default {
     COLLAPSE: "Fold the menu",
     EXPAND: "Unfold the menu",
     OPEN_MENU: "Open the menu",
-    OPEN_MENU_PROBLEMS: "Open menu ({{count}} problems)",
     CLOSE_MENU: "Close the menu"
   },
   PWA: {

@@ -109,18 +109,15 @@
   <div class="shell-main">
     @if (!layout.chromeHidden()) {
       <header class="mobile-bar">
-        <!-- Problems are in the navigation (Problem log); the menu button only carries a dot while there are any. -->
-        <button type="button" class="icon-button menu-button" (click)="layout.drawerOpen.set(true)"
-                [attr.aria-label]="(problems.count() > 0 ? 'APP.NAV.OPEN_MENU_PROBLEMS' : 'APP.NAV.OPEN_MENU') | translate: {count: problems.count()}">
+        <button type="button" class="icon-button menu-button" (click)="layout.drawerOpen.set(true)" [attr.aria-label]="'APP.NAV.OPEN_MENU' | translate">
           <i class="pi pi-bars"></i>
-          @if (problems.count() > 0) {
-            <span class="menu-dot" [class.menu-dot--bad]="problems.badCount() > 0" aria-hidden="true"></span>
-          }
         </button>
         <a routerLink="/dashboard" class="mobile-brand" aria-label="HomeLabUI">
           <app-brand-logo variant="horizontal" alt=""/>
         </a>
         <app-command-palette-trigger class="ml-auto" [compact]="true"/>
+        <!-- The bell with new problems and their list in a popover, as on the dashboard's toolbar. -->
+        <app-problems-bar (openBoard)="openBoard($event)"/>
       </header>
     }
     <main class="shell-content">

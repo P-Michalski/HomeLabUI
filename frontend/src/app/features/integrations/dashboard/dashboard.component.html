@@ -60,7 +60,8 @@
         <span class="live-chip__dot" aria-hidden="true"></span>
         <span class="live-chip__label">{{ (live.connected() ? 'APP.LIVE.ON' : 'APP.LIVE.OFF') | translate }}</span>
       </span>
-      <!-- Problems and notifications live in the navigation (Problem log, Notifications), not in this bar. -->
+      <!-- New problems of every integration, with the list in a popover; on phones the bell is in the top bar of the app. -->
+      <app-problems-bar class="max-lg:hidden" (openBoard)="selectDashboard($event)"></app-problems-bar>
       @if (!editMode()) {
         <p-button icon="pi pi-desktop" severity="secondary" [text]="true" [ariaLabel]="'APP.KIOSK.MODE' | translate"
                   [pTooltip]="'APP.KIOSK.TOOLTIP' | translate" tooltipPosition="bottom"
