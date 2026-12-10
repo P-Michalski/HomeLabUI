@@ -20,6 +20,7 @@ import {LanguageService} from './core/services/language.service';
 import {StaticTranslateLoader} from '../assets/i18n/static-translate.loader';
 import {provideServiceWorker} from '@angular/service-worker';
 import {PwaService} from './core/services/pwa/pwa.service';
+import {AutoHapticsService} from './core/services/auto-haptics.service';
 
 applyInitialTheme();
 
@@ -63,6 +64,8 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       // Starts listening for the browser's install prompt early, before any page with an install button opens.
       inject(PwaService);
+      // The same subtle feedback as on the login page, for every button and control of the app.
+      inject(AutoHapticsService).start();
       // Picks the language before the first page renders, on every page, not only where the picker is, and waits
       // for its texts, which are downloaded separately for every language but English.
       return inject(LanguageService).ready;
