@@ -26,7 +26,7 @@ COPY frontend/ .
 RUN npx ng build --configuration production
 
 # The API. Dependencies first, so a change in the code does not download them again.
-FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS backend
+FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27 AS backend
 WORKDIR /src
 COPY backend/pom.xml .
 RUN mvn -B -q dependency:go-offline
