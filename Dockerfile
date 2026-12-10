@@ -6,7 +6,7 @@
 # the same everywhere, so a multi-platform image compiles nothing under emulation.
 
 # The agent for 64-bit Intel/AMD and ARM hosts; one static program each, tested first.
-FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS agent
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS agent
 WORKDIR /src
 COPY agent/ .
 ARG AGENT_VERSION=dev
