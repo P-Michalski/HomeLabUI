@@ -36,7 +36,7 @@ RUN mvn -B -q -DskipTests package && cp target/backend-*.jar /app.jar
 # Caddy for the platform of the image (a static program).
 FROM caddy:2-alpine AS caddy
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 # The release this image is (1.2.3), shown in the app and compared with the newest release.
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
