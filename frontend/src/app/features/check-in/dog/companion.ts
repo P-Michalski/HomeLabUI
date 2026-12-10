@@ -66,10 +66,29 @@ export interface CompanionConfig {
   gear?: Partial<Record<GearSlot, AccessoryId>>;
   /** Where the dog lives: in the widget, walking the bottom of the screen, or in the widget while it is in view (default). */
   mode?: CompanionMode;
+  /** How big the toy is next to the dog (medium when left out); it always follows the dog's own size. */
+  toySize?: ToySize;
 }
 
 export type CompanionMode = 'widget' | 'bar' | 'mixed';
 export const COMPANION_MODES: CompanionMode[] = ['mixed', 'widget', 'bar'];
+
+export type ToySize = 'small' | 'medium' | 'large';
+export const TOY_SIZES: ToySize[] = ['small', 'medium', 'large'];
+const TOY_SIZE_FACTORS: Record<ToySize, number> = {small: 0.72, medium: 1, large: 1.32};
+
+/** The dog's scale on the bottom bar (pixels per dog unit), for a breed of the given size. */
+export function barDogScale(size: number): number {
+  return clamp(0.7 * size, 0.42, 0.86);
+}
+
+/**
+ * The toy's scale for a dog drawn at `dogScale` pixels per unit: a toy grows with the dog, a little less than the dog
+ * does (a small dog's toy is not quite as small), times the size the user picked.
+ */
+export function toyScaleFor(dogScale: number, dogSize: number, toySize: ToySize | undefined): number {
+  return Math.max(0.25, dogScale * 0.95 / Math.sqrt(Math.max(0.3, dogSize)) * TOY_SIZE_FACTORS[toySize ?? 'medium']);
+}
 
 export const LOOK_SLIDERS: {key: keyof CompanionLook & string; min: number; max: number}[] = [
   {key: 'size', min: 0.7, max: 1.3},
@@ -164,6 +183,7 @@ export function sanitizeCompanion(raw: unknown): CompanionConfig {
     tag: value['tag'] !== false,
     toy: findToy(value['toy']).id,
     ...(COMPANION_MODES.includes(value['mode']) ? {mode: value['mode'] as CompanionMode} : {}),
+    ...(TOY_SIZES.includes(value['toySize']) ? {toySize: value['toySize'] as ToySize} : {}),
     gear,
   };
 }

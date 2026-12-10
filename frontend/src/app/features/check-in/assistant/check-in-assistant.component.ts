@@ -1,8 +1,9 @@
 import {Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, signal, untracked, viewChild} from '@angular/core';
 import {Router} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
-import {BarDog, CheckInStore, LentDog} from '../check-in.service';
-import {CompanionConfig, resolveDog} from '../dog/companion';
+import {BAR_GROUND, BAR_HEIGHT, BarDog, CheckInStore, LentDog} from '../check-in.service';
+import {barDogScale, CompanionConfig, resolveDog} from '../dog/companion';
+import {ThrownToy} from '../dog/thrown-toy';
 import {DogRig, DogView} from '../dog/dog-rig';
 import {findStyle} from '../dog/styles';
 import {Action, celebrate, CLICK_REACTIONS, DogActor, happyHop, pet, sit, sitPose} from '../dog/dog-actor';
@@ -13,9 +14,7 @@ import {LayoutService} from '../../../core/services/layout.service';
 import {LabIconComponent} from '../../../shared/components/lab-icon/lab-icon.component';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** Height of the strip along the bottom of the window the dog walks in, in pixels. */
-const BAR_HEIGHT = 124;
-const GROUND = BAR_HEIGHT - 10;
+const GROUND = BAR_GROUND;
 /** How long the dog has to be held before it waits for a question, in milliseconds. */
 const HOLD_MS = 1600;
 /** The tour's steps the dog can explain, in the order the help lists them. */
@@ -75,6 +74,8 @@ export class CheckInAssistantComponent {
   /** The dog is out of the bar, lent to a widget (fetching a toy): the widget moves and draws it meanwhile. */
   private lent = false;
   private readonly barDog: BarDog = {lend: () => this.lend()};
+  /** A toy the dog brought onto the bar (from a widget that went away): it drops it, and the toy fades away. */
+  private carried?: {toy: ThrownToy; fade: number};
 
   constructor() {
     effect(() => {
@@ -115,6 +116,8 @@ export class CheckInAssistantComponent {
 
   private update(shown: boolean, config: CompanionConfig) {
     this.store.barDog = shown ? this.barDog : (this.store.barDog === this.barDog ? null : this.store.barDog);
+    // Where the bar is, also while it is hidden: a widget's dog may need to come onto it.
+    this.measure();
     // Out with a widget: it comes back as it is, and is redrawn here (if need be) once back.
     if (this.lent) return;
     if (!shown) {
@@ -148,11 +151,18 @@ export class CheckInAssistantComponent {
     this.fx = fx;
     this.rig = rig;
     const actor = new DogActor(rig, this.effects);
-    actor.scale = clamp(0.7 * spec.shape.size, 0.42, 0.86);
+    actor.scale = barDogScale(spec.shape.size);
     actor.bounds = {left: 6, right: this.width - 6, ground: GROUND, confine: true};
     this.effects.attach(fx);
     this.effects.scale = actor.scale;
-    if (previous) {
+    const arrival = this.store.takeArrival();
+    if (arrival) {
+      // Comes over from where it was on the screen (a widget's fetch), carrying the toy, if any.
+      const rect = svg.getBoundingClientRect();
+      actor.placeAt(clamp(arrival.at[0] - rect.left, 6, this.width - 6), arrival.at[1] - rect.top, arrival.facing);
+      this.carry(arrival.toy);
+      actor.play(goHome(arrival.toy));
+    } else if (previous) {
       actor.placeAt(previous.x, GROUND, previous.facing);
     } else {
       // Walks in from the side it is nearer to.
@@ -180,6 +190,7 @@ export class CheckInAssistantComponent {
     this.width = Math.max(200, rect?.width ?? window.innerWidth);
     this.barLeft.set(this.left);
     this.barWidth.set(this.width);
+    this.store.barArea = {left: this.left, width: this.width};
     if (this.actor) this.actor.bounds = {...this.actor.bounds, right: this.width - 6};
   }
 
@@ -210,18 +221,19 @@ export class CheckInAssistantComponent {
         const [left, top] = origin();
         return [left + homeX, top + GROUND];
       },
-      giveBack: () => this.takeBack(actor, rig, origin()),
+      giveBack: toy => this.takeBack(actor, rig, origin(), toy),
     };
   }
 
   /** The dog is home from a widget's errand: back onto the bar, where it is on the screen now. */
-  private takeBack(actor: DogActor, rig: DogView, [left]: Vec) {
+  private takeBack(actor: DogActor, rig: DogView, [left, top]: Vec, toy?: ThrownToy) {
     if (!this.lent) return;
     this.lent = false;
     const svg = this.stageRef()?.nativeElement;
     const fx = this.fx;
     if (!svg || !this.shown() || this.actor !== actor || !fx || fx.parentNode !== svg) {
       // The bar went away meanwhile: drawn afresh when it is back.
+      toy?.node.remove();
       rig.root.remove();
       this.effects.clear();
       this.actor = undefined;
@@ -233,10 +245,51 @@ export class CheckInAssistantComponent {
     svg.insertBefore(rig.root, fx);
     this.effects.attach(fx);
     if (this.shadow) this.shadow.style.display = '';
-    actor.placeAt(clamp(actor.x - left, 6, this.width - 6), GROUND);
+    // Where it is now; away from the bar (the widget went away while it was out), it walks back down, with the toy.
+    const x = clamp(actor.x - left, 6, this.width - 6), y = actor.y - top;
+    actor.placeAt(x, y);
     actor.bounds = {left: 6, right: this.width - 6, ground: GROUND, confine: true};
+    if (toy || Math.abs(y - GROUND) > 1) {
+      this.carry(toy);
+      actor.play(goHome(toy));
+    } else {
+      actor.placeAt(x, GROUND);
+    }
     this.update(this.shown(), this.store.companionView());
     this.start();
+  }
+
+  /** Takes over a toy in the dog's mouth, drawn above the dog. */
+  private carry(toy?: ThrownToy) {
+    this.carried?.toy.node.remove();
+    this.carried = undefined;
+    const svg = this.stageRef()?.nativeElement;
+    if (!toy || !svg || !this.fx) {
+      toy?.node.remove();
+      return;
+    }
+    toy.node.style.opacity = '';
+    svg.insertBefore(toy.node, this.fx);
+    this.carried = {toy, fade: 1};
+  }
+
+  private updateCarried(dt: number) {
+    const carried = this.carried, actor = this.actor, rig = this.rig;
+    if (!carried) return;
+    const toy = carried.toy;
+    if (toy.state === 'held' && actor && rig) {
+      toy.hold(actor.mouth(), rig.headAngle(), actor.facing);
+      return;
+    }
+    toy.update(dt);
+    // Lying on the bar, it fades away: it is back in its widget.
+    if (!toy.still) return;
+    carried.fade -= dt * 1.6;
+    toy.node.style.opacity = Math.max(0, carried.fade).toFixed(2);
+    if (carried.fade <= 0) {
+      toy.node.remove();
+      this.carried = undefined;
+    }
   }
 
   private start() {
@@ -250,6 +303,7 @@ export class CheckInAssistantComponent {
         return;
       }
       this.actor.update(dt);
+      this.updateCarried(dt);
       this.effects.update(dt);
       this.updateHold();
       this.placeShadow();
@@ -387,6 +441,34 @@ export class CheckInAssistantComponent {
     actor.faceViewer = false;
     actor.play(runTo(x, () => this.tour.explain(id)), waitForCommand());
   }
+}
+
+/**
+ * Comes down onto the bar from wherever it is on the screen, straight down; drops the toy it carries, if any, once
+ * there.
+ */
+function goHome(toy?: ThrownToy): Action {
+  let t = 0, dropped = !toy;
+  return {
+    name: 'goHome', interruptible: false,
+    update(dog, dt) {
+      if (!dog.moveTo(dog.x, dog.bounds.ground, 210, dt)) return false;
+      if (dropped) return true;
+      t += dt;
+      if (t > 0.3) {
+        toy!.drop(dog.mouth(), dog.bounds.ground);
+        dropped = true;
+      }
+      return false;
+    },
+    pose(_dog, p) {
+      p.tail += 15;
+      if (!dropped) {
+        p.jaw = t > 0.25 ? 0.6 : 0.12;
+        p.neck += 40 * Math.sin(Math.min(1, t / 0.3) * Math.PI / 2);
+      }
+    },
+  };
 }
 
 /** Walks to a point of the bar. */

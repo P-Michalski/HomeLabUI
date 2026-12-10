@@ -12,6 +12,22 @@ import type {DogActor} from './dog/dog-actor';
 import type {DogView} from './dog/dog-rig';
 import type {EffectLayer} from './dog/effects';
 import type {Vec} from './dog/geometry';
+import type {ThrownToy} from './dog/thrown-toy';
+
+/** Height of the strip along the bottom of the window the dog walks in, in pixels, and its ground line in it. */
+export const BAR_HEIGHT = 124;
+export const BAR_GROUND = BAR_HEIGHT - 10;
+
+/** A dog coming onto the bar from somewhere on the screen (a widget's fetch the widget could not finish). */
+export interface BarArrival {
+  /** Where it is on the screen, and which way it faces. */
+  at: Vec;
+  facing: number;
+  /** The toy in its mouth, if it carries one: it drops it on the bar. */
+  toy?: ThrownToy;
+  /** When (performance.now()): an arrival not taken up at once is dropped. */
+  time: number;
+}
 
 /**
  * The dog from the bottom bar, lent to a check-in widget for a while (to fetch a toy thrown out of the widget),
@@ -25,8 +41,11 @@ export interface LentDog {
   origin: Vec;
   /** Its spot on the bar, in screen pixels. */
   home(): Vec;
-  /** The dog is back on the bar (at its point on the screen now). */
-  giveBack(): void;
+  /**
+   * The dog is back with the bar, from its point on the screen now: away from its spot (the widget went away), it
+   * walks there, and drops the toy it carries, if any.
+   */
+  giveBack(toy?: ThrownToy): void;
 }
 
 /** The bottom bar's dog, as the bar offers it to the widgets. */
@@ -137,6 +156,23 @@ export class CheckInStore {
   readonly dogHome = signal<object | null>(null);
   /** The bar's dog while the bar is shown (see the assistant). */
   barDog: BarDog | null = null;
+  /** Where the bar is across the screen, in pixels (kept by the assistant). */
+  barArea = {left: 0, width: typeof window === 'undefined' ? 1024 : window.innerWidth};
+  /** A widget's dog going onto the bar (see BarArrival), for the bar to take up as it shows the dog. */
+  barArrival: BarArrival | null = null;
+
+  /** A point on the bar's ground line, on the screen, at `x` pixels from the bar's left edge (kept on the bar). */
+  barPoint(x: number): Vec {
+    const {left, width} = this.barArea;
+    return [left + Math.min(Math.max(x, 40), width - 40), window.innerHeight - BAR_HEIGHT + BAR_GROUND];
+  }
+
+  /** Takes the arrival up, if one is waiting (and fresh). */
+  takeArrival(): BarArrival | null {
+    const arrival = this.barArrival;
+    this.barArrival = null;
+    return arrival && performance.now() - arrival.time < 1500 ? arrival : null;
+  }
   /** Counts check-ins made here, so the dog on the bar can celebrate too. */
   readonly cheers = signal(0);
   private loading = false;

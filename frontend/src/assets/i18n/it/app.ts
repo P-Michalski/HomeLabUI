@@ -177,6 +177,12 @@ export default {
     CAUGHT: "Presi: {{count}}",
     CHECK_IN: "Fai check-in",
     CHOOSE_TOY: "Scegli un giocattolo",
+    TOY_SIZE: {
+      LABEL: "Dimensione del gioco",
+      SMALL: "Piccolo",
+      MEDIUM: "Medio",
+      LARGE: "Grande",
+    },
     CUSTOMIZE: "Personalizza il cane",
     DAYS_FEW: "giorni di fila",
     DAYS_MANY: "giorni di fila",

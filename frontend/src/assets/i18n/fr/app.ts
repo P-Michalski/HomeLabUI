@@ -177,6 +177,12 @@ export default {
     CAUGHT: "Attrapés : {{count}}",
     CHECK_IN: "Pointer",
     CHOOSE_TOY: "Choisir un jouet",
+    TOY_SIZE: {
+      LABEL: "Taille du jouet",
+      SMALL: "Petit",
+      MEDIUM: "Moyen",
+      LARGE: "Grand",
+    },
     CUSTOMIZE: "Personnaliser le chien",
     DAYS_FEW: "jours d’affilée",
     DAYS_MANY: "jours d’affilée",

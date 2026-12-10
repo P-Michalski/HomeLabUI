@@ -178,6 +178,12 @@ export default {
     CAUGHT: "Złapane: {{count}}",
     CHECK_IN: "Zamelduj się",
     CHOOSE_TOY: "Wybierz zabawkę",
+    TOY_SIZE: {
+      LABEL: "Rozmiar zabawki",
+      SMALL: "Mały",
+      MEDIUM: "Średni",
+      LARGE: "Duży",
+    },
     CUSTOMIZE: "Dostosuj psa",
     DAYS_FEW: "dni z rzędu",
     DAYS_MANY: "dni z rzędu",

@@ -128,6 +128,10 @@
         }
       }
     </div>
+    <div class="mb-1 mt-3 text-sm font-semibold text-gray-700" id="ci-toy-size">{{ 'APP.CHECK_IN.TOY_SIZE.LABEL' | translate }}</div>
+    <p-selectButton [options]="toySizes()" optionLabel="label" optionValue="value" size="small" [allowEmpty]="false"
+                    [fluid]="true" ariaLabelledBy="ci-toy-size"
+                    [ngModel]="toySize()" (onChange)="setToySize($event.value)"></p-selectButton>
     <p class="m-0 mt-2 text-xs text-gray-500">{{ 'APP.CHECK_IN.THROW_TIP' | translate }}</p>
   </div>
 </p-popover>

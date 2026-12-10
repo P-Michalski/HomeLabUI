@@ -177,6 +177,12 @@ export default {
     CAUGHT: "Apanhados: {{count}}",
     CHECK_IN: "Fazer check-in",
     CHOOSE_TOY: "Escolher brinquedo",
+    TOY_SIZE: {
+      LABEL: "Tamanho do brinquedo",
+      SMALL: "Pequeno",
+      MEDIUM: "Médio",
+      LARGE: "Grande",
+    },
     CUSTOMIZE: "Personalizar o cão",
     DAYS_FEW: "dias seguidos",
     DAYS_MANY: "dias seguidos",

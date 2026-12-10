@@ -20,9 +20,11 @@ public class CheckInValidator {
     private static final int MAX_NAME = 24;
     private static final int MAX_DECORATIONS = 40;
     private static final Set<String> COMPANION_KEYS = Set.of("v", "style", "name", "breed", "coat", "look", "colors",
-            "collar", "neckwear", "tag", "toy", "gear", "mode");
+            "collar", "neckwear", "tag", "toy", "gear", "mode", "toySize");
     /** Where the dog lives: always in the widget, always walking the bottom of the screen, or in the widget while it is in view. */
     private static final Set<String> MODES = Set.of("widget", "bar", "mixed");
+    /** How big the toy is next to the dog. */
+    private static final List<String> TOY_SIZES = List.of("small", "medium", "large");
     private static final Set<String> LOOK_STYLES = Set.of("ears", "tail", "coat");
 
     private final CheckInCatalog catalog;
@@ -65,6 +67,7 @@ public class CheckInValidator {
         out.put("collar", collar);
         if (raw.get("neckwear") != null) out.put("neckwear", oneOf(raw.get("neckwear"), data.neckwear(), "neckwear"));
         if (raw.get("mode") != null) out.put("mode", oneOf(raw.get("mode"), List.copyOf(MODES), "mode"));
+        if (raw.get("toySize") != null) out.put("toySize", oneOf(raw.get("toySize"), TOY_SIZES, "toySize"));
         if (raw.get("tag") != null) {
             if (!(raw.get("tag") instanceof Boolean tag)) throw invalid("tag must be true or false.");
             out.put("tag", tag);
