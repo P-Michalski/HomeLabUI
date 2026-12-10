@@ -77,10 +77,10 @@
       } @else {
         <div class="ci-hint ci-edit-hint">{{ 'APP.CHECK_IN.ROOM.HINT' | translate }}</div>
       }
-    } @else if (onBar()) {
-      <div class="ci-away">{{ 'APP.CHECK_IN.ON_BAR' | translate: {name: companion().name} }}</div>
     } @else if (away()) {
       <div class="ci-away">{{ 'APP.CHECK_IN.AWAY' | translate: {name: companion().name, toy: toyInSentence(currentToy())} }}</div>
+    } @else if (onBar()) {
+      <div class="ci-away">{{ 'APP.CHECK_IN.ON_BAR' | translate: {name: companion().name} }}</div>
     } @else if (hint() && caught() === null) {
       <div class="ci-hint">{{ 'APP.CHECK_IN.HINT' | translate }}</div>
     }
@@ -128,6 +128,10 @@
         }
       }
     </div>
+    <div class="mb-1 mt-3 text-sm font-semibold text-gray-700" id="ci-toy-size">{{ 'APP.CHECK_IN.TOY_SIZE.LABEL' | translate }}</div>
+    <p-selectButton [options]="toySizes()" optionLabel="label" optionValue="value" size="small" [allowEmpty]="false"
+                    [fluid]="true" ariaLabelledBy="ci-toy-size"
+                    [ngModel]="toySize()" (onChange)="setToySize($event.value)"></p-selectButton>
     <p class="m-0 mt-2 text-xs text-gray-500">{{ 'APP.CHECK_IN.THROW_TIP' | translate }}</p>
   </div>
 </p-popover>

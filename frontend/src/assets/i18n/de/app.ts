@@ -177,6 +177,12 @@ export default {
     CAUGHT: "Gefangen: {{count}}",
     CHECK_IN: "Einchecken",
     CHOOSE_TOY: "Spielzeug wählen",
+    TOY_SIZE: {
+      LABEL: "Spielzeuggröße",
+      SMALL: "Klein",
+      MEDIUM: "Mittel",
+      LARGE: "Groß",
+    },
     CUSTOMIZE: "Hund anpassen",
     DAYS_FEW: "Tage am Stück",
     DAYS_MANY: "Tage am Stück",

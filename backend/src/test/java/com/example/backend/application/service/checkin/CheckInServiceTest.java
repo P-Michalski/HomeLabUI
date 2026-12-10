@@ -123,6 +123,15 @@ class CheckInServiceTest {
     }
 
     @Test
+    void keepsTheToySizeAndRefusesUnknownSizes() {
+        Map<String, Object> dog = dog();
+        dog.put("toySize", "small");
+        assertEquals("small", service.saveCompanion(USER, dog).get("toySize"));
+        dog.put("toySize", "huge");
+        assertThrows(IllegalStateException.class, () -> service.saveCompanion(USER, dog));
+    }
+
+    @Test
     void refusesLockedRewardsAndUnknownValues() {
         Map<String, Object> dog = dog();
         dog.put("toy", "goldTrophy");

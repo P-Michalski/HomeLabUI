@@ -178,6 +178,12 @@ export default {
     CAUGHT: "Caught: {{count}}",
     CHECK_IN: "Check in",
     CHOOSE_TOY: "Choose a toy",
+    TOY_SIZE: {
+      LABEL: "Toy size",
+      SMALL: "Small",
+      MEDIUM: "Medium",
+      LARGE: "Large",
+    },
     CUSTOMIZE: "Customise the dog",
     DAYS_FEW: "days in a row",
     DAYS_MANY: "days in a row",

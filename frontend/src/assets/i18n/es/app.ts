@@ -177,6 +177,12 @@ export default {
     CAUGHT: "Atrapados: {{count}}",
     CHECK_IN: "Registrarse",
     CHOOSE_TOY: "Elegir juguete",
+    TOY_SIZE: {
+      LABEL: "Tamaño del juguete",
+      SMALL: "Pequeño",
+      MEDIUM: "Mediano",
+      LARGE: "Grande",
+    },
     CUSTOMIZE: "Personalizar el perro",
     DAYS_FEW: "días seguidos",
     DAYS_MANY: "días seguidos",

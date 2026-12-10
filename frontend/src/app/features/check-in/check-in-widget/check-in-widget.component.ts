@@ -5,8 +5,12 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {NgTemplateOutlet} from '@angular/common';
 import {PopoverModule} from 'primeng/popover';
 import {TooltipModule} from 'primeng/tooltip';
-import {CheckInStore} from '../check-in.service';
-import {COMPANION_MODES, CompanionConfig, CompanionMode, resolveDog} from '../dog/companion';
+import {CheckInStore, LentDog} from '../check-in.service';
+import {
+  barDogScale, COMPANION_MODES, CompanionConfig, CompanionMode, resolveDog, TOY_SIZES, ToySize, toyScaleFor
+} from '../dog/companion';
+import {FormsModule} from '@angular/forms';
+import {SelectButtonModule} from 'primeng/selectbutton';
 import {DogRig, DogView} from '../dog/dog-rig';
 import {findStyle, STYLE_FILTERS, toyFilter} from '../dog/styles';
 import {
@@ -60,7 +64,7 @@ const HEAD_HIT = 26;
   selector: 'app-check-in-widget',
   standalone: true,
   imports: [NgTemplateOutlet, TranslatePipe, PopoverModule, TooltipModule, CompanionEditorComponent, ToySvgPipe, UnlockScreenComponent,
-    RewardArtComponent],
+    RewardArtComponent, FormsModule, SelectButtonModule],
   templateUrl: './check-in-widget.component.html',
   styleUrl: './check-in-widget.component.scss',
 })
@@ -93,16 +97,38 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     return this.i18n.instant(`APP.CHECK_IN.DAYS_${pluralForm(this.streak(), this.language.currentLanguage())}`);
   });
   readonly currentToy = computed(() => findToy(this.companion().toy));
-  /** The dog lives on the bottom bar (the user chose so): the widget shows the room without it. */
-  readonly onBar = computed(() => this.store.mode() === 'bar' && this.store.onDashboard());
+  /**
+   * The dog is on the bottom bar (the user keeps it there, or the widget is scrolled away): the widget shows the room
+   * without it. The same answer the bar goes by, so the dog is never in both places.
+   */
+  readonly onBar = this.store.onBar;
+  /** With more than one check-in widget on the screen, the dog lives in one of them only. */
+  readonly isHome = computed(() => this.store.dogHome() === this.hostToken);
+  /** The dog is not in this widget (on the bar, or in another check-in widget). */
+  readonly dogAway = computed(() => this.onBar() || !this.isHome());
   readonly mode = this.store.mode;
   readonly modes = COMPANION_MODES;
+  /** How big the toy is next to the dog, as the user picked (medium by default). */
+  readonly toySize = computed<ToySize>(() => this.companion().toySize ?? 'medium');
+  readonly toySizes = computed(() => {
+    this.language.currentLanguage();
+    return TOY_SIZES.map(value => ({value, label: this.i18n.instant('APP.CHECK_IN.TOY_SIZE.' + value.toUpperCase())}));
+  });
+  /** The breed's size with the user's change: the toy follows it. */
+  private readonly dogSize = computed(() => resolveDog(this.companion()).shape.size);
+
+  setToySize(toySize: ToySize) {
+    if (!toySize || toySize === this.toySize()) return;
+    this.store.saveCompanion({...this.savedCompanion(), toySize}).subscribe({error: () => this.error.set('APP.CHECK_IN.SAVE_ERROR')});
+  }
 
   private showDog() {
     if (!this.layers) return;
-    const away = this.onBar();
+    const away = this.dogAway();
     this.layers.dog.style.display = away ? 'none' : '';
     this.layers.shadow.style.visibility = away ? 'hidden' : '';
+    // Nothing of the dog stays behind either (a "z" from a nap, a bark).
+    if (away) this.effects.clear();
   }
 
   setMode(mode: CompanionMode) {
@@ -137,7 +163,26 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   private readonly effects = new EffectLayer(() => this.i18n.instant('APP.CHECK_IN.BARK'));
   private layers?: StageLayers;
   private overlay?: Overlay;
+  /** A dog (this widget's, or the bar's when lent) is out on the overlay. */
   private onOverlay = false;
+  /** The bar's dog, while it fetches a toy thrown out of this widget. */
+  private lent?: LentDog;
+  /** Where the toy lay in the widget before it was thrown, in stage pixels. */
+  private toyHomeX = 0;
+  /** Where this widget pinned the dog (see CheckInStore.pinned). */
+  private pin: 'widget' | 'bar' | null = null;
+  /** Whether most of the widget can be seen. */
+  private inView = false;
+  /** The bar's dog has dropped the toy and is on its way back to the bar: the toy can be thrown again meanwhile. */
+  private lentReturning = false;
+  /** This widget's dog, out fetching, dropped the toy on the bar (the widget could not be seen): it stays there. */
+  private dropOnBar = false;
+  /** This widget's dog's spot on the bar while it takes the toy there, in pixels from the bar's left edge. */
+  private barX: number | null = null;
+  /** The pointer, on the screen, while the toy is held up. */
+  private pointer: Vec = [0, 0];
+  /** A toy left outside the widget fades out before it is back in the widget. */
+  private toyFade = 1;
   private confetti?: ConfettiBurst;
   private size = {w: 0, h: 0, ground: 0};
   private homeX = 0;
@@ -173,8 +218,15 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.store.widgetsMounted.update(n => n + 1);
     // On the bar for good: the room stays, the dog is out walking the app.
     effect(() => {
-      this.onBar();
+      this.dogAway();
       untracked(() => this.showDog());
+    });
+    // The first check-in widget on the screen is the dog's home; when it goes, the next one is.
+    effect(() => {
+      if (this.store.dogHome() === null) untracked(() => this.store.dogHome.set(this.hostToken));
+    });
+    effect(() => {
+      if (this.isHome()) untracked(() => this.store.widgetInView.set(this.inView));
     });
     // A new look rebuilds the dog (once it is back home, if it is out fetching).
     // The room follows saved changes, edits and the selection.
@@ -187,7 +239,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       const config = this.companion();
       untracked(() => {
-        if (this.viewReady && !this.onOverlay && JSON.stringify(config) !== this.builtFor) this.buildDog(config);
+        if (this.viewReady && !this.ownDogOut && JSON.stringify(config) !== this.builtFor) this.buildDog(config);
       });
     });
   }
@@ -209,7 +261,8 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     const visibility = new IntersectionObserver(entries => {
       const entry = entries[entries.length - 1];
       this.visible = entry.isIntersecting;
-      this.store.widgetInView.set(entry.intersectionRatio >= 0.4);
+      this.inView = entry.intersectionRatio >= 0.4;
+      if (this.isHome()) this.store.widgetInView.set(this.inView);
       if (this.visible) this.start();
     }, {threshold: [0, 0.4]});
     visibility.observe(this.scene().nativeElement);
@@ -271,8 +324,20 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    // A dog out on the screen is not lost with the widget: the bar's dog goes back to the bar, and in the mixed mode
+    // this widget's dog goes onto the bar, each with the toy if it carries it.
+    const held = this.toy?.state === 'held' ? this.toy : undefined;
+    if (this.lent) this.returnLent(held);
+    else if (this.ownDogOut && this.mode() === 'mixed') this.handOverToBar(held);
+    this.onOverlay = false;
+    this.confetti?.destroy();
+    this.confetti = undefined;
+    this.updatePin();
     this.store.widgetsMounted.update(n => Math.max(0, n - 1));
-    this.store.widgetInView.set(false);
+    if (this.isHome()) {
+      this.store.widgetInView.set(false);
+      this.store.dogHome.set(null);
+    }
     // The widget may have been removed from its board: ask again whether the dog still has a home.
     this.store.load();
     clearInterval(this.unlockTimer);
@@ -281,7 +346,6 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.frame = 0;
     this.observers.forEach(observer => observer.disconnect());
     this.overlay?.root.remove();
-    this.confetti?.destroy();
     clearTimeout(this.caughtTimer);
   }
 
@@ -301,7 +365,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     // The first real size places the dog and its toy; later resizes keep them where they are.
     const first = !this.placed;
     this.placed = true;
-    if (this.actor && !this.onOverlay) {
+    if (this.actor && !this.ownDogOut) {
       this.actor.scale = this.dogScale();
       this.actor.bounds = {left: 4, right: w - 4, ground, confine: true};
       const [lo, hi] = this.actor.footRange();
@@ -309,7 +373,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
       this.effects.scale = this.actor.scale;
     }
     if (this.toy && !this.onOverlay && this.toy.node.parentNode === this.layers?.toy) {
-      this.toy.scale = this.toyScale();
+      this.toy.scale = this.toyTarget();
       this.toy.placeAt([first ? w * 0.84 : clamp(this.toy.floor[0], w * 0.08, w - 12), ground]);
     }
     this.renderRoom();
@@ -474,7 +538,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   refillBowl(bowl: 'food' | 'water') {
     if (this.store.levelsNow()[bowl] > 0.95) {
-      this.actor?.play(eatFrom(bowl, () => this.bowlX(bowl), true));
+      if (!this.dogAway()) this.actor?.play(eatFrom(bowl, () => this.bowlX(bowl), true));
       return;
     }
     this.store.refill(bowl).subscribe({
@@ -485,7 +549,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     const [x] = [this.bowlX(bowl)];
     this.effects.emit('sparkle', [x, this.size.ground - 14], 1);
     // A full bowl is hard to resist.
-    if (this.actor?.interruptible) this.actor.play(eatFrom(bowl, () => this.bowlX(bowl), true));
+    if (this.actor?.interruptible && !this.dogAway()) this.actor.play(eatFrom(bowl, () => this.bowlX(bowl), true));
   }
 
   private dogScale(): number {
@@ -497,9 +561,14 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     return Math.max(0.2, Math.min(reference * breedSize, (h * 0.86) / m.height, (w * 0.62) / m.length));
   }
 
-  private toyScale(): number {
-    const {w, h} = this.size;
-    return Math.max(0.5, Math.min((h * 0.62) / 125, (w * 0.5) / 150)) * 0.95;
+  /**
+   * The toy's size for the dog that plays with it now: this widget's dog, or the bar's (smaller) dog while the dog is
+   * on the bar; it follows the dog's size and the size the user picked.
+   */
+  private toyTarget(): number {
+    const dogScale = this.lent?.actor.scale
+      ?? (this.dogAway() && this.onBar() ? barDogScale(this.dogSize()) : this.actor?.scale ?? this.dogScale());
+    return toyScaleFor(dogScale, this.dogSize(), this.toySize());
   }
 
   /** Draws the dog in its style. */
@@ -538,7 +607,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
       const at = this.toy?.floor[0] ?? w * 0.8;
       this.toy?.node.remove();
       this.toy = new ThrownToy(toy);
-      this.toy.scale = this.toyScale();
+      this.toy.scale = this.toyTarget();
       this.toy.setStyleFilter(toyFilter(findStyle(config.style).id));
       this.layers.toy.appendChild(this.toy.node);
       this.toy.placeAt([clamp(at, w * 0.1, w - 12), ground]);
@@ -553,7 +622,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
       this.lastTime = now;
       this.tick(dt);
       // Off screen and nothing going on outside the widget: rest until it is visible again.
-      if (!this.visible && !this.onOverlay && !this.confetti && !this.drag) {
+      if (!this.visible && !this.onOverlay && !this.overlay && !this.confetti && !this.drag) {
         this.frame = 0;
         return;
       }
@@ -562,11 +631,29 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.frame = requestAnimationFrame(loop);
   }
 
+  /** This widget's own dog is out on the overlay (not the bar's). */
+  private get ownDogOut(): boolean {
+    return this.onOverlay && !this.lent;
+  }
+
   private tick(dt: number) {
-    const actor = this.actor, rig = this.rig, toy = this.toy;
-    if (!actor || !rig || !this.layers) return;
-    actor.update(dt);
+    if (!this.lent && (!this.actor || !this.rig)) return;
+    if (!this.layers) return;
+    const toy = this.toy;
+    // The dog seen: the bar's while it is lent here, this widget's while it is home (not while it is on the bar,
+    // where the bar draws and moves it: hidden here, it does nothing, so nothing of it shows).
+    if (this.lent) this.lent.actor.update(dt);
+    else if (!this.dogAway()) this.actor!.update(dt);
+    const actor = this.lent?.actor ?? this.actor!, rig = this.lent?.rig ?? this.rig!;
+    // This widget's dog, out on the screen, grows or shrinks to the size it will have where it is going.
+    if (this.ownDogOut) {
+      const target = this.homeOnBar() ? barDogScale(this.dogSize()) : this.dogScale();
+      actor.scale += (target - actor.scale) * (1 - Math.exp(-4 * dt));
+      this.effects.scale = actor.scale;
+    }
     if (toy) {
+      // The toy keeps to the size of the dog playing with it.
+      toy.scale += (this.toyTarget() - toy.scale) * (1 - Math.exp(-6 * dt));
       toy.update(dt);
       const stage = this.onOverlay && this.overlay ? this.overlay : this.layers;
       if (toy.state === 'held') {
@@ -575,20 +662,40 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
       } else if (toy.node.parentNode === stage.held) {
         stage.toy.appendChild(toy.node);
       }
-      // Once the dog is home and the toy has settled, the toy comes back into the widget.
-      if (!this.onOverlay && this.overlay && toy.node.parentNode === this.overlay.toy && toy.still) {
+      // Once the dog has let go of it (it is home, or the bar's dog is on its way back) and the toy has settled, the
+      // toy comes back into the widget: at once when it lies in the widget, after fading out when it lies elsewhere.
+      const letGo = !this.onOverlay || this.lentReturning;
+      if (letGo && this.overlay && toy.node.parentNode === this.overlay.toy && toy.still) {
         const rect = this.scene().nativeElement.getBoundingClientRect();
-        this.layers.toy.appendChild(toy.node);
-        toy.placeAt([clamp(toy.floor[0] - rect.left, this.size.w * 0.08, this.size.w - 12), this.size.ground]);
-        this.removeOverlay();
+        const inWidget = this.widgetSeen() && toy.floor[0] > rect.left - 30 && toy.floor[0] < rect.right + 30
+          && Math.abs(toy.floor[1] - (rect.top + this.size.ground)) < 60;
+        this.toyFade = inWidget ? 0 : this.toyFade - dt * 1.6;
+        toy.node.style.opacity = this.toyFade > 0 ? this.toyFade.toFixed(2) : '';
+        if (this.toyFade <= 0) {
+          this.toyFade = 1;
+          this.layers.toy.appendChild(toy.node);
+          toy.placeAt([clamp(toy.floor[0] - rect.left, this.size.w * 0.08, this.size.w - 12), this.size.ground]);
+          if (!this.onOverlay) this.removeOverlay();
+        }
       }
     }
     this.effects.update(dt);
+    this.lent?.effects.update(dt);
     if (performance.now() - this.lastLevels > 30_000) this.renderRoom();
     if (this.confetti && !this.confetti.update(dt)) this.confetti = undefined;
-    this.updateShadow(actor, rig, this.onOverlay ? this.overlay! : this.layers);
+    if (this.onOverlay && this.overlay) this.updateShadow(actor, rig, this.overlay);
+    else if (!this.dogAway()) this.updateShadow(actor, rig, this.layers);
     this.layers.shadow.style.display = this.onOverlay ? 'none' : '';
     if (this.onOverlay) this.updateChip(actor);
+    this.updatePin();
+  }
+
+  /** Keeps the dog where it is while it is busy here (see CheckInStore.pinned). */
+  private updatePin() {
+    const want = this.lent ? 'bar' : this.onOverlay || this.confetti ? 'widget' : null;
+    if (want === this.pin) return;
+    if (want || this.store.pinned() === this.pin) this.store.pinned.set(want);
+    this.pin = want;
   }
 
   private updateShadow(actor: DogActor, rig: DogView, layers: StageLayers) {
@@ -608,25 +715,36 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   onPointerDown(event: PointerEvent) {
     const actor = this.actor, rig = this.rig, toy = this.toy;
-    if (!actor || !rig || this.onOverlay) return;
+    // While a dog is out only the toy can be thrown again, once the bar's dog has brought it back.
+    if (!actor || !rig || (this.onOverlay && !this.lentReturning)) return;
     const target = event.target as Element;
     const point = this.scenePoint(event);
+    this.pointer = [event.clientX, event.clientY];
     this.hint.set(false);
-    if (this.roomView && this.onRoomPointerDown(event, this.roomView.hit(target))) return;
+    if (!this.onOverlay && this.roomView && this.onRoomPointerDown(event, this.roomView.hit(target))) return;
+    // On the bar, the dog is not here to react; a thrown toy is still fetched (by the dog from the bar).
+    const away = this.dogAway();
 
-    if (toy && target.closest('.ci-toy') && toy.still && actor.interruptible) {
+    if (toy && target.closest('.ci-toy') && toy.still && (away || actor.interruptible)) {
       event.preventDefault();
       this.scene().nativeElement.setPointerCapture(event.pointerId);
       this.drag = {id: event.pointerId, samples: [{t: performance.now(), x: event.clientX, y: event.clientY}]};
+      if (toy.node.parentNode === this.layers?.toy) this.toyHomeX = toy.floor[0];
       this.ensureOverlay();
       this.overlay!.toy.appendChild(toy.node);
       toy.dragTo([event.clientX, event.clientY]);
-      actor.play(watchToy(() => this.scenePoint(event)));
+      if (this.lent) {
+        // The bar's dog, on its way back, stops and watches the toy.
+        this.lentReturning = false;
+        this.lent.actor.play(watchToy(() => this.pointer));
+      } else if (!away) {
+        actor.play(watchToy(() => this.scenePoint({clientX: this.pointer[0], clientY: this.pointer[1]})));
+      }
       this.start();
       return;
     }
 
-    if (!actor.interruptible) return;
+    if (away || this.onOverlay || !actor.interruptible) return;
     actor.boredFor = 0;
     if (target.closest('.dog')) {
       const [mx, my] = actor.mouth();
@@ -653,6 +771,7 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     if (!this.drag || event.pointerId !== this.drag.id || !this.toy) return;
     const now = performance.now();
     this.drag.samples.push({t: now, x: event.clientX, y: event.clientY});
+    this.pointer = [event.clientX, event.clientY];
     this.drag.samples = this.drag.samples.filter(sample => now - sample.t < 120);
     this.toy.dragTo([event.clientX, event.clientY]);
   }
@@ -708,10 +827,15 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
 
   /** The dog leaves the widget for the overlay over the whole screen, and goes after the toy. */
   private goFetch() {
+    if (this.dogAway()) {
+      this.fetchWithBarDog();
+      return;
+    }
     const actor = this.actor, rig = this.rig, toy = this.toy;
     if (!actor || !rig || !toy) return;
     this.ensureOverlay();
     const overlay = this.overlay!;
+    overlay.shadow.style.display = '';
     const rect = this.scene().nativeElement.getBoundingClientRect();
     this.homeX = actor.x;
     overlay.dog.appendChild(rig.root);
@@ -721,7 +845,14 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.onOverlay = true;
     this.away.set(true);
     this.playing.set(true);
+    this.barX = null;
+    this.dropOnBar = false;
+    // Back into the widget; if the widget cannot be seen any more (scrolled away), onto the bar in the mixed mode.
     const home = (): Vec => {
+      if (this.homeOnBar()) {
+        this.barX ??= actor.x - this.store.barArea.left;
+        return this.store.barPoint(this.barX);
+      }
       const r = this.scene().nativeElement.getBoundingClientRect();
       return [r.left + this.homeX, r.top + this.size.ground];
     };
@@ -729,18 +860,128 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
     this.start();
   }
 
+  /** Whether the widget can be seen well enough to bring the toy back into it. */
+  private widgetSeen(): boolean {
+    const scene = this.scene().nativeElement;
+    if (!scene.isConnected || !this.inView) return false;
+    const rect = scene.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  /**
+   * Where a dog out fetching takes the toy: into the widget while it can be seen; otherwise onto the bar, for the
+   * bar's dog always, for this widget's dog in the mixed mode (in the widget mode it lives in the widget only).
+   */
+  private homeOnBar(): boolean {
+    if (this.widgetSeen()) return false;
+    return !!this.lent || (this.mode() === 'mixed' && this.store.onDashboard());
+  }
+
+  /**
+   * The dog is on the bar: the bar lends it, it runs from there after the toy, brings it back into the widget and
+   * goes back to the bar. No dog of the widget's own shows up. If the bar has no dog to lend (it is hidden, or the
+   * dog is busy helping), the toy just lands and comes back into the widget.
+   */
+  private fetchWithBarDog() {
+    const toy = this.toy;
+    if (!toy) return;
+    this.ensureOverlay();
+    const overlay = this.overlay!;
+    overlay.shadow.style.display = '';
+    // Still out (on its way back to the bar): it turns round and goes again.
+    let lent = this.lent;
+    if (!lent) {
+      lent = (this.onBar() ? this.store.barDog?.lend() : null) ?? undefined;
+      if (!lent) {
+        this.start();
+        return;
+      }
+      this.lent = lent;
+      overlay.dog.appendChild(lent.rig.root);
+      lent.actor.placeAt(lent.origin[0] + lent.actor.x, lent.origin[1] + lent.actor.y);
+      lent.actor.bounds = {...lent.actor.bounds, confine: false};
+      lent.effects.attach(overlay.fx);
+    }
+    const dog = lent;
+    this.lentReturning = false;
+    this.onOverlay = true;
+    this.away.set(true);
+    this.playing.set(true);
+    this.updatePin();
+    const dropX = clamp(this.toyHomeX || this.size.w * 0.8, this.size.w * 0.15, this.size.w * 0.85);
+    // Into the widget while it can be seen; otherwise the toy goes onto the bar with the dog.
+    const home = (): Vec => {
+      if (this.homeOnBar()) return dog.home();
+      const r = this.scene().nativeElement.getBoundingClientRect();
+      return [r.left + dropX, r.top + this.size.ground];
+    };
+    const dropped = (phase: FetchPhase) => {
+      if (phase !== 'done') return;
+      // The toy is down: it can be thrown again while the dog goes back.
+      this.lentReturning = true;
+      this.away.set(false);
+      this.playing.set(false);
+    };
+    dog.actor.play(fetch(toy, home, dropped), happyHop(1), backTo(() => dog.home(), () => this.returnLent()));
+    this.start();
+  }
+
+  /** The bar's dog is back on the bar (or on its way there, with the toy if it still carries it). */
+  private returnLent(toy?: ThrownToy) {
+    const lent = this.lent;
+    if (!lent) return;
+    this.lent = undefined;
+    this.lentReturning = false;
+    lent.giveBack(toy);
+    this.onOverlay = false;
+    this.away.set(false);
+    this.playing.set(false);
+    if (this.overlay) {
+      this.overlay.chip.style.display = 'none';
+      this.overlay.shadow.style.display = 'none';
+    }
+    this.updatePin();
+  }
+
+  /**
+   * This widget's dog goes onto the bar from where it is on the screen (it took the toy there, or the widget went
+   * away); here it is back home, hidden while it is on the bar.
+   */
+  private handOverToBar(toy?: ThrownToy) {
+    const actor = this.actor;
+    if (!actor) return;
+    this.store.barArrival = {at: [actor.x, actor.y], facing: actor.facing, toy, time: performance.now()};
+    this.enterWidget(this.homeX);
+  }
+
   private onFetchPhase(phase: FetchPhase) {
-    if (phase !== 'done' || !this.actor || !this.rig || !this.layers) return;
-    // Home: back into the widget.
+    if (phase === 'drop') this.dropOnBar = this.homeOnBar();
+    if (phase !== 'done' || !this.actor) return;
+    if (this.dropOnBar) {
+      this.handOverToBar();
+      return;
+    }
     const rect = this.scene().nativeElement.getBoundingClientRect();
+    this.enterWidget(this.actor.x - rect.left);
+  }
+
+  /** Home: the dog is back into the widget, at `x`. */
+  private enterWidget(x: number) {
+    if (!this.actor || !this.rig || !this.layers) return;
     this.layers.dog.appendChild(this.rig.root);
-    this.actor.placeAt(this.actor.x - rect.left, this.size.ground);
+    this.actor.scale = this.dogScale();
+    this.effects.scale = this.actor.scale;
+    this.actor.placeAt(x, this.size.ground);
     this.actor.bounds = {left: 4, right: this.size.w - 4, ground: this.size.ground, confine: true};
     this.effects.attach(this.layers.fx);
     this.onOverlay = false;
     this.away.set(false);
     this.playing.set(false);
-    if (this.overlay) this.overlay.chip.style.display = 'none';
+    if (this.overlay) {
+      this.overlay.chip.style.display = 'none';
+      this.overlay.shadow.style.display = 'none';
+    }
+    this.updatePin();
     // The look may have changed while the dog was out.
     if (this.rig && JSON.stringify(this.companion()) !== this.builtFor) this.buildDog(this.companion());
   }
@@ -769,8 +1010,8 @@ export class CheckInWidgetComponent implements AfterViewInit, OnDestroy {
   /* ------------------------------------------------------------------ check-in ---------------------------------- */
 
   checkIn() {
-    if (this.busy() || this.checkedIn() || this.onOverlay) return;
-    if (this.onBar()) {
+    if (this.busy() || this.checkedIn() || (this.onOverlay && !this.lentReturning)) return;
+    if (this.dogAway()) {
       // The dog celebrates on the bar (see the assistant); the counter still bumps here.
       this.busy.set(true);
       this.store.checkIn().subscribe({
@@ -890,6 +1131,27 @@ function watchToy(where: () => Vec): Action {
       p.tail += 30;
       p.jaw = 0.3;
       p.tongue = 0.5;
+    },
+  };
+}
+
+/** Runs back to a point on the screen (the dog's spot on the bar), then calls `then`; gives up after a while. */
+function backTo(where: () => Vec, then: () => void): Action {
+  let time = 0;
+  return {
+    name: 'backTo',
+    interruptible: false,
+    update(dog, dt) {
+      time += dt;
+      const [x, y] = where();
+      if (dog.moveTo(x, y, 210, dt) || time > 10) {
+        then();
+        return true;
+      }
+      return false;
+    },
+    pose: (_dog, p) => {
+      p.tail += 15;
     },
   };
 }

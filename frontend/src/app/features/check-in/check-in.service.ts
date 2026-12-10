@@ -8,6 +8,51 @@ import {BOWL_RATES, defaultPlacement, defaultRoom, FLOORS, RoomConfig, WALLS} fr
 import {sanitizeRoom} from './dog/room-config';
 import {findToy, isRewardToy} from './dog/toys';
 import {findAccessory, GearSlot} from './dog/accessories';
+import type {DogActor} from './dog/dog-actor';
+import type {DogView} from './dog/dog-rig';
+import type {EffectLayer} from './dog/effects';
+import type {Vec} from './dog/geometry';
+import type {ThrownToy} from './dog/thrown-toy';
+
+/** Height of the strip along the bottom of the window the dog walks in, in pixels, and its ground line in it. */
+export const BAR_HEIGHT = 124;
+export const BAR_GROUND = BAR_HEIGHT - 10;
+
+/** A dog coming onto the bar from somewhere on the screen (a widget's fetch the widget could not finish). */
+export interface BarArrival {
+  /** Where it is on the screen, and which way it faces. */
+  at: Vec;
+  facing: number;
+  /** The toy in its mouth, if it carries one: it drops it on the bar. */
+  toy?: ThrownToy;
+  /** When (performance.now()): an arrival not taken up at once is dropped. */
+  time: number;
+}
+
+/**
+ * The dog from the bottom bar, lent to a check-in widget for a while (to fetch a toy thrown out of the widget),
+ * so there is always only the one dog. The widget moves it in screen pixels and gives it back once it is home.
+ */
+export interface LentDog {
+  actor: DogActor;
+  rig: DogView;
+  effects: EffectLayer;
+  /** Where the bar's stage is on the screen: the dog's own point plus this is its point on the screen. */
+  origin: Vec;
+  /** Its spot on the bar, in screen pixels. */
+  home(): Vec;
+  /**
+   * The dog is back with the bar, from its point on the screen now: away from its spot (the widget went away), it
+   * walks there, and drops the toy it carries, if any.
+   */
+  giveBack(toy?: ThrownToy): void;
+}
+
+/** The bottom bar's dog, as the bar offers it to the widgets. */
+export interface BarDog {
+  /** Lends the dog out, or null when it cannot be (not on the screen, busy helping). */
+  lend(): LentDog | null;
+}
 
 export interface AchievementState extends Achievement {
   unlocked: boolean;
@@ -94,12 +139,40 @@ export class CheckInStore {
   readonly widgetInView = signal(false);
   /** The widget is on one of the user's dashboards, so the dog may walk the whole app. */
   readonly onDashboard = computed(() => (this.status()?.onDashboard ?? false) || this.widgetsMounted() > 0);
+  /**
+   * Keeps the dog where it is while it is busy (out fetching, celebrating) whatever the scrolling says, so it never
+   * shows in the widget and on the bar at once.
+   */
+  readonly pinned = signal<'widget' | 'bar' | null>(null);
   /** The dog is on the bottom bar right now. */
   readonly onBar = computed(() => {
+    const pinned = this.pinned();
+    if (pinned) return pinned === 'bar';
     if (!this.status() || !this.onDashboard()) return false;
     const mode = this.mode();
     return mode === 'bar' || (mode === 'mixed' && !this.widgetInView());
   });
+  /** The check-in widget the dog lives in, when more than one is on the screen. */
+  readonly dogHome = signal<object | null>(null);
+  /** The bar's dog while the bar is shown (see the assistant). */
+  barDog: BarDog | null = null;
+  /** Where the bar is across the screen, in pixels (kept by the assistant). */
+  barArea = {left: 0, width: typeof window === 'undefined' ? 1024 : window.innerWidth};
+  /** A widget's dog going onto the bar (see BarArrival), for the bar to take up as it shows the dog. */
+  barArrival: BarArrival | null = null;
+
+  /** A point on the bar's ground line, on the screen, at `x` pixels from the bar's left edge (kept on the bar). */
+  barPoint(x: number): Vec {
+    const {left, width} = this.barArea;
+    return [left + Math.min(Math.max(x, 40), width - 40), window.innerHeight - BAR_HEIGHT + BAR_GROUND];
+  }
+
+  /** Takes the arrival up, if one is waiting (and fresh). */
+  takeArrival(): BarArrival | null {
+    const arrival = this.barArrival;
+    this.barArrival = null;
+    return arrival && performance.now() - arrival.time < 1500 ? arrival : null;
+  }
   /** Counts check-ins made here, so the dog on the bar can celebrate too. */
   readonly cheers = signal(0);
   private loading = false;
