@@ -84,6 +84,10 @@ import {TourService} from '../../../../core/services/tour.service';
 type ResizeDirection = 'e' | 's' | 'se' | 'w' | 'n';
 type LeftTab = 'presets' | 'bundles' | 'data' | 'layers' | 'library';
 type RightTab = 'content' | 'data' | 'style' | 'states';
+/** The sheets of the phone layout, opened from its bottom navigation. */
+export type PhoneSheet = 'blocks' | 'data' | 'layers' | 'inspector';
+/** Phones get their own layout of the studio: see studio-phone.scss. */
+const PHONE_QUERY = '(max-width: 640px)';
 type PreviewMode = 'data' | 'loading' | 'error' | 'empty';
 
 export interface PresetViewItem {
@@ -129,7 +133,7 @@ function isOn(value: unknown): boolean {
   ],
   providers: [StudioDataStore],
   templateUrl: './widget-builder.component.html',
-  styleUrls: ['./widget-builder.component.scss', './studio-canvas.scss', './studio-inspector.scss']
+  styleUrls: ['./widget-builder.component.scss', './studio-canvas.scss', './studio-inspector.scss', './studio-phone.scss']
 })
 export class WidgetBuilderComponent implements OnInit {
   private router = inject(Router);
@@ -147,12 +151,16 @@ export class WidgetBuilderComponent implements OnInit {
   canvasAreaRef = viewChild<ElementRef<HTMLElement>>('canvasArea');
   /** The width of the canvas area, to shrink a tile that would not fit (both panels open on a laptop). */
   private readonly canvasAreaWidth = signal(0);
+  private readonly canvasAreaHeight = signal(0);
   /** How much the tile is shrunk to fit: 1 is the dashboard's real size. Pointer maths reads the real rectangle. */
   readonly canvasScale = computed(() => {
     const area = this.canvasAreaWidth();
     if (!area) return 1;
-    const scale = (area - 72) / (this.macroWidth() * TILE_W);
-    return Math.max(0.35, Math.min(1, Math.floor(scale * 100) / 100));
+    let scale = (area - (this.phone() ? 36 : 72)) / (this.macroWidth() * TILE_W);
+    // A phone also fits the tile into the height left above an open sheet, so it stays in sight.
+    const height = this.canvasAreaHeight();
+    if (this.phone() && height) scale = Math.min(scale, (height - 64) / (this.macroHeight() * TILE_H));
+    return Math.max(this.phone() ? 0.25 : 0.35, Math.min(1, Math.floor(scale * 100) / 100));
   });
   readonly tileWidth = computed(() => this.macroWidth() * TILE_W);
   readonly tileHeight = computed(() => this.macroHeight() * TILE_H);
@@ -194,6 +202,24 @@ export class WidgetBuilderComponent implements OnInit {
   private readonly narrow = () => typeof window !== 'undefined' && window.innerWidth < 1100;
   leftOpen = signal(!this.narrow());
   rightOpen = signal(!this.narrow());
+  /** The phone layout: one compact bar, a bottom navigation, and the panels as sheets rising from the bottom. */
+  readonly phone = signal(typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_QUERY).matches);
+  /** Which sheet of the phone layout is open, for its bottom navigation. */
+  readonly phoneSheet = computed<PhoneSheet | null>(() => {
+    if (this.rightOpen()) return 'inspector';
+    if (!this.leftOpen()) return null;
+    const tab = this.leftTab();
+    return tab === 'data' ? 'data' : tab === 'layers' || tab === 'library' ? 'layers' : 'blocks';
+  });
+  readonly phoneNav: {id: PhoneSheet; icon: string; label: string; tour?: string}[] = [
+    {id: 'blocks', icon: 'pi-box', label: 'APP.STUDIO.BLOCKS', tour: 'studio-palette'},
+    {id: 'data', icon: 'pi-database', label: 'APP.STUDIO.TAB_SOURCE', tour: 'studio-data-tab'},
+    {id: 'layers', icon: 'pi-bars', label: 'APP.STUDIO.LAYERS'},
+    {id: 'inspector', icon: 'pi-sliders-h', label: 'APP.STUDIO.SETTINGS_SHEET', tour: 'studio-inspector'},
+  ];
+  /** A block touched on a phone: a tap adds it, a swipe scrolls the list (no drag from the sheet). */
+  private touchCard = false;
+  private sheetGrabY: number | null = null;
   showGrid = signal(true);
   previewMode = signal<PreviewMode>('data');
   iconPickerOpen = signal(false);
@@ -350,6 +376,7 @@ export class WidgetBuilderComponent implements OnInit {
 
   constructor() {
     this.watchCanvasArea();
+    this.watchPhone();
     this.widgetName.set(this.i18n.instant('APP.STUDIO.DEFAULT_NAME'));
     effect(() => {
       const snap = this.snapshot();
@@ -394,7 +421,10 @@ export class WidgetBuilderComponent implements OnInit {
     afterNextRender(() => {
       const area = this.canvasAreaRef()?.nativeElement;
       if (!area || typeof ResizeObserver === 'undefined') return;
-      const observer = new ResizeObserver(entries => this.canvasAreaWidth.set(entries[0]?.contentRect.width ?? 0));
+      const observer = new ResizeObserver(entries => {
+        this.canvasAreaWidth.set(entries[0]?.contentRect.width ?? 0);
+        this.canvasAreaHeight.set(entries[0]?.contentRect.height ?? 0);
+      });
       observer.observe(area);
       destroyRef.onDestroy(() => observer.disconnect());
     });
@@ -416,6 +446,65 @@ export class WidgetBuilderComponent implements OnInit {
     });
     // The studio's own tutorial opens on the first visit.
     setTimeout(() => this.tour.startStudioIfNew(), 900);
+  }
+
+  /** Follows the phone breakpoint; turning into a phone closes the panels, which are sheets there. */
+  private watchPhone() {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const query = window.matchMedia(PHONE_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      this.phone.set(event.matches);
+      if (event.matches) this.closeSheets();
+    };
+    query.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', onChange));
+  }
+
+  /** The phone's bottom navigation: opens a sheet, or closes it when it is already open. */
+  openPhoneSheet(sheet: PhoneSheet) {
+    if (this.phoneSheet() === sheet) {
+      this.closeSheets();
+      return;
+    }
+    if (sheet === 'inspector') {
+      this.leftOpen.set(false);
+      this.rightOpen.set(true);
+      return;
+    }
+    const tab = this.leftTab();
+    this.leftTab.set(sheet === 'data' ? 'data' : sheet === 'layers' ? (tab === 'library' ? 'library' : 'layers') : (tab === 'bundles' ? 'bundles' : 'presets'));
+    this.rightOpen.set(false);
+    this.leftOpen.set(true);
+  }
+
+  closeSheets() {
+    this.leftOpen.set(false);
+    this.rightOpen.set(false);
+  }
+
+  /** A sheet is closed by pulling its handle down. */
+  sheetGrab(event: PointerEvent) {
+    this.sheetGrabY = event.clientY;
+  }
+
+  sheetRelease(event: PointerEvent) {
+    if (this.sheetGrabY !== null && event.clientY - this.sheetGrabY > 40) this.closeSheets();
+    this.sheetGrabY = null;
+  }
+
+  /** A tap on a block in the phone's sheet puts it in the first free place and shows the tile. */
+  tapPreset(item: PresetViewItem) {
+    if (!this.touchCard) return;
+    this.touchCard = false;
+    this.createElementFromPreset(item.preset);
+    this.closeSheets();
+  }
+
+  tapBundle(bundle: WidgetBundlePreset) {
+    if (!this.touchCard) return;
+    this.touchCard = false;
+    this.autoPlaceBundle(bundle);
+    this.closeSheets();
   }
 
   toggleLeft() {
@@ -512,6 +601,8 @@ export class WidgetBuilderComponent implements OnInit {
   // --- Drag from the palette, of packs, and on the canvas ------------------------------------------------------------
   startPresetDrag(event: PointerEvent, item: PresetViewItem, previewBoxEl: HTMLElement) {
     if (event.button !== 0) return;
+    this.touchCard = event.pointerType === 'touch' && this.phone();
+    if (this.touchCard) return;
     event.preventDefault();
     const rect = previewBoxEl.getBoundingClientRect();
     this.activeSourcePreset = item.preset;
@@ -525,6 +616,8 @@ export class WidgetBuilderComponent implements OnInit {
 
   startBundleDrag(event: PointerEvent, bundle: WidgetBundlePreset, previewBoxEl: HTMLElement) {
     if (event.button !== 0) return;
+    this.touchCard = event.pointerType === 'touch' && this.phone();
+    if (this.touchCard) return;
     event.preventDefault();
     const rect = previewBoxEl.getBoundingClientRect();
     this.draggingBundle.set(bundle);

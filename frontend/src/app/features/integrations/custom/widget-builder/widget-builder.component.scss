@@ -121,23 +121,6 @@
   }
 }
 
-@media (max-width: 640px) {
-  .studio-panel--left,
-  .studio-panel--right {
-    width: min(100%, 22rem);
-  }
-  .studio-name {
-    width: 7.5rem;
-  }
-  .studio-bar__group {
-    flex-wrap: wrap;
-  }
-  // The clear button keeps only its icon; saving keeps its label.
-  .studio-clear ::ng-deep .p-button-label {
-    display: none;
-  }
-}
-
 .studio-tabs {
   display: grid;
   grid-auto-flow: column;

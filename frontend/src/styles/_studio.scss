@@ -535,3 +535,64 @@
     color: #fca5a5;
   }
 }
+
+// The menu behind the dots in the studio's phone bar (a popover, outside the studio's own styles).
+.studio-phone-menu {
+  display: flex;
+  width: min(18rem, calc(100vw - 2.5rem));
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.studio-phone-menu__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.6rem;
+    border: 1px solid rgb(var(--hl-gray-200));
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: left;
+    color: var(--p-text-color);
+
+    i {
+      flex: none;
+      font-size: 0.9rem;
+      color: var(--p-text-muted-color);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  .studio-phone-menu__on {
+    border-color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+
+    i {
+      color: var(--p-primary-color);
+    }
+  }
+
+  .studio-phone-menu__danger,
+  .studio-phone-menu__danger i {
+    color: #dc2626;
+  }
+}
+
+// On phones the studio has a bottom navigation; the dog walks just above it.
+@media (max-width: 640px) {
+  body:has(.studio-phone-nav) app-check-in-assistant :is(.as-bar, .as-panel) {
+    translate: 0 -3.6rem;
+  }
+}

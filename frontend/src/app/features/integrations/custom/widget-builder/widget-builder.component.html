@@ -1,6 +1,7 @@
 <div class="studio hl-page select-none">
 
   <!-- ================= Toolbar ================= -->
+  @if (!phone()) {
   <header class="studio-bar" data-tour="studio-bar">
     <div class="studio-bar__group min-w-0">
       <p-button icon="pi pi-arrow-left" severity="secondary" [text]="true" size="small" [ariaLabel]="'APP.APPEARANCE.BACK' | translate"
@@ -38,22 +39,6 @@
               data-testid="design-json">
         <i class="pi pi-code"></i>
       </button>
-      <p-popover #jsonPop appendTo="body">
-        <div class="flex w-[28rem] max-w-[90vw] flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-bold text-color">{{ 'APP.STUDIO.LIVE_JSON' | translate }}</span>
-            <span class="flex gap-1">
-              <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-copy" [label]="'APP.STUDIO.COPY' | translate" (onClick)="copyDesignJson()"/>
-              <p-button size="small" icon="pi pi-upload" [label]="'APP.STUDIO.IMPORT' | translate" (onClick)="applyDesignJson()"/>
-            </span>
-          </div>
-          <p class="m-0 text-xs text-color-secondary">{{ 'APP.STUDIO.JSON_HINT' | translate }}</p>
-          <textarea pTextarea rows="16" class="studio-code" [ngModel]="designJson()" (ngModelChange)="designJson.set($event)" spellcheck="false"></textarea>
-          @if (designJsonError()) {
-            <span class="text-xs text-red-600">{{ 'APP.STUDIO.JSON_INVALID' | translate }}</span>
-          }
-        </div>
-      </p-popover>
       <button type="button" class="studio-icon-btn" (click)="downloadCurrent()" data-testid="download-design"
               [attr.aria-label]="'APP.STUDIO.DOWNLOAD_DESIGN' | translate" [pTooltip]="'APP.STUDIO.DOWNLOAD_DESIGN' | translate" tooltipPosition="bottom">
         <i class="pi pi-download"></i>
@@ -84,12 +69,86 @@
                 [loading]="isSaving()" (onClick)="saveWidget()" data-tour="studio-save"/>
     </div>
   </header>
+  } @else {
+  <!-- Phones: one compact row; everything else is in the menu behind the dots. -->
+  <header class="studio-bar studio-bar--phone" data-tour="studio-bar">
+    <button type="button" class="studio-icon-btn" (click)="goBack()" [attr.aria-label]="'APP.APPEARANCE.BACK' | translate">
+      <i class="pi pi-arrow-left"></i>
+    </button>
+    <input pInputText [ngModel]="widgetName()" (ngModelChange)="widgetName.set($event)" class="studio-name studio-name--phone"
+           [attr.aria-label]="'APP.STUDIO.WIDGET_NAME' | translate" [placeholder]="'APP.STUDIO.WIDGET_NAME' | translate"/>
+    <button type="button" class="studio-icon-btn" (click)="undo()" [disabled]="!canUndo()" [attr.aria-label]="'APP.STUDIO.UNDO' | translate">
+      <i class="pi pi-undo"></i>
+    </button>
+    <button type="button" class="studio-icon-btn" (click)="redo()" [disabled]="!canRedo()" [attr.aria-label]="'APP.STUDIO.REDO' | translate">
+      <i class="pi pi-refresh"></i>
+    </button>
+    <button type="button" class="studio-icon-btn" [class.studio-icon-btn--stop]="testMode()" (click)="toggleTestMode()" data-testid="test-mode"
+            data-tour="studio-test" [attr.aria-label]="(testMode() ? 'APP.STUDIO.STOP_TEST' : 'APP.STUDIO.TEST_WIDGET') | translate">
+      <i class="pi" [class.pi-play]="!testMode()" [class.pi-stop-circle]="testMode()"></i>
+    </button>
+    <p-button icon="pi pi-check" size="small" [loading]="isSaving()" (onClick)="saveWidget()" data-tour="studio-save"
+              [ariaLabel]="(editing() ? 'APP.STUDIO.SAVE_CHANGES' : 'APP.STUDIO.SAVE') | translate"/>
+    <button #moreBtn type="button" class="studio-icon-btn" (click)="phoneMenu.toggle($event)" [attr.aria-label]="'APP.STUDIO.MORE' | translate"
+            data-testid="phone-more">
+      <i class="pi pi-ellipsis-v"></i>
+    </button>
+    <p-popover #phoneMenu appendTo="body">
+      <div class="studio-phone-menu" data-testid="phone-menu">
+        <span class="studio-label">{{ 'APP.STUDIO.SELECT_INTEGRATION' | translate }}</span>
+        <p-select [options]="integrations()" [ngModel]="selectedIntegrationId()" [disabled]="editing() !== null"
+                  (ngModelChange)="selectedIntegrationId.set($event)" optionLabel="name" optionValue="id" size="small" class="w-full"
+                  [placeholder]="'APP.STUDIO.SELECT_INTEGRATION' | translate" appendTo="body" [filter]="integrations().length > 8"
+                  [ariaLabel]="'APP.STUDIO.SELECT_INTEGRATION' | translate" data-tour="studio-integration"/>
+        <div class="studio-phone-menu__grid">
+          <button type="button" [class.studio-phone-menu__on]="showGrid()" (click)="showGrid.set(!showGrid())">
+            <i class="pi pi-th-large"></i>{{ 'APP.STUDIO.SHOW_GRID' | translate }}</button>
+          <button type="button" [class.studio-phone-menu__on]="consoleOpen()" (click)="consoleOpen.set(!consoleOpen()); phoneMenu.hide()">
+            <i class="pi pi-list"></i>{{ 'APP.STUDIO.TEST_LOG' | translate }}</button>
+          <button type="button" (click)="phoneMenu.hide(); saveDraft()" [disabled]="savingDraft()" data-testid="save-draft">
+            <i class="pi pi-bookmark"></i>{{ 'APP.STUDIO.SAVE_DRAFT' | translate }}</button>
+          <button type="button" (click)="phoneMenu.hide(); openDesignJson(); jsonPop.show($event, moreBtn)">
+            <i class="pi pi-code"></i>{{ 'APP.STUDIO.INSPECT_JSON' | translate }}</button>
+          <button type="button" (click)="phoneMenu.hide(); downloadCurrent()">
+            <i class="pi pi-download"></i>{{ 'APP.STUDIO.DOWNLOAD_DESIGN' | translate }}</button>
+          <button type="button" (click)="phoneMenu.hide(); startTutorial()">
+            <i class="pi pi-question-circle"></i>{{ 'APP.STUDIO.TUTORIAL' | translate }}</button>
+          <button type="button" class="studio-phone-menu__danger" [disabled]="elements().length === 0" (click)="phoneMenu.hide(); clearCanvas()">
+            <i class="pi pi-trash"></i>{{ 'APP.STUDIO.CLEAR' | translate }}</button>
+        </div>
+      </div>
+    </p-popover>
+  </header>
+  }
+  <p-popover #jsonPop appendTo="body">
+    <div class="flex w-[28rem] max-w-[90vw] flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-sm font-bold text-color">{{ 'APP.STUDIO.LIVE_JSON' | translate }}</span>
+        <span class="flex gap-1">
+          <p-button size="small" severity="secondary" [outlined]="true" icon="pi pi-copy" [label]="'APP.STUDIO.COPY' | translate" (onClick)="copyDesignJson()"/>
+          <p-button size="small" icon="pi pi-upload" [label]="'APP.STUDIO.IMPORT' | translate" (onClick)="applyDesignJson()"/>
+        </span>
+      </div>
+      <p class="m-0 text-xs text-color-secondary">{{ 'APP.STUDIO.JSON_HINT' | translate }}</p>
+      <textarea pTextarea rows="16" class="studio-code" [ngModel]="designJson()" (ngModelChange)="designJson.set($event)" spellcheck="false"></textarea>
+      @if (designJsonError()) {
+        <span class="text-xs text-red-600">{{ 'APP.STUDIO.JSON_INVALID' | translate }}</span>
+      }
+    </div>
+  </p-popover>
 
-  <div class="studio-body">
+  <div class="studio-body" [class.studio-body--sheet]="phone() && (leftOpen() || rightOpen())">
 
     <!-- ================= Left: blocks, packs, data, layers ================= -->
     @if (leftOpen()) {
     <aside class="studio-panel studio-panel--left" data-tour="studio-palette">
+      @if (phone()) {
+        <div class="studio-sheet-head" (pointerdown)="sheetGrab($event)" (pointerup)="sheetRelease($event)">
+          <span class="studio-sheet-grip" aria-hidden="true"></span>
+          <button type="button" class="studio-mini-btn" (click)="closeSheets()" [attr.aria-label]="'APP.STUDIO.CLOSE_PANEL' | translate"
+                  data-testid="close-sheet"><i class="pi pi-times"></i></button>
+        </div>
+      }
       <div class="studio-tabs studio-tabs--compact" role="tablist">
         @for (tab of [['presets', 'pi-box', 'APP.STUDIO.BLOCKS'], ['bundles', 'pi-clone', 'APP.STUDIO.PACKS'], ['data', 'pi-database', 'APP.STUDIO.TAB_SOURCE'], ['layers', 'pi-bars', 'APP.STUDIO.LAYERS'], ['library', 'pi-bookmark', 'APP.STUDIO.LIBRARY']]; track tab[0]) {
           <button type="button" role="tab" class="studio-tab" [class.studio-tab--on]="leftTab() === tab[0]" [attr.aria-selected]="leftTab() === tab[0]"
@@ -122,9 +181,9 @@
             </div>
           </div>
           <div class="studio-scroll flex flex-col gap-2.5">
-            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.BLOCKS_HINT' | translate }}</p>
+            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ (phone() ? 'APP.STUDIO.BLOCKS_HINT_PHONE' : 'APP.STUDIO.BLOCKS_HINT') | translate }}</p>
             @for (item of filteredPresetItems(); track item.preset.id) {
-              <div class="studio-card group" (pointerdown)="startPresetDrag($event, item, previewBox)" [attr.data-testid]="'preset-' + item.preset.id">
+              <div class="studio-card group" (pointerdown)="startPresetDrag($event, item, previewBox)" (click)="tapPreset(item)" [attr.data-testid]="'preset-' + item.preset.id">
                 <div class="mb-1.5 flex items-center justify-between gap-2">
                   <span class="truncate text-xs font-bold text-color group-hover:text-primary">{{ presetName(item.preset) }}</span>
                   <span class="studio-tag">{{ typeName(item.preset.type) }}</span>
@@ -142,9 +201,9 @@
 
         @case ('bundles') {
           <div class="studio-scroll flex flex-col gap-3">
-            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ 'APP.STUDIO.PACKS_HINT' | translate }}</p>
+            <p class="m-0 text-[11px] leading-snug text-color-secondary">{{ (phone() ? 'APP.STUDIO.PACKS_HINT_PHONE' : 'APP.STUDIO.PACKS_HINT') | translate }}</p>
             @for (bundle of bundles; track bundle.id) {
-              <div class="studio-card group flex flex-col gap-2" (pointerdown)="startBundleDrag($event, bundle, bundleBox)" [attr.data-testid]="'pack-' + bundle.id">
+              <div class="studio-card group flex flex-col gap-2" (pointerdown)="startBundleDrag($event, bundle, bundleBox)" (click)="tapBundle(bundle)" [attr.data-testid]="'pack-' + bundle.id">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-bold text-color group-hover:text-primary">{{ bundleText(bundle, 'NAME') }}</span>
                   <span class="studio-tag studio-tag--primary">{{ bundle.footprint.w }}×{{ bundle.footprint.h }}</span>
@@ -452,6 +511,13 @@
     <!-- ================= Right: inspector ================= -->
     @if (rightOpen()) {
     <aside class="studio-panel studio-panel--right" data-tour="studio-inspector">
+      @if (phone()) {
+        <div class="studio-sheet-head" (pointerdown)="sheetGrab($event)" (pointerup)="sheetRelease($event)">
+          <span class="studio-sheet-grip" aria-hidden="true"></span>
+          <button type="button" class="studio-mini-btn" (click)="closeSheets()" [attr.aria-label]="'APP.STUDIO.CLOSE_PANEL' | translate"
+                  data-testid="close-sheet"><i class="pi pi-times"></i></button>
+        </div>
+      }
       @if (selectedElement(); as el) {
         <div class="studio-inspector-head">
           <span class="studio-tag studio-tag--primary">{{ typeName(el.type) }}</span>
@@ -1038,6 +1104,26 @@
     </aside>
     }
   </div>
+
+  <!-- Phones: the panels open as sheets from this bar. -->
+  @if (phone()) {
+    <nav class="studio-phone-nav" [attr.aria-label]="'APP.STUDIO.PANELS' | translate">
+      @for (item of phoneNav; track item.id) {
+        <button type="button" class="studio-phone-nav__btn" [class.studio-phone-nav__btn--on]="phoneSheet() === item.id"
+                [attr.aria-pressed]="phoneSheet() === item.id" (click)="openPhoneSheet(item.id)"
+                [attr.data-tour]="phoneSheet() ? null : item.tour" [attr.data-testid]="'phone-nav-' + item.id">
+          <i class="pi {{ item.icon }}"></i>
+          <span>{{ item.label | translate }}</span>
+          @if (item.id === 'layers' && elements().length) {
+            <span class="studio-count">{{ elements().length }}</span>
+          }
+          @if (item.id === 'inspector' && selectedElement()) {
+            <span class="studio-phone-nav__dot" aria-hidden="true"></span>
+          }
+        </button>
+      }
+    </nav>
+  }
 
   <!-- ================= Ghosts under the pointer ================= -->
   @if (activeGhostElement(); as ghostElem) {
