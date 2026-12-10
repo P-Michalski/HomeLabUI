@@ -35,7 +35,7 @@ jobs:
       id-token: write        # sign the build provenance
       attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Image names must be lower case; the repository owner may not be.
       - name: Image name
