@@ -1,8 +1,9 @@
-# Builds the two images that deploy/compose.yaml runs and publishes them to the GitHub container registry:
+# Builds the one HomeLabUI image (web app + API + agents + Caddy, see Dockerfile) that deploy/compose.yaml runs and
+# publishes it to the GitHub container registry as ghcr.io/<owner>/homelabui:
 #   - every push to main -> "edge" and "sha-<commit>"            (newest development build)
 #   - a tag v1.2.3       -> "1.2.3", "1.2", "1" and "latest"      (a release; pre-releases such as v1.3.0-rc.1
 #                                                                  get only their own tag)
-# Images are built for amd64 and arm64 (e.g. Raspberry Pi 4/5), carry a provenance attestation and an SBOM, and are
+# The image is built for amd64 and arm64 (e.g. Raspberry Pi 4/5), carries a provenance attestation and an SBOM, and is
 # checked for known vulnerabilities. Pull requests are built and tested by ci.yml instead.
 name: Images
 
@@ -15,13 +16,17 @@ on:
 permissions:
   contents: read
 
+env:
+  # The package name in ghcr.io/<owner>/...; change it here to publish under another name.
+  IMAGE_NAME: homelabui
+
 concurrency:
   group: images-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   image:
-    name: Image ${{ matrix.name }}
+    name: Image
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -29,23 +34,13 @@ jobs:
       packages: write        # push to ghcr.io
       id-token: write        # sign the build provenance
       attestations: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: backend
-            context: .
-            file: backend/Dockerfile
-          - name: web
-            context: frontend
-            file: frontend/Dockerfile
     steps:
       - uses: actions/checkout@v4
 
       # Image names must be lower case; the repository owner may not be.
       - name: Image name
         id: name
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homelabui-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -76,8 +71,8 @@ jobs:
         id: build
         uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: .
+          file: Dockerfile
           platforms: linux/amd64,linux/arm64
           # A release tag v1.2.3 becomes version 1.2.3 of the app and of the agent; other builds name their commit.
           build-args: |
@@ -88,8 +83,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          cache-from: type=gha,scope=${{ env.IMAGE_NAME }}
+          cache-to: type=gha,mode=max,scope=${{ env.IMAGE_NAME }}
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2

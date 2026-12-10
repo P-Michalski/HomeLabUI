@@ -24,14 +24,13 @@ Spis treści:
 
 ## 1. Jak to jest zbudowane
 
-Aplikację tworzą trzy kontenery opisane w `deploy/compose.yaml`:
+Aplikację tworzą dwa kontenery opisane w `deploy/compose.yaml` – baza i jeden obraz z całą aplikacją:
 
 ```
- przeglądarka ──HTTPS──▶ web (Caddy, porty 80/443)
-                           │  /        → aplikacja Angular (pliki statyczne)
-                           │  /api/*   → backend
-                           ▼
-                        backend (Spring Boot + programy agentów; port 8080 tylko w sieci wewnętrznej)
+ przeglądarka ──HTTPS──▶ app ┌ Caddy (porty 80/443)
+                              │   /        → aplikacja Angular (pliki statyczne)
+                              │   /api/*   → backend (127.0.0.1:8080)
+                              └ backend (Spring Boot + programy agentów; port 8080 tylko wewnątrz kontenera)
                            │
                            ▼
                         db (PostgreSQL 17; tylko w sieci wewnętrznej, dane w wolumenie)
@@ -39,14 +38,13 @@ Aplikację tworzą trzy kontenery opisane w `deploy/compose.yaml`:
 
 | Kontener | Obraz | Rola |
 |---|---|---|
-| `web` | `ghcr.io/p-michalski/homelabui-web` | Caddy: serwuje aplikację po **HTTPS** (domyślnie własny urząd certyfikacji, opcjonalnie Let's Encrypt), przekazuje `/api` do backendu (strumień `/api/live` bez buforowania) i udostępnia certyfikat główny do zaufania na urządzeniach. Jedyny kontener z opublikowanymi portami. |
-| `backend` | `ghcr.io/p-michalski/homelabui-backend` | API (Java 21, Spring Boot) razem z programami agentów (amd64/arm64), które wydaje hostom. Działa jako użytkownik bez uprawnień roota. Przy starcie sam zakłada i migruje schemat bazy (Flyway). |
+| `app` | `ghcr.io/p-michalski/homelabui` | Cała aplikacja w jednym obrazie (`Dockerfile` w katalogu głównym repozytorium). **Caddy** serwuje aplikację Angular po **HTTPS** (domyślnie własny urząd certyfikacji, opcjonalnie Let's Encrypt), przekazuje `/api` do backendu (strumień `/api/live` bez buforowania) i udostępnia certyfikat główny do zaufania na urządzeniach. **Backend** – API (Java 21, Spring Boot) razem z programami agentów (amd64/arm64), które wydaje hostom; przy starcie sam zakłada i migruje schemat bazy (Flyway). Oba procesy działają jako użytkownik bez uprawnień roota; gdy jeden się zatrzyma, kontener kończy pracę i Docker uruchamia go od nowa. Jedyny kontener z opublikowanymi portami. |
 | `db` | `postgres:17-alpine` | Baza danych, dane w wolumenie `db`. |
 
 Najważniejsze cechy:
 
-- **Baza i backend nie są dostępne z zewnątrz** – porty ma tylko Caddy.
-- **Każda instalacja ma własne sekrety**: hasło do bazy, klucz podpisu tokenów i klucz szyfrowania. Generuje je instalator. Ten sam plik `.env` zasila kontener bazy i backend, więc baza od razu powstaje z wygenerowanym hasłem.
+- **Baza i backend nie są dostępne z zewnątrz** – porty ma tylko Caddy, a backend nasłuchuje wyłącznie wewnątrz kontenera `app`.
+- **Każda instalacja ma własne sekrety**: hasło do bazy, klucz podpisu tokenów i klucz szyfrowania. Generuje je instalator. Ten sam plik `.env` zasila kontener bazy i aplikacji, więc baza od razu powstaje z wygenerowanym hasłem.
 - **Pierwszy administrator jest taki sam wszędzie** (`Admin` / `Zaq12wsxcde3!`). Przy pierwszym logowaniu aplikacja wymusza ustawienie własnego loginu, e-maila i hasła – do tego czasu konto nie może nic innego.
 - **Konta zakłada wyłącznie administrator** (strona *Użytkownicy*) albo osoba z jednorazowym linkiem zaproszenia od administratora. Samodzielnej rejestracji nie ma.
 - **Logowanie** odbywa się loginem i hasłem (+ opcjonalnie kod z aplikacji TOTP) albo kluczem dostępu (passkey), także sprzętowym kluczem bezpieczeństwa, np. YubiKey (dodawanym na stronie **Bezpieczeństwo**). Logowania przez GitHub i Google nie ma.
@@ -185,7 +183,7 @@ sudo docker compose up -d
 sudo docker compose ps
 ```
 
-Wszystkie trzy kontenery powinny mieć status `healthy` (pierwszy start trwa 1–2 minuty, bo backend zakłada schemat bazy). Na koniec sprawdź odpowiedź API:
+Oba kontenery powinny mieć status `healthy` (pierwszy start trwa 1–2 minuty, bo backend zakłada schemat bazy). Na koniec sprawdź odpowiedź API:
 
 ```bash
 curl -sk https://127.0.0.1/api/auth/features
@@ -229,15 +227,16 @@ cd /opt/homelabui && sudo docker compose up -d
 | `CORS_ALLOWED_ORIGINS` | Inne adresy, pod którymi otwierana jest aplikacja, po przecinku. | `https://<IP>` |
 | `HOMELABUI_HTTP_PORT`, `HOMELABUI_HTTPS_PORT` | Porty na hoście. | `80`, `443` |
 | `HOMELABUI_BIND` | Interfejs nasłuchu: `0.0.0.0` (wszystkie) albo `127.0.0.1` (tylko reverse proxy na tym hoście). | `0.0.0.0` |
-| `HOMELABUI_VERSION` | Wersja obrazów: `edge`, `latest`, `1.2.3` albo `1.2` ([rozdział 10](#10-aktualizacje-i-wersje)). | wersja z instalacji |
+| `HOMELABUI_IMAGE` | Obraz aplikacji – zmień, żeby użyć własnego buildu albo innego rejestru. | `ghcr.io/p-michalski/homelabui` |
+| `HOMELABUI_VERSION` | Wersja obrazu: `edge`, `latest`, `1.2.3` albo `1.2` ([rozdział 10](#10-aktualizacje-i-wersje)). | wersja z instalacji |
 | `TZ` | Strefa czasowa, np. `Europe/Warsaw` – używają jej automatyzacje „o godzinie”. | wykryta / `UTC` |
 | `POSTGRES_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY` | Sekrety ([rozdział 12](#12-sekrety--co-generuje-instalator-i-jak-je-wymienić)). | generowane |
 | `ENCRYPTION_KEYS_PREVIOUS` | Poprzednie klucze szyfrowania podczas ich wymiany. | puste |
 | `PASSKEYS_RP_ID` | Domena kluczy dostępu, np. `example.lan`, gdy mają działać w subdomenach. Zmiana unieważnia istniejące klucze. | host z `FRONTEND_URL` |
 | `AUDIT_RETENTION_DAYS` | Ile dni trzymać dziennik audytu (`0` = zawsze). | `365` |
-| `AGENT_CA` | Skąd backend bierze certyfikat główny dla agentów; puste, gdy certyfikat jest publicznie zaufany. | wewnętrzny adres Caddy |
+| `AGENT_CA` | Skąd backend bierze certyfikat główny dla agentów; puste, gdy certyfikat jest publicznie zaufany. | plik urzędu Caddy w `/data` |
 
-`.env` trafia w całości do backendu (`env_file`), więc można w nim ustawić także zaawansowane opcje z [deployment.md](deployment.md), np. `HOMELAB_PROBLEMS_INTERVAL=PT2M`.
+`.env` trafia w całości do kontenera aplikacji (`env_file`), więc można w nim ustawić także zaawansowane opcje z [deployment.md](deployment.md), np. `HOMELAB_PROBLEMS_INTERVAL=PT2M`.
 
 > `POSTGRES_PASSWORD` jest czytane przez obraz PostgreSQL **tylko przy tworzeniu bazy**. Zmiana w `.env` po instalacji nie zmienia hasła w istniejącej bazie – instrukcja jest w [rozdziale 12](#12-sekrety--co-generuje-instalator-i-jak-je-wymienić).
 
@@ -307,7 +306,7 @@ Bez poczty wszystko działa dalej: administrator widzi linki w aplikacji i przek
 
 ## 10. Aktualizacje i wersje
 
-Obrazy w `ghcr.io/p-michalski/homelabui-backend` i `homelabui-web` (amd64 i arm64):
+Obraz `ghcr.io/p-michalski/homelabui` (amd64 i arm64):
 
 | Tag | Zawartość |
 |---|---|
@@ -326,6 +325,8 @@ Ręcznie (pobiera obrazy wersji ustawionej w `.env`):
 ```bash
 cd /opt/homelabui && sudo docker compose pull && sudo docker compose up -d
 ```
+
+**Instalacje sprzed połączenia obrazów** (osobne kontenery `web` i `backend`, obrazy `homelabui-web` i `homelabui-backend`) przenosi na jeden kontener `app` samo ponowne uruchomienie instalatora – pobiera nowy `compose.yaml`, a `--remove-orphans` usuwa stare kontenery. Przy ręcznej aktualizacji pobierz najpierw nowy `compose.yaml` i dodaj `--remove-orphans` do `docker compose up -d`. Wolumeny z bazą i certyfikatami Caddy zostają te same.
 
 Administrator widzi w menu bocznym numer wersji i powiadomienie, gdy wyjdzie nowsze wydanie. Migracje bazy wykonują się same przy starcie backendu. **Przed aktualizacją zrób kopię bazy** ([rozdział 11](#11-kopie-zapasowe-i-odtwarzanie)) – powrót do starszej wersji po migracji wymaga odtworzenia kopii.
 
@@ -354,7 +355,7 @@ Codzienna kopia o 3:15 z przechowywaniem przez 14 dni – wpis do `sudo crontab 
 **Odtwarzanie** (na tym samym albo nowym serwerze, z tym samym `.env`). Najpierw zatrzymaj aplikację i zostaw działającą tylko bazę:
 
 ```bash
-cd /opt/homelabui && sudo docker compose stop web backend
+cd /opt/homelabui && sudo docker compose stop app
 ```
 
 ```bash
@@ -446,22 +447,20 @@ W klonie repozytorium (z własnym `deploy/.env`):
 cd deploy && docker compose up -d --build
 ```
 
-Obrazy osobno – backend budowany jest z katalogu głównego repozytorium, bo zawiera też programy agentów:
+Sam obraz – z katalogu głównego repozytorium (agent, backend i frontend budują się razem):
 
 ```bash
-docker build -f backend/Dockerfile -t homelabui-backend .
+docker build -t homelabui .
 ```
 
-```bash
-docker build -t homelabui-web frontend
-```
+Żeby compose uruchamiał ten obraz, ustaw w `.env` `HOMELABUI_IMAGE=homelabui` i `HOMELABUI_VERSION=latest`.
 
 ## 14. Rozwiązywanie problemów
 
-Logi backendu:
+Logi aplikacji (Caddy i backend):
 
 ```bash
-cd /opt/homelabui && sudo docker compose logs -f backend
+cd /opt/homelabui && sudo docker compose logs -f app
 ```
 
 | Objaw | Przyczyna i rozwiązanie |

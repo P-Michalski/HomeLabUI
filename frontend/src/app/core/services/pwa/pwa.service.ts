@@ -30,7 +30,7 @@ export interface DeviceInfo {
 /** Remembered in this browser once the app was installed, so a browser tab knows it too and stops offering it. */
 export const PWA_INSTALLED_KEY = 'pwa_installed';
 
-/** Where Caddy serves the root certificate of its own certificate authority (see frontend/Caddyfile). */
+/** Where Caddy serves the root certificate of its own certificate authority (see docker/Caddyfile). */
 export const ROOT_CERTIFICATE_URL = '/homelabui-ca.crt';
 
 export function detectPlatform(device: DeviceInfo): PwaPlatform {

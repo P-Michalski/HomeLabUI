@@ -7,7 +7,7 @@
 #   HOMELABUI_HOST    the name or address people open, e.g. homelab.lan (default: this host's IP address)
 #   HOMELABUI_DIR     where it is installed (default: /opt/homelabui)
 #   HOMELABUI_REF     the Git branch or tag to install (default: the newest release, or main before the first one)
-#   HOMELABUI_SOURCE  1 builds the images from the source code instead of downloading them; source code
+#   HOMELABUI_SOURCE  1 builds the image from the source code instead of downloading them; source code
 #                     unpacked in $HOMELABUI_DIR/src beforehand (without .git) is used as it is
 #   HOMELABUI_TLS     "internal" (default), an e-mail address for a Let's Encrypt certificate, or "off" for plain
 #                     HTTP behind your own reverse proxy that does HTTPS (then HOMELABUI_HOST is its public name)
@@ -57,7 +57,7 @@ else
   REF="$HOMELABUI_REF"
 fi
 RAW="${REPO/github.com/raw.githubusercontent.com}/${REF}"
-# A release tag v1.2.3 runs the images of version 1.2.3.
+# A release tag v1.2.3 runs the image of version 1.2.3.
 case "$REF" in v[0-9]*.[0-9]*.[0-9]*) RELEASE="${REF#v}" ;; *) RELEASE="" ;; esac
 
 mkdir -p "$DIR"
@@ -105,7 +105,9 @@ HOMELABUI_TRUSTED_PROXIES=${HOMELABUI_TRUSTED_PROXIES:-}
 FRONTEND_URL=https://$host
 CORS_ALLOWED_ORIGINS=${others:-https://$host}
 
-# Images to run: edge (newest development build), latest (newest release) or a release such as 1.0.0.
+# The image to run (change it to use your own build or registry), and its version: edge (newest development
+# build), latest (newest release) or a release such as 1.0.0.
+HOMELABUI_IMAGE=ghcr.io/p-michalski/homelabui
 HOMELABUI_VERSION=edge
 HOMELABUI_SRC=$DIR/src
 TZ=${tz:-UTC}
@@ -121,13 +123,13 @@ EOF
 fi
 chmod 600 .env
 
-# Moving to a release: the images of that version (kept when someone pinned another value by hand).
+# Moving to a release: the image of that version (kept when someone pinned another value by hand).
 if [ -n "$RELEASE" ] && grep -qE '^HOMELABUI_VERSION=(latest|edge|[0-9]+\.[0-9]+\.[0-9]+.*)$' .env; then
   sed -i "s/^HOMELABUI_VERSION=.*/HOMELABUI_VERSION=$RELEASE/" .env
 fi
 
 if [ "$SOURCE" = 1 ]; then
-  say "Building the images (this takes a few minutes)"
+  say "Building the image (this takes a few minutes)"
   export HOMELABUI_APP_VERSION="${HOMELABUI_APP_VERSION:-${RELEASE:-$(git -C src describe --tags --always 2>/dev/null || echo dev)}}"
   # Agents compare their version with this one to offer an update: a hash of the agent's own source, so a new
   # build of the rest of the app does not ask to update agents that did not change.
@@ -155,7 +157,7 @@ for _ in $(seq 1 90); do
   if "${check[@]}"; then ready=1; break; fi
   sleep 2
 done
-[ "${ready:-0}" = 1 ] || fail "the app did not answer within 3 minutes. See: cd $DIR && docker compose logs backend"
+[ "${ready:-0}" = 1 ] || fail "the app did not answer within 3 minutes. See: cd $DIR && docker compose logs app"
 
 docker image prune -f >/dev/null 2>&1 || true
 

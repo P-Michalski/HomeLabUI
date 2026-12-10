@@ -30,11 +30,10 @@ Running the installer again updates the app and keeps your data and settings. Le
 
 | Container | Image | Exposed |
 |---|---|---|
-| `web` | `ghcr.io/p-michalski/homelabui-web` (Caddy + Angular app) | ports `80`, `443` |
-| `backend` | `ghcr.io/p-michalski/homelabui-backend` (Spring Boot API + host agents) | internal only |
+| `app` | `ghcr.io/p-michalski/homelabui` (Angular app + Spring Boot API + host agents, served by Caddy) | ports `80`, `443` |
 | `db` | `postgres:17-alpine` | internal only |
 
-Images are published for `amd64` and `arm64` with build provenance attestations: `latest` and `1.2.3` for releases, `edge` for the newest build of `main`.
+The whole application is one image, built from the `Dockerfile` in the repository root (`docker build -t homelabui .`). It is published for `amd64` and `arm64` with build provenance attestations: `latest` and `1.2.3` for releases, `edge` for the newest build of `main`. To run another build, set `HOMELABUI_IMAGE` (and `HOMELABUI_VERSION`) in `.env`.
 
 ## Accounts and e-mail
 

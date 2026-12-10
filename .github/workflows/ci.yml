@@ -107,8 +107,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check the scripts
         run: |
-          for f in deploy/install.sh deploy/proxmox-lxc.sh frontend/docker-entrypoint.sh; do bash -n "$f"; done
-          shellcheck --severity=warning deploy/install.sh deploy/proxmox-lxc.sh frontend/docker-entrypoint.sh
+          for f in deploy/install.sh deploy/proxmox-lxc.sh docker/entrypoint.sh; do bash -n "$f"; done
+          shellcheck --severity=warning deploy/install.sh deploy/proxmox-lxc.sh docker/entrypoint.sh
       - name: Write a .env with fresh secrets
         working-directory: deploy
         run: |
@@ -124,7 +124,7 @@ jobs:
             -e "s|^HOMELABUI_VERSION=.*|HOMELABUI_VERSION=ci|" \
             .env
           docker compose config --quiet
-      - name: Build the images
+      - name: Build the image
         working-directory: deploy
         run: docker compose build
       - name: Start the stack and sign in
