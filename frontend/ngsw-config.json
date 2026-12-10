@@ -8,6 +8,10 @@
       "resources": {
         "files": [
           "/favicon.ico",
+          "/favicon.png",
+          "/brand/logo-horizontal.png",
+          "/brand/logo-horizontal-dark.png",
+          "/brand/logo-mark.png",
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
@@ -24,6 +28,7 @@
         "files": [
           "/assets/**",
           "/icons/**",
+          "/brand/**",
           "/media/**",
           "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
         ]

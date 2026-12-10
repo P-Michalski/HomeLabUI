@@ -8,6 +8,7 @@ import {TooltipModule} from 'primeng/tooltip';
 import {PopoverModule} from 'primeng/popover';
 import {LayoutService} from '../../../core/services/layout.service';
 import {DashboardService} from '../../../core/services/integrations/dashboard.service';
+import {ProblemsBarComponent} from '../../components/problems-bar/problems-bar.component';
 import {ProblemsService} from '../../../core/services/problems/problems.service';
 import {AuthService} from '../../../core/services/auth/auth.service';
 import {LanguageService} from '../../../core/services/language.service';
@@ -18,6 +19,7 @@ import {NAV_SECTIONS, NavItem} from './nav-sections';
 import {CommandPaletteComponent} from '../../components/command-palette/command-palette.component';
 import {CommandPaletteTriggerComponent} from '../../components/command-palette/command-palette-trigger.component';
 import {VersionService} from '../../../core/services/version.service';
+import {BrandLogoComponent} from '../../components/brand-logo/brand-logo.component';
 
 /**
  * The frame around every signed-in page: a side navigation with the dashboards and the other pages, which folds to
@@ -27,7 +29,7 @@ import {VersionService} from '../../../core/services/version.service';
   selector: 'app-shell',
   standalone: true,
   imports: [RouterOutlet, RouterLink, TranslatePipe, TooltipModule, PopoverModule, UserMenuComponent, TourComponent, CommandPaletteComponent,
-    CommandPaletteTriggerComponent, CheckInAssistantComponent],
+    CommandPaletteTriggerComponent, CheckInAssistantComponent, BrandLogoComponent, ProblemsBarComponent],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })

@@ -19,6 +19,8 @@ describe('custom widget theme colours', () => {
     expect(themedText('#64748b')).toBe('var(--p-text-muted-color)');
     expect(themedText(undefined)).toBe('var(--p-text-color)');
     expect(themedText('#1e3a8a')).toContain('color-mix');
+    expect(themedText('#e11d48')).toBe('color-mix(in srgb, #e11d48 var(--hl-design-hue-mix), var(--p-text-color))');
+    expect(themedText('#7dd3fc')).toBe('#7dd3fc');
     expect(themedBorder('#e2e8f0')).toBe('var(--p-content-border-color)');
     expect(themedBorder('#1d4ed8')).toBe('#1d4ed8');
     expect(themedAccent('#cbd5e1')).toBe('var(--p-content-border-color)');

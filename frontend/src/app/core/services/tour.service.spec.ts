@@ -2,7 +2,7 @@ import {TestBed} from '@angular/core/testing';
 import {signal} from '@angular/core';
 import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
-import {TourService} from './tour.service';
+import {STUDIO_HELP_STEPS, STUDIO_TOUR_STEPS, TourService} from './tour.service';
 import {AuthService} from './auth/auth.service';
 import {UserResponse} from '../models/user/user.model';
 
@@ -58,5 +58,43 @@ describe('TourService', () => {
     tour.start();
     tour.finish();
     http.expectNone(request => request.url.endsWith('/users/me/onboarding'));
+  });
+
+  it('runs the Widget Studio tour once per device without touching the account', () => {
+    localStorage.removeItem('hl.tour.studio.seen');
+    currentUser.set(user('USER', false));
+    tour.startStudioIfNew();
+    expect(tour.kind()).toBe('studio');
+    expect(tour.prefix()).toBe('APP.STUDIO.TOUR');
+    expect(tour.step()?.id).toBe('WELCOME');
+    for (let i = 0; i < tour.steps().length; i++) tour.next();
+
+    expect(tour.active()).toBe(false);
+    expect(tour.kind()).toBe('app');
+    expect(currentUser()?.onboardingCompleted).toBe(false);
+    http.expectNone(request => request.url.endsWith('/users/me/onboarding'));
+
+    tour.startStudioIfNew();
+    expect(tour.active()).toBe(false);
+    tour.startStudio();
+    expect(tour.active()).toBe(true);
+    tour.finish();
+    localStorage.removeItem('hl.tour.studio.seen');
+  });
+
+  it('explains one Widget Studio step for the dog without marking the studio tour as seen', () => {
+    localStorage.removeItem('hl.tour.studio.seen');
+    const ids = STUDIO_TOUR_STEPS.map(step => step.id);
+    expect(STUDIO_HELP_STEPS.filter(id => !ids.includes(id))).toEqual([]);
+
+    tour.explain('LIBRARY', 'studio');
+    expect(tour.kind()).toBe('studio');
+    expect(tour.single()).toBe(true);
+    expect(tour.step()?.target).toBe('studio-library-tab');
+    tour.next();
+
+    expect(tour.active()).toBe(false);
+    expect(tour.kind()).toBe('app');
+    expect(localStorage.getItem('hl.tour.studio.seen')).toBeNull();
   });
 });

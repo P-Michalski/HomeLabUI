@@ -1,3 +1,4 @@
+import {BrandLogoComponent} from '../../../shared/components/brand-logo/brand-logo.component';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -34,13 +35,14 @@ function errorKey(message: string): string {
 @Component({
   selector: 'app-setup-account',
   standalone: true,
-  imports: [ReactiveFormsModule, CardModule, ButtonModule, InputTextModule, PasswordModule, MessageModule,
+  imports: [BrandLogoComponent, ReactiveFormsModule, CardModule, ButtonModule, InputTextModule, PasswordModule, MessageModule,
     FloatLabelModule, TranslatePipe, LanguagePickerComponent],
   template: `
     <div class="fixed top-4 right-4 z-50">
       <app-language-picker></app-language-picker>
     </div>
-    <div class="min-h-screen flex items-center justify-center bg-surface-50 dark:bg-surface-950 p-4">
+    <div class="min-h-screen flex flex-col items-center justify-center gap-6 bg-surface-50 dark:bg-surface-950 p-4">
+      <app-brand-logo variant="stacked" class="w-40 sm:w-44" alt="HomeLab"/>
       <p-card class="w-full max-w-md shadow-xl" [header]="'AUTH.SETUP.HEADER' | translate">
         <p class="m-0 mb-4 text-sm text-surface-600 dark:text-surface-400">{{ 'AUTH.SETUP.INTRO' | translate }}</p>
 

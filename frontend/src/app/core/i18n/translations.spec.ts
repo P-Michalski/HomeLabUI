@@ -14,6 +14,9 @@ import {WIDGET_LANGUAGE_PT} from '../../../assets/i18n/pt/widget-text';
 import {loadWidgetLanguage, localeFor, translateWidgetText, widgetTextLanguage} from './widget-text';
 import {StaticTranslateLoader} from '../../../assets/i18n/static-translate.loader';
 import {firstValueFrom} from 'rxjs';
+import {STUDIO_HELP_STEPS, STUDIO_TOUR_STEPS, TOUR_STEPS} from '../services/tour.service';
+import {ANIMATION_OPTIONS, WIDGET_BUNDLES, WIDGET_PRESETS} from '../models/integrations/custom-widget.model';
+import {CATEGORY_KEYS, ELEMENT_TYPES} from '../../features/integrations/custom/widget-builder/studio-helpers';
 
 /** Every key path of a translation object, such as "APP.MENU.LOGOUT". */
 function keys(value: unknown, prefix = ''): string[] {
@@ -42,6 +45,21 @@ describe('Translations', () => {
       expect(placeholders(translation)).toEqual(placeholders(enApp));
     });
   }
+
+  it('names every Widget Studio block, pack, type, category, animation and tour step', () => {
+    const all = new Set(keys(enApp));
+    const expected = [
+      ...WIDGET_PRESETS.map(p => `APP.STUDIO.PRESET.${p.id}`),
+      ...WIDGET_BUNDLES.flatMap(b => [`APP.STUDIO.PACK.${b.id}.NAME`, `APP.STUDIO.PACK.${b.id}.DESC`]),
+      ...ELEMENT_TYPES.map(t => `APP.STUDIO.TYPE.${t}`),
+      ...Object.values(CATEGORY_KEYS).map(c => `APP.STUDIO.CAT.${c}`),
+      ...ANIMATION_OPTIONS.map(a => `APP.STUDIO.ANIM.${a}`),
+      ...STUDIO_TOUR_STEPS.flatMap(s => [`APP.STUDIO.TOUR.${s.id}.TITLE`, `APP.STUDIO.TOUR.${s.id}.TEXT`]),
+      ...STUDIO_HELP_STEPS.map(id => `APP.STUDIO.HELP.Q.${id}`),
+      ...TOUR_STEPS.map(s => `APP.TOUR.${s.id}.TITLE`)
+    ];
+    expect(expected.filter(key => !all.has(key))).toEqual([]);
+  });
 
   for (const [code, language] of Object.entries(WIDGET_LANGUAGES)) {
     it(`${code} translates every widget text Polish does`, () => {

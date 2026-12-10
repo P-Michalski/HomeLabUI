@@ -42,7 +42,7 @@ export class TourComponent {
   readonly textKey = computed(() => {
     const step = this.tour.step();
     if (!step) return '';
-    return `APP.TOUR.${step.id}.${step.adminText && this.tour.isAdmin() ? 'TEXT_ADMIN' : 'TEXT'}`;
+    return `${this.tour.prefix()}.${step.id}.${step.adminText && this.tour.isAdmin() ? 'TEXT_ADMIN' : 'TEXT'}`;
   });
 
   constructor() {

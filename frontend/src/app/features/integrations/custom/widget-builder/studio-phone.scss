@@ -1,0 +1,214 @@
+// Widget Studio on phones: one compact bar, a bottom navigation and the panels as sheets rising from the bottom,
+// while the tile stays in sight above them. The breakpoint matches PHONE_QUERY in widget-builder.component.ts.
+@media (max-width: 640px) {
+  .studio-bar--phone {
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+    padding: 0.35rem 0.4rem;
+
+    .studio-icon-btn {
+      flex: none;
+      width: 2.25rem;
+      height: 2.25rem;
+      font-size: 0.95rem;
+    }
+  }
+
+  .studio-name--phone {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 2.25rem;
+    padding: 0 0.6rem;
+  }
+
+  .studio-icon-btn--stop {
+    color: #dc2626;
+    background: color-mix(in srgb, #dc2626 12%, transparent);
+  }
+
+  // ---------- Sheets ----------
+  .studio-panel,
+  .studio-panel.studio-panel--left,
+  .studio-panel.studio-panel--right {
+    position: absolute;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 52vh;
+    height: 52dvh;
+    border: 0;
+    border-top: 1px solid rgb(var(--hl-gray-200));
+    border-radius: 1.1rem 1.1rem 0 0;
+    box-shadow: 0 -14px 36px -8px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+    animation: studioSheetUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .studio-sheet-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    height: 1.9rem;
+    padding: 0 0.4rem;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .studio-sheet-grip {
+    position: absolute;
+    left: 50%;
+    top: 0.55rem;
+    width: 2.5rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: rgb(var(--hl-gray-300));
+    transform: translateX(-50%);
+  }
+
+  // Blocks scroll with a finger; a tap adds one (see tapPreset).
+  .studio-card {
+    touch-action: pan-y;
+    cursor: pointer;
+
+    &:hover {
+      transform: none;
+    }
+  }
+
+  .studio-tab {
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+
+  // ---------- Canvas ----------
+  .studio-canvas {
+    padding: 0.5rem 0.25rem 1rem;
+    gap: 0.5rem;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  // The tile shrinks into the space left above an open sheet (canvasScale reads this padding).
+  .studio-body--sheet .studio-canvas {
+    padding-bottom: calc(52vh + 0.5rem);
+    padding-bottom: calc(52dvh + 0.5rem);
+  }
+
+  .studio-hint,
+  .studio-hud__title,
+  .studio-segment > span:first-child {
+    display: none;
+  }
+
+  // One row of big enough buttons to move and resize the selected element with a finger.
+  .studio-hud {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0.2rem 0.3rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    button {
+      flex: none;
+      min-width: 1.95rem;
+      height: 2.1rem;
+      padding: 0 0.2rem;
+    }
+
+    .studio-divider {
+      flex: none;
+      margin: 0 0.1rem;
+    }
+  }
+
+  .studio-tile-wrap {
+    padding: 0.25rem 1rem 1rem 0.25rem;
+  }
+
+  .studio-console {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+}
+
+// ---------- Bottom navigation ----------
+.studio-phone-nav {
+  position: relative;
+  z-index: 40;
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgb(var(--hl-card));
+  border-top: 1px solid rgb(var(--hl-gray-200));
+}
+
+.studio-phone-nav__btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.25rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--p-text-muted-color);
+
+  i {
+    font-size: 1.1rem;
+  }
+
+  span:not(.studio-count) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .studio-count {
+    position: absolute;
+    top: 0.3rem;
+    left: calc(50% + 0.55rem);
+  }
+
+  &--on {
+    color: var(--p-primary-color);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 30%;
+      right: 30%;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(--p-primary-color);
+    }
+  }
+}
+
+.studio-phone-nav__dot {
+  position: absolute;
+  top: 0.4rem;
+  left: calc(50% + 0.6rem);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--p-primary-color);
+}
+
+@keyframes studioSheetUp {
+  from {
+    transform: translateY(40%);
+    opacity: 0.4;
+  }
+}

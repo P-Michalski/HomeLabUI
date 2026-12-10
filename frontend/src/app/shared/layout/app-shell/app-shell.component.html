@@ -7,9 +7,10 @@
     <aside class="sidebar" [class.sidebar--collapsed]="layout.collapsed()" [class.sidebar--open]="layout.drawerOpen()"
            [attr.aria-label]="'APP.NAV.LABEL' | translate">
       <div class="sidebar-brand">
-        <a routerLink="/dashboard" class="brand-link" [attr.aria-label]="'HomeLabUI'">
-          <span class="brand-mark" aria-hidden="true"><i class="pi pi-server"></i></span>
-          <span class="brand-name sidebar-text">HomeLabUI</span>
+        <a routerLink="/dashboard" class="brand-link" aria-label="HomeLabUI" data-testid="brand-link">
+          <!-- Unfolded: the dog with the name beside it; folded to icons: the dog alone. -->
+          <app-brand-logo class="brand-full sidebar-text" variant="horizontal" alt=""/>
+          <app-brand-logo class="brand-icon" variant="mark" alt=""/>
         </a>
         <button type="button" class="icon-button drawer-close" (click)="layout.drawerOpen.set(false)"
                 [attr.aria-label]="'APP.NAV.CLOSE_MENU' | translate"><i class="pi pi-times"></i></button>
@@ -108,15 +109,15 @@
   <div class="shell-main">
     @if (!layout.chromeHidden()) {
       <header class="mobile-bar">
-        <button type="button" class="icon-button" (click)="layout.drawerOpen.set(true)" [attr.aria-label]="'APP.NAV.OPEN_MENU' | translate">
+        <button type="button" class="icon-button menu-button" (click)="layout.drawerOpen.set(true)" [attr.aria-label]="'APP.NAV.OPEN_MENU' | translate">
           <i class="pi pi-bars"></i>
         </button>
-        <span class="font-semibold text-color">HomeLabUI</span>
+        <a routerLink="/dashboard" class="mobile-brand" aria-label="HomeLabUI">
+          <app-brand-logo variant="horizontal" alt=""/>
+        </a>
         <app-command-palette-trigger class="ml-auto" [compact]="true"/>
-        @if (problems.count() > 0) {
-          <a routerLink="/problems" class="nav-badge" [class.nav-badge--bad]="problems.badCount() > 0"
-             [attr.aria-label]="'APP.PROBLEMS.COUNT' | translate: {count: problems.count()}">{{ problems.count() }}</a>
-        }
+        <!-- The bell with new problems and their list in a popover, as on the dashboard's toolbar. -->
+        <app-problems-bar (openBoard)="openBoard($event)"/>
       </header>
     }
     <main class="shell-content">

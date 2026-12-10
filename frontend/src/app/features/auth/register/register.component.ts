@@ -1,3 +1,4 @@
+import {BrandLogoComponent} from '../../../shared/components/brand-logo/brand-logo.component';
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {CommonModule} from '@angular/common';
@@ -18,7 +19,7 @@ import {widgetLocale} from '../../../core/i18n/widget-text';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [
+  imports: [BrandLogoComponent, 
     CommonModule,
     ReactiveFormsModule,
     RouterModule,

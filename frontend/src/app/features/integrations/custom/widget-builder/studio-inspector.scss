@@ -1,0 +1,99 @@
+// Widget Studio: the inspector on the right and the ghosts while dragging.
+// ---------- Inspector ----------
+.studio-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid rgb(var(--hl-gray-200));
+  flex-shrink: 0;
+}
+
+.studio-icon-choice {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--hl-radius-md, 0.6rem);
+  border: 1px solid rgb(var(--hl-gray-300));
+  font-size: 0.75rem;
+  text-align: left;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+  }
+}
+
+.studio-swatch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--hl-gray-200));
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: left;
+  transition: transform 0.1s, border-color 0.15s;
+
+  &:hover {
+    border-color: var(--p-primary-color);
+    transform: translateY(-1px);
+  }
+}
+
+// ---------- Dragging ----------
+.studio-ghost {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  pointer-events: none;
+  border-radius: 0.6rem;
+  opacity: 0.95;
+
+  > app-custom-element {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &--pack {
+    padding: 4px;
+    background: rgb(var(--hl-card));
+    border: 2px solid var(--p-primary-color);
+  }
+}
+
+.drag-ghost-physics {
+  transform: scale(1.04) rotate(-1.5deg);
+  box-shadow: 0 25px 35px -5px rgba(15, 23, 42, 0.25), 0 10px 15px -6px color-mix(in srgb, var(--p-primary-color) 25%, transparent);
+  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.element-pop-in {
+  animation: popIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .element-pop-in,
+  .studio-tile--pulse,
+  .studio-empty i,
+  .studio-toast {
+    animation: none;
+  }
+}

@@ -47,7 +47,7 @@ Images are published for `amd64` and `arm64` with build provenance attestations:
 - [Installation and operations](docs/installation.md) – install, configure, HTTPS, updates, backups, troubleshooting (Polish)
 - [Settings and features](docs/deployment.md)
 - [Host agents](docs/agents.md)
-- [Installable app (PWA)](docs/pwa.md)
+- [Installable app (PWA)](docs/pwa.md) and [testing it locally](docs/pwa-local-testing.md) (Polish)
 - [Releases](docs/releasing.md)
 - [CI/CD with GitHub Actions](docs/ci-cd.md) (Polish)
 - [Architecture](docs/architecture.md)
@@ -78,6 +78,13 @@ Run the frontend at http://localhost:4200:
 
 ```bash
 cd frontend && npm ci && npx ng serve
+```
+
+Try the installable app (service worker, offline, updates) on a production build at http://localhost:4300, see
+[docs/pwa-local-testing.md](docs/pwa-local-testing.md):
+
+```bash
+cd frontend && npm run build && npm run serve:pwa
 ```
 
 ## License

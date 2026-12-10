@@ -47,7 +47,7 @@ const isNeutral = (c: Hsl) => c.chroma < 0.16 && (c.l < 0.5 || c.s < 0.35);
  * Blends a design colour into a theme colour. How much of the design colour survives is a CSS variable
  * from styles.scss: all of it on light themes, where the design was made, and a hint on dark ones.
  */
-const tint = (color: string, part: 'bg' | 'border' | 'text', base: string) =>
+const tint = (color: string, part: 'bg' | 'border' | 'text' | 'hue', base: string) =>
   `color-mix(in srgb, ${color} var(--hl-design-${part}-mix), ${base})`;
 
 /** A background: near-white and near-black become the card, tinted ones keep a hint of their hue. */
@@ -67,12 +67,17 @@ export function themedBorder(color: string | undefined): string | undefined {
   return tint(color!, 'border', BORDER);
 }
 
-/** Text on a themed background: greys become the theme's text colours, dark or pale hues blend into it. */
+/**
+ * Text on a themed background: greys become the theme's text colours, dark or pale hues blend into it. Strong
+ * mid hues (red, violet, blue text of a soft button or a link) stay on light themes and are lifted towards the
+ * theme's text on dark ones, where they would be too dark to read.
+ */
 export function themedText(color: string | undefined): string {
   const c = parseHex(color);
   if (!c) return color ?? TEXT;
   if (isNeutral(c)) return c.l < 0.4 || c.l > 0.9 ? TEXT : MUTED;
   if (c.l < 0.4 || c.l > 0.85) return tint(color!, 'text', TEXT);
+  if (c.l < 0.62) return tint(color!, 'hue', TEXT);
   return color!;
 }
 

@@ -107,14 +107,13 @@ export const routes: Routes = [
         path: 'dashboard',
         loadComponent: () => import('./features/integrations/dashboard/dashboard.component').then(m => m.DashboardComponent)
       },
+      {
+        // Widget Studio: an editor with its own toolbar and panels, inside the shell like every other page.
+        path: 'widget-builder',
+        loadComponent: () => import('./features/integrations/custom/widget-builder/widget-builder.component')
+          .then(m => m.WidgetBuilderComponent)
+      },
     ],
-  },
-  // Widget Studio is a full-screen editor with its own toolbar.
-  {
-    path: 'widget-builder',
-    loadComponent: () => import('./features/integrations/custom/widget-builder/widget-builder.component')
-      .then(m => m.WidgetBuilderComponent),
-    canActivate: [authGuard]
   },
   // Fallback route for unmatched paths
   {path: '', redirectTo: 'login', pathMatch: 'full'},

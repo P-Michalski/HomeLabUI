@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "integration-help": "node scripts/integration-help.mjs",
-    "check-in-catalog": "node scripts/check-in-catalog.mjs"
+    "check-in-catalog": "node scripts/check-in-catalog.mjs",
+    "serve:pwa": "node scripts/serve-pwa.mjs"
   },
   "prettier": {
     "printWidth": 100,
