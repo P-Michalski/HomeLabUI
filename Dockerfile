@@ -18,7 +18,7 @@ RUN go vet ./... && go test ./... \
  && echo "$AGENT_VERSION" > /out/VERSION
 
 # The web app.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:25-alpine AS web
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
