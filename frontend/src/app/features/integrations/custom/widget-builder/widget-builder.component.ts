@@ -80,6 +80,7 @@ import {
   TEXT_TYPES
 } from './studio-helpers';
 import {TourService} from '../../../../core/services/tour.service';
+import {HapticsService} from '../../../../core/services/haptics.service';
 
 type ResizeDirection = 'e' | 's' | 'se' | 'w' | 'n';
 type LeftTab = 'presets' | 'bundles' | 'data' | 'layers' | 'library';
@@ -143,6 +144,9 @@ export class WidgetBuilderComponent implements OnInit {
   private dataService = inject(WidgetDataService);
   private i18n = inject(TranslateService);
   private tour = inject(TourService);
+  private haptics = inject(HapticsService);
+  /** The cell the dragged element or pack would land on, so that each new cell ticks once. */
+  private lastDropCell = '';
   private designs = inject(WidgetDesignService);
   private destroyRef = inject(DestroyRef);
   readonly store = inject(StudioDataStore);
@@ -604,6 +608,7 @@ export class WidgetBuilderComponent implements OnInit {
     this.touchCard = event.pointerType === 'touch' && this.phone();
     if (this.touchCard) return;
     event.preventDefault();
+    this.haptics.selection();
     const rect = previewBoxEl.getBoundingClientRect();
     this.activeSourcePreset = item.preset;
     this.draggingPresetElem.set(structuredClone(item.previewElem));
@@ -619,6 +624,7 @@ export class WidgetBuilderComponent implements OnInit {
     this.touchCard = event.pointerType === 'touch' && this.phone();
     if (this.touchCard) return;
     event.preventDefault();
+    this.haptics.selection();
     const rect = previewBoxEl.getBoundingClientRect();
     this.draggingBundle.set(bundle);
     this.pointerPos.set({x: event.clientX, y: event.clientY});
@@ -633,6 +639,7 @@ export class WidgetBuilderComponent implements OnInit {
     event.stopPropagation();
     // In test mode the elements are used, not moved.
     if (this.testMode()) return;
+    this.haptics.selection();
     this.selectElement(elem.id);
     if (elem.locked) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -649,6 +656,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
+    this.haptics.selection();
     this.selectElement(elem.id);
     this.resizingElementId.set(elem.id);
     this.activeResizeDir = dir;
@@ -660,6 +668,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (event.button !== 0 || this.testMode()) return;
     event.stopPropagation();
     event.preventDefault();
+    this.haptics.selection();
     this.resizingMacroDir.set(dir);
     this.dragStartPointer = {x: event.clientX, y: event.clientY};
     this.macroStartSize = {w: this.macroWidth(), h: this.macroHeight()};
@@ -672,8 +681,11 @@ export class WidgetBuilderComponent implements OnInit {
       const scale = this.canvasScale();
       const dCols = Math.round((event.clientX - this.dragStartPointer.x) / (TILE_W * scale));
       const dRows = Math.round((event.clientY - this.dragStartPointer.y) / (TILE_H * scale));
+      const size = `${this.macroWidth()}x${this.macroHeight()}`;
       if (macroDir === 'e' || macroDir === 'se') this.macroWidth.set(Math.max(1, Math.min(12, this.macroStartSize.w + dCols)));
       if (macroDir === 's' || macroDir === 'se') this.macroHeight.set(Math.max(1, Math.min(12, this.macroStartSize.h + dRows)));
+      // A light tick on every step, as a detent.
+      if (`${this.macroWidth()}x${this.macroHeight()}` !== size) this.haptics.selection();
       return;
     }
 
@@ -681,6 +693,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (this.pendingCanvasElement && !this.draggingCanvasElement() && dist > 4) {
       this.draggingCanvasElement.set(this.pendingCanvasElement);
       this.hasMovedDuringDrag = true;
+      this.haptics.lightImpact();
     }
 
     const singleGhost = this.activeGhostElement();
@@ -712,6 +725,7 @@ export class WidgetBuilderComponent implements OnInit {
       const x = Math.max(0, Math.min(this.microColumns() - w, rawCol));
       const y = Math.max(0, Math.min(this.microRows() - h, rawRow));
       const valid = this.canPlace(x, y, w, h, this.draggingCanvasElement()?.id);
+      this.tickOnNewCell(x, y);
       this.dropPreviewCells.set([{x, y, w, h, valid}]);
       return;
     }
@@ -728,6 +742,7 @@ export class WidgetBuilderComponent implements OnInit {
       const baseX = Math.max(0, Math.min(this.microColumns() - bw, rawCol));
       const baseY = Math.max(0, Math.min(this.microRows() - bh, rawRow));
       const isFullKit = bw >= this.microColumns() && bh >= this.microRows();
+      this.tickOnNewCell(baseX, baseY);
       this.dropPreviewCells.set(bundleGhost.items.map(item => {
         const x = baseX + item.relX;
         const y = baseY + item.relY;
@@ -753,6 +768,8 @@ export class WidgetBuilderComponent implements OnInit {
         h = this.dragStartRect.h - clamped;
       }
       if (this.canPlace(x, y, w, h, resizingId)) {
+        const before = this.elements().find(el => el.id === resizingId)?.position;
+        if (before && (before.x !== x || before.y !== y || before.w !== w || before.h !== h)) this.haptics.selection();
         this.elements.update(list => list.map(el => (el.id === resizingId ? {...el, position: {x, y, w, h}} : el)));
       }
     }
@@ -769,7 +786,7 @@ export class WidgetBuilderComponent implements OnInit {
       const first = previews[0];
       if (first && first.valid) this.createElementFromPreset(preset, first.x, first.y);
       else if (!this.hasMovedDuringDrag) this.createElementFromPreset(preset);
-      else if (first && !first.valid) this.showToast(this.i18n.instant('APP.STUDIO.OCCUPIED'));
+      else if (first && !first.valid) this.showToast(this.i18n.instant('APP.STUDIO.OCCUPIED'), 'warning');
     }
 
     if (floatingElem) {
@@ -777,8 +794,9 @@ export class WidgetBuilderComponent implements OnInit {
       if (first && first.valid) {
         this.elements.update(list => list.map(el => el.id === floatingElem.id ? {...el, position: {...el.position, x: first.x, y: first.y}} : el));
         this.flash(floatingElem.id);
+        this.haptics.soft();
       } else if (first && !first.valid) {
-        this.showToast(this.i18n.instant('APP.STUDIO.CANNOT_DROP'));
+        this.showToast(this.i18n.instant('APP.STUDIO.CANNOT_DROP'), 'warning');
       }
     }
 
@@ -786,7 +804,7 @@ export class WidgetBuilderComponent implements OnInit {
       const allValid = previews.length > 0 && previews.every(c => c.valid);
       if (allValid) this.placeBundleAt(bundle, previews[0].x - bundle.items[0].relX, previews[0].y - bundle.items[0].relY);
       else if (!this.hasMovedDuringDrag) this.autoPlaceBundle(bundle);
-      else if (previews.length > 0) this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_PACK_HERE'));
+      else if (previews.length > 0) this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_PACK_HERE'), 'warning');
     }
 
     this.activeSourcePreset = null;
@@ -797,6 +815,15 @@ export class WidgetBuilderComponent implements OnInit {
     this.resizingElementId.set(null);
     this.resizingMacroDir.set(null);
     this.dropPreviewCells.set([]);
+    this.lastDropCell = '';
+  }
+
+  /** A light tick each time a dragged element or pack moves onto another cell of the grid. */
+  private tickOnNewCell(x: number, y: number) {
+    const cell = `${x},${y}`;
+    if (cell === this.lastDropCell) return;
+    if (this.lastDropCell) this.haptics.selection();
+    this.lastDropCell = cell;
   }
 
   private placeBundleAt(bundle: WidgetBundlePreset, baseX: number, baseY: number) {
@@ -816,6 +843,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (isFullKit) this.elements.set(created);
     else this.elements.update(els => [...els, ...created]);
     if (created.length > 0) this.selectElement(created[0].id);
+    this.haptics.soft();
     this.showToast(this.i18n.instant('APP.STUDIO.PACK_APPLIED', {name: this.bundleText(bundle, 'NAME'), count: created.length}));
   }
 
@@ -834,7 +862,7 @@ export class WidgetBuilderComponent implements OnInit {
         }
       }
     }
-    this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_PACK'));
+    this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_PACK'), 'warning');
   }
 
   canPlace(x: number, y: number, w: number, h: number, ignoreId?: string): boolean {
@@ -863,7 +891,7 @@ export class WidgetBuilderComponent implements OnInit {
       ? {x: targetX, y: targetY}
       : this.findFirstFreeSlot(w, h) ?? this.findFirstFreeSlot(Math.min(w, 4), Math.min(h, 2));
     if (!pos) {
-      this.showToast(this.i18n.instant('APP.STUDIO.GRID_FULL'));
+      this.showToast(this.i18n.instant('APP.STUDIO.GRID_FULL'), 'warning');
       return false;
     }
     const fits = this.canPlace(pos.x, pos.y, w, h);
@@ -875,6 +903,7 @@ export class WidgetBuilderComponent implements OnInit {
     this.elements.update(els => [...els, created]);
     this.selectElement(created.id);
     this.flash(created.id);
+    this.haptics.soft();
     return true;
   }
 
@@ -917,7 +946,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (this.canPlace(nx, ny, el.position.w, el.position.h, el.id)) {
       this.updateSelected(e => ({...e, position: {...e.position, x: nx, y: ny}}));
     } else {
-      this.showToast(this.i18n.instant('APP.STUDIO.BLOCKED'));
+      this.showToast(this.i18n.instant('APP.STUDIO.BLOCKED'), 'warning');
     }
   }
 
@@ -929,7 +958,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (this.canPlace(el.position.x, el.position.y, nw, nh, el.id)) {
       this.updateSelected(e => ({...e, position: {...e.position, w: nw, h: nh}}));
     } else {
-      this.showToast(this.i18n.instant('APP.STUDIO.CANNOT_EXPAND'));
+      this.showToast(this.i18n.instant('APP.STUDIO.CANNOT_EXPAND'), 'warning');
     }
   }
 
@@ -943,7 +972,7 @@ export class WidgetBuilderComponent implements OnInit {
     if (!el) return;
     const slot = this.findFirstFreeSlot(el.position.w, el.position.h);
     if (!slot) {
-      this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_DUPLICATE'));
+      this.showToast(this.i18n.instant('APP.STUDIO.NO_SPACE_DUPLICATE'), 'warning');
       return;
     }
     const copy: CustomElementConfig = {...structuredClone(el), id: newId(), locked: false, position: {...el.position, x: slot.x, y: slot.y}};
@@ -1171,7 +1200,7 @@ export class WidgetBuilderComponent implements OnInit {
 
   async testSource(id: string) {
     if (!this.selectedIntegrationId()) {
-      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'), 'warning');
       return;
     }
     this.store.activeId.set(id);
@@ -1182,7 +1211,7 @@ export class WidgetBuilderComponent implements OnInit {
       this.historyVersion.update(v => v + 1);
       this.showToast(this.i18n.instant('APP.STUDIO.SAMPLE_LOADED', {count: this.store.fieldsOf(id).length}));
     } else {
-      this.showToast(this.i18n.instant('APP.STUDIO.SOURCE_FAILED', {status: result.status || '—'}));
+      this.showToast(this.i18n.instant('APP.STUDIO.SOURCE_FAILED', {status: result.status || '—'}), 'error');
     }
   }
 
@@ -1202,7 +1231,7 @@ export class WidgetBuilderComponent implements OnInit {
   }
 
   addSource() {
-    if (!this.store.add()) this.showToast(this.i18n.instant('APP.STUDIO.MAX_SOURCES'));
+    if (!this.store.add()) this.showToast(this.i18n.instant('APP.STUDIO.MAX_SOURCES'), 'warning');
   }
 
   removeSource(id: string) {
@@ -1222,7 +1251,7 @@ export class WidgetBuilderComponent implements OnInit {
       return;
     }
     if (!this.selectedIntegrationId()) {
-      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'), 'warning');
       return;
     }
     this.testMode.set(true);
@@ -1269,7 +1298,7 @@ export class WidgetBuilderComponent implements OnInit {
       const list = resolveValue(data, el.props.bindPath, el.props.query);
       const item = Array.isArray(list) ? list[0] : undefined;
       if (item === undefined) {
-        this.showToast(this.i18n.instant('APP.STUDIO.NO_ROWS'));
+        this.showToast(this.i18n.instant('APP.STUDIO.NO_ROWS'), 'warning');
         return;
       }
       void this.runTest(el, prepareAction(el, data, {item, itemAction: event.itemAction}));
@@ -1286,11 +1315,11 @@ export class WidgetBuilderComponent implements OnInit {
   /** Sends an action for real, after asking when it changes something, and logs it. */
   private async runTest(el: CustomElementConfig, action: PreparedAction | null) {
     if (!action?.endpoint) {
-      this.showToast(this.i18n.instant('APP.STUDIO.NO_ACTION_ENDPOINT'));
+      this.showToast(this.i18n.instant('APP.STUDIO.NO_ACTION_ENDPOINT'), 'warning');
       return;
     }
     if (!this.selectedIntegrationId()) {
-      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'), 'warning');
       return;
     }
     if ((action.method !== 'GET' || action.confirm)
@@ -1303,7 +1332,7 @@ export class WidgetBuilderComponent implements OnInit {
       this.showToast(action.successText || this.i18n.instant('APP.STUDIO.ACTION_DONE', {name: action.label}));
       if (action.refreshAfter && this.testMode()) this.refreshTest();
     } else {
-      this.showToast(this.i18n.instant('APP.STUDIO.ACTION_FAILED', {name: action.label}) + (result.error ? `: ${result.error}` : ''));
+      this.showToast(this.i18n.instant('APP.STUDIO.ACTION_FAILED', {name: action.label}) + (result.error ? `: ${result.error}` : ''), 'error');
     }
   }
 
@@ -1457,7 +1486,14 @@ export class WidgetBuilderComponent implements OnInit {
     return {'grid-column': `${cell.x + 1} / span ${cell.w}`, 'grid-row': `${cell.y + 1} / span ${cell.h}`};
   }
 
-  showToast(msg: string) {
+  /**
+   * Shows msg on the canvas. haptic adds the outcome: warning when a move or an edit is not possible there, error when
+   * something failed, success when it was saved.
+   */
+  showToast(msg: string, haptic?: 'success' | 'warning' | 'error') {
+    if (haptic === 'success') this.haptics.success();
+    else if (haptic === 'warning') this.haptics.warning();
+    else if (haptic === 'error') this.haptics.error();
     this.toastMessage.set(msg);
     setTimeout(() => {
       if (this.toastMessage() === msg) this.toastMessage.set(null);
@@ -1480,7 +1516,7 @@ export class WidgetBuilderComponent implements OnInit {
     this.dashboardService.getDashboardWidgets(boardId).subscribe(widgets => {
       const widget = widgets.find(w => w.id === widgetId && w.type === WidgetType.CUSTOM);
       if (!widget) {
-        this.showToast(this.i18n.instant('APP.STUDIO.NOT_FOUND'));
+        this.showToast(this.i18n.instant('APP.STUDIO.NOT_FOUND'), 'error');
         return;
       }
       const settings = (widget.settings ?? {}) as Partial<CustomWidgetSettings>;
@@ -1511,7 +1547,7 @@ export class WidgetBuilderComponent implements OnInit {
 
   saveWidget() {
     if (!this.selectedIntegrationId()) {
-      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'));
+      this.showToast(this.i18n.instant('APP.STUDIO.SELECT_INTEGRATION_FIRST'), 'warning');
       return;
     }
     const settings = this.buildSettings();
@@ -1526,7 +1562,7 @@ export class WidgetBuilderComponent implements OnInit {
       },
       error: (err: unknown) => {
         console.error('Failed to save custom widget', err);
-        this.showToast(this.i18n.instant('APP.STUDIO.SAVE_FAILED'));
+        this.showToast(this.i18n.instant('APP.STUDIO.SAVE_FAILED'), 'error');
         this.isSaving.set(false);
       }
     };
@@ -1577,11 +1613,11 @@ export class WidgetBuilderComponent implements OnInit {
         this.designId.set(design.id);
         this.libraryVersion.update(v => v + 1);
         this.clearAutosave();
-        this.showToast(this.i18n.instant('APP.STUDIO.DRAFT_SAVED', {name: design.name}));
+        this.showToast(this.i18n.instant('APP.STUDIO.DRAFT_SAVED', {name: design.name}), 'success');
       },
       error: err => {
         this.savingDraft.set(false);
-        this.showToast(this.i18n.instant('APP.STUDIO.DRAFT_FAILED') + (err?.error?.message ? `: ${err.error.message}` : ''));
+        this.showToast(this.i18n.instant('APP.STUDIO.DRAFT_FAILED') + (err?.error?.message ? `: ${err.error.message}` : ''), 'error');
       }
     });
   }

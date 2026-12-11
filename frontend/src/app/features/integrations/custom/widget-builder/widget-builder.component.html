@@ -385,7 +385,7 @@
       </div>
 
       @if (recovery(); as save) {
-        <div class="studio-recovery" role="alert" (pointerdown)="$event.stopPropagation()" data-testid="recovery">
+        <div class="studio-recovery" role="alert" data-haptic-error="off" (pointerdown)="$event.stopPropagation()" data-testid="recovery">
           <i class="pi pi-history text-primary"></i>
           <span>{{ 'APP.STUDIO.RECOVERY' | translate: {name: save.name} }} <span class="text-color-secondary">{{ save.at | date: 'short' }}</span></span>
           <p-button size="small" [label]="'APP.STUDIO.RESTORE' | translate" (onClick)="restoreAutosave()"/>
@@ -468,7 +468,9 @@
                   </div>
                 }
                 @for (elem of elements(); track elem.id) {
+                  <!-- While designing, the canvas gives its own feedback (pick, move, drop); in test mode the elements' own. -->
                   <div [ngStyle]="getElementGridStyle(elem)" (pointerdown)="startCanvasElementDrag($event, elem)"
+                       [attr.data-haptic]="testMode() ? null : 'off'"
                        class="studio-el group" [class.studio-el--on]="selectedElementId() === elem.id" [class.studio-el--live]="testMode()"
                        [class.studio-el--dragging]="draggingCanvasElement()?.id === elem.id" [class.studio-el--locked]="elem.locked"
                        [class.element-pop-in]="justAddedId() === elem.id" [attr.data-testid]="'canvas-el-' + elem.type">
