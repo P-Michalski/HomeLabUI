@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.example</groupId>
@@ -29,7 +29,7 @@
     <properties>
         <java.version>17</java.version>
         <!-- Later 0.31.x releases are built on Jackson 3.1/3.2 and fail with the Jackson 3.0 that Spring Boot manages. -->
-        <webauthn4j.version>0.31.0.RELEASE</webauthn4j.version>
+        <webauthn4j.version>0.32.1.RELEASE</webauthn4j.version>
     </properties>
     <dependencies>
         <dependency>
