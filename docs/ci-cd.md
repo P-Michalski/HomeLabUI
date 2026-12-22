@@ -310,7 +310,7 @@ Instalator bez `HOMELABUI_REF` pyta API GitHuba o najnowsze wydanie i pobiera `c
 Jednorazowo, w ustawieniach GitHub:
 
 1. **Uprawnienia Actions:** *Settings → Actions → General*:
-   - *Actions permissions*: „Allow all actions…” (albo lista dozwolonych: `actions/*`, `docker/*`, `softprops/action-gh-release`, `aquasecurity/trivy-action`);
+   - *Actions permissions*: „Allow all actions…” (albo lista dozwolonych: `actions/*`, `docker/*`, `aquasecurity/trivy-action`);
    - *Workflow permissions*: **„Read repository contents and packages permissions”** (workflowy same proszą o więcej przez `permissions:`);
    - *Fork pull request workflows*: zostaw wymaganie zatwierdzenia dla nowych kontrybutorów.
 2. **Publiczne repozytorium:** *Settings → General → Danger Zone → Change visibility*. Instalacja jednym poleceniem pobiera `install.sh` z `raw.githubusercontent.com`, co wymaga publicznego repozytorium.
@@ -328,14 +328,14 @@ Plik `.github/dependabot.yml` co tydzień otwiera PR-y z aktualizacjami:
 
 | Ekosystem | Katalog | Co aktualizuje |
 |---|---|---|
-| `maven` | `/backend` | Spring Boot, biblioteki Javy |
-| `npm` | `/frontend` | Angular (zgrupowany), PrimeNG (zgrupowany), reszta |
+| `maven` | `/backend` | Spring Boot, biblioteki Javy (zgrupowane) |
+| `npm` | `/frontend` | Angular, PrimeNG i reszta (zgrupowane) |
 | `docker` | `/` | obrazy bazowe w `Dockerfile` (Go, Maven/Temurin, Node, Caddy) |
 | `docker-compose` | `/deploy` | `postgres:17-alpine` w `deploy/compose.yaml` |
 | `gomod` | `/agent` | moduły Go agenta |
 | `github-actions` | `/` | wersje akcji w workflowach |
 
-Każdy taki PR przechodzi przez CI, więc wystarczy go przejrzeć i scalić. Dodatkowo w *Settings → Code security* włącz **Dependabot alerts** i **Dependabot security updates** oraz **Secret scanning** z *Push protection*.
+Każdy taki PR przechodzi przez CI, więc wystarczy go przejrzeć i scalić. Wersji głównych bibliotek Dependabot nie proponuje: zwykle wymagają migracji, a PrimeNG od wersji 22 nie jest już na licencji MIT. Dodatkowo w *Settings → Code security* włącz **Dependabot alerts** i **Dependabot security updates** oraz **Secret scanning** z *Push protection*.
 
 > Aktualizacja `postgres` do nowej wersji **głównej** (np. 17 → 18) wymaga migracji danych (`pg_dump`/`pg_restore`) – takiego PR nie scalaj bez instrukcji migracji w notatkach wydania.
 
@@ -412,7 +412,7 @@ jobs:
 
 ### 9.3. Testy end-to-end w przeglądarce
 
-Job w `ci.yml` po starcie stosu może uruchomić Playwrighta (`npx playwright test`) na `http://127.0.0.1:8080` – np. scenariusz: logowanie domyślnym adminem → ustawienie własnych danych → dashboard.
+Job w `ci.yml` po starcie stosu może uruchomić Playwrighta (`npx playwright test`) na `https://localhost` – np. scenariusz: logowanie domyślnym adminem → ustawienie własnych danych → dashboard.
 
 ### 9.4. Automatyczne notatki wydań i wersjonowanie
 

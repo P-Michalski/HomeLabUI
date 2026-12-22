@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HomeLabUI version
+      description: Shown at the bottom of the side menu.
+    validations:
+      required: true
+  - type: input
+    id: integration
+    attributes:
+      label: Integration and its version
+      description: If the problem concerns one service, for example "Proxmox VE 9.2".
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: From `docker compose logs app` in /opt/homelabui. Remove passwords, tokens and addresses you do not want to share.
+      render: text

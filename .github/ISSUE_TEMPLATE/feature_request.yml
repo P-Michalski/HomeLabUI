@@ -1,0 +1,15 @@
+name: Feature or integration request
+description: An idea, or a service HomeLabUI should support
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need?
+      description: What would you like to see or do? For a service, link its API documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you manage without it?

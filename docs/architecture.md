@@ -1,6 +1,6 @@
 # HomeLabUI architecture
 
-HomeLabUI is a dashboard for a homelab: one place that shows the state of the services running at home (Proxmox, TrueNAS, Docker, DNS filters, media servers and about 40 others), keeps a log of their problems, sends notifications and can act on the services. This document describes how it is built, for the engineering thesis and for anyone who works on the code.
+HomeLabUI is a dashboard for a homelab: one place that shows the state of the services running at home (Proxmox, TrueNAS, Docker, DNS filters, media servers and about 55 others), keeps a log of their problems, sends notifications and can act on the services. This document describes how it is built.
 
 The diagrams use Mermaid, which GitHub renders directly.
 
@@ -10,14 +10,16 @@ The diagrams use Mermaid, which GitHub renders directly.
 flowchart LR
     user([Homelab owner and family<br/>web browser, phone])
     app[HomeLabUI]
-    services[(Homelab services<br/>Proxmox, TrueNAS, Portainer, Pi-hole,<br/>Jellyfin, Home Assistant, ... 40 types)]
+    services[(Homelab services<br/>Proxmox, TrueNAS, Portainer, Pi-hole,<br/>Jellyfin, Home Assistant, ... 60 types)]
+    agents[HomeLabUI agents<br/>on Linux hosts, optional]
     notify[(Notification services<br/>ntfy, Gotify, Discord, Telegram,<br/>webhooks, e-mail)]
     user -- HTTPS --> app
     app -- REST / JSON-RPC / WebSocket APIs --> services
     app -- HTTPS, SMTP --> notify
+    agents -- "HTTPS: reports, long poll for commands" --> app
 ```
 
-HomeLabUI never runs code on the services' hosts. Everything goes through each service's own API, with credentials the owner enters once and that are stored encrypted.
+HomeLabUI reads services through their own APIs, with credentials the owner enters once and that are stored encrypted. What has no API, the host itself, is covered by an optional agent: a small program that connects out to HomeLabUI, reports the host's state and runs only the actions that host allows. [Host agents](agents.md) describes it.
 
 ## 2. Containers
 
@@ -25,8 +27,8 @@ HomeLabUI never runs code on the services' hosts. Everything goes through each s
 flowchart LR
     browser[Angular 21 single-page app<br/>PrimeNG, Tailwind, ngx-translate]
     proxy[Reverse proxy<br/>Caddy: / and /api]
-    api[Spring Boot 4 API<br/>Java 17]
-    db[(PostgreSQL<br/>Flyway migrations V1-V32)]
+    api[Spring Boot 4 API<br/>Java 21]
+    db[(PostgreSQL<br/>Flyway migrations)]
     browser -- "HTTPS: REST + Server-Sent Events (/api/live)" --> proxy
     proxy --> api
     api -- JDBC / JPA --> db
@@ -269,7 +271,7 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 
 | # | Decision | Why | Trade-off |
 |---|---|---|---|
-| 1 | **One adapter per service type**, found by Spring | 40 very different APIs (REST, JSON-RPC over WebSocket for TrueNAS, PocketBase, Subsonic, ...) stay independent; a new type is a new package. | Some repetition between adapters. |
+| 1 | **One adapter per service type**, found by Spring | 60 very different APIs (REST, JSON-RPC over WebSocket for TrueNAS, PocketBase, Subsonic, ...) stay independent; a new type is a new package. | Some repetition between adapters. |
 | 2 | **Generic data widget + presenters** in the frontend | Most widgets are tiles, rows or a chart; a presenter per integration is a short pure function that is easy to test. Only Proxmox, TrueNAS, AdGuard and Uptime Kuma have their own components. | Unusual layouts need a dedicated component. |
 | 3 | **Stateless access tokens (JWT, 15 min) + rotating refresh tokens as sessions** | Scales without server sessions; refresh tokens give a list of devices that can be signed out. The session ID in the JWT lets a signed-out device lose access at once. | One primary-key lookup per request. |
 | 4 | **Server-Sent Events instead of WebSockets** for live updates | Traffic is one-way (server to browser); SSE works over plain HTTP through reverse proxies and reconnects simply. The few browser-to-server messages (which widgets a tab shows) are ordinary REST calls. | `EventSource` cannot send headers, so the stream is read with `fetch`. |
@@ -286,6 +288,7 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 | 15 | **Accounts only by invitation or by an administrator** | A homelab dashboard shows the whole network and can run actions, so nobody should be able to sign up just because they can reach it. One-time invitation links (stored as SHA-256, optionally tied to an e-mail, with a role) let the invited person choose a login and password. | A lost link means a new invitation; e-mail invitations need the mail server an administrator sets in the app (Notifications > E-mail server), otherwise the administrator passes the link on. |
 | 16 | **Service discovery by front pages, gently** | Adding integrations by hand means knowing every address and port. A scan of a private network (at most 1024 addresses) checks about 45 usual ports per live address and recognises a service by its page title, Server header or a few known paths, title first, so pages that mention other services are not mistaken for them. Only plain GETs without credentials are sent, and at most 24 connections are open at once, because some routers block a port after a burst of new connections. | It finds only what listens on the usual ports; a service on another port needs it added as an extra port. A /24 takes minutes, not seconds. |
 | 17 | **Command palette (Ctrl+K) built from what the app already knows** | One search box finds boards, widgets, integrations, map machines and pages, and runs the quick actions the widgets already offer ("Restart jellyfin"). Quick actions come from the same presenters that draw the widget buttons, so every integration with buttons gets them without extra code, and they go through the same widget action endpoint and allow-list; only administrators see them, and each asks before it runs. The palette reads the boards' widgets, the integrations, the map and the widgets' data when it opens and keeps them for a minute. | No server-side search index: the data is small and already served by existing endpoints. |
+| 18 | **Agents connect out and the host decides** | Nothing listens on a host, so agents work behind NAT and firewalls. What an agent may do, including replacing itself with a newer version, is set in a file on its host, not on the server. | Allowing a new action needs access to the host. With `agent.update` allowed, the host trusts the programs HomeLabUI serves. |
 
 ## 6. Adding an integration
 
@@ -296,6 +299,6 @@ Columns ending in `_enc` are encrypted with AES-GCM by `AttributeEncryptor` befo
 
 ## 7. Quality
 
-- **Tests**: about 300 backend unit tests (JUnit, Mockito) and 84 frontend tests (Vitest) run on every change; integrations are tested against real services in a three-node Proxmox test lab.
+- **Tests**: about 570 backend tests (JUnit, Mockito), 350 frontend tests (Vitest) and the agent's Go tests run on every pull request. CI then builds the Docker image, starts the whole stack and signs in to it. Integrations are tested against real services in a three-node Proxmox test lab; the integration notes name the few that are not.
 - **Security**: see `security-audit.md` (OWASP Top 10 review).
 - **Performance**: see `performance.md`.

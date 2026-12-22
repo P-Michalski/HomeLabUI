@@ -5,6 +5,8 @@ A review of HomeLabUI against the OWASP Top 10 (2021). It covers the backend (Sp
 Severity: **High** means it allows taking over an account or reading secrets; **Medium** weakens a protection that matters in practice; **Low** is hardening.
 
 > **Later change:** sign-in with GitHub and Google was removed from the app altogether, so findings 1 and 3 (and the OAuth parts of 5, 6 and 8) no longer apply. The first administrator now starts with fixed, documented credentials that must be replaced at the first sign-in, and the mail server is set in the app instead of `MAIL_*` variables. See `installation.md`.
+>
+> **Host agents** were added after this review. Their protections (one-time install codes, hashed tokens, checksums, permissions set on the host) are described in [Host agents](agents.md#security).
 
 ## Findings and fixes
 
