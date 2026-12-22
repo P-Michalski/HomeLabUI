@@ -8,6 +8,14 @@
   font-size: clamp(1.05rem, 46cqh, 1.75rem);
 }
 
+// A heading the tiles need the room of: out of the way, but still measurable and read by screen readers.
+.fit-optional--dropped {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
 // The detail line is the first thing to go when a tile gets very short.
 @container (max-height: 52px) {
   .fit-tile__detail {

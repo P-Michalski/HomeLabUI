@@ -5,11 +5,13 @@
   @if (content(); as widget) {
     @switch (widget.kind) {
       @case ('tiles') {
-        <div class="flex h-full flex-col gap-2 overflow-auto [justify-content:safe_center]">
+        <div class="flex h-full flex-col gap-2 overflow-auto [justify-content:safe_center]"
+             [title]="grid.optionalDropped() ? (widget.heading | wt) : ''">
           @if (widget.heading) {
-            <div class="shrink-0 truncate text-center text-sm font-semibold text-gray-800">{{ widget.heading | wt }}</div>
+            <div data-fit-optional [class.fit-optional--dropped]="grid.optionalDropped()"
+                 class="shrink-0 truncate text-center text-sm font-semibold text-gray-800">{{ widget.heading | wt }}</div>
           }
-          <div [hlFitGrid]="widget.tiles.length" [sizes]="{preferredWidth: widget.minTileWidth ?? 120}">
+          <div #grid="hlFitGrid" [hlFitGrid]="widget.tiles.length" [sizes]="{preferredWidth: widget.minTileWidth ?? 120}">
             @for (tile of widget.tiles; track tile.label) {
               <div class="fit-tile flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
                 <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label | wt }}</div>
