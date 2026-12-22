@@ -152,3 +152,14 @@ func TestCPUModelOnIntelAndArm(t *testing.T) {
 		t.Errorf("arm: %q", got)
 	}
 }
+
+func TestTemperaturesLeaveOutSocketsWithoutASensor(t *testing.T) {
+	if got, ok := milliCelsius("46000\n"); !ok || got != 46 {
+		t.Errorf("46 degrees: %v %v", got, ok)
+	}
+	for _, text := range []string{"126000", "127000", "0", "-128000", ""} {
+		if got, ok := milliCelsius(text); ok {
+			t.Errorf("%q is not a temperature, got %v", text, got)
+		}
+	}
+}

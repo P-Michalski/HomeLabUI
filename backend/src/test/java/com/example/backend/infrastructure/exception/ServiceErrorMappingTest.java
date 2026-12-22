@@ -48,4 +48,11 @@ class ServiceErrorMappingTest {
         assertEquals("UNREACHABLE", handler.handleUnreachable(new ResourceAccessException("refused")).getReason());
         assertEquals("BAD_RESPONSE", handler.handleUnreadable(new RestClientException("not JSON")).getReason());
     }
+
+    @Test
+    void aSenselessRequestIsAnsweredWithItsMessage() {
+        ApiErrorResponse body = handler.handleIllegalRequest(new IllegalArgumentException("Give the design a name."));
+        assertEquals(400, body.getStatus());
+        assertEquals("Give the design a name.", body.getMessage());
+    }
 }

@@ -10,11 +10,11 @@
         <span>{{ 'Protection' | wt }}</span>
       </div>
       <div class="mt-1 flex items-baseline gap-2">
-        <span class="text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800">{{ st.protectionEnabled ? 'On' : 'Off' }}</span>
+        <span class="text-[clamp(1.125rem,9cqw,1.75rem)] leading-tight font-bold text-gray-800">{{ (st.protectionEnabled ? 'On' : 'Off') | wt }}</span>
         @if (!st.protectionEnabled) {
           <span class="truncate text-sm text-gray-500">
             @if (isTimedPause()) {
-              back on in {{ remainingLabel() }}
+              {{ 'Back on in ' + remainingLabel() | wt }}
             } @else {
               until you turn it back on
             }
@@ -41,12 +41,12 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <p-inputNumber [(ngModel)]="customValue" [min]="1" [max]="10000" size="small" inputStyleClass="w-14"
-                         ariaLabel="Custom duration"></p-inputNumber>
+                         [ariaLabel]="'Custom duration' | wt"></p-inputNumber>
           <p-select [options]="units" [(ngModel)]="customUnitMs" optionLabel="label" optionValue="value" size="small"
-                    class="min-w-0 flex-1" appendTo="body" ariaLabel="Duration unit"></p-select>
+                    class="min-w-0 flex-1" appendTo="body" [ariaLabel]="'Duration unit' | wt"></p-select>
           <button type="button" class="{{ actionButton }} text-orange-600"
                   [disabled]="isSubmitting() || !customValue()"
-                  (click)="disableForCustomTime()">Turn off</button>
+                  (click)="disableForCustomTime()">{{ 'Turn off' | wt }}</button>
         </div>
       </div>
 

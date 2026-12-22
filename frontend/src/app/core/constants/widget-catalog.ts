@@ -2691,7 +2691,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 8,
     defaultHeight: 5,
     dataView: 'clients',
-    description: 'WireGuard clients, their last handshake and traffic. Administrators can turn them on and off.'
+    description: 'WireGuard clients, their last handshake and traffic. Users with the execute permission can turn them on and off.'
   },
   {
     type: WidgetType.BACKREST_OVERVIEW,
@@ -2821,7 +2821,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 8,
     defaultHeight: 5,
     dataView: 'decisions',
-    description: 'Active bans with their reason, origin and time left. Administrators can remove a ban.'
+    description: 'Active bans with their reason, origin and time left. Users with the execute permission can remove a ban.'
   },
   {
     type: WidgetType.CROWDSEC_ALERTS,
@@ -2851,7 +2851,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 8,
     defaultHeight: 5,
     dataView: 'stacks',
-    description: 'Every compose stack, stopped ones first. Administrators can start, restart and stop the stacks Dockge manages.'
+    description: 'Every compose stack, stopped ones first. Users with the execute permission can start, restart and stop the stacks Dockge manages.'
   },
   {
     type: WidgetType.BAZARR_OVERVIEW,
@@ -2861,7 +2861,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultWidth: 8,
     defaultHeight: 2,
     dataView: 'overview',
-    description: 'Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Administrators can start a search.'
+    description: 'Missing subtitles in episodes and movies, paused providers and the link to Sonarr and Radarr. Users with the execute permission can start a search.'
   },
   {
     type: WidgetType.BAZARR_WANTED,

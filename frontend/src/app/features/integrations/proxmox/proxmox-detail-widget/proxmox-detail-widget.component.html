@@ -1,7 +1,7 @@
 @if (needsTarget()) {
   <div class="flex flex-col h-full items-center justify-center gap-2 p-2 text-center text-gray-500">
     <i class="pi pi-cog text-3xl text-gray-400"></i>
-    <div class="text-sm">Choose a {{ targetName() }} in this widget's settings</div>
+    <div class="text-sm">{{ (targetName() === 'node' ? 'Choose a node in this widget\'s settings' : 'Choose a VM or container in this widget\'s settings') | wt }}</div>
     <div class="text-xs">{{ 'Click Edit, then the gear icon on this widget.' | wt }}</div>
   </div>
 } @else if (loadFailed()) {
@@ -36,7 +36,7 @@
         <div class="flex items-center justify-center gap-2 text-sm">
           <span class="h-2.5 w-2.5 rounded-full" [class]="data().status === 'running' ? 'bg-green-500' : 'bg-gray-400'"></span>
           <span class="font-semibold text-gray-800">{{ data().name ?? data().vmid }}</span>
-          <span class="text-xs text-gray-500">{{ data().type === 'qemu' ? 'VM' : 'Container' }} {{ data().vmid }} on {{ data().node }} · {{ data().status | wt }}</span>
+          <span class="text-xs text-gray-500">{{ (data().type === 'qemu' ? 'VM' : 'Container') + ' ' + data().vmid + ' on ' + data().node + ' · ' + data().status | wt }}</span>
         </div>
         <div class="grid shrink-0 gap-2 grid-cols-[repeat(auto-fit,minmax(80px,1fr))]">
           @for (tile of guestTiles(); track tile.label) {
@@ -73,11 +73,11 @@
                   }
                   <span class="whitespace-nowrap text-xs text-gray-500">{{ disk.type }} · {{ bytes(disk.size) }}</span>
                   @if (disk.lifeLeft !== null) {
-                    <span class="whitespace-nowrap font-mono text-xs text-gray-600" title="Remaining life">{{ disk.lifeLeft }}% life</span>
+                    <span class="whitespace-nowrap font-mono text-xs text-gray-600" [title]="'Remaining life' | wt">{{ disk.lifeLeft + '% life' | wt }}</span>
                   }
                 </li>
               } @empty {
-                <li class="text-center text-sm text-gray-400">{{ group.available ? 'No disks found' : 'Node unavailable' }}</li>
+                <li class="text-center text-sm text-gray-400">{{ (group.available ? 'No disks found' : 'Node unavailable') | wt }}</li>
               }
             </ul>
           </section>
@@ -94,7 +94,7 @@
                 <span class="truncate font-medium text-gray-500">{{ group.node }}</span>
               }
               @if (group.available) {
-                <span class="whitespace-nowrap text-gray-500">{{ runningServices(group.items) }} of {{ group.items.length }} running</span>
+                <span class="whitespace-nowrap text-gray-500">{{ runningServices(group.items) + ' of ' + group.items.length + ' running' | wt }}</span>
               }
             </div>
             <ul class="m-0 flex list-none flex-col gap-1 p-0">
@@ -102,10 +102,10 @@
                 <li class="flex items-center gap-2 text-sm" [title]="service.description">
                   <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="serviceColor(service)"></span>
                   <span class="min-w-0 flex-1 truncate">{{ service.name }}</span>
-                  <span class="whitespace-nowrap text-xs text-gray-500">{{ service.state | wt }}{{ service.enabled ? '' : ' · disabled' }}</span>
+                  <span class="whitespace-nowrap text-xs text-gray-500">{{ service.state + (service.enabled ? '' : ' · disabled') | wt }}</span>
                 </li>
               } @empty {
-                <li class="text-center text-sm text-gray-400">{{ group.available ? 'No services found' : 'Node unavailable' }}</li>
+                <li class="text-center text-sm text-gray-400">{{ (group.available ? 'No services found' : 'Node unavailable') | wt }}</li>
               }
             </ul>
           </section>
@@ -121,12 +121,12 @@
             <ul class="m-0 flex list-none flex-col gap-1 p-0">
               @for (nic of group.items; track nic.name) {
                 <li class="flex items-center gap-2 text-sm">
-                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="nic.active ? 'bg-green-500' : 'bg-gray-400'" [title]="nic.active ? 'Active' : 'Inactive'"></span>
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" [class]="nic.active ? 'bg-green-500' : 'bg-gray-400'" [title]="(nic.active ? 'Active' : 'Inactive') | wt"></span>
                   <span class="min-w-0 flex-1 truncate">{{ nic.name }} <span class="text-xs text-gray-400">{{ nic.type }}{{ nic.ports ? ' · ' + nic.ports : '' }}</span></span>
-                  <span class="whitespace-nowrap font-mono text-xs text-gray-600" [title]="nic.gateway ? 'Gateway ' + nic.gateway : ''">{{ nic.address ?? '-' }}</span>
+                  <span class="whitespace-nowrap font-mono text-xs text-gray-600" [title]="(nic.gateway ? 'Gateway ' + nic.gateway : '') | wt">{{ nic.address ?? '-' }}</span>
                 </li>
               } @empty {
-                <li class="text-center text-sm text-gray-400">{{ group.available ? 'No interfaces found' : 'Node unavailable' }}</li>
+                <li class="text-center text-sm text-gray-400">{{ (group.available ? 'No interfaces found' : 'Node unavailable') | wt }}</li>
               }
             </ul>
           </section>
@@ -153,7 +153,7 @@
     @case ('config') {
       <dl class="m-0 grid h-full grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 gap-y-1 overflow-auto p-1 text-sm">
         @for (entry of data(); track entry.key) {
-          <dt class="text-gray-500">{{ configLabel(entry.key) }}</dt>
+          <dt class="text-gray-500">{{ configLabel(entry.key) | wt }}</dt>
           <dd class="m-0 truncate font-mono text-xs leading-5 text-gray-700" [title]="entry.value">{{ entry.value }}</dd>
         }
       </dl>
@@ -187,9 +187,9 @@
             @if (!node.available) {
               <span class="text-xs text-gray-400">{{ 'Unavailable' | wt }}</span>
             } @else if (node.total === 0) {
-              <span class="text-xs text-green-600">Up to date</span>
+              <span class="text-xs text-green-600">{{ 'Up to date' | wt }}</span>
             } @else {
-              <span class="whitespace-nowrap text-xs text-gray-600"><span class="font-semibold">{{ node.total }}</span> packages · {{ node.proxmoxPackages }} from Proxmox</span>
+              <span class="whitespace-nowrap text-xs text-gray-600">{{ node.total + ' packages · ' + node.proxmoxPackages + ' from Proxmox' | wt }}</span>
             }
           </li>
         }
@@ -217,19 +217,19 @@
           <div class="text-xs font-medium text-gray-500">{{ 'Backup jobs' | wt }}</div>
           @for (job of data().jobs; track job.id) {
             <div class="flex items-baseline justify-between gap-3">
-              <span class="min-w-0 truncate" [title]="job.comment ?? ''">{{ job.target }} <span class="text-xs text-gray-400">to {{ job.storage }}</span></span>
-              <span class="whitespace-nowrap text-xs text-gray-500">{{ job.enabled ? job.schedule : 'Disabled' }}</span>
+              <span class="min-w-0 truncate" [title]="job.comment ?? ''">{{ job.target }} <span class="text-xs text-gray-400">→ {{ job.storage }}</span></span>
+              <span class="whitespace-nowrap text-xs text-gray-500">{{ job.enabled ? job.schedule : ('Disabled' | wt) }}</span>
             </div>
           } @empty {
             <div class="text-orange-600">{{ 'No backup jobs configured' | wt }}</div>
           }
         </section>
         <section>
-          <div class="text-xs font-medium text-gray-500">Not covered by any job ({{ data().uncoveredGuests.length }})</div>
+          <div class="text-xs font-medium text-gray-500">{{ 'Not covered by any job' | wt }} ({{ data().uncoveredGuests.length }})</div>
           @for (guest of data().uncoveredGuests; track guest.vmid) {
             <div class="flex items-baseline justify-between gap-3">
               <span class="min-w-0 truncate">{{ guest.name ?? guest.vmid }}</span>
-              <span class="whitespace-nowrap text-xs text-gray-500">{{ guest.type === 'qemu' ? 'VM' : 'Container' }} {{ guest.vmid }}</span>
+              <span class="whitespace-nowrap text-xs text-gray-500">{{ (guest.type === 'qemu' ? 'VM' : 'Container') | wt }} {{ guest.vmid }}</span>
             </div>
           } @empty {
             <div class="text-green-600">{{ 'Every guest is covered' | wt }}</div>
@@ -248,7 +248,7 @@
               @if (!isHealthy(pool.health)) {
                 <span class="whitespace-nowrap text-xs font-semibold text-gray-700">{{ pool.health }}</span>
               }
-              <span class="whitespace-nowrap font-mono text-xs text-gray-600">{{ bytes(pool.allocated) }} / {{ bytes(pool.size) }} · {{ pool.fragmentation }}% frag</span>
+              <span class="whitespace-nowrap font-mono text-xs text-gray-600">{{ bytes(pool.allocated) }} / {{ bytes(pool.size) }} · {{ pool.fragmentation + '% frag' | wt }}</span>
             </div>
           </li>
         } @empty {
@@ -282,7 +282,7 @@
   <div class="flex min-w-0 flex-col items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-center">
     <!-- w-full lets truncate work; without it a long detail line widens the tile and pushes others to a new row. -->
     <div class="w-full truncate text-xs font-medium text-gray-500">{{ tile.label | wt }}</div>
-    <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value">{{ tile.value }}</div>
-    <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail">{{ tile.detail }}</div>
+    <div class="w-full truncate text-lg font-bold leading-tight text-gray-800" [title]="tile.value | wt">{{ tile.value | wt }}</div>
+    <div class="h-4 w-full truncate text-[11px] text-gray-500" [title]="tile.detail | wt">{{ tile.detail | wt }}</div>
   </div>
 </ng-template>

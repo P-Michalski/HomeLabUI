@@ -11,14 +11,14 @@
          [class.text-orange-500]="!st.protectionEnabled"></i>
       <div>
         <div class="font-bold text-lg leading-tight">
-          {{ st.protectionEnabled ? 'Protection on' : 'Protection off' }}
+          {{ (st.protectionEnabled ? 'Protection on' : 'Protection off') | wt }}
         </div>
         @if (!st.protectionEnabled) {
           <div class="text-sm text-gray-600">
             @if (isTimedPause()) {
-              Back on in <span class="font-semibold">{{ remainingLabel() }}</span>
+              {{ 'Back on in ' + remainingLabel() | wt }}
             } @else {
-              Off until turned back on
+              {{ 'Off until turned back on' | wt }}
             }
           </div>
         }
@@ -26,12 +26,12 @@
     </div>
 
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm m-0">
-      <dt class="text-gray-500">Version</dt>
+      <dt class="text-gray-500">{{ 'Version' | wt }}</dt>
       <dd class="m-0 font-medium">{{ st.version }}</dd>
 
       <dt class="text-gray-500">{{ 'DNS service' | wt }}</dt>
       <dd class="m-0 font-medium" [class.text-green-600]="st.running" [class.text-red-600]="!st.running">
-        {{ st.running ? 'Running' : 'Stopped' }}
+        {{ (st.running ? 'Running' : 'Stopped') | wt }}
       </dd>
     </dl>
   </div>

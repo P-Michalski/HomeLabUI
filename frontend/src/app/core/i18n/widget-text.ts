@@ -107,6 +107,24 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
     if (m[2] === 'days left') return `zostało dni: ${m[1]}`;
     return null;
   }],
+  // Proxmox, TrueNAS and AdGuard Home
+  [/^([\d.]+)% used$/, m => `zajęte ${m[1]}%`],
+  [/^([\d.]+)% frag$/, m => `fragmentacja ${m[1]}%`],
+  [/^([\d.]+)% life$/, m => `żywotność ${m[1]}%`],
+  [/^([\d.]+)% of (\d+)$/, m => `${m[1]}% z ${m[2]}`],
+  [/^up ((?:\d+[dhm] ?)+)$/, m => `działa ${m[1]}`],
+  [/^((?:\d+[dhm] ?)+) ago$/, m => `${m[1]} temu`],
+  [/^(VM|Container) (\d+) on (.+)$/, m => `${WIDGET_TEXT_PL[m[1]] ?? m[1]} ${m[2]} na ${m[3]}`],
+  [/^(\d+) threads$/, m => `wątki: ${m[1]}`],
+  [/^of ([\d.]+ [KMGT]iB)$/, m => `z ${m[1]}`],
+  [/^(.+) out, since start$/, m => `wysłane ${m[1]} od startu`],
+  [/^(.+) written, since start$/, m => `zapisane ${m[1]} od startu`],
+  [/^([\d.]+ [KMGT]?i?B) used$/, m => `zajęte ${m[1]}`],
+  [/^([\d.]+ [KMGT]?i?B) free$/, m => `wolne ${m[1]}`],
+  [/^(\d+) from Proxmox$/, m => `z Proxmoxa: ${m[1]}`],
+  [/^Gateway (.+)$/, m => `Brama ${m[1]}`],
+  [/^Highest in the last week: (.+)$/, m => `Najwyższa w ostatnim tygodniu: ${m[1]}`],
+  [/^(Start|Shut down|Force stop|Reboot) failed for (.+)\. Check that the API token has the VM\.PowerMgmt permission\.$/, m => `Nie udało się: ${WIDGET_TEXT_PL[m[1]] ?? m[1]} (${m[2]}). Sprawdź, czy token API ma uprawnienie VM.PowerMgmt.`],
   // Google Antigravity
   [/^Used (\d{2} [A-Z][a-z]{2}, \d{2}:\d{2})$/, m => `Używane ${m[1]}`],
   [/^Created (\d{2} [A-Z][a-z]{2}, \d{2}:\d{2})$/, m => `Utworzone ${m[1]}`],
@@ -124,7 +142,6 @@ const RULES: [RegExp, (m: RegExpMatchArray) => string | null][] = [
   [/^(\d+) UPS$/, m => `zasilacze: ${m[1]}`],
   [/^Every (.+)$/, m => `Co ${m[1]}`],
   [/^(.+) will be full in about (\d+) days$/, m => `${m[1]} zapełni się za około ${m[2]} dni`],
-  [/^(\d+)% used$/, m => `zajęte ${m[1]}%`],
   [/^Lasted (\d+) min$/, m => `Trwał ${m[1]} min`],
   [/^Lasted (\d+) h (\d+) min$/, m => `Trwał ${m[1]} h ${m[2]} min`],
   [/^Lasted (\d+) days$/, m => `Trwał ${m[1]} dni`],

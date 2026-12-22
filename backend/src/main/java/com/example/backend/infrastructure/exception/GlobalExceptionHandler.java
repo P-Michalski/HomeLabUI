@@ -95,9 +95,10 @@ public class GlobalExceptionHandler {
                 .build();
     }
 
-    @ExceptionHandler(IllegalStateException.class)
+    /** A request asked for something that makes no sense, such as a design without a name; the message says what. */
+    @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiErrorResponse handleIllegalStateException(IllegalStateException exception) {
+    public ApiErrorResponse handleIllegalRequest(RuntimeException exception) {
         return ApiErrorResponse.builder()
                 .status(HttpStatus.BAD_REQUEST.value())
                 .error("Bad Request")

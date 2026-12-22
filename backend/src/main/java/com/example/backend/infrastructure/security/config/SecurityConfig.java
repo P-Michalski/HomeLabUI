@@ -1,6 +1,7 @@
 package com.example.backend.infrastructure.security.config;
 
 import com.example.backend.infrastructure.security.filter.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +41,9 @@ public class SecurityConfig {
                         .permissionsPolicyHeader(permissions -> permissions.policy("camera=(), microphone=(), geolocation=()"))
                         .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
                 .authorizeHttpRequests(auth -> auth
+                        // The end of a live stream passes the filters again, without the user. The request that opened
+                        // the stream was already checked, so refusing it here would only fill the log with errors.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/api/auth/**", "/error", "/actuator/health").permitAll()
                         // Agents sign in with their own token (checked in AgentController), not as users.
                         .requestMatchers("/api/agent/**").permitAll()
