@@ -31,7 +31,11 @@ import {ProblemItemComponent} from '../../shared/components/problems-bar/problem
             <h1 class="m-0 text-2xl font-bold text-color">{{ 'APP.AGENTS.TITLE' | translate }}</h1>
             <p class="m-0 mt-1 text-sm text-color-secondary">{{ 'APP.AGENTS.INTRO' | translate }}</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            @if (updatable().length > 1) {
+              <p-button [label]="'APP.AGENTS.UPDATE_ALL' | translate: {count: updatable().length}" icon="pi pi-refresh" severity="info"
+                        (onClick)="updateAll()" data-testid="update-all"/>
+            }
             <p-button [label]="'APP.AGENTS.ADD' | translate" icon="pi pi-plus" [disabled]="!available()" (onClick)="openAdd()" data-testid="add-agent"/>
             <p-button [label]="'APP.APPEARANCE.BACK' | translate" icon="pi pi-arrow-left" severity="secondary" routerLink="/dashboard"/>
             <app-user-menu></app-user-menu>
@@ -51,9 +55,16 @@ import {ProblemItemComponent} from '../../shared/components/problems-bar/problem
                   <h2 class="m-0 flex flex-wrap items-center gap-2 text-lg font-bold">
                     {{ agent.name }}
                     <span class="rounded px-2 py-0.5 text-xs font-semibold" [class]="badge(agent)">{{ state(agent) | translate }}</span>
-                    @if (outdated(agent)) {
+                    @if (inProgress().has(agent.id)) {
+                      <span class="flex items-center gap-1 rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700" role="status" data-testid="updating">
+                        <i class="pi pi-spin pi-spinner text-[0.65rem]" aria-hidden="true"></i>{{ 'APP.AGENTS.UPDATING' | translate }}
+                      </span>
+                    } @else if (canUpdate(agent)) {
+                      <button type="button" class="cursor-pointer rounded border-0 bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white"
+                              [title]="version()" (click)="update(agent)" data-testid="update-now">{{ 'APP.AGENTS.UPDATE_NOW' | translate }}</button>
+                    } @else if (outdated(agent)) {
                       <button type="button" class="cursor-pointer rounded border-0 bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700"
-                              (click)="updating.set(agent)" data-testid="update-available">{{ 'APP.AGENTS.UPDATE_AVAILABLE' | translate }}</button>
+                              (click)="openUpdate(agent)" data-testid="update-available">{{ 'APP.AGENTS.UPDATE_AVAILABLE' | translate }}</button>
                     }
                   </h2>
                   <div class="text-xs text-gray-500">
@@ -154,6 +165,12 @@ import {ProblemItemComponent} from '../../shared/components/problems-bar/problem
                 <input pInputText name="name" [(ngModel)]="name" maxlength="100" required [placeholder]="'APP.AGENTS.NAME_HINT' | translate" data-testid="agent-name"/>
               </label>
             }
+            <label class="flex items-start gap-2 rounded border border-blue-200 bg-blue-50 p-3 text-sm">
+              <p-checkbox [binary]="true" name="agentUpdate" [(ngModel)]="allow.agentUpdate" data-testid="allow-agent-update"/>
+              <span><strong>{{ 'APP.AGENTS.ALLOW_AGENT_UPDATE' | translate }}</strong>
+                <small class="block text-color-secondary">{{ 'APP.AGENTS.ALLOW_AGENT_UPDATE_NOTE' | translate }}</small>
+              </span>
+            </label>
             <fieldset class="m-0 flex flex-col gap-2 rounded border border-gray-200 p-3">
               <legend class="px-1 text-sm font-semibold">{{ 'APP.AGENTS.ALLOW' | translate }}</legend>
               <p class="m-0 text-xs text-color-secondary">{{ 'APP.AGENTS.ALLOW_INTRO' | translate }}</p>
@@ -211,11 +228,19 @@ import {ProblemItemComponent} from '../../shared/components/problems-bar/problem
               [header]="'APP.AGENTS.UPDATE_TITLE' | translate: {name: updating()?.name, version: version()}">
       <div class="flex flex-col gap-3">
         <p class="m-0 text-sm">{{ 'APP.AGENTS.UPDATE_INTRO' | translate: {current: updating()?.version} }}</p>
+        @if (!updating()?.allowed?.includes('agent.update')) {
+          <label class="flex items-start gap-2 text-sm">
+            <p-checkbox [binary]="true" name="grantUpdate" [ngModel]="grantUpdate()" (ngModelChange)="grantUpdate.set($event)" data-testid="grant-update"/>
+            <span>{{ 'APP.AGENTS.ALLOW_AGENT_UPDATE' | translate }}
+              <small class="block text-color-secondary">{{ 'APP.AGENTS.ALLOW_AGENT_UPDATE_NOTE' | translate }}</small>
+            </span>
+          </label>
+        }
         <div class="relative">
           <textarea readonly rows="4" class="w-full rounded border border-gray-300 bg-gray-50 p-2 pr-12 font-mono text-xs" spellcheck="false"
-                    [value]="updateCommand() ?? ''" (focus)="$any($event.target).select()" [attr.aria-label]="'APP.AGENTS.COMMAND' | translate"></textarea>
+                    [value]="manualUpdate()" (focus)="$any($event.target).select()" [attr.aria-label]="'APP.AGENTS.COMMAND' | translate"></textarea>
           <p-button icon="pi pi-copy" [text]="true" size="small" class="absolute right-1 top-1" [ariaLabel]="'APP.AGENTS.COPY' | translate"
-                    (onClick)="copy(updateCommand() ?? '')"/>
+                    (onClick)="copy(manualUpdate())"/>
         </div>
         <div class="flex justify-end">
           <p-button [label]="'APP.AGENTS.DONE' | translate" (onClick)="updating.set(null)"/>
@@ -261,6 +286,12 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
   version = signal<string | null>(null);
   updateCommand = signal<string | null>(null);
   updating = signal<AgentInfo | null>(null);
+  /** Adds the permission to update from here to the command that is run on the host. */
+  grantUpdate = signal(false);
+  manualUpdate = computed(() => (this.updateCommand() ?? '') + (this.grantUpdate() ? ' --allow agent-update' : ''));
+  /** Agents asked to update, until they report the new version. */
+  inProgress = signal<ReadonlySet<string>>(new Set());
+  updatable = computed(() => this.agents().filter(agent => this.canUpdate(agent) && !this.inProgress().has(agent.id)));
   loaded = signal(false);
   dialog = signal<{renew: AgentInfo | null} | null>(null);
   result = signal<InstallCommand | null>(null);
@@ -269,7 +300,7 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
   historyOf = signal<AgentInfo | null>(null);
   history = signal<AgentCommandInfo[]>([]);
   name = '';
-  allow: AllowChoice = {containers: false, services: '', reboot: false, updates: false};
+  allow: AllowChoice = {containers: false, services: '', reboot: false, updates: false, agentUpdate: false};
   private locale = computed(() => localeFor(this.language.currentLanguage()));
   private timer?: ReturnType<typeof setInterval>;
 
@@ -322,6 +353,45 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
     return !!this.version() && !!this.updateCommand() && agent.enrolled && !!agent.version && agent.version !== this.version();
   }
 
+  /** Outdated, and its host lets HomeLabUI update it. */
+  canUpdate(agent: AgentInfo): boolean {
+    return this.outdated(agent) && agent.online && agent.allowed.includes('agent.update');
+  }
+
+  openUpdate(agent: AgentInfo) {
+    this.grantUpdate.set(!agent.allowed.includes('agent.update'));
+    this.updating.set(agent);
+  }
+
+  update(agent: AgentInfo) {
+    if (this.inProgress().has(agent.id)) return;
+    this.setInProgress(agent.id, true);
+    this.service.update(agent.id).subscribe({
+      next: () => {
+        this.setInProgress(agent.id, false);
+        // Its next report brings the new version; until then the old one would offer the update again.
+        this.agents.update(list => list.map(item => item.id === agent.id ? {...item, version: this.version()} : item));
+        this.messages.add({severity: 'success', summary: this.t('APP.AGENTS.UPDATED', {name: agent.name})});
+      },
+      error: (error: HttpErrorResponse) => {
+        this.setInProgress(agent.id, false);
+        this.messages.add({severity: 'error', summary: error.error?.message ?? this.t('APP.AGENTS.FAILED'), life: 10000});
+      },
+    });
+  }
+
+  updateAll() {
+    this.updatable().forEach(agent => this.update(agent));
+  }
+
+  private setInProgress(id: string, active: boolean) {
+    this.inProgress.update(ids => {
+      const next = new Set(ids);
+      if (active) next.add(id); else next.delete(id);
+      return next;
+    });
+  }
+
   state(agent: AgentInfo): string {
     if (!agent.enrolled) return 'APP.AGENTS.NOT_INSTALLED';
     return agent.online ? 'APP.AGENTS.ONLINE' : 'APP.AGENTS.OFFLINE';
@@ -363,7 +433,8 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
 
   openAdd() {
     this.name = '';
-    this.allow = {containers: false, services: '', reboot: false, updates: false};
+    // Asked for every new agent and suggested: without it each update means a command on the host.
+    this.allow = {containers: false, services: '', reboot: false, updates: false, agentUpdate: true};
     this.error.set(null);
     this.result.set(null);
     this.dialog.set({renew: null});
@@ -375,6 +446,7 @@ export class AgentsPageComponent implements OnInit, OnDestroy {
       services: agent.allowed.filter(entry => entry.startsWith('service:')).map(entry => entry.slice(8)).join(', '),
       reboot: agent.allowed.includes('reboot'),
       updates: agent.allowed.includes('updates.refresh'),
+      agentUpdate: agent.allowed.includes('agent.update'),
     };
     this.error.set(null);
     this.result.set(null);

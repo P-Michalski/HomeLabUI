@@ -28,6 +28,7 @@ type Collector struct {
 	updatesTick time.Duration
 	smart       []SmartDisk
 	smartAt     time.Time
+	updater     *Updater
 }
 
 // Containers see the host's disks but cannot read them, and are no Proxmox node.

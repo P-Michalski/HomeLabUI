@@ -54,6 +54,8 @@ public class AgentController {
                 .<ResponseEntity<Resource>>map(file -> ResponseEntity.ok()
                         .contentType(MediaType.APPLICATION_OCTET_STREAM)
                         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=homelabui-agent")
+                        // For agents that update themselves; the install script carries the sums itself.
+                        .header("X-Agent-Sha256", installer.binarySha256(arch))
                         .body(new FileSystemResource(file)))
                 .orElse(ResponseEntity.notFound().build());
     }

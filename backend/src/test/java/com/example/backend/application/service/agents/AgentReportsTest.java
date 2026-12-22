@@ -101,6 +101,8 @@ class AgentReportsTest {
         assertThat(AgentReports.permits(allowed, "updates.refresh", null)).isTrue();
         assertThat(AgentReports.permits(allowed, "reboot", null)).isFalse();
         assertThat(AgentReports.permits(allowed, "shell", "ls")).isFalse();
+        assertThat(AgentReports.permits(allowed, "agent.update", "2.0.0")).isFalse();
+        assertThat(AgentReports.permits(List.of("agent.update"), "agent.update", "2.0.0")).isTrue();
         assertThat(AgentReports.permits(null, "reboot", null)).isFalse();
     }
 

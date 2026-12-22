@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -24,6 +25,9 @@ type Allow struct {
 	Reboot bool `json:"reboot"`
 	// Whether the package lists may be refreshed (apt-get update), so the update count is current.
 	RefreshUpdates bool `json:"refreshUpdates"`
+	// Whether HomeLabUI may replace the agent's own program with the version it hands out. The program runs as root,
+	// so whoever controls HomeLabUI could then run anything here; off unless the host's administrator turns it on.
+	AgentUpdate bool `json:"agentUpdate"`
 }
 
 // Config is the agent's settings file. It holds the agent's token, so the installer makes it readable by root only.
@@ -83,6 +87,9 @@ func (a Allow) Granted() []string {
 	if a.RefreshUpdates {
 		granted = append(granted, "updates.refresh")
 	}
+	if a.AgentUpdate {
+		granted = append(granted, "agent.update")
+	}
 	return granted
 }
 
@@ -111,10 +118,34 @@ func (a Allow) Permits(action, target string) error {
 		if !a.RefreshUpdates {
 			return errors.New("this host does not allow refreshing its package lists")
 		}
+	case "agent.update":
+		if !a.AgentUpdate {
+			return errors.New("this host does not allow updating its agent from HomeLabUI")
+		}
 	default:
 		return fmt.Errorf("unknown action %q", action)
 	}
 	return nil
+}
+
+// merge adds the permissions of more to the ones there are.
+func (a Allow) merge(more Allow) Allow {
+	add := func(to, names []string) []string {
+		merged := append([]string{}, to...)
+		for _, name := range names {
+			if !slices.Contains(merged, name) {
+				merged = append(merged, name)
+			}
+		}
+		return merged
+	}
+	return Allow{
+		Services:       add(a.Services, more.Services),
+		Containers:     add(a.Containers, more.Containers),
+		Reboot:         a.Reboot || more.Reboot,
+		RefreshUpdates: a.RefreshUpdates || more.RefreshUpdates,
+		AgentUpdate:    a.AgentUpdate || more.AgentUpdate,
+	}
 }
 
 func matches(allowed []string, name string) bool {
@@ -138,6 +169,8 @@ func parseAllow(text string) (Allow, error) {
 			allow.Reboot = true
 		case part == "updates", part == "updates.refresh":
 			allow.RefreshUpdates = true
+		case part == "agent-update", part == "agent.update":
+			allow.AgentUpdate = true
 		case strings.HasPrefix(part, "service:"):
 			name := strings.TrimPrefix(part, "service:")
 			if name != "*" && !safeName.MatchString(name) {
@@ -151,7 +184,7 @@ func parseAllow(text string) (Allow, error) {
 			}
 			allow.Containers = append(allow.Containers, name)
 		default:
-			return allow, fmt.Errorf("unknown permission %q (use service:NAME, container:NAME, reboot or updates)", part)
+			return allow, fmt.Errorf("unknown permission %q (use service:NAME, container:NAME, reboot, updates or agent-update)", part)
 		}
 	}
 	return allow, nil

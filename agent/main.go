@@ -5,6 +5,8 @@
 //	homelabui-agent run [--config /etc/homelabui-agent/agent.json]
 //	homelabui-agent report       prints one report and exits, to see what would be sent
 //	homelabui-agent inventory    prints the inventory: hardware, disks, network cards, packages
+//	homelabui-agent check        sends one report, to see whether this program works with the host's settings
+//	homelabui-agent allow agent-update    adds permissions to the configuration
 //	homelabui-agent version
 package main
 
@@ -41,6 +43,27 @@ func main() {
 		path := flags.String("config", DefaultConfigPath, "configuration file")
 		_ = flags.Parse(os.Args[2:])
 		if err := runAgent(ctx, *path); err != nil {
+			var restart *restartError
+			if errors.As(err, &restart) {
+				log.Printf("starting the updated agent")
+				// The same process goes on as the new program. If that fails, systemd starts it again.
+				err = syscall.Exec(restart.program, append([]string{restart.program}, os.Args[1:]...), os.Environ())
+			}
+			log.Fatal(err)
+		}
+	case "check":
+		flags := flag.NewFlagSet("check", flag.ExitOnError)
+		path := flags.String("config", DefaultConfigPath, "configuration file")
+		_ = flags.Parse(os.Args[2:])
+		if err := check(ctx, *path); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("HomeLabUI accepted a report")
+	case "allow":
+		flags := flag.NewFlagSet("allow", flag.ExitOnError)
+		path := flags.String("config", DefaultConfigPath, "configuration file")
+		_ = flags.Parse(os.Args[2:])
+		if err := addPermissions(*path, flags.Arg(0)); err != nil {
 			log.Fatal(err)
 		}
 	case "inventory":
@@ -60,7 +83,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: homelabui-agent enroll|run|report|version (see the comment at the top of main.go)")
+	fmt.Fprintln(os.Stderr, "usage: homelabui-agent enroll|run|report|inventory|check|allow|version (see the comment at the top of main.go)")
 	os.Exit(2)
 }
 
@@ -70,7 +93,7 @@ func enroll(ctx context.Context, args []string) {
 	server := flags.String("server", "", "address of HomeLabUI, such as https://homelab.lan")
 	code := flags.String("code", "", "one-time code from the Agents page")
 	caFile := flags.String("ca-file", "", "certificate authority to trust for HomeLabUI, when its certificate is not publicly trusted")
-	allowText := flags.String("allow", "", "actions HomeLabUI may run here, such as service:nginx,container:*,reboot,updates")
+	allowText := flags.String("allow", "", "actions HomeLabUI may run here, such as service:nginx,container:*,reboot,updates,agent-update")
 	path := flags.String("config", DefaultConfigPath, "configuration file to write")
 	_ = flags.Parse(args)
 	if *server == "" || *code == "" {
@@ -95,6 +118,43 @@ func enroll(ctx context.Context, args []string) {
 	fmt.Printf("Enrolled as %q; configuration written to %s\n", answer.Name, *path)
 }
 
+// check sends one report with the host's settings: the configuration, the certificate and the token all work.
+func check(ctx context.Context, path string) error {
+	config, err := loadConfig(path)
+	if err != nil {
+		return err
+	}
+	client, err := NewClient(config.Server, config.Token, config.CAFile)
+	if err != nil {
+		return err
+	}
+	// Two samples, as the processor and network numbers are differences.
+	collector := NewCollector(config.Allow)
+	collector.Collect(ctx)
+	time.Sleep(time.Second)
+	_, err = client.Report(ctx, collector.Collect(ctx))
+	return err
+}
+
+// addPermissions adds to what HomeLabUI may do here; it takes effect when the agent starts again.
+func addPermissions(path, text string) error {
+	more, err := parseAllow(text)
+	if err != nil {
+		return err
+	}
+	config, err := loadConfig(path)
+	if err != nil {
+		return err
+	}
+	config.Allow = config.Allow.merge(more)
+	return saveConfig(path, config)
+}
+
+// restartError ends the agent's loops because its program was replaced.
+type restartError struct{ program string }
+
+func (e *restartError) Error() string { return "the agent was updated and has to start again" }
+
 func archName() string {
 	return runtime.GOARCH
 }
@@ -110,6 +170,9 @@ func runAgent(ctx context.Context, path string) error {
 		return err
 	}
 	collector := NewCollector(config.Allow)
+	if program, err := os.Executable(); err == nil {
+		collector.updater = &Updater{client: client, configPath: path, program: program}
+	}
 	log.Printf("homelabui-agent %s reporting to %s every %ds; allowed: %v", version, config.Server, config.Interval, config.Allow.Granted())
 
 	fatal := make(chan error, 3)
@@ -210,6 +273,9 @@ func commandLoop(ctx context.Context, client *Client, collector *Collector) erro
 			log.Printf("command %s %s %s: ok=%t", command.ID, command.Action, command.Target, result.OK)
 			if err := client.Answer(ctx, command.ID, result); err != nil {
 				log.Printf("answering command %s failed: %v", command.ID, err)
+			}
+			if result.restart {
+				return &restartError{program: collector.updater.program}
 			}
 		}
 	}

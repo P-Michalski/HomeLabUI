@@ -62,6 +62,8 @@ export interface AllowChoice {
   services: string;
   reboot: boolean;
   updates: boolean;
+  /** Updating the agent itself from the Agents page. */
+  agentUpdate: boolean;
 }
 
 export function allowOption(choice: AllowChoice): string {
@@ -70,6 +72,7 @@ export function allowOption(choice: AllowChoice): string {
   choice.services.split(/[\s,]+/).map(name => name.trim()).filter(Boolean).forEach(name => parts.push(`service:${name}`));
   if (choice.reboot) parts.push('reboot');
   if (choice.updates) parts.push('updates');
+  if (choice.agentUpdate) parts.push('agent-update');
   return parts.join(',');
 }
 
@@ -88,6 +91,11 @@ export class AgentService {
 
   renewCode(id: string, allow: string): Observable<InstallCommand> {
     return this.http.post<InstallCommand>(`${this.api}/${id}/code`, {allow});
+  }
+
+  /** Answers once the agent has the new program; it reports the new version a moment later. */
+  update(id: string): Observable<AgentCommandInfo> {
+    return this.http.post<AgentCommandInfo>(`${this.api}/${id}/update`, {});
   }
 
   remove(id: string): Observable<void> {
