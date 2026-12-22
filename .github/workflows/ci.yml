@@ -131,7 +131,8 @@ jobs:
         working-directory: deploy
         run: |
           set -euo pipefail
-          docker compose up -d
+          # Healthy means that the start has finished, so the built-in administrator exists.
+          docker compose up -d --wait --wait-timeout 180
           for i in $(seq 1 90); do
             curl -fsk -o /dev/null https://localhost/api/auth/features && break
             sleep 2
