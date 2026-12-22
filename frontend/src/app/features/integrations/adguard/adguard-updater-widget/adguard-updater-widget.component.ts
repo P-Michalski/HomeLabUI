@@ -20,6 +20,8 @@ import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
 })
 export class AdguardUpdaterWidgetComponent implements OnInit {
   widgetId = input.required<string>();
+  /** Whether the user may run actions on the widget's integration. */
+  canExecute = input(false);
   private dataService = inject(WidgetDataService);
   private destroyRef = inject(DestroyRef);
 

@@ -23,7 +23,9 @@
       </div>
     </div>
 
-    @if (st.protectionEnabled) {
+    @if (!canExecute()) {
+      <!-- Read-only: the state above is all this user may see. -->
+    } @else if (st.protectionEnabled) {
       <div class="flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
         <div class="flex items-center gap-2 text-xs font-medium text-gray-500">
           <i class="pi pi-clock text-blue-500"></i>

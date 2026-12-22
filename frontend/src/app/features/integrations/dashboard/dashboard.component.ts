@@ -90,6 +90,8 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
   /** Null for a widget of the app itself, such as the check-in. */
   integrationId: string | null;
   settings?: Record<string, any>;
+  /** The signed-in user may run the actions of the integration behind this widget. */
+  canExecute?: boolean;
 }
 
 import {LayoutService} from '../../../core/services/layout.service';

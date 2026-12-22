@@ -169,11 +169,6 @@ export class CommandPaletteService {
           this.loadingNow = false;
           this.loading.set(false);
         };
-        if (!this.isAdmin()) {
-          this.foundActions.set([]);
-          done();
-          return;
-        }
         this.readActions(widgets).subscribe(actions => {
           this.foundActions.set(actions);
           done();
@@ -190,9 +185,10 @@ export class CommandPaletteService {
     ))).pipe(map(lists => lists.flat()));
   }
 
-  /** Reads the data of every widget that can have buttons and keeps each button once, however many boards show it. */
+  /** Reads the data of every widget whose buttons the user may press and keeps each button once, however many boards show it. */
   private readActions(widgets: BoardWidget[]): Observable<FoundAction[]> {
     const candidates = widgets.filter(({widget}) => {
+      if (!widget.canExecute) return false;
       if (widget.type === WidgetType.PROXMOX_GUESTS) return true;
       const definition = catalogEntry(widget);
       return !!definition?.dataView && !!DATA_WIDGET_PRESENTERS[definition.integrationType];

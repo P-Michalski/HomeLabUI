@@ -44,6 +44,8 @@ export interface DashboardWidgetResponse {
   width: number;
   height: number;
   settings?: Record<string, any>;
+  /** Whether the user may run actions on the integration; the server checks it again for every action. */
+  canExecute?: boolean;
 }
 
 export const DASHBOARD_FILE_FORMAT = 'homelab-ui-dashboard';

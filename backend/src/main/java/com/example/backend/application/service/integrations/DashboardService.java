@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,16 +47,18 @@ public class DashboardService {
     private final IntegrationSecurityService integrationSecurityService;
     private final BoardHistoryService history;
 
-    private DashboardWidgetResponse mapToResponse(DashboardWidget widget) {
+    private static DashboardWidgetResponse mapToResponse(DashboardWidget widget, Predicate<UUID> canExecute) {
+        UUID integrationId = widget.getIntegration() == null ? null : widget.getIntegration().getId();
         return new DashboardWidgetResponse(
                 widget.getId(),
-                widget.getIntegration() == null ? null : widget.getIntegration().getId(),
+                integrationId,
                 widget.getType(),
                 widget.getPositionX(),
                 widget.getPositionY(),
                 widget.getWidth(),
                 widget.getHeight(),
-                widget.getSettings()
+                widget.getSettings(),
+                integrationId != null && canExecute.test(integrationId)
         );
     }
 
@@ -125,10 +128,11 @@ public class DashboardService {
         dashboardRepository.delete(dashboard);
     }
 
-    public List<DashboardWidgetResponse> getDashboardWidgets(UUID dashboardId, UUID userId) {
-        getOwnedDashboard(dashboardId, userId);
+    public List<DashboardWidgetResponse> getDashboardWidgets(UUID dashboardId, User currentUser) {
+        getOwnedDashboard(dashboardId, currentUser.getId());
+        Predicate<UUID> canExecute = integrationSecurityService.executePermissions(currentUser);
         return widgetRepository.findAllByDashboardId(dashboardId).stream()
-                .map(this::mapToResponse)
+                .map(widget -> mapToResponse(widget, canExecute))
                 .collect(Collectors.toList());
     }
 
@@ -160,7 +164,7 @@ public class DashboardService {
                 .build();
 
         DashboardWidget saved = widgetRepository.save(widget);
-        return mapToResponse(saved);
+        return mapToResponse(saved, integrationSecurityService.executePermissions(currentUser));
     }
 
     @Transactional

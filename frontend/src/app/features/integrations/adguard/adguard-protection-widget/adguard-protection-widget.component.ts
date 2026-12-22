@@ -1,4 +1,4 @@
-import {Component, signal} from '@angular/core';
+import {Component, input, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ButtonModule} from 'primeng/button';
 import {InputNumberModule} from 'primeng/inputnumber';
@@ -21,6 +21,9 @@ import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
   host: {class: 'block h-full'},
 })
 export class AdguardProtectionWidgetComponent extends AdguardStatusWidgetBase {
+  /** Whether the user may run actions on the widget's integration. */
+  canExecute = input(false);
+
   readonly actionButton = 'rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-semibold '
     + 'cursor-pointer hover:border-gray-400 disabled:cursor-not-allowed disabled:opacity-50';
 
