@@ -1,10 +1,10 @@
 import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 
-/** Which drawing of the HomeLab logo: the dog with the name beside it, the name under it, or the dog alone. */
+/** Which drawing of the HomeLabUI logo: the dog with the name beside it, the name under it, or the dog alone. */
 export type BrandLogoVariant = 'horizontal' | 'stacked' | 'mark';
 
 /**
- * The HomeLab logo, from the files in `public/brand/`. The lettering is black on light themes and light on dark ones,
+ * The HomeLabUI logo, from the files in `public/brand/`. The lettering is black on light themes and light on dark ones,
  * so the two versions are both in the page and CSS shows the one that matches the `.dark` class on `<html>`.
  * The size comes from the host: give it a height (horizontal, mark) or a width (stacked).
  */
@@ -31,5 +31,5 @@ export type BrandLogoVariant = 'horizontal' | 'stacked' | 'mark';
 })
 export class BrandLogoComponent {
   variant = input<BrandLogoVariant>('horizontal');
-  alt = input('HomeLab');
+  alt = input('HomeLabUI');
 }
