@@ -76,6 +76,8 @@ import {WidgetTextPipe} from '../../../../shared/pipes/widget-text.pipe';
 export class ProxmoxWidgetComponent implements OnInit {
   widgetId = input.required<string>();
   view = input.required<ProxmoxView>();
+  /** Whether the user may run actions on the widget's integration. */
+  canExecute = input(false);
 
   private dataService = inject(WidgetDataService);
   private live = inject(LiveService);

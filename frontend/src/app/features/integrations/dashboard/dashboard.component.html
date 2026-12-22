@@ -149,7 +149,7 @@
                 <app-adguard-status-widget [widgetId]="item.id"></app-adguard-status-widget>
               }
               @case ('ADGUARD_PROTECTION') {
-                <app-adguard-protection-widget [widgetId]="item.id"></app-adguard-protection-widget>
+                <app-adguard-protection-widget [widgetId]="item.id" [canExecute]="!!item.canExecute"></app-adguard-protection-widget>
               }
               @case ('ADGUARD_STATS') {
                 <app-adguard-stats-widget [widgetId]="item.id" [settings]="item.settings"></app-adguard-stats-widget>
@@ -173,7 +173,7 @@
                 <app-adguard-top-clients-widget [widgetId]="item.id"></app-adguard-top-clients-widget>
               }
               @case ('ADGUARD_UPDATER') {
-                <app-adguard-updater-widget [widgetId]="item.id"></app-adguard-updater-widget>
+                <app-adguard-updater-widget [widgetId]="item.id" [canExecute]="!!item.canExecute"></app-adguard-updater-widget>
               }
               @case ('UPTIME_KUMA_OVERVIEW') {
                 <app-uptime-kuma-widget [widgetId]="item.id" view="overview"></app-uptime-kuma-widget>
@@ -200,7 +200,7 @@
                 <app-proxmox-widget [widgetId]="item.id" view="nodes"></app-proxmox-widget>
               }
               @case ('PROXMOX_GUESTS') {
-                <app-proxmox-widget [widgetId]="item.id" view="guests"></app-proxmox-widget>
+                <app-proxmox-widget [widgetId]="item.id" view="guests" [canExecute]="!!item.canExecute"></app-proxmox-widget>
               }
               @case ('PROXMOX_STORAGE') {
                 <app-proxmox-widget [widgetId]="item.id" view="storage"></app-proxmox-widget>
@@ -322,7 +322,8 @@
               @default {
                 @if (widgetDefinition(item)?.dataView; as view) {
                   <app-data-widget [widgetId]="item.id" [view]="view"
-                                   [integrationType]="widgetDefinition(item)!.integrationType"></app-data-widget>
+                                   [integrationType]="widgetDefinition(item)!.integrationType"
+                                   [canExecute]="!!item.canExecute"></app-data-widget>
                 } @else {
                   <div class="w-full h-full flex items-center justify-center text-gray-400 text-sm text-center">
                     Unsupported or missing view for <br> {{ item.type }}

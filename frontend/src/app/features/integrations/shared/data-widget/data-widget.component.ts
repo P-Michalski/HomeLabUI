@@ -3,7 +3,6 @@ import {interval, Subscription, timer} from 'rxjs';
 import {IntegrationType} from '../../../../core/models/integrations/integration.model';
 import {WidgetDataService} from '../../../../core/services/integrations/widget-data.service';
 import {LiveService} from '../../../../core/services/live/live.service';
-import {AuthService} from '../../../../core/services/auth/auth.service';
 import {DATA_WIDGET_PRESENTERS} from './presenters';
 import {HistoryChartComponent} from '../history-chart/history-chart.component';
 import {FitGridDirective} from '../../../../shared/directives/fit-grid.directive';
@@ -48,11 +47,12 @@ export class DataWidgetComponent {
   preview = input<{integrationId: string; type: string; pluginWidget?: string} | null>(null);
   view = input.required<string>();
   integrationType = input.required<IntegrationType>();
+  /** Whether the user may run actions on the widget's integration. */
+  canExecute = input(false);
 
   private dataService = inject(WidgetDataService);
   private live = inject(LiveService);
   private liveUpdates?: Subscription;
-  private auth = inject(AuthService);
   private request?: Subscription;
   private timer?: Subscription;
   private followUp?: Subscription;
@@ -62,8 +62,8 @@ export class DataWidgetComponent {
   loadError = signal<unknown>(null);
   serviceName = computed(() => INTEGRATION_LABELS[this.integrationType()] ?? '');
 
-  /** Actions are for administrators, and only on widgets already on a dashboard, never in a preview. */
-  canAct = computed(() => this.auth.currentUser()?.role === 'ADMIN' && this.widgetId() !== '' && this.preview() === null);
+  /** Actions need the execute permission and a widget already on a dashboard, never a preview. */
+  canAct = computed(() => this.canExecute() && this.widgetId() !== '' && this.preview() === null);
   pendingAction = signal<WidgetAction | null>(null);
   actionBusy = signal(false);
   actionError = signal<string | null>(null);

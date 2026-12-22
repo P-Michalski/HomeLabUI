@@ -80,7 +80,7 @@
               <div class="flex shrink-0 items-center gap-0.5">
                 @if (busyVmid() === guest.vmid) {
                   <i class="pi pi-spin pi-spinner p-1 text-xs text-gray-400"></i>
-                } @else if (guest.status === 'running') {
+                } @else if (canExecute() && guest.status === 'running') {
                   <button type="button" class="flex h-6 w-6 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-blue-500"
                           [title]="powerLabel('reboot')" [attr.aria-label]="powerLabel('reboot') + ' ' + (guest.name ?? guest.vmid)"
                           (click)="requestPower(guest, 'reboot')"><i class="pi pi-refresh text-xs"></i></button>
@@ -90,7 +90,7 @@
                   <button type="button" class="flex h-6 w-6 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-red-500"
                           [title]="powerLabel('stop')" [attr.aria-label]="powerLabel('stop') + ' ' + (guest.name ?? guest.vmid)"
                           (click)="requestPower(guest, 'stop')"><i class="pi pi-stop-circle text-xs"></i></button>
-                } @else {
+                } @else if (canExecute()) {
                   <button type="button" class="flex h-6 w-6 items-center justify-center rounded border-0 bg-transparent p-0 text-gray-400 cursor-pointer hover:text-green-600"
                           [title]="powerLabel('start')" [attr.aria-label]="powerLabel('start') + ' ' + (guest.name ?? guest.vmid)"
                           (click)="requestPower(guest, 'start')"><i class="pi pi-play text-xs"></i></button>

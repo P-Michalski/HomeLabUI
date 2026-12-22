@@ -298,7 +298,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Use the address of the Speedtest Tracker web interface. The LinuxServer image listens on port 80 inside the container.
 - Speeds are shown in megabits per second, as Speedtest Tracker reports them in its `*_bits` fields.
 - Only the newest test counts for the problem log: a failed test is an error, and a test below the thresholds set in Speedtest Tracker is a warning. Older failures stay in the **Recent Tests** list.
-- A test uses the whole connection for about half a minute, so **Run test** asks first and is only shown to administrators.
+- A test uses the whole connection for about half a minute, so **Run test** asks first.
 - Developed and tested against Speedtest Tracker 1.15 (LinuxServer image) in the test lab, with real Ookla tests.
 
 ## Scrutiny
@@ -442,7 +442,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - WireGuard itself has no network API, so the integration reads [wg-easy](https://github.com/wg-easy/wg-easy), the common web interface for a WireGuard server. Use the address of its web interface, such as `http://<host>:51821`.
 - wg-easy 15: choose **Username and Password** with the admin account; it is sent as Basic Auth. wg-easy 14 has only a password: enter any username and the password. The integration finds out which version it talks to on the first call.
-- **Clients** shows each client's address, whether it is connected (a handshake in the last three minutes), the last handshake and traffic. Administrators can disable and enable a client after a confirmation. Private keys, pre-shared keys and the client hook scripts (`PostUp` and so on) are never read.
+- **Clients** shows each client's address, whether it is connected (a handshake in the last three minutes), the last handshake and traffic. Users with the execute permission can disable and enable a client after a confirmation. Private keys, pre-shared keys and the client hook scripts (`PostUp` and so on) are never read.
 - An expired client that is still enabled is a warning in the problem log.
 - wg-easy 15 checks for its own new versions; the update center shows that version with instructions to update the container image.
 - Developed and tested against wg-easy 15.5.0 in an unprivileged Proxmox LXC container (kernel WireGuard), with four clients, one of them connected from a second container, one disabled and one expired.
@@ -451,7 +451,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - [Backrest](https://github.com/garethgeorge/backrest) is a web interface for restic. Use the address of its web interface, by default port 9898.
 - Choose **None** while Backrest has no users (it then asks nobody to sign in), and **Username and Password** once users are added under **Settings → Users**; they are sent as Basic Auth.
-- **Backup Plans** lists every plan with its schedule and the result of its last backup, failing ones first. Administrators can start a backup of a plan with **Back up now**. Backrest answers only when the backup ends, so a long backup keeps running after the button returns.
+- **Backup Plans** lists every plan with its schedule and the result of its last backup, failing ones first. Users with the execute permission can start a backup of a plan with **Back up now**. Backrest answers only when the backup ends, so a long backup keeps running after the button returns.
 - A plan whose last backup failed is an error in the problem log, one that finished with warnings is a warning.
 - Repository passwords and the paths being backed up are never sent to the browser.
 - Backrest does not report its own version or new releases through its API, so there is no update information for it.
@@ -470,7 +470,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - [NetAlertX](https://github.com/netalertx/NetAlertX) (formerly Pi.Alert) scans the network and keeps a list of every device it has seen. Use the address of its **API port**, by default `http://<host>:20212`, not the web interface on 20211.
 - Choose **API Token** with the token from **Settings → General → API token** (`API_TOKEN` in `app.conf`); it is sent as a bearer token.
-- **Devices** lists every device (archived ones are left out), devices that went down and new ones first. **New Devices** lists the devices nobody has marked as known yet; administrators can mark one as known, which NetAlertX then stops listing as new. **Events** shows recent connections, disconnections, new devices and address changes.
+- **Devices** lists every device (archived ones are left out), devices that went down and new ones first. **New Devices** lists the devices nobody has marked as known yet; users with the execute permission can mark one as known, which NetAlertX then stops listing as new. **Events** shows recent connections, disconnections, new devices and address changes.
 - A device set to alert when it goes offline, and that did, is an error in the problem log. New devices are warnings; more than five new devices become one warning, so a first scan does not flood the log.
 - NetAlertX stores times in UTC.
 - NetAlertX's API does not report new versions, so there is no update information for it.
@@ -480,7 +480,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - [CrowdSec](https://www.crowdsec.net/) detects attacks in logs (scenarios) and decides who to block (decisions). The integration reads the **Local API**, by default `http://<host>:8080`.
 - Add a machine for the dashboard with `cscli machines add homelabui --password '<password>' -f /dev/null` and choose **Machine and Password** with that name and password. A machine can read alerts and delete decisions; a bouncer key cannot read alerts, so it is not enough.
-- **Decisions** shows active bans with their reason, origin (detected, added by hand or a community list) and time left; administrators can remove a ban. **Alerts** shows recent alerts with the scenario, the source address, its country and network when CrowdSec knows them, and how many events triggered it.
+- **Decisions** shows active bans with their reason, origin (detected, added by hand or a community list) and time left; users with the execute permission can remove a ban. **Alerts** shows recent alerts with the scenario, the source address, its country and network when CrowdSec knows them, and how many events triggered it.
 - Alerts are what CrowdSec already handled, so they are not added to the problem log.
 - The Local API reports no version, so there is no update information for it. Network discovery does not recognise the Local API, which has no page of its own.
 - Developed and tested against CrowdSec 1.8.2 in Docker, with bans added by hand and a real `crowdsecurity/ssh-bf` alert from failed SSH logins in a demo log.
@@ -489,7 +489,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - [Dockge](https://github.com/louislam/dockge) manages Docker Compose stacks. Use the address of its web page, by default `http://<host>:5001`.
 - Dockge has no API keys, so the app signs in like the web page does: choose **Username and Password** with a Dockge account. It talks to Dockge over its Socket.IO WebSocket, opens a connection for each refresh and closes it again.
-- **Stacks** lists every stack in the stacks folder, stopped ones first. Administrators can start a stopped stack and restart or stop a running one. Stacks Dockge does not manage (started from another folder) are shown, but cannot be controlled from here.
+- **Stacks** lists every stack in the stacks folder, stopped ones first. Users with the execute permission can start a stopped stack and restart or stop a running one. Stacks Dockge does not manage (started from another folder) are shown, but cannot be controlled from here.
 - A stopped stack that Dockge manages is a warning in the problem log.
 - Dockge reports its newest version itself, so the update centre shows when a new image is out.
 - Developed and tested against Dockge 1.5.0 in Docker, with one running and one stopped stack and one stack it does not manage.
@@ -498,7 +498,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 
 - [Bazarr](https://www.bazarr.media/) finds subtitles for the series of Sonarr and the movies of Radarr. Use the address of its web page, by default `http://<host>:6767`.
 - Choose **API Key** with the key from **Settings → General → Security**; it is sent in the `X-API-KEY` header.
-- **Overview** shows how many subtitles are missing in episodes and movies, providers Bazarr paused after errors or limits, and whether its live link to Sonarr and Radarr works. Administrators can start Bazarr's search for every missing subtitle; it runs in the background. **Missing Subtitles** lists the episodes and movies that still lack subtitles, with the languages.
+- **Overview** shows how many subtitles are missing in episodes and movies, providers Bazarr paused after errors or limits, and whether its live link to Sonarr and Radarr works. Users with the execute permission can start Bazarr's search for every missing subtitle; it runs in the background. **Missing Subtitles** lists the episodes and movies that still lack subtitles, with the languages.
 - Problems Bazarr reports about itself, a lost link to Sonarr or Radarr and paused providers are warnings in the problem log.
 - The newest stable release comes from Bazarr's own release list, so the update centre shows when a new version is out.
 - Developed and tested against Bazarr 1.6.2 in Docker, linked to the lab's Sonarr and Radarr.
@@ -529,7 +529,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 ## Actions
 
 - Some widgets can change things: Pi-hole's **Blocking Control** turns blocking off and on, qBittorrent's torrent lists pause and resume torrents, Portainer's container lists start, stop and restart containers, Alertmanager silences an alert for an hour or ends a silence, UpSnap wakes, shuts down, restarts or puts devices to sleep, Speedtest Tracker runs a test, Proxmox Backup Server starts garbage collection or a verify of a datastore, and UniFi Network restarts a device.
-- Action buttons are shown to administrators only, and every action asks for confirmation first. The server also checks the execute permission of the integration.
+- Action buttons are shown to administrators and to users with the **execute** permission for the integration (Users page). The server checks the same permission again for every action. Changes that can interrupt a service ask for confirmation first.
 - The account or key behind the integration needs the right to make the change. For Portainer that means control over the containers, not just read access.
 
 ## History
@@ -545,7 +545,7 @@ So far only tested with a key belonging to a full administrator. Confirm the min
 - Use the address that the Home Assistant interface finally opens on. On Home Assistant OS 18.4 with Core 2026.11 the interface answered on port 80, and port 8123 only redirected there. The app does not follow redirects, so with port 8123 the connection test said **Cannot reach Home Assistant**.
 - **Unavailable Entities** lists only entities in the `unavailable` state. `unknown` is left out, because buttons, scenes and many sensors stay `unknown` until they first report.
 - **Recent Activity** shows the logbook of the last 24 hours.
-- Administrators can run an automation or turn it on and off from the **Automations** widget, after a confirmation. Only entities whose ID starts with `automation.` can be acted on.
+- Users with the execute permission can run an automation or turn it on and off from the **Automations** widget, after a confirmation. Only entities whose ID starts with `automation.` can be acted on.
 - Developed and tested against Home Assistant OS 18.4 with Core 2026.11.1 in a virtual machine, with three automations and one unavailable entity.
 
 ## Uptime Kuma

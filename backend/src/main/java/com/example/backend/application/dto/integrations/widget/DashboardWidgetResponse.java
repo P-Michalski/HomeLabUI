@@ -13,6 +13,8 @@ public record DashboardWidgetResponse(
         int positionY,
         int width,
         int height,
-        Map<String, Object> settings
+        Map<String, Object> settings,
+        /** Whether the current user may run actions on the integration, so the widget shows its buttons. */
+        boolean canExecute
 ) {
 }

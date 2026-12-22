@@ -71,6 +71,21 @@ class DashboardServiceTest {
         });
     }
 
+    @Test
+    void tellsForEachWidgetWhetherTheUserMayRunItsActions() {
+        Dashboard board = ownedDashboard(userId);
+        Integration allowed = Integration.builder().id(UUID.randomUUID()).build();
+        Integration readOnly = Integration.builder().id(UUID.randomUUID()).build();
+        when(widgets.findAllByDashboardId(board.getId())).thenReturn(List.of(
+                DashboardWidget.builder().id(UUID.randomUUID()).integration(allowed).type(WidgetType.PROXMOX_GUESTS).build(),
+                DashboardWidget.builder().id(UUID.randomUUID()).integration(readOnly).type(WidgetType.PROXMOX_GUESTS).build(),
+                DashboardWidget.builder().id(UUID.randomUUID()).type(WidgetType.PROXMOX_GUESTS).build()));
+        when(security.executePermissions(user)).thenReturn(allowed.getId()::equals);
+
+        assertEquals(List.of(true, false, false), service.getDashboardWidgets(board.getId(), user).stream()
+                .map(widget -> widget.canExecute()).toList());
+    }
+
     private Dashboard ownedDashboard(UUID owner) {
         Dashboard dashboard = Dashboard.builder().id(UUID.randomUUID()).userId(owner).name("Board").build();
         when(dashboards.findById(dashboard.getId())).thenReturn(Optional.of(dashboard));
@@ -105,7 +120,7 @@ class DashboardServiceTest {
     void anotherUsersDashboardIsRefused() {
         Dashboard foreign = ownedDashboard(UUID.randomUUID());
 
-        assertThrows(AccessDeniedException.class, () -> service.getDashboardWidgets(foreign.getId(), userId));
+        assertThrows(AccessDeniedException.class, () -> service.getDashboardWidgets(foreign.getId(), user));
         assertThrows(AccessDeniedException.class, () -> service.deleteDashboard(foreign.getId(), userId));
         assertThrows(AccessDeniedException.class, () -> service.addWidget(user, new DashboardWidgetRequest(
                 UUID.randomUUID(), foreign.getId(), WidgetType.PROXMOX_NODES, 0, 0, 8, 5, Map.of())));

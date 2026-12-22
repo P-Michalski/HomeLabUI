@@ -84,7 +84,7 @@ public class DashboardController {
 
     @GetMapping("/boards/{id}/widgets")
     public ResponseEntity<List<DashboardWidgetResponse>> getDashboardWidgets(@PathVariable UUID id) {
-        return ResponseEntity.ok(dashboardService.getDashboardWidgets(id, getCurrentUser().getId()));
+        return ResponseEntity.ok(dashboardService.getDashboardWidgets(id, getCurrentUser()));
     }
 
     @GetMapping("/templates")
