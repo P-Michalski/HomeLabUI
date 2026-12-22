@@ -35,13 +35,23 @@ public final class SessionCache {
                 current != null && current.configuration() == configuration ? current : new Session(logIn.get(), configuration)).value();
     }
 
-    /** Runs the request with the current session, signing in again once if the service no longer accepts it. */
+    /**
+     * Runs the request with the current session, signing in again once if the service no longer accepts it. A refusal
+     * counts both as the plain HTTP error and as the message {@link ApiResponses#guarded} makes of it. A failed sign-in
+     * is not repeated: some services lock the account or address after a few.
+     */
     public <T> T call(Integration integration, Supplier<String> logIn, Function<String, T> request) {
+        String session = session(integration, logIn);
         try {
-            return request.apply(session(integration, logIn));
-        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            return request.apply(session);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden | IntegrationCallException e) {
+            if (e instanceof IntegrationCallException refused && refused.getReason() != IntegrationCallException.Reason.AUTH
+                    && refused.getReason() != IntegrationCallException.Reason.FORBIDDEN) {
+                throw e;
+            }
             if (integration.getId() != null) {
-                sessions.remove(integration.getId());
+                // Another widget may have signed in again already; its new session must stay.
+                sessions.computeIfPresent(integration.getId(), (id, current) -> current.value().equals(session) ? null : current);
             }
             return request.apply(session(integration, logIn));
         }

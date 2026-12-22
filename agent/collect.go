@@ -348,9 +348,11 @@ func temperatures() []Temperature {
 	return result
 }
 
+// milliCelsius turns a sensor's text into degrees. Sockets with no sensor behind them report about 126 to 128 °C on
+// Dell and other boards; processors switch off well before that, so such values are not temperatures.
 func milliCelsius(text string) (float64, bool) {
 	value, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
-	if err != nil || value <= 0 || value > 150000 {
+	if err != nil || value <= 0 || value >= 125000 {
 		return 0, false
 	}
 	return float64(int(value/100+0.5)) / 10, true

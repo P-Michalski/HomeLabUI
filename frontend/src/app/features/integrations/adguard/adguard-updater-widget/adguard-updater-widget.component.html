@@ -8,14 +8,14 @@
     @if (ud.updateAvailable) {
       <i class="pi pi-exclamation-circle text-4xl text-orange-500"></i>
       <div>
-        <div class="font-bold text-lg">Update available</div>
+        <div class="font-bold text-lg">{{ 'Update available' | wt }}</div>
         <div class="text-sm text-gray-600">{{ ud.currentVersion }} → <span
           class="font-bold text-green-600">{{ ud.newVersion }}</span></div>
       </div>
       @if (ud.canAutoUpdate && !canExecute()) {
         <!-- The version is enough for a user who may not install it. -->
       } @else if (ud.canAutoUpdate) {
-        <p-button label="Update now" icon="pi pi-download" size="small" severity="warn" (onClick)="triggerUpdate()"
+        <p-button [label]="'Update now' | wt" icon="pi pi-download" size="small" severity="warn" (onClick)="triggerUpdate()"
                   [loading]="isUpdating()"></p-button>
       } @else if (ud.updateCheckDisabled) {
         <div class="text-xs text-gray-500">{{ 'Update the app in TrueNAS or Docker.' | wt }}</div>
@@ -26,24 +26,24 @@
       <i class="pi pi-info-circle text-4xl text-gray-400"></i>
       <div>
         <div class="font-bold">{{ 'Could not check for updates' | wt }}</div>
-        <div class="text-sm text-gray-500">Version: {{ ud.currentVersion }}</div>
+        <div class="text-sm text-gray-500">{{ 'Version' | wt }}: {{ ud.currentVersion }}</div>
         <div class="text-xs text-gray-500 mt-1">{{ 'The latest release could not be fetched. Try again later.' | wt }}</div>
       </div>
     } @else {
       <i class="pi pi-check-circle text-4xl text-green-500"></i>
       <div>
-        <div class="font-bold">Up to date</div>
-        <div class="text-sm text-gray-500">Version: {{ ud.currentVersion }}</div>
+        <div class="font-bold">{{ 'Up to date' | wt }}</div>
+        <div class="text-sm text-gray-500">{{ 'Version' | wt }}: {{ ud.currentVersion }}</div>
       </div>
     }
 
     @if (canExecute() && !ud.updateCheckDisabled && !isUpdating()) {
-      <p-button label="Check now" icon="pi pi-refresh" size="small" severity="secondary" [text]="true"
+      <p-button [label]="'Check now' | wt" icon="pi pi-refresh" size="small" severity="secondary" [text]="true"
                 [loading]="isChecking()" (onClick)="checkNow()"></p-button>
     }
 
     @if (errorMessage(); as message) {
-      <div class="text-sm text-red-600">{{ message }}</div>
+      <div class="text-sm text-red-600">{{ message | wt }}</div>
     }
   </div>
 } @else {
