@@ -59,7 +59,7 @@ Projekt nie wdraża się sam na jeden „produkcyjny” serwer – to użytkowni
 
 - **Workflow** – plik YAML w `.github/workflows/`. GitHub uruchamia go sam przy zdarzeniach z sekcji `on:`.
 - **Job** – grupa kroków na jednej maszynie (`runs-on: ubuntu-latest`). Joby działają równolegle, chyba że `needs:` mówi inaczej.
-- **Step** – pojedyncze polecenie (`run:`) albo gotowa akcja (`uses: actions/checkout@v4`).
+- **Step** – pojedyncze polecenie (`run:`) albo gotowa akcja (`uses: actions/checkout@v7`).
 - **`GITHUB_TOKEN`** – token tworzony automatycznie dla każdego uruchomienia. Jego uprawnienia ustawia się sekcją `permissions:` – zasada: **domyślnie tylko `contents: read`, więcej tylko tam, gdzie trzeba**.
 - **Services** – kontenery uruchamiane obok joba (u nas PostgreSQL do testów).
 - **Matrix** – ten sam job dla kilku wartości (np. kilku wersji Javy albo kilku obrazów).
@@ -121,8 +121,8 @@ Test `BackendApplicationTests.contextLoads` uruchamia całą aplikację, łączn
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -146,8 +146,8 @@ Uwagi:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -214,18 +214,18 @@ env:
   IMAGE_NAME: homelabui    # nazwa paczki w ghcr.io – zmiana tylko tutaj
 ...
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Image name                       # nazwy obrazów muszą być małymi literami
         id: name
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-qemu-action@v3      # obrazy arm64
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@v4      # obrazy arm64
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }} # żadnych własnych sekretów
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@v6
         id: meta
         with:
           images: ${{ steps.name.outputs.image }}
@@ -238,7 +238,7 @@ env:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=raw,value=latest,enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         id: build
         with:
           context: .
@@ -271,12 +271,12 @@ Etapy kompilacji w `Dockerfile` mają `FROM --platform=$BUILDPLATFORM`. Agent je
 ### 5.3. Atestacja i skan podatności
 
 ```yaml
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ steps.name.outputs.image }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.name.outputs.image }}@${{ steps.build.outputs.digest }}
           severity: CRITICAL,HIGH
