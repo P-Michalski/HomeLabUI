@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.25"
+          go-version: "1.27"
       - name: Agent tests
         working-directory: agent
         run: go vet ./... && go test ./...
@@ -65,7 +65,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.25"
+          go-version: "1.27"
 
       - name: Agent programs and checksums
         run: |

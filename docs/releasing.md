@@ -35,5 +35,3 @@ A release cannot be "moved": to fix a broken one, release the next patch version
 - **Version in the app.** The app shows its version at the bottom of the side menu.
 - **Update notice.** Twice a day the backend reads the newest release from the GitHub API (`homelab.releases.repository`; empty turns this off). Administrators then see a notice with a link to the release notes when a newer version is out. Development builds (`dev`, or a commit) show their build but no notice.
 - **Agents.** An agent built for the release has its version, so the Agents page offers the update after HomeLabUI is updated.
-
-While the repository is private, the GitHub API answers no release to the app or the installer. The notice and the "newest release" choice start working once the repository is public.

@@ -1,5 +1,5 @@
 # Weekly pull requests that keep dependencies, base images and actions up to date. What belongs together comes in one
-# pull request. Major versions that need a migration by hand are left out here and planned instead.
+# pull request. Major versions of libraries usually need a migration, so they are planned by hand.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -13,6 +13,9 @@ updates:
         patterns: ['io.jsonwebtoken:*']
       backend:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /frontend
     schedule:
@@ -22,24 +25,12 @@ updates:
       frontend:
         update-types: [minor, patch]
     ignore:
-      # Angular and the packages tied to its major version are upgraded together, with `ng update`.
-      - dependency-name: '@angular/*'
+      # PrimeNG 22, PrimeIcons 8 and PrimeUIX themes 3 are no longer MIT, and their licence does not fit the AGPL.
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      - dependency-name: angular-gridster2
-        update-types: ['version-update:semver-major']
+      # Angular sets the TypeScript version.
       - dependency-name: typescript
-        update-types: ['version-update:semver-major', 'version-update:semver-minor']
-      - dependency-name: vitest
-        update-types: ['version-update:semver-major']
-      # From PrimeNG 22, PrimeIcons 8 and PrimeUIX themes 3 on, the licence is no longer MIT and does not fit the AGPL.
-      - dependency-name: primeng
-        update-types: ['version-update:semver-major']
-      - dependency-name: primeicons
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@primeng/*'
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@primeuix/*'
-        update-types: ['version-update:semver-major']
+        update-types: ['version-update:semver-minor']
   - package-ecosystem: docker
     directory: /
     schedule:
