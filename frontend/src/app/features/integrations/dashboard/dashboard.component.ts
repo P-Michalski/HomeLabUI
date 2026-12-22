@@ -93,6 +93,7 @@ export interface DashboardGridsterItem extends GridsterItemConfig {
 }
 
 import {LayoutService} from '../../../core/services/layout.service';
+import {HapticsService} from '../../../core/services/haptics.service';
 import {ProblemsBarComponent} from '../../../shared/components/problems-bar/problems-bar.component';
 import {IntegrationEditorService} from '../../../core/services/integrations/integration-editor.service';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
@@ -154,6 +155,7 @@ export class DashboardComponent implements OnInit, AfterViewInit {
   private dashboardService = inject(DashboardService);
   /** Whether widgets get changes pushed by the server or ask for them every 30 seconds. */
   readonly live = inject(LiveService);
+  private haptics = inject(HapticsService);
   private widgetDataService = inject(WidgetDataService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
@@ -271,13 +273,20 @@ export class DashboardComponent implements OnInit, AfterViewInit {
 
       displayGrid: 'onDrag&Resize',
       pushItems: true,
+      // Edit mode: a light tap when a widget is picked up or its edge grabbed, a soft one when it is let go.
       draggable: {
         enabled: false,
         dragHandleClass: 'drag-handler',
         ignoreContentClass: 'gridster-item-content',
-        ignoreContent: true
+        ignoreContent: true,
+        start: () => this.haptics.lightImpact(),
+        stop: () => this.haptics.soft()
       },
-      resizable: {enabled: false},
+      resizable: {
+        enabled: false,
+        start: () => this.haptics.lightImpact(),
+        stop: () => this.haptics.soft()
+      },
       itemChangeCallback: () => this.checkAndSaveLayout(),
       itemResizeCallback: () => this.checkAndSaveLayout(),
     });

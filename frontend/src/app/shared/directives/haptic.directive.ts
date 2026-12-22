@@ -8,7 +8,9 @@ export type HapticPattern =
 
 @Directive({
   selector: '[haptic]',
-  standalone: true
+  standalone: true,
+  // Tells AutoHapticsService that the pattern here is chosen by hand, also when [haptic] is bound.
+  host: {'data-haptic': 'manual'}
 })
 export class HapticDirective {
   private hapticsService = inject(HapticsService);

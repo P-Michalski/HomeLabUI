@@ -27,7 +27,7 @@ import {AuthService} from '../../core/services/auth/auth.service';
           </div>
         </div>
         @if (user()?.twoStepSetupRequired) {
-          <div class="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900" role="alert" data-testid="two-step-required">
+          <div class="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900" role="alert" data-haptic-error="off" data-testid="two-step-required">
             <i class="pi pi-shield mt-0.5 text-xl" aria-hidden="true"></i>
             <div>
               <p class="m-0 font-semibold">{{ 'APP.SECURITY.TWO_STEP_REQUIRED' | translate }}</p>

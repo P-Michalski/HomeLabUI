@@ -6,7 +6,7 @@
     }
   </div>
 } @else if (failed()) {
-  <div class="cw-message cw-message--error" role="alert">
+  <div class="cw-message cw-message--error" role="alert" data-haptic-error="off">
     <i class="pi pi-exclamation-circle text-2xl"></i>
     <span>{{ parsedSettings().messages?.error || ('APP.STUDIO.MSG_ERROR_DEFAULT' | translate) }}</span>
     <button type="button" class="cw-retry" (click)="fetchData()"><i class="pi pi-refresh"></i>{{ 'APP.STUDIO.RETRY' | translate }}</button>
