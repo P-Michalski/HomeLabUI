@@ -97,4 +97,6 @@ type Command struct {
 type Result struct {
 	OK     bool   `json:"ok"`
 	Output string `json:"output"`
+	// The program was replaced: start again once the answer is sent.
+	restart bool
 }

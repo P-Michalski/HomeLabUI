@@ -36,6 +36,11 @@ func (c *Collector) Execute(ctx context.Context, command Command) Result {
 			}
 		}
 		return outcome(out, err, "Package lists refreshed")
+	case command.Action == "agent.update":
+		if err := c.updater.Update(ctx, command.Target); err != nil {
+			return Result{OK: false, Output: err.Error()}
+		}
+		return Result{OK: true, Output: "Updated to " + command.Target + "; restarting", restart: true}
 	}
 	return Result{OK: false, Output: "unknown action"}
 }

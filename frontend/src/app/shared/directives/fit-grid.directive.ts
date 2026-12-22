@@ -45,13 +45,28 @@ export function fitGrid(count: number, width: number, height: number, sizes: Fit
 }
 
 /**
+ * Like fitGrid, for a grid that shares its space with an optional element (a heading) taking `optionalHeight`.
+ * The element is dropped only when that is what makes the tiles fit.
+ */
+export function fitGridWithOptional(count: number, width: number, height: number, optionalHeight: number,
+                                    sizes: FitGridSizes = TILE_SIZES): {layout: FitGridLayout | null; dropOptional: boolean} {
+  const layout = fitGrid(count, width, height - optionalHeight, sizes);
+  if (layout || optionalHeight <= 0) return {layout, dropOptional: false};
+  const alone = fitGrid(count, width, height, sizes);
+  return {layout: alone, dropOptional: alone !== null};
+}
+
+/**
  * Lays out a grid of tiles so they all fit the space the grid's parent leaves for it. The parent must
- * have a definite height (the widget body does). When the tiles cannot fit, the grid falls back to
+ * have a definite height (the widget body does). A sibling marked with `data-fit-optional` gives up its
+ * space when the tiles need it: the host hides it while `optionalDropped()` is true, without display: none,
+ * so its height can still be measured. When the tiles cannot fit even then, the grid falls back to
  * wrapping columns and the parent scrolls.
  */
 @Directive({
   selector: '[hlFitGrid]',
   standalone: true,
+  exportAs: 'hlFitGrid',
   host: {
     '[style.display]': '"grid"',
     '[style.gap.px]': 'gap',
@@ -69,9 +84,11 @@ export class FitGridDirective {
   columns = signal('repeat(auto-fit,minmax(120px,1fr))');
   rows = signal('auto');
   fitted = signal(false);
+  /** The sibling marked with data-fit-optional has to make room for the tiles. */
+  optionalDropped = signal(false);
 
   private element = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
-  private size = signal<{width: number; height: number} | null>(null);
+  private size = signal<{width: number; height: number; optionalHeight: number} | null>(null);
   private destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -88,25 +105,32 @@ export class FitGridDirective {
       const size = this.size();
       const count = this.hlFitGrid();
       const sizes = {...TILE_SIZES, ...this.sizes()};
-      const layout = size ? fitGrid(count, size.width, size.height, sizes) : null;
+      const {layout, dropOptional} = size
+        ? fitGridWithOptional(count, size.width, size.height, size.optionalHeight, sizes)
+        : {layout: null, dropOptional: false};
+      this.optionalDropped.set(dropOptional);
       this.fitted.set(layout !== null);
       this.columns.set(layout ? `repeat(${layout.columns},minmax(0,1fr))` : `repeat(auto-fit,minmax(${sizes.preferredWidth}px,1fr))`);
       this.rows.set(layout ? `${layout.rowHeight}px` : 'auto');
     });
   }
 
-  /** The space the grid may use: the parent's content box minus its other children (the heading). */
+  /** The space the grid may use: the parent's content box minus its other children; optional ones are kept apart. */
   private measure(parent: HTMLElement) {
     const style = getComputedStyle(parent);
     const rowGap = parseFloat(style.rowGap) || 0;
     let height = parent.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    for (const child of Array.from(parent.children)) {
-      if (child !== this.element) height -= (child as HTMLElement).offsetHeight + rowGap;
+    let optionalHeight = 0;
+    for (const child of Array.from(parent.children) as HTMLElement[]) {
+      if (child === this.element) continue;
+      if (child.hasAttribute('data-fit-optional')) optionalHeight += child.offsetHeight + rowGap;
+      else height -= child.offsetHeight + rowGap;
     }
     const width = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const previous = this.size();
-    if (!previous || Math.abs(previous.width - width) > 1 || Math.abs(previous.height - height) > 1) {
-      this.size.set({width, height});
+    if (!previous || Math.abs(previous.width - width) > 1 || Math.abs(previous.height - height) > 1
+      || Math.abs(previous.optionalHeight - optionalHeight) > 1) {
+      this.size.set({width, height, optionalHeight});
     }
   }
 }

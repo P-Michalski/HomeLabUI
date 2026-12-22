@@ -42,7 +42,7 @@ function errorKey(message: string): string {
       <app-language-picker></app-language-picker>
     </div>
     <div class="min-h-screen flex flex-col items-center justify-center gap-6 bg-surface-50 dark:bg-surface-950 p-4">
-      <app-brand-logo variant="stacked" class="w-40 sm:w-44" alt="HomeLab"/>
+      <app-brand-logo variant="stacked" class="w-40 sm:w-44" alt="HomeLabUI"/>
       <p-card class="w-full max-w-md shadow-xl" [header]="'AUTH.SETUP.HEADER' | translate">
         <p class="m-0 mb-4 text-sm text-surface-600 dark:text-surface-400">{{ 'AUTH.SETUP.INTRO' | translate }}</p>
 

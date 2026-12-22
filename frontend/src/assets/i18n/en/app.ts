@@ -1668,6 +1668,12 @@ export default {
     DEVELOPMENT: "A development build, not a release"
   },
   AGENTS: {
+    UPDATE_NOW: "Update now",
+    UPDATING: "Updating…",
+    UPDATE_ALL: "Update all ({{count}})",
+    UPDATED: "The agent on {{name}} was updated",
+    ALLOW_AGENT_UPDATE: "Update the agent from HomeLabUI",
+    ALLOW_AGENT_UPDATE_NOTE: "Later updates are then a button on this page. Whoever takes over HomeLabUI could then run any program on this host as root.",
     ACCEPTED: "Accepted, still there",
     PROBLEMS_ACCEPTED: "Accepted problems: {{accepted}}",
     SHOW_PROBLEMS: "Show them in the problem log",

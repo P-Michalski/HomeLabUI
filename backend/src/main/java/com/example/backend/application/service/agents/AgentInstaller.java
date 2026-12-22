@@ -160,7 +160,8 @@ public class AgentInstaller {
                 + " && bash " + SCRIPT_PATH + " " + options;
     }
 
-    private String binarySha256(String arch) {
+    /** The SHA-256 of the agent program for a processor, sent along with it; empty when there is none. */
+    public String binarySha256(String arch) {
         // Reading the program takes a moment, so the sum is kept until the file changes.
         return binary(arch).map(file -> {
             try {

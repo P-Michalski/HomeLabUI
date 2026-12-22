@@ -4,9 +4,11 @@ import com.example.backend.application.service.agents.AgentCommands;
 import com.example.backend.application.service.agents.AgentInstaller;
 import com.example.backend.application.service.agents.AgentService;
 import com.example.backend.application.service.agents.AgentService.AgentView;
+import com.example.backend.domain.agents.Agent;
 import com.example.backend.domain.agents.AgentCommand;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -66,6 +68,14 @@ public class AgentAdminController {
     @DeleteMapping("/{id}")
     public void remove(@PathVariable UUID id) {
         agents.remove(id);
+    }
+
+    /** Asks the agent to replace its program with the version this HomeLabUI hands out, when its host allows that. */
+    @PostMapping("/{id}/update")
+    public CommandInfo update(@PathVariable UUID id, Authentication user) {
+        String version = installer.version();
+        Agent agent = agents.forUpdate(id, version, arch -> installer.binary(arch).isPresent());
+        return info(commands.run(agent, "agent.update", version, user.getName()));
     }
 
     @GetMapping("/{id}/commands")

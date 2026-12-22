@@ -21,6 +21,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * Agents: adding one (an integration of type AGENT with a one-time code), the agent trading that code for its own
@@ -179,6 +180,27 @@ public class AgentService {
     @Transactional(readOnly = true)
     public List<AgentView> list() {
         return agents.findAllByOrderByCreatedAtAsc().stream().map(this::view).toList();
+    }
+
+    /**
+     * An agent that can be asked to update itself to the version this HomeLabUI hands out. Whether the host allows
+     * it and the agent is online is checked when the command is sent.
+     */
+    @Transactional(readOnly = true)
+    public Agent forUpdate(UUID id, String version, Predicate<String> hasProgramFor) {
+        Agent agent = find(id);
+        // Read here, as the caller works outside this transaction.
+        String name = agent.getIntegration().getName();
+        if (version == null) {
+            throw new IllegalStateException("This HomeLabUI has no agent version to hand out.");
+        }
+        if (version.equals(agent.getVersion())) {
+            throw new IllegalStateException("The agent on " + name + " already runs " + version + ".");
+        }
+        if (!hasProgramFor.test(agent.getArch())) {
+            throw new IllegalStateException("This HomeLabUI has no agent for " + agent.getArch() + ".");
+        }
+        return agent;
     }
 
     @Transactional
