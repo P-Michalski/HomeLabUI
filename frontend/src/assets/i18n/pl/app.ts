@@ -1668,6 +1668,12 @@ export default {
     DEVELOPMENT: "Wersja rozwojowa, nie wydanie"
   },
   AGENTS: {
+    UPDATE_NOW: "Zaktualizuj",
+    UPDATING: "Aktualizuję…",
+    UPDATE_ALL: "Zaktualizuj wszystkie ({{count}})",
+    UPDATED: "Agent na {{name}} jest zaktualizowany",
+    ALLOW_AGENT_UPDATE: "Aktualizowanie agenta z HomeLabUI",
+    ALLOW_AGENT_UPDATE_NOTE: "Kolejne aktualizacje wykonasz przyciskiem na tej stronie. Kto przejmie HomeLabUI, będzie mógł wtedy uruchomić na tym hoście dowolny program jako root.",
     ACCEPTED: "Przyjęte, wciąż występują",
     PROBLEMS_ACCEPTED: "Przyjęte problemy: {{accepted}}",
     SHOW_PROBLEMS: "Pokaż w dzienniku problemów",

@@ -4,8 +4,9 @@
 # program and the certificate authority against the SHA-256 sums below, so nothing unverified is installed even
 # while HomeLabUI's certificate is not trusted yet.
 #
-#   bash install.sh --code ABCD-1234 [--allow service:nginx,container:*,reboot,updates]
-#   bash install.sh --update      replaces the program, keeps the token and the settings
+#   bash install.sh --code ABCD-1234 [--allow service:nginx,container:*,reboot,updates,agent-update]
+#   bash install.sh --update [--allow agent-update]
+#                                 replaces the program, keeps the token and the settings; --allow adds permissions
 #   bash install.sh --uninstall
 set -euo pipefail
 
@@ -79,6 +80,10 @@ if [ -n "$CA_SHA256" ]; then
 fi
 
 if [ "$update" = 1 ]; then
+  # The service starts again even when the permissions could not be added.
+  if [ -n "$allow" ]; then
+    "$BIN" allow --config "$DIR/agent.json" "$allow" || say "The permissions were not added; edit $DIR/agent.json."
+  fi
   systemctl start homelabui-agent
   say "The agent was updated to $("$BIN" version) and keeps its settings."
   exit 0

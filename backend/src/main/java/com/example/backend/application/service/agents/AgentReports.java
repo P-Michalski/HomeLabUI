@@ -340,6 +340,7 @@ public final class AgentReports {
         if (allowed == null) return false;
         if ("reboot".equals(action)) return allowed.contains("reboot");
         if ("updates.refresh".equals(action)) return allowed.contains("updates.refresh");
+        if ("agent.update".equals(action)) return allowed.contains("agent.update");
         if (target == null) return false;
         String kind = action.startsWith("service.") ? "service:" : action.startsWith("container.") ? "container:" : null;
         if (kind == null) return false;

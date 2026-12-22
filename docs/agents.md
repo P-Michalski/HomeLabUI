@@ -22,6 +22,10 @@ The HomeLabUI agent is a small program on a host (a Proxmox node, a VM, an LXC c
 
 **Updating.** The HomeLabUI image is built with the agent of the same commit (`AGENT_VERSION`, set by `deploy/install.sh` and the image workflow). When an agent reports another version, the Agents page shows **Update available** with a command. It runs the same install script with `--update`, which checks and replaces the program and keeps the token and the allowed actions.
 
+A host can also let HomeLabUI update its agent (`agentUpdate`). The dialog for adding an agent asks for it. Then the Agents page has an **Update now** button, and **Update all** when several agents are outdated. For an agent installed without it, the update dialog adds `--allow agent-update` to the command, so that command is the last one to run by hand. An agent older than this feature needs that one command too.
+
+The agent downloads the program over HTTPS and compares it with the checksum sent along. It then starts the new program twice: to see that it is the promised version, and to see that it can report to HomeLabUI with this host's settings (`homelabui-agent check`). Only then does it replace the old one and start again. If anything fails, the old agent keeps running and the reason is shown.
+
 Removing an agent deletes its integration, widgets and history. To remove it from the host as well, run the command under **Removing the agent from the host**, or `bash install.sh --uninstall`.
 
 Requirements:
@@ -96,7 +100,8 @@ The agent always only reads. Anything more is listed in `/etc/homelabui-agent/ag
     "services": ["nginx", "smartd"],
     "containers": ["*"],
     "reboot": false,
-    "refreshUpdates": true
+    "refreshUpdates": true,
+    "agentUpdate": true
   }
 }
 ```
@@ -105,8 +110,11 @@ The agent always only reads. Anything more is listed in `/etc/homelabui-agent/ag
 - `containers`: Docker containers by name. `"*"` allows every container.
 - `reboot`: whether the host may be rebooted.
 - `refreshUpdates`: whether the package lists may be refreshed (`apt-get update`), so the update count is current.
+- `agentUpdate`: whether HomeLabUI may replace the agent with the version it hands out.
 
 After a change, run `systemctl restart homelabui-agent`. The agent reports the list with every report. HomeLabUI shows buttons only for what is allowed, and the agent checks the list again before it runs anything. A command HomeLabUI should not have sent is refused on the host. Taking over HomeLabUI therefore does not give root on every host with an agent.
+
+`agentUpdate` is the exception: the new program comes from HomeLabUI and runs as root, so whoever controls HomeLabUI could run anything on a host that allows it. Turn it off (`false`) on hosts where that matters more than convenient updates.
 
 ## How it works
 
