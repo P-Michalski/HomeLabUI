@@ -1,4 +1,5 @@
-# Weekly pull requests that keep dependencies, base images and actions up to date.
+# Weekly pull requests that keep dependencies, base images and actions up to date. What belongs together comes in one
+# pull request. Major versions that need a migration by hand are left out here and planned instead.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -6,24 +7,58 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # The three jjwt modules work only in the same version.
+      jjwt:
+        patterns: ['io.jsonwebtoken:*']
+      backend:
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      angular:
-        patterns: ['@angular/*', '@angular-devkit/*']
-      primeng:
-        patterns: ['primeng', '@primeng/*', '@primeuix/*']
+      frontend:
+        update-types: [minor, patch]
+    ignore:
+      # Angular and the packages tied to its major version are upgraded together, with `ng update`.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: angular-gridster2
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: vitest
+        update-types: ['version-update:semver-major']
+      # From PrimeNG 22, PrimeIcons 8 and PrimeUIX themes 3 on, the licence is no longer MIT and does not fit the AGPL.
+      - dependency-name: primeng
+        update-types: ['version-update:semver-major']
+      - dependency-name: primeicons
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@primeng/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@primeuix/*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Java and Node stay on the long-term support version that CI tests.
+      - dependency-name: eclipse-temurin
+        update-types: ['version-update:semver-major']
+      - dependency-name: maven
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker-compose
     directory: /deploy
     schedule:
       interval: weekly
+    ignore:
+      # A new PostgreSQL major version needs the data to be migrated.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
   - package-ecosystem: gomod
     directory: /agent
     schedule:
@@ -32,3 +67,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
